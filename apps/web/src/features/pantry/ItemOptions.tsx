@@ -22,8 +22,8 @@ export function ItemOptions({ zone, soon, onSoon, runningLow, onRunningLow, expi
   zone: StorageZone;
   soon: boolean;
   onSoon: (v: boolean) => void;
-  runningLow?: boolean;
-  onRunningLow?: (v: boolean) => void; // 沒給就不顯示「快用完了」
+  runningLow: boolean;
+  onRunningLow: (v: boolean) => void;
   expiresAt: string | null;
   today: string;
   onExpiresAt: (date: string | null) => void;
@@ -33,9 +33,7 @@ export function ItemOptions({ zone, soon, onSoon, runningLow, onRunningLow, expi
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <Toggle label={intl.formatMessage({ id: 'pantry.useSoon' })} on={soon} onChange={onSoon} />
-        {onRunningLow && (
-          <Toggle label={intl.formatMessage({ id: 'pantry.runningLow' })} on={runningLow === true} onChange={onRunningLow} />
-        )}
+        <Toggle label={intl.formatMessage({ id: 'pantry.runningLow' })} on={runningLow} onChange={onRunningLow} />
       </div>
       <DeadlineField value={expiresAt} zone={zone} today={today} onChange={onExpiresAt} />
     </div>
