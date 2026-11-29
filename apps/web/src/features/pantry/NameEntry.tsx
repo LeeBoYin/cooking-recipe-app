@@ -5,13 +5,20 @@ import { Icon } from '../shell/Icon.tsx';
 
 // 一個輸入框打一樣或好幾樣食材：上面的框（NameInput）和下面的搜尋結果或「會加入」預覽（NameSuggestions）
 
-export function NameInput({ value, onChange, onSubmit }: { value: string; onChange: (v: string) => void; onSubmit: () => void }) {
+// 進新增頁時直接對焦（autoFocus），iPhone 不一定會自動跳出鍵盤（系統只在使用者點擊時才開）
+export function NameInput({ value, onChange, onSubmit, autoFocus = false }: {
+  value: string;
+  onChange: (v: string) => void;
+  onSubmit: () => void;
+  autoFocus?: boolean;
+}) {
   const intl = useIntl();
   return (
     <div className="relative min-w-0 flex-1">
       <Icon name="search" size={20} className="pointer-events-none absolute top-3 left-3 text-ink-muted" />
       <input
         type="text"
+        autoFocus={autoFocus}
         aria-label={intl.formatMessage({ id: 'pantry.search' })}
         autoComplete="off"
         autoCorrect="off"

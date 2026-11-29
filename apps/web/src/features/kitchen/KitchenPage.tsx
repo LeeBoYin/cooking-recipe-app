@@ -47,8 +47,8 @@ export function KitchenPage() {
         ariaLabel={intl.formatMessage({ id: 'kitchen.tabs.aria' })}
         items={[
           { to: '/kitchen', end: true, label: <FormattedMessage id="kitchen.tab.pantry" /> },
-          { to: '/kitchen/equipment', label: <FormattedMessage id="kitchen.tab.equipment" /> },
           { to: '/kitchen/shopping', label: <FormattedMessage id="kitchen.tab.shopping" /> },
+          { to: '/kitchen/equipment', label: <FormattedMessage id="kitchen.tab.equipment" /> },
         ]}
       />
       <Outlet />

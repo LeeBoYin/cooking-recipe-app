@@ -103,7 +103,7 @@ export function AddPage() {
     <SubPage
       srTitle={intl.formatMessage({ id: 'pantry.add' })}
       rightFill
-      right={<NameInput value={query} onChange={setQuery} onSubmit={onEnter} />}
+      right={<NameInput value={query} onChange={setQuery} onSubmit={onEnter} autoFocus />}
     >
       <div className="flex flex-col gap-3 pb-24">
         {pantry.data && <NameSuggestions names={names} isHave={isHave} isCarded={isCarded} onAdd={addCards} />}

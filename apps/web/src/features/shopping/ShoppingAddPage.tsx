@@ -45,7 +45,7 @@ export function ShoppingAddPage() {
     <SubPage
       srTitle={intl.formatMessage({ id: 'shopping.add.title' })}
       rightFill
-      right={<NameInput value={query} onChange={setQuery} onSubmit={onEnter} />}
+      right={<NameInput value={query} onChange={setQuery} onSubmit={onEnter} autoFocus />}
     >
       <div className="flex flex-col gap-3">
         {shopping.data && (
