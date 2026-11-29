@@ -261,6 +261,12 @@ export function buildPatch(saved: EditorForm, current: EditorForm): RecipePatch 
   return patch as RecipePatch;
 }
 
+// 這次存檔要送的欄位。資料庫還沒有份量時一定送：沒按過加減鈕的預設份量和「上次存的」比不出差異，但畫面上看得到
+export function patchToSave(saved: EditorForm, current: EditorForm, recipe: Recipe | null): RecipePatch {
+  const patch = buildPatch(saved, current);
+  return recipe?.servings ? patch : { ...patch, servings: current.servings };
+}
+
 // 表單的照片清單：上方照片依序，接著是各步驟的照片（依步驟順序）。ready 回傳這張照片的檔案傳完了沒；沒傳完的先不放
 export function toPhotoInputs(form: EditorForm, ready: (id: string) => boolean): RecipePhotoInput[] {
   const input = (p: EditorPhoto, stepId?: string): RecipePhotoInput => ({

@@ -11,6 +11,7 @@ import {
   knownHighlights,
   overBy,
   overLimit,
+  patchToSave,
   photosChanged,
   recordProgress,
   startingForm,
@@ -210,5 +211,23 @@ describe('做的日期', () => {
     expect(noonIn('2026-11-10', 'Asia/Taipei', now)).toBe('2026-11-10T04:00:00.000Z');
     expect(noonIn('2026-07-10', 'America/Los_Angeles', now)).toBe('2026-07-10T19:00:00.000Z');
     expect(noonIn('2026-11-29', 'Asia/Taipei', now)).toBe(now.toISOString());
+  });
+});
+
+describe('patchToSave', () => {
+  const stored = (servings: number | null) => ({ servings }) as unknown as Recipe;
+
+  it('第一次存檔送出沒動過的預設份量', () => {
+    expect(patchToSave(startingForm(4, undefined, undefined), startingForm(4, '紅燒肉', undefined), null)).toEqual({ title: '紅燒肉', servings: 4 });
+  });
+  it('匯入沒寫份量的也送畫面上的預設值', () => {
+    const imported = startingForm(3, '湯', { servings: 3, servingsIsDefault: true, ingredients: [], steps: [], tips: '' });
+    expect(patchToSave(startingForm(3, undefined, undefined), imported, null).servings).toBe(3);
+  });
+  it('資料庫還沒有份量的食譜，下一次存檔補上', () => {
+    expect(patchToSave(base(), base(), stored(null))).toEqual({ servings: 2 });
+  });
+  it('已經有份量、沒改就不送', () => {
+    expect(patchToSave(base(), base(), stored(2))).toEqual({});
   });
 });
