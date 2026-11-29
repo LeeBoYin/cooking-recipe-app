@@ -10,6 +10,7 @@ import { displayName } from '../pantry/labels.ts';
 import { ItemSheet } from './ItemSheet.tsx';
 import { listText } from './model.ts';
 import { StockSheet } from './StockSheet.tsx';
+import { primeKeyboard } from '../../ui/primeKeyboard.ts';
 
 // 廚房頁的「購物清單」：一項一列，勾起買到的，再一次放進廚房（02 C〈購物清單〉、17）
 export function ShoppingTab() {
@@ -42,7 +43,7 @@ export function ShoppingTab() {
             <FormattedMessage id="shopping.copy" />
           </button>
         )}
-        <Link to="/kitchen/shopping/add" className="ml-auto flex h-11 items-center gap-1 rounded-card bg-bulb-soft px-3 text-caption font-bold text-ink no-underline">
+        <Link to="/kitchen/shopping/add" onClick={primeKeyboard} className="ml-auto flex h-11 items-center gap-1 rounded-card bg-bulb-soft px-3 text-caption font-bold text-ink no-underline">
           <Icon name="plus" size={18} />
           <FormattedMessage id="shopping.add" />
         </Link>

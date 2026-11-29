@@ -13,7 +13,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { ZONES, ZONE_ICON, displayName } from './labels.ts';
 import { todayIn } from './dates.ts';
-import { FilterChips } from './FilterChips.tsx';
+import { FilterMenu } from './FilterMenu.tsx';
 import { PANTRY_FILTERS, filterItems, parseFilter, statusesOf, type PantryFilter } from './status.ts';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
 import { OrganizeSheet } from './voice/OrganizeSheet.tsx';
@@ -67,9 +67,15 @@ export function PantryTab() {
 
   return (
     <div className="flex flex-col gap-3 pb-16">
-      <ActionBar addTo="/kitchen/pantry/add" addId="pantry.add" editing={editing} canEdit={items.length > 0} onToggleEdit={() => setEditing((v) => !v)} />
-
-      {available.length > 0 && <FilterChips filters={available} active={filter} onChange={onFilter} />}
+      <ActionBar
+        left={<FilterMenu filters={available} active={filter} onChange={onFilter} />}
+        addTo="/kitchen/pantry/add"
+        addId="pantry.add"
+        addFocuses
+        editing={editing}
+        canEdit={items.length > 0}
+        onToggleEdit={() => setEditing((v) => !v)}
+      />
 
       {pantry.isPending ? (
         <p className="m-0 text-caption text-ink-muted"><FormattedMessage id="common.loading" /></p>
