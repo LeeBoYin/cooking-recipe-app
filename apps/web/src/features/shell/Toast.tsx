@@ -10,6 +10,7 @@ const DEFAULT_MS = 4000;
 
 // 共用的提示：一次一則，幾秒後自己消失，不擋操作（17〈提示〉）。
 // 放在底部導覽上方、避開 safe area；aria-live 讓讀屏軟體念出來。
+// 畫面底部另外有固定按鈕時，那個畫面用 CSS 變數 --toast-lift 把提示往上移，才不會蓋住按鈕。
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -37,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[528px]"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+var(--toast-lift,0px)+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[528px]"
       >
         {toast && (
           <div

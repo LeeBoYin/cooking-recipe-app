@@ -24,7 +24,6 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/kitchen\/equipment\/inventory$/, 'equipment_inventory'],
   [/^\/kitchen\/equipment\/[^/]+$/, 'equipment_edit'],
   [/^\/kitchen\/shopping$/, 'kitchen_shopping'],
-  [/^\/kitchen\/shopping\/add$/, 'shopping_add'],
   [/^\/me$/, 'me'],
   [/^\/me\/taste$/, 'me_taste'],
   [/^\/me\/diet$/, 'me_diet'],
