@@ -7,46 +7,18 @@ import { Chef } from '../../chef/Chef.tsx';
 import { AiCallError, isResumable, type AiError, type ChatConversation } from '../../data/ai.ts';
 import { useCurrentKitchen, useMySettings } from '../../data/hooks.ts';
 import { IdeaCard } from '../home/IdeaCard.tsx';
+import { ChefBubble, OPTION_BUTTON, ThinkingRow, UserBubble } from './Bubbles.tsx';
 import { trackIdea, trackIdeaShown } from '../home/trackIdea.ts';
 import { track } from '../../data/track.ts';
 import { IdeaSheet } from '../home/IdeaSheet.tsx';
 import { renderMarks, viewOfAiIdea, type IdeaView } from '../home/ideaView.ts';
+import { useVisualViewportFit } from '../../ui/useVisualViewportFit.ts';
 import { chatKeys, useChatConversation, useLatestChat, useSendChat } from './useChat.ts';
 
 // 全螢幕的對話頁（17〈對話頁〉、03〈和大廚聊聊〉）。
 // 進來的方式：首頁的輸入框（開新的一段）或「接著聊」（state.resume，回到 6 小時內同一個廚房的那一段）。
 // 送出後整段回應完成才一次出現；失敗時使用者的話留在畫面上，什麼都沒存，可以再送一次。
 export type ChatNav = { resume?: boolean } | null;
-
-// iPhone 的鍵盤出現時，版面高度（dvh）不會變，輸入框會被擋住。改成讓對話頁永遠貼著 visualViewport 的可見範圍（17〈對話頁〉）。
-// iOS 的 resize 與 scroll 事件不同時到，用事件更新會落後幾格、整頁上下跳，所以用 requestAnimationFrame 每一格直接讀、直接寫（不經過 React）。
-// 沒有 visualViewport 的瀏覽器回傳 false，版面用 h-dvh。
-function useVisualViewportFit(root: React.RefObject<HTMLDivElement | null>): number | null {
-  const [height, setHeight] = useState<number | null>(() => (typeof window === 'undefined' || !window.visualViewport ? null : Math.round(window.visualViewport.height)));
-  useEffect(() => {
-    const v = window.visualViewport;
-    if (!v) return;
-    let frame = 0;
-    let lastH = -1;
-    let lastTop = Number.NaN;
-    const tick = () => {
-      const el = root.current;
-      const h = Math.round(v.height);
-      const top = Math.round(v.offsetTop);
-      if (el && (h !== lastH || top !== lastTop)) {
-        el.style.height = `${h}px`;
-        el.style.top = `${top}px`;
-        if (h !== lastH) setHeight(h);
-        lastH = h;
-        lastTop = top;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(frame);
-  }, [root]);
-  return height;
-}
 
 // 手指在畫面上滑：只有「往那個方向還能捲」的區塊（訊息區、變高的輸入框）才放行，其餘一律擋下，不讓滑動傳到整個網頁。
 // 對話頁是 position: fixed、又每一格追著 visualViewport，網頁一被拉動，iOS 的橡皮筋與 visual viewport 位移就讓整頁看起來反向移動。
@@ -236,23 +208,17 @@ export function ChatPage() {
         {pending && (
           <>
             <UserBubble text={pending} />
-            <div role="status" className="flex items-center gap-2">
-              <Chef size={24} mood="thinking" blink className="flex-none" />
-              <span className="font-round text-[15px] text-ink-muted">
-                <FormattedMessage id="chat.thinking" />
-              </span>
-            </div>
+            <ThinkingRow>
+              <FormattedMessage id="chat.thinking" />
+            </ThinkingRow>
           </>
         )}
         {failed && (
           <>
             <UserBubble text={failed.text} />
-            <div className="flex items-start gap-2">
-              <Chef size={24} mood="quiet" className="flex-none" />
-              <p role="alert" className="m-0 max-w-[92%] rounded-[4px_14px_14px_14px] bg-chef-soft px-3 py-2.5 font-round text-[16px] leading-normal">
-                {unavailableLine}
-              </p>
-            </div>
+            <ChefBubble mood="quiet" alert>
+              {unavailableLine}
+            </ChefBubble>
           </>
         )}
         {full && (
@@ -335,7 +301,7 @@ function Options({ ask, onPick }: { ask: ChatAsk; onPick: (text: string) => void
               type="button"
               aria-pressed={ask.multi ? on : undefined}
               onClick={() => (ask.multi ? setPicked((p) => (on ? p.filter((x) => x !== option) : [...p, option])) : onPick(option))}
-              className={`min-h-11 rounded-full border px-4 font-[inherit] text-[15px] text-ink ${on ? 'border-bulb bg-bulb' : 'border-line bg-surface'}`}
+              className={`${OPTION_BUTTON} ${on ? '!border-bulb !bg-bulb' : ''}`}
             >
               {option}
             </button>
@@ -354,10 +320,6 @@ function Options({ ask, onPick }: { ask: ChatAsk; onPick: (text: string) => void
       </div>
     </div>
   );
-}
-
-function UserBubble({ text }: { text: string }) {
-  return <p className="m-0 max-w-[78%] self-end whitespace-pre-wrap rounded-[14px_14px_4px_14px] bg-surface px-3 py-2.5 text-[16px] leading-normal">{text}</p>;
 }
 
 function Message({ message, conv, tempPref, onOpen }: {

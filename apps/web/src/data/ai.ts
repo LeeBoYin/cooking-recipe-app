@@ -1,6 +1,6 @@
 // `ai` Edge Function 的呼叫（16 第六節）。前端不直接呼叫 Claude，也不自己判斷額度；
 // 失敗時只拿到錯誤代號，由各畫面依代號顯示「目前無法使用」的說法（03〈AI 不能用時〉），不顯示次數，也不改用別的挑法。
-import type { DictationInput, DictationResponse, RefineInput, RefineResponse, AiIdea, AiIdeasPayload, ChatInput, ChatMention, ChatMessage, ChatResponse, EggResponse, ExpandInput, ExpandResponse, HomeIdeasResponse, ImportInput, ImportResponse } from '@zhusha/core';
+import type { PantryVoiceInput, PantryVoiceResponse, DictationInput, DictationResponse, RefineInput, RefineResponse, AiIdea, AiIdeasPayload, ChatInput, ChatMention, ChatMessage, ChatResponse, EggResponse, ExpandInput, ExpandResponse, HomeIdeasResponse, ImportInput, ImportResponse } from '@zhusha/core';
 import { supabase } from './supabase.ts';
 import { trackAiError } from './trackError.ts';
 
@@ -196,4 +196,12 @@ export async function dictateRecipe(input: DictationInput): Promise<DictationRes
 // ---------------------------------------------------------------------------------------------
 export async function refineRecipe(input: RefineInput): Promise<RefineResponse> {
   return await callAi<RefineResponse>('edit_by_voice', input);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 用說的管理食材（pantry_by_voice，M1c）：說一段要更新的事，後端回一張完整的整理卡。
+// 後端什麼都不存；使用者確認後由手機呼叫 apply_pantry_changes。失敗時丟 AiCallError，面板顯示目前無法使用。
+// ---------------------------------------------------------------------------------------------
+export async function organizePantry(input: PantryVoiceInput): Promise<PantryVoiceResponse> {
+  return await callAi<PantryVoiceResponse>('pantry_by_voice', input);
 }

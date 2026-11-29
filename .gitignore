@@ -23,3 +23,4 @@ supabase/functions/ai/expand/eval/out/
 supabase/functions/ai/dictation/eval/out/
 supabase/functions/ai/post-publish/eval/out/
 supabase/functions/ai/refine/eval/out/
+supabase/functions/ai/pantry/eval/out/

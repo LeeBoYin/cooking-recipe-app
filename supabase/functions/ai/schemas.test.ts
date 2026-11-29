@@ -7,6 +7,7 @@ import type { JsonSchema } from '../_shared/json-schema.ts';
 import { buildChatSchema } from './chat/prompt.ts';
 import { buildExpandSchema } from './expand/prompt.ts';
 import { buildHomeSchema } from './home/prompt.ts';
+import { PANTRY_SCHEMA } from './pantry/prompt.ts';
 import { TASKS } from './tasks.ts';
 import { badRequestDetail } from './claude.ts';
 
@@ -33,6 +34,7 @@ Deno.test('每個任務的輸出 schema 都沒有 Claude 不支援的關鍵字',
     ['chat', buildChatSchema()],
     ['home_ideas', buildHomeSchema()],
     ['expand_steps', buildExpandSchema()],
+    ['pantry_by_voice', PANTRY_SCHEMA],
     ...Object.entries(TASKS).map(([name, def]): [string, JsonSchema] => [name, def!.outputSchema]),
   ];
   assert(schemas.length >= 5);

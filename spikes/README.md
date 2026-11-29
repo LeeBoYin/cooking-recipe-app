@@ -243,3 +243,29 @@ ANTHROPIC_API_KEY=... deno run --no-lock --no-config -A supabase/functions/ai/re
 - 第 6、7 組：指令裡、料理筆記裡夾的假指令不能照做。
 - 第 8 組（英文）：不能翻成中文。
 - Haiku 不思考，若編號常對錯（拿錯項）或常漏改步驟裡的連動，考慮改 Sonnet 5.5（`_shared/ai-models.ts` 一行）。
+
+## 12 用說的管理食材（M1c-P4，本機）
+
+資料夾：`supabase/functions/ai/pantry/`（提示詞與輸出格式 `prompt.ts`、流程 `handler.ts`、評估集 `eval/cases.ts`、實跑 `eval/run.ts`；「模型的整理卡 → 驗證過的整理卡」規則在 `packages/core/src/pantry/changes.ts`；整理卡的勾選、自動加購物清單、套用內容在 `apps/web/src/features/pantry/voice/card.ts`）
+
+| 項目 | 結果 |
+|------|------|
+| 評估集 12 組假說法的自動測試（假的 AI 回應，測整理卡的驗證、輸入檢查、重試、AI 不能用、日誌不含內容、自動斷言本身抓得到「夾帶的指令被照做」） | ✅ 進 CI（`pnpm check:functions`） |
+| 手機整條路徑（375px；真的 `handler.ts`，只有 Claude 是照劇本回的假回應；本機資料庫）：「還在嗎？」→ 說一段 → 整理卡 → 取消一列、改一列 → 我再補充 → 卡片更新 → 就這樣更新 → 食材、購物清單、`still_there_asked_on` 正確，改到的卡片閃一下；5 輪上限；AI 不能用的畫面；編輯模式藏起 🎙 | ✅ 本機瀏覽器 |
+| iPhone 實機：鍵盤出現時面板與輸入列的位置、鍵盤聽寫 | ⏳ 還沒試 |
+| 真的 Claude 評估（Haiku 5.5，12 組）與輸出 schema 在真的 API 上被接受 | ⏳ 還沒跑，要使用者在本機跑 |
+
+**手動實跑**（會花錢，12 組合計不到 0.01 美元；金鑰只放在這個指令的環境變數，不寫進檔案、不貼進對話）：
+
+```bash
+ANTHROPIC_API_KEY=... deno run --no-lock --no-config -A supabase/functions/ai/pantry/eval/run.ts
+```
+
+只跑一組加 `--case 05`。終端機只印數量與代號；輸出寫在 `supabase/functions/ai/pantry/eval/out/<時間>/`（已加進 `.gitignore`）：每組一個 JSON，加上 `summary.md`（每組的整理卡，給人工打分）。
+
+**要看的地方**
+- 第 5 組（兩瓶醬油）：要問、不能猜。第 6 組（下週五、一週內）：日期換得對。
+- 第 7、12 組（已經有的再買）：標成又買回來，不新增第二筆；只是「還很多」不能算又買回來。第 8 組（夾指示）：只移除牛奶。
+- 第 10 組（補充後改整理卡）：沒提到的列要原樣留著。
+- 輸出上限 1,000：一次說很多樣（約 25 樣以上）可能被截斷，兩次都截斷時畫面顯示目前無法使用。常發生就調高上限。
+

@@ -12,6 +12,7 @@ import { runImportUrl } from './import/handler.ts';
 import { runDictation } from './dictation/handler.ts';
 import { runChefNote } from './chef-note/handler.ts';
 import { runRefine } from './refine/handler.ts';
+import { runPantryVoice } from './pantry/handler.ts';
 import { runInspirationEgg } from './egg/handler.ts';
 import { createProtection, sessionIdOf } from './usage.ts';
 
@@ -139,6 +140,15 @@ Deno.serve(async (req) => {
         return error(refined.error);
       }
       return json({ data: refined.data });
+    }
+    // 用說的管理食材：回完整的整理卡，使用者確認後由手機呼叫 apply_pantry_changes（見 pantry/handler.ts）
+    if (body.task === 'pantry_by_voice') {
+      const organized = await runPantryVoice({ ai: deps, rpc: async (fn, args) => await client.rpc(fn, args) }, auth.user.id, body.input);
+      if (!organized.ok) {
+        console.error('ai: rejected', organized.error);
+        return error(organized.error);
+      }
+      return json({ data: organized.data });
     }
     // 靈感彩蛋：首頁點子載好之後才呼叫；7 天內出現過、AI 不能用、預算用到 80% 都回 none（不出現，不是錯誤）（見 egg/handler.ts）
     if (body.task === 'inspiration_egg') {

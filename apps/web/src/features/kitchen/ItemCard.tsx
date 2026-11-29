@@ -18,13 +18,14 @@ const BADGE_STEP = 10; // 疊在下面的每一個往左錯開幾 px
 // 廚房清單的小卡片（食材、廚具共用）：圖示加名稱，不放標籤。
 // 右上角是疊在一起的狀態小圖示（最重要的在最上層）；編輯模式換成刪除鈕蓋過整疊，卡片本身不進編輯頁。
 export function ItemCard({
-  to, name, visual, badges = [], editing, onRemove,
+  to, name, visual, badges = [], editing, flash = false, onRemove,
 }: {
   to: string;
   name: string;
   visual: ReactNode;
   badges?: ItemStatus[]; // 依重要性排好
   editing: boolean;
+  flash?: boolean; // 剛剛被改到：底色閃一下
   onRemove: () => void;
 }) {
   const intl = useIntl();
@@ -35,7 +36,7 @@ export function ItemCard({
       <span className="w-full truncate text-center">{name}</span>
     </>
   );
-  const cls = 'flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-card border border-line bg-surface px-1 py-1.5 text-small text-ink no-underline';
+  const cls = `flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-card border border-line bg-surface px-1 py-1.5 text-small text-ink no-underline${flash ? ' card-flash' : ''}`;
   return (
     <li className="relative">
       {editing ? <div className={cls}>{body}</div> : <Link to={to} className={cls}>{body}</Link>}

@@ -106,6 +106,7 @@
 |------|------|--------|
 | 真的 Claude 評估：首頁點子、展開做法 | 兩組評估集（`spikes/README.md` 06、08）寫好了。展開做法跑過一次，5 組只過 1 組，修正在 M1b-07，修完要再用真的 Claude 重跑；首頁點子還沒跑。跑法見該檔 | M1b-01 開工前（當作改 L1 前的基準） |
 | 真的 Claude 評估：用說的改食譜 | 評估集 8 組（`functions/ai/refine/eval/`）寫好了，還沒用真的 Claude 跑（Haiku 5.5）；跑法見 `spikes/README.md` 11。結果不好就改用 Sonnet 5.5 | M1b 收尾前 |
+| 真的 Claude 評估：用說的管理食材 | 評估集 12 組（`functions/ai/pantry/eval/`）寫好了，還沒用真的 Claude 跑（Haiku 5.5）；跑法見 `spikes/README.md` 12。結果不好就改用 Sonnet 5.5 | M1c 驗收前 |
 | Google 登入設定 | 程式已完成（M1a-01b、M1a-02）。要使用者自己在 Google Cloud 建 OAuth 用戶端（授權的來源 `https://tsu-siann.today`，測試專案加 `https://staging.tsu-siann.today`），並在 Supabase Auth 開啟 Google、設定 Site URL 與重新導向網址，並啟用「建立使用者前」hook | 正式邀請前 |
 | 背景食材正規化的測試站驗證 | `background-jobs` 的 `normalize_ingredients` 任務真的呼叫 Claude（Haiku）還沒在測試站驗過；由使用者手動在測試站加一個字典對不到的食材、看對應是否寫進全站對應 | 隨時，越早越好 |
 | iPhone 實機確認 | 和大廚聊聊的鍵盤避開（M1a-09h）、對話頁還沒有對話時往上滑整頁不再往下移（M1b-12）、頁面轉場與 Safari 手勢返回（M1a-09i）還沒用 iPhone 確認，使用者自己用的時候順便看 | 自己用的期間 |
@@ -131,6 +132,7 @@
 | M1c 之後 | 大廚的「手邊優先」改用期限的比例分級（目前是 3 天內到期，食材頁的「快到期」用比例分級，兩邊不一樣）。要重跑首頁點子的真 Claude 評估 | 優化 | [03](03-ai-design.md#l1候選評分送給-ai-的候選) |
 | M1c 之後 | 首頁的到期小卡還沒做：有食材 🟠 即將到期時在首頁出現一張小卡，點了打開 `/kitchen?filter=expiring`。版面要先設計、寫進 [17](17-visual-design.md#首頁) | 擴充 | [02](02-features.md#期限選填與到期提醒) |
 | M1c 之後 | 食材很多時，清單上方加名稱搜尋（先看篩選夠不夠用） | 優化 | [02](02-features.md#c-食材手邊有的) |
+| M1c 之後 | 自訂名稱的食材再買回來不會刷新加入日期（用說的只清掉快用完了），之後可能仍被問「還在嗎？」 | 優化 | [03](03-ai-design.md#用說的管理食材) |
 | M1a 之後 | 食材對應的手動修正畫面（「這其實是○○」）：後端的 `set_my_ingredient_mapping` 已有，看測試時常錯在哪，再決定入口放食材清單、食譜頁或兩邊 | 擴充 | [16](16-backend-implementation.md) |
 |  | 首頁點子與口述整理改用 Haiku 5.5 的比較 | 優化 | [03](03-ai-design.md#之後可以擴充與檢討) |
 | M1a 上線一個月後 | 實際的 AI 費用和估計比對 | 檢討 | [03](03-ai-design.md#之後可以擴充與檢討) |

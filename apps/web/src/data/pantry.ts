@@ -1,10 +1,11 @@
 // 食材（廚房有什麼）。權限由資料庫的 RLS 判斷，這裡只負責讀寫。
 // 新增、移除、復原一律走資料庫函式；直接改的只有放哪裡、想先用掉、快用完了、期限、備註。
-// 新增食材頁一次套用多筆（含改到已經有的那幾樣）走 apply_pantry_changes。
+// 新增食材頁與用說的整理卡一次套用多筆走 apply_pantry_changes。
 import { newId } from '@zhusha/core';
 import type { StorageZone as Zone } from '@zhusha/ingredients';
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
+import type { NewShoppingItem } from './shopping.ts';
 
 export type PantryItem = Row<'pantry_items'>;
 export type StorageZone = PantryItem['zone'];
@@ -99,17 +100,24 @@ export async function listLastZones(kitchenId: string): Promise<Record<string, Z
 
 // 改已經有的一樣食材；沒帶的欄位不動
 export type PantryItemUpdate = { id: string } & Partial<
-  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'running_low' | 'expires_at'>
+  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'running_low' | 'expires_at' | 'still_there_asked_on'>
 >;
 
-export type PantryChanges = { add: NewPantryItem[]; update: PantryItemUpdate[] };
+export type PantryChanges = {
+  add: NewPantryItem[];
+  update: PantryItemUpdate[];
+  remove?: string[];
+  shopping?: NewShoppingItem[];
+};
 
-// 一次套用多筆新增與修改，全部成功或全部不做
-export async function applyPantryChanges(kitchenId: string, { add, update }: PantryChanges): Promise<PantryItem[]> {
+// 一次套用多筆食材與購物清單的變更，全部成功或全部不做。回傳新增、修改、移除到的食材
+export async function applyPantryChanges(kitchenId: string, { add, update, remove = [], shopping = [] }: PantryChanges): Promise<PantryItem[]> {
   const { data, error } = await supabase().rpc('apply_pantry_changes', {
     p_kitchen: kitchenId,
     p_add: add,
     p_update: update,
+    p_remove: remove,
+    p_shopping: shopping,
   });
   if (error) throw error;
   return data;

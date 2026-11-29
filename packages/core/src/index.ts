@@ -26,6 +26,7 @@ export {
 } from './ideas/score.ts';
 export { todayInTimeZone } from './ideas/pick.ts';
 export { expiryLevel, EXPIRY_SOON_RULE, EXPIRY_URGENT_RULE, type ExpiryLevel } from './pantry/expiry.ts';
+export * from './pantry/changes.ts';
 export {
   CHEF_PERSONAS, DEFAULT_CHEF_PERSONA, isChefPersona, timeBand, hourInTimeZone, buildChefCatalog, pickChefLine,
   type ChefPersona, type TimeBand, type ChefCatalog, type ChefLineInput,

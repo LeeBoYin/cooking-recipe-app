@@ -199,3 +199,17 @@ html[data-vt='back']::view-transition-new(root) {
     background-image: none;
   }
 }
+
+/* 用說的整理套用後，改到的食材卡閃一下（17〈大廚的整理面板〉） */
+@keyframes card-flash {
+  0%, 60% { background-color: var(--color-bulb-soft); }
+  100% { background-color: var(--color-surface); }
+}
+.card-flash {
+  animation: card-flash 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-flash {
+    animation: none;
+  }
+}
