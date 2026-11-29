@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { DictationResult } from '@zhusha/core';
-import { applyResult, currentOf, hasRawDictation, withRawDictation } from './dictation.ts';
-import { emptyForm, type EditorForm } from './model.ts';
+import { applyResult, currentOf, defaultServingsOf, hasRawDictation, withRawDictation } from './dictation.ts';
+import { emptyForm, startingForm, type EditorForm } from './model.ts';
 
 const photo = { id: 'p1', width: 1, height: 1 };
 const form = (over: Partial<EditorForm> = {}): EditorForm => ({ ...emptyForm(), ...over });
 const result = (over: Partial<DictationResult> = {}): DictationResult => ({
-  title: '', story: '', tips: '', ingredients: [], steps: [], highlights: [], difficulty: null, ...over,
+  title: '', story: '', tips: '', servings: null, ingredients: [], steps: [], highlights: [], difficulty: null, ...over,
 });
 
 describe('currentOf', () => {
   it('空白列略過、文字去頭尾空白、難易度來源帶出去', () => {
     const f = form({
       title: ' 炒蛋 ',
+      servingsIsDefault: false,
       ingredients: [{ id: 'i1', text: '蛋 2 顆 ' }, { id: 'i2', text: ' ' }],
       steps: [{ id: 's1', text: '炒' }, { id: 's2', text: '', photo }],
       difficulty: { values: { ingredients: 1, equipment: 1, time: 1, technique: 1, failure_risk: 1 }, source: 'author' },
     });
-    expect(currentOf(f, null)).toEqual({ title: '炒蛋', story: '', tips: '', ingredients: ['蛋 2 顆'], steps: ['炒'], highlights: [], difficultySource: 'author' });
+    expect(currentOf(f, null)).toEqual({ title: '炒蛋', story: '', tips: '', servings: 2, ingredients: ['蛋 2 顆'], steps: ['炒'], highlights: [], difficultySource: 'author' });
   });
   it('心得裡留著的原話不算作者寫的', () => {
     const f = withRawDictation(form({ story: '很累。' }), '培根先煎', null);
@@ -92,5 +93,27 @@ describe('withRawDictation', () => {
     const once = withRawDictation(form({ story: '心得' }), '第一段', null);
     const twice = withRawDictation(once, '第二段', '第一段');
     expect(twice.story).toBe('心得\n\n第二段');
+  });
+});
+
+describe('份量', () => {
+  it('沒動過的預設份量不算填過：送 null、帶預設人數當提示', () => {
+    expect(currentOf(emptyForm(4), null).servings).toBeNull();
+    expect(defaultServingsOf(emptyForm(4))).toEqual({ defaultServings: 4 });
+    const mine = form({ servings: 3, servingsIsDefault: false });
+    expect(currentOf(mine, null).servings).toBe(3);
+    expect(defaultServingsOf(mine)).toEqual({});
+  });
+  it('口述說的份量填進還沒填的欄位，之後就算填過；作者填過的不改', () => {
+    const filled = applyResult(emptyForm(4), result({ servings: 2 }), null);
+    expect([filled.form.servings, filled.form.servingsIsDefault, filled.fieldCount]).toEqual([2, false, 1]);
+    expect(applyResult(form({ servings: 3, servingsIsDefault: false }), result({ servings: 2 }), null).form.servings).toBe(3);
+    expect(applyResult(emptyForm(4), result(), null).form.servingsIsDefault).toBe(true);
+  });
+  it('新的一篇與沒帶份量的匯入是預設值；點子帶進來的算填過', () => {
+    const draft = { servings: 2, ingredients: [], steps: [], tips: '' };
+    expect(startingForm(4, undefined, undefined).servingsIsDefault).toBe(true);
+    expect(startingForm(4, '炒蛋', draft).servingsIsDefault).toBe(false);
+    expect(startingForm(4, '炒蛋', { ...draft, servingsIsDefault: true }).servingsIsDefault).toBe(true);
   });
 });

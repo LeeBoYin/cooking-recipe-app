@@ -11,7 +11,7 @@ import { runExpandSteps } from './expand/handler.ts';
 import { runImportUrl } from './import/handler.ts';
 import { runDictation } from './dictation/handler.ts';
 import { runChefNote } from './chef-note/handler.ts';
-import { runRefine } from './refine/handler.ts';
+import { runRecipeChat } from './recipe-chat/handler.ts';
 import { runPantryVoice } from './pantry/handler.ts';
 import { runInspirationEgg } from './egg/handler.ts';
 import { createProtection, sessionIdOf } from './usage.ts';
@@ -132,14 +132,14 @@ Deno.serve(async (req) => {
       }
       return json({ data: note.data });
     }
-    // 用說的改食譜：只回要改的欄位與新值，手機列出「會改這些」讓作者確認（見 refine/handler.ts）
-    if (body.task === 'edit_by_voice') {
-      const refined = await runRefine({ ai: deps, rpc: async (fn, args) => await client.rpc(fn, args) }, auth.user.id, body.input);
-      if (!refined.ok) {
-        console.error('ai: rejected', refined.error);
-        return error(refined.error);
+    // 和大廚一起寫：回一句話、要改的地方與追問，手機直接套進編輯頁（見 recipe-chat/handler.ts）
+    if (body.task === 'recipe_chat') {
+      const written = await runRecipeChat({ ai: deps, rpc: async (fn, args) => await client.rpc(fn, args) }, auth.user.id, body.input);
+      if (!written.ok) {
+        console.error('ai: rejected', written.error);
+        return error(written.error);
       }
-      return json({ data: refined.data });
+      return json({ data: written.data });
     }
     // 用說的管理食材：回完整的整理卡，使用者確認後由手機呼叫 apply_pantry_changes（見 pantry/handler.ts）
     if (body.task === 'pantry_by_voice') {

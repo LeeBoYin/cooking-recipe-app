@@ -26,7 +26,8 @@ export const AI_TASKS = {
   expand_steps: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 2000 },
   dictation: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 2000 },
   import_url: { model: 'claude-haiku-5-5', effort: 'low', thinking: 'off', maxOutputTokens: 2000 },
-  edit_by_voice: { model: 'claude-haiku-5-5', effort: 'low', thinking: 'off', maxOutputTokens: 1000 },
+  // 和大廚一起寫：要判斷哪裡最值得問、修改直接套用，用 Sonnet
+  recipe_chat: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1500 },
   // 用說的管理食材：每輪都送整份食材清單，用便宜的 Haiku
   pantry_by_voice: { model: 'claude-haiku-5-5', effort: 'low', thinking: 'off', maxOutputTokens: 1000 },
   // 記錄時大廚的一句話：使用者在等，2 秒內回來才顯示；單獨一次呼叫、輸出很短

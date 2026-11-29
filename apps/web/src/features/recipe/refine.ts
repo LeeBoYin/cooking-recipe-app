@@ -1,4 +1,4 @@
-// 用說的改食譜（M1b-04a）：編輯頁的表單 ⇄ edit_by_voice 任務的輸入，以及把確認過的變更套進表單（純函式，方便測試）。
+// 用說的改食譜（M1b-04a）：編輯頁的表單 ⇄ recipe_chat 任務的食譜，以及把確認過的變更套進表單（純函式，方便測試）。
 import { newId, type RefineChange, type RefineCurrent, type RefineListChange } from '@zhusha/core';
 import type { EditorForm, EditorIngredient, EditorStep } from './model.ts';
 
@@ -10,6 +10,7 @@ export function refineCurrentOf(form: EditorForm): RefineCurrent {
     title: form.title.trim(),
     story: form.story.trim(),
     tips: form.tips.trim(),
+    servings: form.servingsIsDefault ? null : form.servings,
     ingredients: form.ingredients.filter((i) => filled(i.text)).map((i) => i.text.trim()),
     steps: form.steps.filter((s) => filled(s.text)).map((s) => s.text.trim()),
   };
@@ -58,7 +59,14 @@ function applyList<T extends { id: string; text: string }>(
 
 export function applyChanges(form: EditorForm, changes: RefineChange[]): { form: EditorForm; count: number } {
   const next: EditorForm = { ...form };
-  for (const c of changes) if (c.kind === 'field') next[c.field] = c.to;
+  for (const c of changes) {
+    if (c.kind !== 'field') continue;
+    if (c.field === 'servings') {
+      next.servings = Number(c.to);
+      next.servingsIsDefault = false;
+    }
+    else next[c.field] = c.to;
+  }
   next.ingredients = applyList<EditorIngredient>(form.ingredients, 'ingredient', changes, (text) => ({ id: newId(), text }), () => false);
   next.steps = applyList<EditorStep>(form.steps, 'step', changes, (text) => ({ id: newId(), text }), (s) => !!s.photo);
   return { form: next, count: changes.length };

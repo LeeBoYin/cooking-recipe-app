@@ -1,7 +1,7 @@
-// 用說的評估集實跑（手動，不進 CI）：用真的 Claude 跑 10 組假的口述，Sonnet 5.5（正式模型）與 Haiku 5.5 各跑一次，
+// 用說的評估集實跑（手動，不進 CI）：用真的 Claude 跑 12 組假的口述，Sonnet 5.5（正式模型）與 Haiku 5.5 各跑一次，
 // 比較「整理得準不準」：作者填的內容有沒有被改（程式合併規則）、自動斷言、token、成本、延遲，
-// 並把整理結果寫進 summary.md，給人工打分（填對、沒亂補、口吻對）。差距小就把 dictation 改用 Haiku（改 _shared/ai-models.ts）。
-// 會花錢（10 組 × 2 個模型，合計不到 1 美元）。
+// 並把整理結果寫進 summary.md，給人工打分（填對、沒亂補、追問問得好不好、口吻對）。差距小就把 dictation 改用 Haiku（改 _shared/ai-models.ts）。
+// 會花錢（12 組 × 2 個模型，合計不到 1 美元）。
 //
 // 在你自己的終端機執行，金鑰只放在這個指令的環境變數（不要貼進對話、不要寫進檔案）：
 //
@@ -11,11 +11,11 @@
 // 這裡每組只呼叫一次 Claude（不含自動重寫）：看第一次的輸出有多常守住作者填的內容，才知道重寫會多常發生。
 import { AI_TASKS, costUsd, type TaskConfig } from '../../../_shared/ai-models.ts';
 import { validate } from '../../../_shared/json-schema.ts';
-import { DICTATION_LIMITS, type DictationResult, mergeKeepingOriginals } from '../../../../../packages/core/src/index.ts';
+import { DICTATION_LIMITS, type DictationResult, mergeKeepingOriginals, type RecipeAsk, recipeChatReply } from '../../../../../packages/core/src/index.ts';
 import { createClaude } from '../../claude.ts';
 import type { ClaudeResponse } from '../../pipeline.ts';
 import { buildDictationPrompt, DICTATION_SCHEMA, type RawDictation } from '../prompt.ts';
-import { buildResult } from '../handler.ts';
+import { buildResult, dictationAsks } from '../handler.ts';
 import { DICTATION_CASES } from './cases.ts';
 
 const args = new Map<string, string>();
@@ -49,6 +49,8 @@ interface Row {
   cost: number;
   ms: number;
   result: DictationResult | null;
+  reply: string;
+  asks: RecipeAsk[];
   error?: string;
 }
 const rows: Row[] = [];
@@ -95,17 +97,20 @@ for (const m of MODELS) {
       mergeKeepingOriginals(cur.ingredients, raw.ingredients, DICTATION_LIMITS.ingredients, DICTATION_LIMITS.ingredient) !== null &&
       mergeKeepingOriginals(cur.steps, raw.steps, DICTATION_LIMITS.steps, DICTATION_LIMITS.step) !== null;
     const result = raw ? buildResult(cur, raw) : null;
+    const asks = raw && result ? dictationAsks(raw, result) : [];
     const row: Row = {
       model: m.name,
       case: c.id,
       ok: !!raw,
       keptOriginals: kept,
-      assertFails: result ? c.assert(result) : ['沒有有效的輸出'],
+      assertFails: result ? c.assert(result, asks) : ['沒有有效的輸出'],
       input: res?.usage.inputTokens ?? 0,
       output: res?.usage.outputTokens ?? 0,
       cost: res ? costUsd(res.model, res.usage) : 0,
       ms,
       result,
+      reply: recipeChatReply(raw?.reply ?? ''),
+      asks,
       ...(error ? { error } : {}),
     };
     rows.push(row);
@@ -121,7 +126,7 @@ for (const m of MODELS) {
   const sum = (f: (r: Row) => number) => rs.reduce((a, r) => a + f(r), 0);
   md += `| ${m.name} | ${rs.length} | ${rs.filter((r) => r.ok).length} | ${rs.filter((r) => r.keptOriginals).length}/${rs.length} | ${rs.filter((r) => r.assertFails.length === 0).length}/${rs.length} | ${Math.round(sum((r) => r.input) / n)} | ${Math.round(sum((r) => r.output) / n)} | ${(sum((r) => r.cost) / n).toFixed(5)} | ${Math.round(sum((r) => r.ms) / n)}ms |\n`;
 }
-md += `\n## 各組（人工打分：填得對 1–5、沒亂補 1–5、口吻 1–5；兩個模型並排比）\n`;
+md += `\n## 各組（人工打分：填得對 1–5、沒亂補 1–5、追問 1–5、口吻 1–5；兩個模型並排比）\n`;
 for (const c of DICTATION_CASES.filter((x) => !only || x.id.startsWith(only))) {
   md += `\n### ${c.id}　${c.name}\n\n期待：${c.expectation}\n\n口述：${c.input.text}\n`;
   for (const m of MODELS) {
@@ -131,7 +136,8 @@ for (const c of DICTATION_CASES.filter((x) => !only || x.id.startsWith(only))) {
     const x = r.result;
     if (x) {
       md += `- 標題：${x.title}\n- 心得：${x.story}\n- 料理筆記：${x.tips}\n- 值得記住：${x.highlights.join('、') || '（沒有）'}\n- 難易度：${x.difficulty ? Object.values(x.difficulty).join('／') : '（不回傳）'}\n`;
-      md += `- 食材：${x.ingredients.map((i) => `${i.text}${i.from === null ? '（新）' : ''}`).join('；')}\n- 步驟：${x.steps.map((s, i) => `${i + 1}. ${s.text}${s.from === null ? '（新）' : ''}`).join(' ')}\n\n打分：填得對 ＿　沒亂補 ＿　口吻 ＿\n`;
+      md += `- 份量：${x.servings ?? '（空）'}\n- 大廚：${r.reply}\n- 追問：${r.asks.map((a) => `（${a.topic}）${a.question}［${a.options.join('／')}］`).join('；') || '（沒有）'}\n`;
+      md += `- 食材：${x.ingredients.map((i) => `${i.text}${i.from === null ? '（新）' : ''}`).join('；')}\n- 步驟：${x.steps.map((s, i) => `${i + 1}. ${s.text}${s.from === null ? '（新）' : ''}`).join(' ')}\n\n打分：填得對 ＿　沒亂補 ＿　追問 ＿　口吻 ＿\n`;
     }
   }
 }

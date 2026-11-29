@@ -82,3 +82,17 @@ describe('型別', () => {
     expect([ok, bad]).toHaveLength(2);
   });
 });
+
+describe('和大廚一起寫', () => {
+  it('askTopic 可以不帶；帶了要是追問的主題；其他屬性必填', () => {
+    const turn = (props: Record<string, unknown>) => validateEvent(ev('recipe.chat_turn', { props }), NOW);
+    expect(turn({ result: 'changed', changeCount: 2 })?.props).toEqual({ result: 'changed', changeCount: 2 });
+    expect(turn({ result: 'no_change', changeCount: 0, askTopic: 'amount' })?.props).toMatchObject({ askTopic: 'amount' });
+    expect(turn({ result: 'changed', changeCount: 1, askTopic: '醬油放多少' })).toBeNull();
+    expect(turn({ result: 'changed' })).toBeNull();
+    expect(turn({ result: 'changed', changeCount: 1, text: 'x' })).toBeNull();
+    expect(validateEvent(ev('recipe.chat_answer', { props: { topic: 'servings', how: 'skip' } }), NOW)).not.toBeNull();
+    expect(validateEvent(ev('recipe.chat_undo'), NOW)).not.toBeNull();
+    expect(validateEvent(ev('recipe.refine_by_voice', { props: { result: 'applied', changeCount: 1 } }), NOW)).toBeNull();
+  });
+});

@@ -56,7 +56,7 @@ describe('markChefChanges', () => {
 describe('和用說的、改食譜接起來', () => {
   it('用說的整理：新填的欄位與列是「大廚加的」，作者原本的不標', () => {
     const result: DictationResult = {
-      title: '別的名字', story: '很開心', tips: '', highlights: [], difficulty: null,
+      title: '別的名字', story: '很開心', tips: '', servings: null, highlights: [], difficulty: null,
       ingredients: [{ text: '蛋 2 顆', from: 0 }, { text: '蔥花', from: 1 }, { text: '鹽 適量', from: null }],
       steps: [{ text: '炒蛋', from: 0 }, { text: '起鍋', from: 1 }],
     };

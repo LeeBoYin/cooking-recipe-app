@@ -49,6 +49,8 @@ export type EditorForm = {
   story: string;
   photos: EditorPhoto[]; // 上方的照片，第一張是封面
   servings: number;
+  // 份量還是預設值（新的一篇，作者沒動過、也不是帶進來的）：用說的時當作還沒填。只在編輯器裡，不存進資料庫
+  servingsIsDefault: boolean;
   ingredients: EditorIngredient[];
   steps: EditorStep[];
   tips: string;
@@ -61,7 +63,8 @@ export type EditorForm = {
 export const DEFAULT_SERVINGS = 2;
 
 // 新食譜預先帶入的內容（從收藏的點子「做了，記錄一篇」進來）：大廚展開好的食材與步驟，已經依偏好轉成編輯頁的文字
-export type EditorDraft = { servings: number; ingredients: EditorIngredient[]; steps: { id: string; text: string }[]; tips: string };
+// servingsIsDefault：帶進來的內容沒有份量（匯入的網頁沒寫），servings 只是預設值
+export type EditorDraft = { servings: number; servingsIsDefault?: boolean; ingredients: EditorIngredient[]; steps: { id: string; text: string }[]; tips: string };
 
 // 新食譜的起點：空白表單加上菜名與帶入的內容
 export function startingForm(servings: number | undefined, title: string | undefined, draft: EditorDraft | undefined, source: RecipeSource | null = null): EditorForm {
@@ -69,7 +72,7 @@ export function startingForm(servings: number | undefined, title: string | undef
     ...emptyForm(servings),
     title: title ?? '',
     source,
-    ...(draft ? { servings: draft.servings, ingredients: draft.ingredients, steps: draft.steps, tips: draft.tips } : {}),
+    ...(draft ? { servings: draft.servings, servingsIsDefault: draft.servingsIsDefault ?? false, ingredients: draft.ingredients, steps: draft.steps, tips: draft.tips } : {}),
   };
 }
 
@@ -79,6 +82,7 @@ export function emptyForm(servings = DEFAULT_SERVINGS): EditorForm {
     story: '',
     photos: [],
     servings,
+    servingsIsDefault: true,
     ingredients: [],
     steps: [],
     tips: '',
@@ -125,6 +129,7 @@ export function formFromRecipe(recipe: Recipe, photos: Photo[]): EditorForm {
     story: recipe.story ?? '',
     photos: photos.filter((p) => p.owner_type === 'recipe').map(toEditorPhoto),
     servings: recipe.servings ?? DEFAULT_SERVINGS,
+    servingsIsDefault: false, // 存過的草稿重開之後，一律算填過
     ingredients: (recipe.ingredients as RecipeIngredient[]).map((i) => ({ id: i.id, text: i.raw_text })),
     steps: steps.map((s) => {
       const photo = photos.find((p) => p.owner_type === 'recipe_step' && p.owner_id === s.id);

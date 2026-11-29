@@ -3,6 +3,8 @@
 // 屬性只能是列舉、整數或布林，不能是自由文字——不記任何內容。
 // 新增事件或屬性時，要同時更新 14 的事件清單，和資料庫的 `private.product_event_names()`（有測試比對）。
 
+import { RECIPE_ASK_TOPICS } from '../recipe-gaps.ts';
+
 // 畫面清單：`screen` 只能是這些代碼，由路由表對應（apps/web 的 trackScreen）
 export const TRACK_SCREENS = [
   'home',
@@ -38,7 +40,7 @@ export type TrackScreen = (typeof TRACK_SCREENS)[number];
 export const TRACK_PLATFORMS = ['ios', 'android', 'desktop'] as const;
 export type TrackPlatform = (typeof TRACK_PLATFORMS)[number];
 
-type EnumProp = { readonly kind: 'enum'; readonly values: readonly string[] };
+type EnumProp = { readonly kind: 'enum'; readonly values: readonly string[]; readonly optional?: true };
 type IntProp = { readonly kind: 'int'; readonly max: number };
 type BoolProp = { readonly kind: 'bool' };
 type PropSpec = EnumProp | IntProp | BoolProp;
@@ -46,11 +48,12 @@ type PropSpec = EnumProp | IntProp | BoolProp;
 const e = <const V extends readonly string[]>(values: V) => ({ kind: 'enum', values }) as const;
 const n = (max: number) => ({ kind: 'int', max }) as const;
 const b = { kind: 'bool' } as const;
+const opt = <const P extends EnumProp>(spec: P) => ({ ...spec, optional: true }) as const;
 
 const SOURCES = ['home', 'chat', 'egg'] as const; // egg：首頁的靈感彩蛋
 const SLOTS = ['familiar', 'twist', 'adventure'] as const;
 
-// 每個事件的屬性：宣告的屬性一律必填、不能多給
+// 每個事件的屬性：宣告的屬性一律必填（標 opt 的可以不帶）、不能多給
 export const TRACK_EVENTS = {
   'app.open': {},
   'screen.view': {},
@@ -68,9 +71,12 @@ export const TRACK_EVENTS = {
   'record.chef_note': { result: e(['shown', 'none']) },
   // 還原食譜版本：只記操作，不記是哪一版、哪一篇
   'recipe.revision_restored': {},
-  // 用說的改食譜：大廚列出「會改這些」（proposed）、沒聽出要改哪裡（empty）、AI 不能用（unavailable）、
-  // 作者確認套用（applied）、作者按取消（cancelled）；changeCount 是列出或套用的處數（其他結果是 0）。不記指令與內容
-  'recipe.refine_by_voice': { result: e(['proposed', 'empty', 'unavailable', 'applied', 'cancelled']), changeCount: n(30) },
+  // 和大廚一起寫的一輪：有改到、沒聽出要改哪裡、AI 不能用；changeCount 是改了幾處；
+  // askTopic 是這一輪顯示的追問主題，沒有就不帶。都不記使用者的話與內容
+  'recipe.chat_turn': { result: e(['changed', 'no_change', 'unavailable']), changeCount: n(30), askTopic: opt(e(RECIPE_ASK_TOPICS)) },
+  'recipe.chat_answer': { topic: e(RECIPE_ASK_TOPICS), how: e(['option', 'text', 'skip']) },
+  // 復原一輪
+  'recipe.chat_undo': {},
   // 從網址或貼上的文字匯入：只記輸入方式與結果（程式直接讀、AI 擷取、失敗），不記網址與內容
   'import.finished': { input: e(['url', 'text']), result: e(['structured', 'ai', 'failed']) },
   'chat.start': {},
@@ -113,7 +119,10 @@ type PropValue<P> = P extends { kind: 'enum'; values: readonly (infer V)[] }
       ? boolean
       : never;
 
-export type TrackProps<N extends TrackEventName> = { [K in keyof (typeof TRACK_EVENTS)[N]]: PropValue<(typeof TRACK_EVENTS)[N][K]> };
+type OptionalKeys<S> = { [K in keyof S]: S[K] extends { optional: true } ? K : never }[keyof S];
+export type TrackProps<N extends TrackEventName> = {
+  [K in Exclude<keyof (typeof TRACK_EVENTS)[N], OptionalKeys<(typeof TRACK_EVENTS)[N]>>]: PropValue<(typeof TRACK_EVENTS)[N][K]>;
+} & { [K in OptionalKeys<(typeof TRACK_EVENTS)[N]>]?: PropValue<(typeof TRACK_EVENTS)[N][K]> };
 
 // 一個事件在線上的樣子（手機 → `track` 函式）
 export interface TrackWireEvent {
@@ -169,14 +178,19 @@ export function validateEvent(raw: unknown, now: number): TrackWireEvent | null 
   const given = props as Record<string, unknown>;
   const keys = Object.keys(given);
   const declared = Object.keys(spec);
-  if (keys.length !== declared.length) return null;
+  if (keys.some((k) => !Object.hasOwn(spec, k))) return null;
   for (const key of declared) {
     const s = spec[key];
-    if (!s || !Object.hasOwn(given, key) || !propOk(s, given[key])) return null;
+    if (!s) return null;
+    if (!Object.hasOwn(given, key)) {
+      if (s.kind === 'enum' && s.optional) continue;
+      return null;
+    }
+    if (!propOk(s, given[key])) return null;
   }
   const out: TrackWireEvent = { name: ev.name, sessionId: ev.sessionId, at: new Date(at).toISOString() };
   if (ev.screen !== undefined) out.screen = ev.screen as string;
-  if (declared.length > 0) out.props = Object.fromEntries(declared.map((k) => [k, given[k] as string | number | boolean]));
+  if (keys.length > 0) out.props = Object.fromEntries(keys.map((k) => [k, given[k] as string | number | boolean]));
   return out;
 }
 
