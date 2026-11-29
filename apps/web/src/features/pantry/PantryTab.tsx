@@ -1,6 +1,6 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
 import { useCurrentKitchen, usePantryItems } from '../../data/hooks.ts';
@@ -8,6 +8,7 @@ import { track } from '../../data/track.ts';
 import { ActionBar } from '../kitchen/ActionBar.tsx';
 import { ItemCard } from '../kitchen/ItemCard.tsx';
 import { StockCard } from '../kitchen/StockCard.tsx';
+import { flashFrom } from '../shell/backState.ts';
 import { Icon, type IconName } from '../shell/Icon.tsx';
 import { ZONES, ZONE_ICON, displayName } from './labels.ts';
 import { allFlagged, type BulkFlag } from './bulk.ts';
@@ -15,7 +16,7 @@ import { BulkBar } from './BulkBar.tsx';
 import { useBulkActions } from './useBulkActions.ts';
 import { todayIn } from './dates.ts';
 import { FilterMenu } from './FilterMenu.tsx';
-import { PANTRY_FILTERS, filterItems, parseFilter, statusesOf, type PantryFilter } from './status.ts';
+import { PANTRY_FILTERS, filterItems, parseFilter, sortItems, statusesOf, type PantryFilter } from './status.ts';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
 import { OrganizeSheet } from './voice/OrganizeSheet.tsx';
 
@@ -32,9 +33,10 @@ export function PantryTab() {
   const bulk = useBulkActions(kitchen?.id, () => setPicked(null));
   const today = todayIn(kitchen?.timezone ?? 'Asia/Taipei');
 
-  // 用說的整理面板；套用後面板收起，改到的卡片閃一下
+  // 改到的卡片閃一下：編輯頁存檔回來（router state），或用說的整理面板套用後收起
   const [organizing, setOrganizing] = useState(false);
-  const [changed, setChanged] = useState<ReadonlySet<string>>(() => new Set());
+  const returned = flashFrom(useLocation().state);
+  const [changed, setChanged] = useState<ReadonlySet<string>>(() => new Set(returned ? [returned] : []));
   const flashing = !organizing && changed.size > 0;
   useEffect(() => {
     if (!flashing) return;
@@ -113,7 +115,7 @@ export function PantryTab() {
         </>
       ) : (
         ZONES.map((zone) => {
-          const inZone = shown.filter((i) => i.zone === zone);
+          const inZone = sortItems(shown.filter((i) => i.zone === zone), today);
           if (inZone.length === 0) return null;
           return (
             <section key={zone} aria-labelledby={`zone-${zone}`}>

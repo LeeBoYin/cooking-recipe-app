@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
+import { takeBackState } from './backState.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 
 // 取代 <BrowserRouter>：react-router 8 只有 <RouterProvider>（資料路由）會用 View Transitions，
@@ -50,7 +51,11 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
     const prevRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
     const scrollByKeyMap = scrollByKey.current;
-    const unlisten = history.listen(({ action, location }) => {
+    const unlisten = history.listen((update) => {
+      const { action } = update;
+      // 返回時帶回去的 state 只放在這一次的畫面上，不寫進瀏覽紀錄：之後再回到那一頁不會重來
+      const back = takeBackState();
+      const location = action === 'POP' && back ? { ...update.location, state: back } : update.location;
       const prev = current.current;
       const nextIdx = historyIdx();
       scrollByKeyMap.set(prev.location.key, window.scrollY);
