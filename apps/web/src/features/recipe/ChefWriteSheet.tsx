@@ -8,7 +8,8 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { ChefBubble, ThinkingRow, UserBubble } from '../../ui/chef-chat/Bubbles.tsx';
 import { Composer } from '../../ui/chef-chat/Composer.tsx';
 import { Options } from '../../ui/chef-chat/Options.tsx';
-import { chatTurns, askRemaining, EMPTY_CHAT, isFinished, isFull, skipAsk, turnDone, turnFailed, turnUndone, type ChatLine, type ChatState } from './chefChat.ts';
+import { Icon } from '../shell/Icon.tsx';
+import { chatTurns, askRemaining, EMPTY_CHAT, isFull, skipAsk, turnDone, turnFailed, turnUndone, type ChatLine, type ChatState } from './chefChat.ts';
 import type { EditorForm } from './model.ts';
 import type { ChefSnapshot, ChefTurnInput, ChefTurnResult } from './useRecipeEditor.ts';
 
@@ -162,10 +163,15 @@ export function ChefWriteSheet({ route, form, onTurn, onUndo, onChanged, onClose
         closed.current = true;
       }}
       header={(requestClose) => (
-        <div className="flex flex-none items-center gap-2 border-b border-line-soft px-4">
+        <div className="flex flex-none items-center gap-2 border-b border-line-soft px-4 pb-1">
           <h2 className="m-0 min-w-0 flex-1 font-round text-card-title">{title}</h2>
-          <button type="button" onClick={requestClose} className="min-h-11 shrink-0 border-0 bg-transparent px-1 text-caption font-[inherit] text-ink-muted">
-            <FormattedMessage id={isFinished(chat) ? 'common.close' : 'chefWrite.done'} />
+          <button
+            type="button"
+            onClick={requestClose}
+            aria-label={intl.formatMessage({ id: 'chefWrite.done' })}
+            className="grid size-11 flex-none place-items-center rounded-full border-0 bg-bulb-soft p-0 text-ink"
+          >
+            <Icon name="check" />
           </button>
         </div>
       )}
@@ -180,7 +186,6 @@ export function ChefWriteSheet({ route, form, onTurn, onUndo, onChanged, onClose
             maxLength={RECIPE_CHAT_USER_MAX_CHARS}
             readOnly={busy}
             sendDisabled={busy}
-            mic
             outlined
           />
         )
