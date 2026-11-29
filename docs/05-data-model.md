@@ -75,6 +75,8 @@ interface KitchenMember {
   defaultDinersAll: boolean;          // 在這個廚房找點子時，預設「全家一起吃」；預設 false＝只有自己
   joinedAt: Instant;
   leftAt?: Instant;                   // 離開或被移除；他加的食材顯示為「前成員」加的
+  shoppingSeenAt?: Instant;           // 最後一次在前景看著這個廚房的購物清單（M2，「看過就不通知」用；只經 mark_kitchen_seen 寫）
+  pantrySeenAt?: Instant;             // 最後一次在前景看著這個廚房的食材頁（同上）
   updatedAt: Instant;
 }
 
@@ -733,7 +735,7 @@ interface UserSettings extends UserEntity {   // 只有本人能讀
     defaultVisibility: Visibility;              // 記錄食譜的預設可見範圍，預設 'friends'
     showAllergensToFriends: boolean;            // 讓好友知道我的過敏原（P2），預設 false
     allowFriendSuggestions: boolean;            // 出現在「你可能認識」（P2），預設 false
-    notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，代碼和 Notification.type 相同；沒設定的預設開啟
+    notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，代碼和 Notification.type 相同；沒設定的預設開啟。設定畫面把幾類合成一個開關（例：廚房成員＝加入、離開、角色；購物清單＝改購物清單、買到的）
   };
 }
 ```
@@ -1120,7 +1122,8 @@ interface FriendShare {               // 分享給好友
 type NotificationType =
   | 'friend_request' | 'friend_accepted' | 'friend_share' | 'reaction' | 'comment' | 'comment_reply' | 'recipe_bookmarked'
   | 'cooked_your_recipe'                                             // M4
-  | 'kitchen_invite' | 'kitchen_member_joined' | 'kitchen_member_left' | 'kitchen_role_changed';   // kitchen_invite：已經是使用者的人收到廚房邀請，按「加入」接受   // 廚房相關（M2）；系統管理員指定管理者也用 kitchen_role_changed
+  | 'kitchen_invite' | 'kitchen_member_joined' | 'kitchen_member_left' | 'kitchen_role_changed'
+  | 'kitchen_shopping_changed' | 'kitchen_shopping_stocked';   // kitchen_invite：已經是使用者的人收到廚房邀請，按「加入」接受   // 廚房相關（M2）；系統管理員指定管理者也用 kitchen_role_changed
 
 interface Notification {
   id: string;
@@ -1128,8 +1131,26 @@ interface Notification {
   type: NotificationType;
   actorId: string;
   target?: { type: string; id: string };
+  data?: NotificationData;            // jsonb，pg_jsonschema 檢查、帶 schemaVersion；合併型的通知才有
   createdAt: string;
   readAt?: string;
+}
+
+interface NotificationData {          // kitchen_shopping_changed、kitchen_shopping_stocked
+  schemaVersion: 1;
+  kitchenId: string;
+  added: number; updated: number; removed: number;   // 購物清單的變動數；stocked 只用 added（買到幾樣）
+  names: string[];                    // 最多前 3 樣的名稱，例「醬油、蔥」
+}
+
+// 只在後端：待送的合併通知（M2）。同一位收件人、同一個廚房、同一位家人、同一種變動，還沒送出的只有一筆
+interface NotificationDigest {
+  id: string;
+  userId: string; kitchenId: string; actorId: string;
+  type: 'kitchen_shopping_changed' | 'kitchen_shopping_stocked';
+  items: { name: string; op: 'add' | 'update' | 'remove' | 'stock'; at: Instant }[];   // 最多 50 樣，超過只累加數量
+  deliverAt: Instant;                 // 第一個變動＋10 分鐘
+  createdAt: Instant;
 }
 
 interface ContentReport {             // 檢舉（公開上線前才做），送到管理後台；同時在 Recipe 加 takenDownAt、通知加 content_taken_down
