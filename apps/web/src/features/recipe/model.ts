@@ -1,6 +1,6 @@
 // 編輯頁的資料模型（純函式，方便測試）：資料庫的一篇食譜 ⇄ 編輯中的表單 ⇄ 要送出的變更。
 import { buildIngredientIndex, difficultyOverall, newId, parseIngredientLineNamed, type DifficultyValues } from '@zhusha/core';
-import { ingredients as dictionaryIngredients } from '@zhusha/ingredients';
+import { ingredients as dictionaryIngredients, getIngredient, MAX_ITEM_NAME_LENGTH, type ExistingItem } from '@zhusha/ingredients';
 import type { Highlight, RecipeDifficulty, RecipeIngredient, RecipeSource, RecipeStep, RecipeVisibility } from '@zhusha/shared-types';
 import type { Photo } from '../../data/photos.ts';
 import { recipeLimits, type Recipe, type RecipePatch, type RecipePhotoInput } from '../../data/recipes.ts';
@@ -169,6 +169,15 @@ export function toIngredient(id: string, text: string): RecipeIngredient {
     ...(parsed.amountMax !== undefined ? { amount_max: parsed.amountMax } : {}),
     ...(parsed.unit ? { unit: parsed.unit } : {}),
     optional: false,
+  };
+}
+
+// 食譜的一列食材 → 購物清單的一項：只要名字，不要數量。拆不出名字才用原文
+export function shoppingItemOf(ingredient: RecipeIngredient): ExistingItem {
+  const name = ingredient.name || toIngredient(ingredient.id, ingredient.raw_text).name || ingredient.raw_text.trim();
+  return {
+    raw_name: [...name].slice(0, MAX_ITEM_NAME_LENGTH).join('').trim(),
+    ingredient_id: getIngredient(ingredient.ingredient_id)?.id ?? null,
   };
 }
 

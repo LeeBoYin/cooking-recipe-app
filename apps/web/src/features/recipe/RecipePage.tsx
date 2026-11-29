@@ -15,7 +15,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { DifficultyRadar } from './DifficultyRadar.tsx';
-import { knownHighlights } from './model.ts';
+import { knownHighlights, shoppingItemOf } from './model.ts';
 import { PhotoViewer, type ViewerPhoto } from './PhotoViewer.tsx';
 import { RevisionsSheet } from './RevisionsSheet.tsx';
 import { ShoppingSheet } from './ShoppingSheet.tsx';
@@ -148,6 +148,8 @@ export function RecipePage() {
       unit: UNIT_CODES.find((u) => u === i.unit),
     }),
     have: haveInKitchen({ text: i.raw_text, ingredientId: i.ingredient_id }, kitchenHas),
+    // 加到購物清單用的名字（不帶數量）
+    item: shoppingItemOf(i),
   }));
   // 純文字分享：依目前選的人數與單位排好，用系統分享選單送出；不支援就複製（02 G）
   async function shareText() {
@@ -426,7 +428,7 @@ export function RecipePage() {
 
 
       {revisionsOpen && <RevisionsSheet recipe={r} onClose={() => setRevisionsOpen(false)} />}
-      {buyOpen && <ShoppingSheet title={title} lines={ingredientLines} onClose={() => setBuyOpen(false)} />}
+      {buyOpen && <ShoppingSheet kitchenId={kitchen?.id} title={title} lines={ingredientLines} onClose={() => setBuyOpen(false)} />}
 
       {viewer && (
         <PhotoViewer

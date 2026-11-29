@@ -1,15 +1,26 @@
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import type { ExistingItem } from '@zhusha/ingredients';
+import { useAddShoppingItems, useShoppingItems } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { newShoppingItems } from '../shopping/model.ts';
 
-export type ShoppingLine = { id: string; text: string; have: boolean };
+export type ShoppingLine = { id: string; text: string; have: boolean; item: ExistingItem };
 
 // 「列出要買的」：這道菜的所有食材，廚房有的標「廚房有」、先不勾，其他先勾好。
-// 送出的只有勾選的，一行一樣；不會改到廚房的食材清單。
-export function ShoppingSheet({ title, lines, onClose }: { title: string; lines: ShoppingLine[]; onClose: () => void }) {
+// 勾選的可以加到購物清單，或複製、分享（一行一樣）；不會改到廚房的食材清單。
+export function ShoppingSheet({ kitchenId, title, lines, onClose }: {
+  kitchenId: string | undefined;
+  title: string;
+  lines: ShoppingLine[];
+  onClose: () => void;
+}) {
   const intl = useIntl();
   const [checked, setChecked] = useState(() => new Set(lines.filter((l) => !l.have).map((l) => l.id)));
-  const [notice, setNotice] = useState<'copied' | 'failed' | null>(null);
+  const [notice, setNotice] = useState<'copied' | 'failed' | { added: number } | 'addFailed' | null>(null);
+  const shopping = useShoppingItems(kitchenId);
+  const add = useAddShoppingItems(kitchenId);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const text = lines.filter((l) => checked.has(l.id)).map((l) => l.text).join('\n');
 
@@ -37,6 +48,22 @@ export function ShoppingSheet({ title, lines, onClose }: { title: string; lines:
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') return; // 使用者自己關掉分享選單
       await copy(); // 分享不成功就退回複製
+    }
+  }
+
+  // 已經在清單上的不重複加
+  async function addToList() {
+    const items = newShoppingItems(lines.filter((l) => checked.has(l.id)).map((l) => l.item), shopping.data ?? []);
+    if (items.length === 0) {
+      setNotice({ added: 0 });
+      return;
+    }
+    try {
+      await add.mutateAsync(items);
+      track('shopping.add', { method: 'recipe', count: items.length });
+      setNotice({ added: items.length });
+    } catch {
+      setNotice('addFailed');
     }
   }
 
@@ -70,13 +97,23 @@ export function ShoppingSheet({ title, lines, onClose }: { title: string; lines:
       <p role="status" className="m-0 min-h-5 text-small text-ink-muted">
         {notice === 'copied' && <FormattedMessage id="recipe.buy.copied" />}
         {notice === 'failed' && <FormattedMessage id="recipe.buy.copyFailed" />}
+        {notice === 'addFailed' && <span className="text-error"><FormattedMessage id="shopping.error.write" /></span>}
+        {typeof notice === 'object' && notice && <FormattedMessage id="recipe.buy.added" values={{ count: notice.added }} />}
       </p>
+      <button
+        type="button"
+        disabled={checked.size === 0 || !shopping.data || add.isPending}
+        onClick={() => void addToList()}
+        className="h-12 flex-none rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-40"
+      >
+        <FormattedMessage id="recipe.buy.add" />
+      </button>
       <div className="flex gap-2.5">
-        <button type="button" disabled={checked.size === 0} onClick={() => void copy()} className={`${BTN} ${canShare ? 'bg-surface text-ink' : 'bg-bulb text-ink'}`}>
+        <button type="button" disabled={checked.size === 0} onClick={() => void copy()} className={`${BTN} bg-surface text-ink`}>
           <FormattedMessage id="recipe.buy.copy" />
         </button>
         {canShare && (
-          <button type="button" disabled={checked.size === 0} onClick={() => void share()} className={`${BTN} bg-bulb text-ink`}>
+          <button type="button" disabled={checked.size === 0} onClick={() => void share()} className={`${BTN} bg-surface text-ink`}>
             <FormattedMessage id="recipe.buy.share" />
           </button>
         )}

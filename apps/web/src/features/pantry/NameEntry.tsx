@@ -2,7 +2,6 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { matchIngredientName, searchIngredients, type ExistingItem, type ParsedName } from '@zhusha/ingredients';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
 import { Icon } from '../shell/Icon.tsx';
-import type { PantryItem } from '../../data/pantry.ts';
 
 // 一個輸入框打一樣或好幾樣食材：上面的框（NameInput）和下面的搜尋結果或「會加入」預覽（NameSuggestions）
 
@@ -48,11 +47,12 @@ export function NameInput({ value, onChange, onSubmit }: { value: string; onChan
 
 const TAG = 'rounded-tag bg-line-soft px-1.5 text-small font-bold text-ink-muted';
 
-export function NameSuggestions({ names, isHave, isCarded, onAdd }: {
-  names: ParsedName<PantryItem>[]; // 輸入框切開、比對過的
+export function NameSuggestions({ names, isHave, isCarded, onAdd, haveLabel = 'pantry.tag.have' }: {
+  names: ParsedName[]; // 輸入框切開、比對過的
   isHave: (item: ExistingItem) => boolean; // 廚房已經有
   isCarded: (item: ExistingItem) => boolean; // 下面已經有卡片
   onAdd: (items: ExistingItem[]) => void;
+  haveLabel?: string; // 搜尋結果上「已經有」的標籤
 }) {
   const [first] = names;
   if (!first) return null;
@@ -103,7 +103,7 @@ export function NameSuggestions({ names, isHave, isCarded, onAdd }: {
               <span className="flex-1">{r.name['zh-TW']}</span>
               {isHave(item) && (
                 <span className="rounded-tag bg-green-soft px-1.5 text-small font-bold text-green">
-                  <FormattedMessage id="pantry.tag.have" />
+                  <FormattedMessage id={haveLabel} />
                 </span>
               )}
             </button>

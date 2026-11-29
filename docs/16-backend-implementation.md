@@ -193,7 +193,7 @@
 | `taste_recorded_recipes` | 只有 `service_role`（`ai` 函式） | 重算口味檔案時讀自己最近 200 篇已發佈、有標籤的食譜（M1b-04b） |
 | `apply_pantry_changes` | 廚房成員 | 用說的整理卡一次套用（M1c）：`p_kitchen`、`p_add`（同 `add_pantry_items` 的格式）、`p_update`（食材 ID 加上要改的放哪裡、想先用掉、快用完了、期限、`still_there_asked_on`）、`p_remove`（食材 ID）、`p_shopping`（同 `add_shopping_items` 的格式），每組最多 100 樣。修改與移除的食材都要屬於這個廚房、狀態是「有」，任何一筆不符就整批拒絕；全部成功或全部不做。新增食材頁也用它 |
 | `add_shopping_items` | 廚房成員 | 一次加入購物清單（最多 100 樣）：名稱、選填的 `ingredient_id` 與備註；同一種已經在清單上的不重複加（備註有給就更新）。對應字典的順序同 `add_pantry_items`，但對不到不排背景任務（可能不是食材） |
-| `stock_shopping_items` | 廚房成員 | 買到的放進廚房：`p_kitchen`、`p_items`（購物清單 ID 加上放哪裡）放進食材（同 `add_pantry_items` 的規則，所以會清掉快用完了）、`p_done`（只從清單拿掉的 ID）；這兩組都從清單刪掉。全部成功或全部不做 |
+| `stock_shopping_items` | 廚房成員 | 買到的放進廚房：`p_kitchen`、`p_items`（購物清單 ID 加上放哪裡）放進食材（同 `add_pantry_items` 的規則，所以會清掉快用完了）、`p_done`（只從清單拿掉的 ID）；這兩組都從清單刪掉。全部成功或全部不做。「加入」不會改已經有的食材放哪裡，自訂名稱重新加入會多一筆，所以廚房已經有的食材，手機先用 `apply_pantry_changes` 寫入改過的放哪裡；自訂名稱的另外取消快用完了，清單那一項放進 `p_done` |
 | `remove_pantry_item`、`restore_pantry_item` | 廚房成員 | 移除與復原；復原時同一種食材已經又被加回來，就併進現有那一筆（保留較早的加入日期與期限），被復原的那一筆維持移除 |
 | `merge_kitchen_into` | 來源廚房的管理者，且是目標廚房的成員 | 把一個廚房的食材與廚具搬到另一個，同一種食材合併 |
 | `create_kitchen` | 已登入的人 | 建立廚房，呼叫的人成為管理者；時區與地區用手機送來的值（檢查是有效的時區與地區代碼）；同一個 ID 重送不會重複建立；回傳廚房，由手機接著切換過去 |

@@ -6,7 +6,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { SegmentNav } from '../shell/SegmentNav.tsx';
 import { KitchenSwitcher } from './KitchenSwitcher.tsx';
 
-// 廚房：左邊是目前所在的廚房（點一下切換），右邊切換「食材」與「廚具」（02 資訊架構）
+// 廚房：第一行是目前所在的廚房（點一下切換）和廚房設定，第二行切換「食材｜廚具｜購物清單」（17 廚房頁頂端）
 export function KitchenPage() {
   const intl = useIntl();
   const { kitchen, error } = useCurrentKitchen();
@@ -32,13 +32,6 @@ export function KitchenPage() {
             <FormattedMessage id="common.loading" />
           )}
         </h1>
-        <SegmentNav
-          ariaLabel={intl.formatMessage({ id: 'kitchen.tabs.aria' })}
-          items={[
-            { to: '/kitchen', end: true, label: <FormattedMessage id="kitchen.tab.pantry" /> },
-            { to: '/kitchen/equipment', label: <FormattedMessage id="kitchen.tab.equipment" /> },
-          ]}
-        />
         {kitchen && (
           <Link
             to="/kitchen/settings"
@@ -49,6 +42,15 @@ export function KitchenPage() {
           </Link>
         )}
       </div>
+      <SegmentNav
+        fill
+        ariaLabel={intl.formatMessage({ id: 'kitchen.tabs.aria' })}
+        items={[
+          { to: '/kitchen', end: true, label: <FormattedMessage id="kitchen.tab.pantry" /> },
+          { to: '/kitchen/equipment', label: <FormattedMessage id="kitchen.tab.equipment" /> },
+          { to: '/kitchen/shopping', label: <FormattedMessage id="kitchen.tab.shopping" /> },
+        ]}
+      />
       <Outlet />
       {switching && <KitchenSwitcher currentId={kitchen?.id} onClose={() => setSwitching(false)} />}
     </div>
