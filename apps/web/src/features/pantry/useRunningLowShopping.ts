@@ -7,7 +7,7 @@ import { chunks } from '../shopping/model.ts';
 import { displayName } from './labels.ts';
 import { lowShopping, type LowChange, type LowShopping } from './runningLow.ts';
 
-export const UNDO_MS = 6000;
+const UNDO_MS = 6000;
 
 export function useRunningLowShopping(kitchenId: string | undefined) {
   const intl = useIntl();
@@ -28,17 +28,22 @@ export function useRunningLowShopping(kitchenId: string | undefined) {
       { count: added.length, name: added[0] ? displayName(added[0]) : '' },
     );
 
-  // 復原只從清單拿掉剛加的，快用完了的標記留著
-  const undo = ({ shopping }: LowShopping) => ({
-    label: intl.formatMessage({ id: 'pantry.restore' }),
-    onClick: () =>
-      bulk.mutate(async () => {
-        for (const ids of chunks(shopping.map((s) => s.id))) await deleteShoppingItems(ids);
-      }),
-  });
+  // 從清單拿掉剛加的
+  const removeAdded = async ({ shopping }: LowShopping) => {
+    for (const ids of chunks(shopping.map((s) => s.id))) await deleteShoppingItems(ids);
+  };
 
+  // 編輯頁、新增頁的提示：復原只從清單拿掉剛加的，快用完了的標記留著
   const notify = (result: LowShopping) =>
-    toast(message(result), result.added.length > 0 ? { action: undo(result), durationMs: UNDO_MS } : undefined);
+    toast(
+      message(result),
+      result.added.length > 0
+        ? {
+            action: { label: intl.formatMessage({ id: 'pantry.restore' }), onClick: () => bulk.mutate(() => removeAdded(result)) },
+            durationMs: UNDO_MS,
+          }
+        : undefined,
+    );
 
-  return { plan, message, undo, notify };
+  return { plan, message, removeAdded, notify };
 }

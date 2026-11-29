@@ -8,7 +8,9 @@ import { useToast } from '../shell/Toast.tsx';
 import { chunks } from '../shopping/model.ts';
 import { flagPlan, removePlan, shoppingPlan, type BulkFlag } from './bulk.ts';
 import { withShopping } from './runningLow.ts';
-import { UNDO_MS, useRunningLowShopping } from './useRunningLowShopping.ts';
+import { useRunningLowShopping } from './useRunningLowShopping.ts';
+
+const UNDO_MS = 6000;
 
 export function useBulkActions(kitchenId: string | undefined, done: () => void) {
   const intl = useIntl();
@@ -73,12 +75,14 @@ export function useBulkActions(kitchenId: string | undefined, done: () => void) 
         return () => {
           tracked(plan.action, selected.length);
           const marked = intl.formatMessage({ id: `pantry.bulk.${plan.action}.done` }, { count: plan.count });
-          const undoFlag = () => apply(id, plan.undo);
-          if (!low) return undoable(marked, undoFlag);
-          // 和「加到購物清單」合成一則。有加進清單時，復原只拿掉剛加的；沒有加到時照原本復原標記
-          const message = intl.formatMessage({ id: 'pantry.low.combined' }, { marked, shopping: runningLow.message(low) });
-          if (low.added.length === 0) return undoable(message, undoFlag);
-          toast(message, { action: runningLow.undo(low), durationMs: UNDO_MS });
+          // 順便加到購物清單時合成一則，復原兩邊一起：標記改回去，剛加的從清單拿掉
+          const message = low
+            ? intl.formatMessage({ id: 'pantry.low.combined' }, { marked, shopping: runningLow.message(low) })
+            : marked;
+          undoable(message, async () => {
+            await apply(id, plan.undo);
+            if (low) await runningLow.removeAdded(low);
+          });
         };
       }),
     remove: (selected: PantryItem[]) =>
