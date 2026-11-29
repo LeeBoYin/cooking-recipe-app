@@ -265,7 +265,7 @@ interface Temperature { value: number; unit: 'C' | 'F'; }
 
 ### RegionProfile — 地區設定字典（全站共用，唯讀）
 
-一個地區的季節、節日與常見食材集中在這裡，隨 App 版本發佈。新增地區就是新增一筆 `RegionProfile` 並補上相關字典（步驟見 [15 地區與語系](15-regions-i18n.md)）。沒有 `RegionProfile` 的地區只用依南北半球的四季，不推薦當季食材與節日料理。
+一個地區的季節、節日、常備食材與醬料櫃集中在這裡，隨 App 版本發佈。新增地區就是新增一筆 `RegionProfile` 並補上相關字典（步驟見 [15 地區與語系](15-regions-i18n.md)）。沒有 `RegionProfile` 的地區只用依南北半球的四季，不推薦當季食材與節日料理。
 
 ```ts
 interface RegionProfile {

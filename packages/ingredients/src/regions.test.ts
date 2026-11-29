@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REGION_CODE_PATTERN, allergens, searchIngredients, commonIngredientIdsFor, getRegionProfile, ingredients, regionChain, pantrySeasoningIdsFor, regionProfiles, stapleIngredientIdsFor } from './index.ts';
+import { REGION_CODE_PATTERN, allergens, searchIngredients, getRegionProfile, ingredients, regionChain, pantrySeasoningIdsFor, regionProfiles, stapleIngredientIdsFor } from './index.ts';
 
 describe('地區', () => {
   it('支援台灣、美國加州、日本，代碼格式正確、不重複', () => {
@@ -23,28 +23,6 @@ describe('地區', () => {
     expect(getRegionProfile('TW-TPE')?.code).toBe('TW');
     expect(getRegionProfile('US-TX')).toBeUndefined(); // 沒有 US，不會憑空亂猜
     expect(getRegionProfile('KR')).toBeUndefined();
-  });
-
-  it('沒有地區清單的地區（例如韓國），退回用台灣的；美國加州與日本有自己的', () => {
-    const tw = commonIngredientIdsFor('TW');
-    expect(tw.length).toBeGreaterThan(0);
-    expect(commonIngredientIdsFor('KR')).toEqual(tw);
-    expect(commonIngredientIdsFor('JP')).not.toEqual(tw);
-    expect(commonIngredientIdsFor('US-CA')).not.toEqual(tw);
-    expect(commonIngredientIdsFor('JP')).toContain('natto');
-    expect(commonIngredientIdsFor('US-CA')).toContain('cheddar-cheese');
-  });
-});
-
-describe('常見食材（快速盤點）', () => {
-  const ids = new Set(ingredients.map((i) => i.id));
-
-  it.each(['TW', 'US-CA', 'JP'])('%s 約 34–44 樣，都在食材字典裡、不重複', (region) => {
-    const list = commonIngredientIdsFor(region);
-    expect(list.length).toBeGreaterThanOrEqual(34);
-    expect(list.length).toBeLessThanOrEqual(44);
-    expect(new Set(list).size).toBe(list.length);
-    for (const id of list) expect(ids, id).toContain(id);
   });
 });
 

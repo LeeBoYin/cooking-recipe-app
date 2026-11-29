@@ -19,7 +19,6 @@ export const TRACK_SCREENS = [
   'kitchen_equipment',
   'kitchen_settings',
   'pantry_add',
-  'pantry_inventory',
   'pantry_edit',
   'equipment_add',
   'equipment_inventory',
@@ -79,6 +78,8 @@ export const TRACK_EVENTS = {
   'suggestion.bookmarked': { source: e(SOURCES), slot: e(SLOTS) },
   // 收藏沒存槽位與來源，所以「做了並記錄」不帶屬性
   'suggestion.recorded': {},
+  // 加了幾樣食材、怎麼加的（新增頁打字、用說的、從購物清單放進廚房）。不記名稱
+  'pantry.add': { method: e(['typed', 'voice', 'shopping']), count: n(100) },
   // 食材清單的篩選
   'pantry.filter': { filter: e(['expiring', 'running_low', 'use_soon']) },
   // 用說的管理食材：打開面板；套用整理卡時記幾輪、各幾樣。不記說的話與食材名稱

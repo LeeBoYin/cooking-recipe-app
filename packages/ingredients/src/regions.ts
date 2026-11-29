@@ -43,12 +43,6 @@ export const regionProfiles: RegionProfile[] = [
     seasons: NORTH_SEASONS,
     usesSolarTerms: false,
     holidays: [],
-    commonPantryIngredientIds: [
-      'soy-sauce', 'rice-wine', 'sesame-oil', 'salt', 'sugar', 'black-pepper', 'mirin', 'fish-sauce', 'rock-sugar', 'honey',
-      'garlic', 'scallion', 'ginger', 'onion', 'chili-pepper', 'cabbage', 'tomato', 'eggplant', 'shiitake', 'thai-basil',
-      'egg', 'tofu', 'milk', 'pork-belly', 'ground-pork', 'chicken-thigh', 'beef-slices', 'shrimp', 'salmon',
-      'rice', 'noodles', 'flour', 'peanut', 'cooking-oil',
-    ],
     stapleIngredientIds: [
       'rice', 'noodles', 'glass-noodles', 'rice-noodles', 'spaghetti', 'instant-noodles', 'flour', 'oats',
       'dried-shiitake', 'wood-ear', 'dried-shrimp', 'seaweed', 'red-dates', 'goji', 'dried-chili',
@@ -74,13 +68,6 @@ export const regionProfiles: RegionProfile[] = [
     seasons: NORTH_SEASONS,
     usesSolarTerms: false,
     holidays: US_HOLIDAYS,
-    commonPantryIngredientIds: [
-      'salt', 'black-pepper', 'sugar', 'olive-oil', 'butter', 'cooking-oil', 'soy-sauce', 'ketchup', 'mayonnaise', 'mustard', 'bbq-sauce',
-      'garlic', 'onion', 'potato', 'tomato', 'carrot', 'broccoli', 'bell-pepper', 'lettuce', 'spinach', 'avocado', 'lemon', 'cucumber', 'button-mushroom',
-      'egg', 'milk', 'cheddar-cheese', 'yogurt',
-      'chicken-breast', 'chicken-thigh', 'ground-beef', 'bacon', 'pork-chop', 'salmon', 'shrimp',
-      'rice', 'spaghetti', 'bread', 'tortilla', 'flour', 'banana',
-    ],
     stapleIngredientIds: [
       'rice', 'spaghetti', 'macaroni', 'flour', 'oats', 'instant-noodles', 'tortilla',
       'peanut-butter', 'raisins', 'almond', 'walnut',
@@ -105,14 +92,6 @@ export const regionProfiles: RegionProfile[] = [
     seasons: NORTH_SEASONS,
     usesSolarTerms: false,
     holidays: JP_HOLIDAYS,
-    commonPantryIngredientIds: [
-      'soy-sauce', 'miso', 'mirin', 'sake', 'salt', 'sugar', 'white-vinegar', 'cooking-oil', 'dashi-powder', 'mayonnaise', 'sesame-oil',
-      'garlic', 'ginger', 'scallion', 'onion', 'cabbage', 'napa-cabbage', 'daikon', 'carrot', 'potato', 'tomato', 'eggplant', 'spinach', 'cucumber',
-      'green-pepper', 'bean-sprouts', 'shiitake', 'enoki',
-      'tofu', 'aburaage', 'natto', 'egg', 'milk',
-      'pork-slices', 'ground-pork', 'chicken-thigh', 'chicken-breast', 'salmon', 'mackerel',
-      'rice',
-    ],
     stapleIngredientIds: [
       'rice', 'udon', 'soba', 'somen', 'spaghetti', 'instant-noodles', 'flour', 'panko', 'potato-starch',
       'kombu', 'katsuobushi', 'wakame', 'hijiki', 'seaweed', 'dried-shiitake', 'umeboshi', 'dashi-powder',
@@ -146,12 +125,6 @@ export function getRegionProfile(code: string): RegionProfile | undefined {
     if (found) return found;
   }
   return undefined;
-}
-
-// 快速盤點與常買清單的起點。沒有該地區的設定、或該地區還沒有清單時，用台灣的
-export function commonIngredientIdsFor(region: string): string[] {
-  const own = getRegionProfile(region)?.commonPantryIngredientIds ?? [];
-  return own.length > 0 ? own : (getRegionProfile('TW')?.commonPantryIngredientIds ?? []);
 }
 
 // 新手引導 ⑦ 的常備食材：沒有該地區的設定、或該地區還沒有清單時，用台灣的

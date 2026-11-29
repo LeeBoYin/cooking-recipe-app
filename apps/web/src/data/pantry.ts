@@ -1,6 +1,8 @@
 // 食材（廚房有什麼）。權限由資料庫的 RLS 判斷，這裡只負責讀寫。
 // 新增、移除、復原一律走資料庫函式；直接改的只有放哪裡、想先用掉、期限、備註。
+// 新增食材頁一次套用多筆（含改到已經有的那幾樣）走 apply_pantry_changes。
 import { newId } from '@zhusha/core';
+import type { StorageZone as Zone } from '@zhusha/ingredients';
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
 
@@ -14,6 +16,7 @@ export type NewPantryItem = {
   ingredient_id?: string | null;
   zone?: StorageZone;
   want_to_use_soon?: boolean;
+  running_low?: boolean;
   expires_at?: string | null; // YYYY-MM-DD，以廚房時區解讀
   note?: string | null;
 };
@@ -78,14 +81,36 @@ export async function updatePantryItem(id: string, patch: PantryItemPatch): Prom
   return data;
 }
 
-// 過去幾天加入過的食材 ID（含已移除的，但每日維護會清掉 30 天前移除的），給常買清單排序。次數只用來排序，不會顯示
-export async function listRecentAdditions(kitchenId: string, days = 30): Promise<(string | null)[]> {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+// 每一種食材最近一筆放哪裡（含 30 天內移除的），新增時當預設。排序和資料庫的 add_pantry_items 一樣
+export async function listLastZones(kitchenId: string): Promise<Record<string, Zone>> {
   const { data, error } = await supabase()
     .from('pantry_items')
-    .select('ingredient_id')
+    .select('ingredient_id, zone')
     .eq('kitchen_id', kitchenId)
-    .gte('added_on', since);
+    .not('ingredient_id', 'is', null)
+    .order('added_on', { ascending: false })
+    .order('updated_at', { ascending: false })
+    .order('id', { ascending: false });
   if (error) throw error;
-  return data.map((r) => r.ingredient_id);
+  const zones: Record<string, Zone> = {};
+  for (const row of data) zones[row.ingredient_id as string] ??= row.zone as Zone;
+  return zones;
+}
+
+// 改已經有的一樣食材；沒帶的欄位不動
+export type PantryItemUpdate = { id: string } & Partial<
+  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'running_low' | 'expires_at'>
+>;
+
+export type PantryChanges = { add: NewPantryItem[]; update: PantryItemUpdate[] };
+
+// 一次套用多筆新增與修改，全部成功或全部不做
+export async function applyPantryChanges(kitchenId: string, { add, update }: PantryChanges): Promise<PantryItem[]> {
+  const { data, error } = await supabase().rpc('apply_pantry_changes', {
+    p_kitchen: kitchenId,
+    p_add: add,
+    p_update: update,
+  });
+  if (error) throw error;
+  return data;
 }

@@ -17,7 +17,6 @@ import { KitchenPage } from './features/kitchen/KitchenPage.tsx';
 import { KitchenSettingsPage } from './features/kitchen/KitchenSettingsPage.tsx';
 import { AddPage } from './features/pantry/AddPage.tsx';
 import { EditPage } from './features/pantry/EditPage.tsx';
-import { InventoryPage } from './features/pantry/InventoryPage.tsx';
 import { DraftsPage } from './features/recipes/DraftsPage.tsx';
 import { MyRecipesTab } from './features/recipes/MyRecipesTab.tsx';
 import { RecipesPage } from './features/recipes/RecipesPage.tsx';
@@ -96,7 +95,6 @@ const signedInRoutes = (
               <Route path="me/diet" element={<DietPage />} />
               <Route path="kitchen/settings" element={<KitchenSettingsPage />} />
               <Route path="kitchen/pantry/add" element={<AddPage />} />
-              <Route path="kitchen/pantry/inventory" element={<InventoryPage />} />
               <Route path="kitchen/pantry/removed" element={<Navigate to="/me/trash" replace />} />
               <Route path="kitchen/pantry/:id" element={<EditPage />} />
               <Route path="kitchen/equipment/add" element={<AddEquipmentPage />} />

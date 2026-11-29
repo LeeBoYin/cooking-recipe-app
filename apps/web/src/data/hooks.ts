@@ -23,12 +23,14 @@ import { listMyKitchens, setCurrentKitchen, updateKitchen, type KitchenPatch } f
 import {
   addPantryItems,
   listPantryItems,
-  listRecentAdditions,
+  listLastZones,
+  applyPantryChanges,
   listRecentlyRemoved,
   removePantryItem,
   restorePantryItem,
   updatePantryItem,
   type NewPantryItem,
+  type PantryChanges,
   type PantryItemPatch,
 } from './pantry.ts';
 import {
@@ -46,7 +48,7 @@ export const queryKeys = {
   identity: ['me', 'identity'] as const,
   kitchens: ['me', 'kitchens'] as const,
   pantry: (kitchenId: string) => ['kitchen', kitchenId, 'pantry'] as const,
-  pantryAdditions: (kitchenId: string) => ['kitchen', kitchenId, 'pantry-additions'] as const,
+  pantryZones: (kitchenId: string) => ['kitchen', kitchenId, 'pantry-zones'] as const,
   pantryRemoved: (kitchenId: string) => ['kitchen', kitchenId, 'pantry', 'removed'] as const,
   equipment: (kitchenId: string) => ['kitchen', kitchenId, 'equipment'] as const,
   equipmentItem: (kitchenId: string, id: string) => ['kitchen', kitchenId, 'equipment', id] as const,
@@ -128,16 +130,16 @@ export function useRecentlyRemovedPantry(kitchenId: string | undefined) {
   });
 }
 
-// 過去 30 天加入過的食材 ID，給常買清單排序
-export function usePantryAdditions(kitchenId: string | undefined) {
+// 每一種食材上次放哪裡，給新增食材頁當預設
+export function useLastZones(kitchenId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.pantryAdditions(kitchenId ?? ''),
-    queryFn: () => listRecentAdditions(kitchenId as string),
+    queryKey: queryKeys.pantryZones(kitchenId ?? ''),
+    queryFn: () => listLastZones(kitchenId as string),
     enabled: !!kitchenId,
   });
 }
 
-// 食材的寫入。成功後把這個廚房的食材（含最近移除、常買清單）全部標成過期重讀
+// 食材的寫入。成功後把這個廚房的食材（含最近移除、上次放哪裡）全部標成過期重讀
 function usePantryMutation<TVars, TResult>(kitchenId: string | undefined, fn: (vars: TVars) => Promise<TResult>) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -148,6 +150,14 @@ function usePantryMutation<TVars, TResult>(kitchenId: string | undefined, fn: (v
 
 export function useAddPantryItems(kitchenId: string | undefined) {
   return usePantryMutation(kitchenId, (items: NewPantryItem[]) => addPantryItems(kitchenId as string, items));
+}
+// 失敗也重讀：要改的食材可能剛被家人移除，重讀後再按一次就會成功
+export function useApplyPantryChanges(kitchenId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: PantryChanges) => applyPantryChanges(kitchenId as string, changes),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['kitchen', kitchenId ?? ''] }),
+  });
 }
 export function useRemovePantryItem(kitchenId: string | undefined) {
   return usePantryMutation(kitchenId, (id: string) => removePantryItem(id));

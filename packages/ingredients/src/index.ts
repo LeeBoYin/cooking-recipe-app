@@ -30,3 +30,4 @@ export function allergenWithAncestors(id: string): string[] {
 
 export * from './regions.ts';
 export * from './pantry.ts';
+export * from './names.ts';

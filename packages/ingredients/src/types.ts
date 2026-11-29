@@ -91,7 +91,6 @@ export interface RegionProfile {
   seasons: { key: SeasonKey; months: number[] }[];
   usesSolarTerms: boolean;
   holidays: Holiday[];
-  commonPantryIngredientIds: string[];
   stapleIngredientIds: string[];
   pantrySeasoningIds: string[];
   dataStatus: 'full' | 'partial';
