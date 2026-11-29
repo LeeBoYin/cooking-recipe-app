@@ -151,11 +151,12 @@ export function ProposalCard({ proposal, unchecked, missing, auto, items, lastZo
               const edit = (patch: Parameters<typeof editUpdate>[2]) =>
                 set({ update: proposal.update.map((x) => (x === u ? editUpdate(item, u, patch) : x)) });
               const summary = join([
+                u.restock && t('pantry.voice.change.restocked'),
                 u.zone && t('pantry.voice.change.zone', { zone: t(`pantry.zone.${u.zone}.short`) }),
                 u.expires_at !== undefined && (u.expires_at ? until(u.expires_at) : t('pantry.expiry.clear')),
                 u.want_to_use_soon !== undefined && t(u.want_to_use_soon ? 'pantry.useSoon' : 'pantry.voice.change.notUseSoon'),
                 u.running_low === true && t('pantry.runningLow'),
-                u.running_low === false && t(item.running_low ? 'pantry.voice.change.notRunningLow' : 'pantry.voice.change.restocked'),
+                u.running_low === false && !u.restock && t('pantry.voice.change.notRunningLow'),
               ]);
               return (
                 <Row

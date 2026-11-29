@@ -76,13 +76,13 @@ export function effective(item: PantryItem, u: PantryUpdate) {
   };
 }
 
-// 使用者改了一列修改：只留和原本不一樣的欄位。「又買了」（running_low: false）沒被改成別的就留著
+// 使用者改了一列修改：只留和原本不一樣的欄位。「又買了」的列一直帶著快用完了的值
 export function editUpdate(item: PantryItem, u: PantryUpdate, patch: Partial<ReturnType<typeof effective>>): PantryUpdate {
   const next = { ...effective(item, u), ...patch };
-  const out: PantryUpdate = { id: u.id };
+  const out: PantryUpdate = u.restock ? { id: u.id, restock: true } : { id: u.id };
   if (next.zone !== item.zone) out.zone = next.zone;
   if (next.want_to_use_soon !== item.want_to_use_soon) out.want_to_use_soon = next.want_to_use_soon;
-  if (next.running_low !== item.running_low || (u.running_low === false && !next.running_low)) out.running_low = next.running_low;
+  if (u.restock || next.running_low !== item.running_low) out.running_low = next.running_low;
   if (next.expires_at !== item.expires_at) out.expires_at = next.expires_at;
   return out;
 }
@@ -123,6 +123,7 @@ export function dropAuto(p: PantryProposal, unchecked: ReadonlySet<string>, key:
   const next = new Set(unchecked);
   const update = p.update.map((u) => {
     if (rowKey.update(u) !== key) return u;
+    if (u.restock) return { ...u, running_low: false };
     if (Object.keys(fieldsOf(u)).length === 1) {
       next.add(key);
       return u;
@@ -141,15 +142,20 @@ export function itemName(x: { name: string; ingredient_id: string | null }): str
 
 export const addZone = (a: PantryAdd, lastZones: Record<string, StorageZone>): StorageZone => zoneOf(a, undefined, lastZones);
 
-// 勾著、而且真的有事要做的列 → apply_pantry_changes 的內容。idFor：同一列重按時用同一個 id，重送不會多一筆
+export type CardCounts = { adds: number; updates: number; removes: number; shopping: number };
+
+// 勾著、而且真的有事要做的列 → apply_pantry_changes 的內容，和整理卡上各組幾樣。
+// idFor：同一列重按時用同一個 id，重送不會多一筆
 export function toChanges(
   p: PantryProposal,
   unchecked: ReadonlySet<string>,
+  items: readonly PantryItem[],
   lastZones: Record<string, StorageZone>,
   idFor: (key: string) => string,
-): Required<PantryChanges> {
+): { changes: Required<PantryChanges>; counts: CardCounts } {
   const on = (key: string) => !unchecked.has(key);
-  return {
+  const updates = p.update.filter((u) => on(rowKey.update(u)) && hasChange(u));
+  const changes: Required<PantryChanges> = {
     add: p.add.filter((a) => on(rowKey.add(a))).map((a) => ({
       id: idFor(rowKey.add(a)),
       raw_name: itemName(a),
@@ -159,7 +165,7 @@ export function toChanges(
       running_low: a.running_low,
       expires_at: a.expires_at,
     })),
-    update: p.update.filter((u) => on(rowKey.update(u)) && hasChange(u)),
+    update: [],
     remove: p.remove.filter((r) => on(rowKey.remove(r))).map((r) => r.id),
     shopping: p.shopping.filter((s) => on(rowKey.shopping(s))).map((s) => ({
       id: idFor(rowKey.shopping(s)),
@@ -168,6 +174,20 @@ export function toChanges(
       note: s.note,
     })),
   };
+  const counts = { adds: changes.add.length, updates: updates.length, removes: changes.remove.length, shopping: changes.shopping.length };
+  for (const { restock, ...u } of updates) {
+    const item = restock ? items.find((i) => i.id === u.id) : undefined;
+    if (!item?.ingredient_id) {
+      // 自訂名稱的食材再加入會多一筆，只能用修改（加入日期不會更新）
+      changes.update.push(u);
+      continue;
+    }
+    // 又買回來：走新增，資料庫更新加入日期與快用完了。其他欄位新增不會改已經有的那一筆，另外用修改（先套用）
+    const { running_low = false, ...rest } = u;
+    changes.add.push({ id: idFor(rowKey.update(u)), raw_name: item.raw_name, ingredient_id: item.ingredient_id, zone: rest.zone ?? (item.zone as StorageZone), running_low });
+    if (Object.keys(rest).length > 1) changes.update.push(rest);
+  }
+  return { changes, counts };
 }
 
-export const changeCount = (c: Required<PantryChanges>): number => c.add.length + c.update.length + c.remove.length + c.shopping.length;
+export const changeCount = (c: CardCounts): number => c.adds + c.updates + c.removes + c.shopping;

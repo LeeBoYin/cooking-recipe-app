@@ -70,8 +70,8 @@ function parseProposal(v: unknown): PantryProposal | null {
       isBool(a.running_low) && isDateOrNull(a.expires_at);
   });
   const update = list<PantryProposal['update'][number]>(o.update, PANTRY_GROUP_MAX, (x) => {
-    const u = only(x, ['id', 'zone', 'want_to_use_soon', 'running_low', 'expires_at']);
-    return !!u && isId(u.id) && (!('zone' in u) || isZone(u.zone)) && (!('want_to_use_soon' in u) || isBool(u.want_to_use_soon)) &&
+    const u = only(x, ['id', 'restock', 'zone', 'want_to_use_soon', 'running_low', 'expires_at']);
+    return !!u && isId(u.id) && (!('restock' in u) || (u.restock === true && isBool(u.running_low))) && (!('zone' in u) || isZone(u.zone)) && (!('want_to_use_soon' in u) || isBool(u.want_to_use_soon)) &&
       (!('running_low' in u) || isBool(u.running_low)) && (!('expires_at' in u) || isDateOrNull(u.expires_at));
   });
   const remove = list<PantryProposal['remove'][number]>(o.remove, PANTRY_GROUP_MAX, (x) => {

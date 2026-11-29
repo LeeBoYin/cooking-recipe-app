@@ -6,7 +6,7 @@ import { matchIngredientName, sameItem } from '../../../../packages/ingredients/
 import type { AiContext, ClaudeRequest, ClaudeResponse } from '../pipeline.ts';
 import type { Rpc } from '../usage.ts';
 import { parsePantryInput, runPantryVoice, type PantryDeps } from './handler.ts';
-import { buildPantryPrompt, PANTRY_PROMPT_STABLE, PANTRY_SCHEMA } from './prompt.ts';
+import { buildPantryPrompt, PANTRY_PROMPT_STABLE, PANTRY_SCHEMA, proposalAsRaw } from './prompt.ts';
 import { PANTRY, PANTRY_CASES, TODAY } from './eval/cases.ts';
 
 const CTX: AiContext = { status: 'active', ai_paused: false, plan: 'free', ai_enabled: true };
@@ -115,9 +115,27 @@ Deno.test('驗證：新增的名稱由程式對字典、已經有的改成更新
   });
   assertEquals(proposal.add.map((a) => [a.name, a.ingredient_id, a.expires_at]), [['青江菜', matchIngredientName('青江菜'), null], ['豆乾麵腸神秘醬', null, null]]);
   assertEquals(proposal.update, [
-    { id: PANTRY[5]!.id, running_low: false },
-    { id: PANTRY[0]!.id, running_low: false, expires_at: '2026-12-10' },
+    { id: PANTRY[5]!.id, restock: true, running_low: false },
+    { id: PANTRY[0]!.id, restock: true, running_low: false, expires_at: '2026-12-10' },
   ]);
+});
+
+Deno.test('又買了：和同一樣的修改併成一列、移除優先；單純的 low: false 不算又買了', () => {
+  const merged = check({ update: [{ item: 1, soon: true }], remove: [2], add: [{ name: '牛奶' }, { name: '豆腐' }] }).proposal;
+  assertEquals(merged.update, [{ id: PANTRY[0]!.id, want_to_use_soon: true, restock: true, running_low: false }]);
+  assertEquals(merged.remove, [{ id: PANTRY[1]!.id }]);
+  assertEquals(check({ update: [{ item: 1, low: false }] }).proposal.update, []);
+  assertEquals(check({ update: [{ item: 6, low: false }] }).proposal.update, [{ id: PANTRY[5]!.id, running_low: false }]);
+});
+
+Deno.test('又買了的列：手機可以送回來，提示詞寫回 add，再驗證一次結果不變', () => {
+  const first = check({ add: [{ name: '雞蛋', zone: 'freezer' }] });
+  const input = { ...C1.input, current: PANTRY, proposal: first.proposal };
+  assertEquals(parsePantryInput(input).ok, true);
+  assertEquals(parsePantryInput({ ...input, proposal: { ...first.proposal, update: [{ id: PANTRY[5]!.id, restock: true }] } }).ok, false);
+  const back = proposalAsRaw(input, first.proposal) as RawPantry;
+  assertEquals([back.add, back.update], [[{ name: '雞蛋', zone: 'freezer', low: false }], []]);
+  assertEquals(check({ add: back.add }).proposal, first.proposal);
 });
 
 Deno.test('驗證：每組最多 100 樣；購物清單去重、備註截短；missing 拿掉廚房有的', () => {

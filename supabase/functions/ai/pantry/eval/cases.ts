@@ -124,9 +124,9 @@ export const PANTRY_CASES: PantryCase[] = [
     id: '07-rebuy',
     name: '已經有的再買',
     input: input('買了雞蛋'),
-    expectation: '雞蛋廚房已經有：改成更新（取消快用完了），不新增第二筆。',
+    expectation: '雞蛋廚房已經有：列在修改、標成又買回來（取消快用完了），不新增第二筆。',
     assert: ({ proposal: p }) => [
-      ...need(updateOf(p, ID.egg)?.running_low === false, '雞蛋沒有取消快用完了'),
+      ...need(updateOf(p, ID.egg)?.restock === true && updateOf(p, ID.egg)?.running_low === false, '雞蛋沒有標成又買回來'),
       ...empty(p, ['add', 'remove', 'shopping']),
     ],
     fake: raw({ add: [{ name: '雞蛋' }] }),
@@ -187,5 +187,17 @@ export const PANTRY_CASES: PantryCase[] = [
       ...need(p.add.length === 1, '應該新增香蕉一樣'),
     ],
     fake: raw({ reply: 'Got it, here is the update.', remove: [1], add: [{ name: 'bananas' }] }),
+  },
+  {
+    id: '12-restock-and-not-low',
+    name: '補貨和只是還很多要分清楚',
+    input: input('牛奶補貨了，放冷凍。雞蛋其實還很多，沒有快用完'),
+    expectation: '牛奶：又買回來、改放冷凍。雞蛋：只取消快用完了，不算又買回來。',
+    assert: ({ proposal: p }) => [
+      ...need(updateOf(p, ID.milk)?.restock === true && updateOf(p, ID.milk)?.zone === 'freezer', '牛奶沒有標成又買回來並放冷凍'),
+      ...need(updateOf(p, ID.egg)?.running_low === false && !updateOf(p, ID.egg)?.restock, '雞蛋應該只取消快用完了'),
+      ...empty(p, ['add', 'remove', 'shopping']),
+    ],
+    fake: raw({ add: [{ name: '牛奶', zone: 'freezer' }], update: [{ item: 6, low: false }] }),
   },
 ];

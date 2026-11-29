@@ -50,10 +50,12 @@ describe('整理卡', () => {
     expect(pruneProposal(p, [milk])).toEqual(proposal({ update: [{ id: 'm', running_low: true }] }));
   });
 
-  it('改一列修改：只留和原本不一樣的；「又買了」留著', () => {
+  it('改一列修改：只留和原本不一樣的；「又買了」留著旗標與快用完了', () => {
     expect(editUpdate(milk, { id: 'm', want_to_use_soon: true }, { zone: 'freezer' })).toEqual({ id: 'm', zone: 'freezer', want_to_use_soon: true });
     expect(editUpdate(milk, { id: 'm', want_to_use_soon: true }, { want_to_use_soon: false })).toEqual({ id: 'm' });
-    expect(editUpdate(milk, { id: 'm', running_low: false }, { zone: 'freezer' })).toEqual({ id: 'm', zone: 'freezer', running_low: false });
+    const rebought = { id: 'm', restock: true, running_low: false } as const;
+    expect(editUpdate(milk, rebought, { zone: 'freezer' })).toEqual({ ...rebought, zone: 'freezer' });
+    expect(editUpdate({ ...milk, running_low: true }, rebought, { running_low: true })).toEqual({ ...rebought, running_low: true });
     expect(editUpdate(milk, { id: 'm', expires_at: '2026-12-01' }, { expires_at: null })).toEqual({ id: 'm' });
   });
 
@@ -74,6 +76,8 @@ describe('整理卡', () => {
     const more = proposal({ update: [{ id: 'm', running_low: true, zone: 'freezer' }], add: [add('豆腐', 'tofu', true)] });
     expect(dropAuto(more, new Set(), 'update:m').proposal.update).toEqual([{ id: 'm', zone: 'freezer' }]);
     expect(dropAuto(more, new Set(), 'add:豆腐').proposal.add[0]?.running_low).toBe(false);
+    const rebought = proposal({ update: [{ id: 'm', restock: true, running_low: true }] });
+    expect(dropAuto(rebought, new Set(), 'update:m').proposal.update).toEqual([{ id: 'm', restock: true, running_low: false }]);
   });
 
   it('套用：取消勾選與沒有要改的列不送；新增帶預設的放哪裡；同一列同一個 id', () => {
@@ -86,12 +90,30 @@ describe('整理卡', () => {
     let n = 0;
     const ids = new Map<string, string>();
     const idFor = (k: string) => ids.get(k) ?? ids.set(k, `id${++n}`).get(k)!;
-    const c = toChanges(p, new Set(['add:紅藜', 'remove:m']), { 'tofu': 'freezer' }, idFor);
+    const { changes: c, counts } = toChanges(p, new Set(['add:紅藜', 'remove:m']), [milk, cabbage], { tofu: 'freezer' }, idFor);
     expect(c.add).toEqual([{ id: 'id1', raw_name: '豆腐', ingredient_id: 'tofu', zone: 'freezer', want_to_use_soon: false, running_low: false, expires_at: null }]);
     expect(c.update).toEqual([{ id: 'c', want_to_use_soon: true }]);
     expect(c.remove).toEqual([]);
     expect(c.shopping).toEqual([{ id: 'id2', raw_name: '衛生紙', ingredient_id: null, note: null }]);
-    expect(changeCount(c)).toBe(3);
-    expect(toChanges(p, new Set(['add:紅藜']), {}, idFor).add[0]?.id).toBe('id1');
+    expect(changeCount(counts)).toBe(3);
+    expect(toChanges(p, new Set(['add:紅藜']), [milk, cabbage], {}, idFor).changes.add[0]?.id).toBe('id1');
+  });
+
+  it('又買了：有字典的走新增（加入日期更新），其他欄位另外修改', () => {
+    const custom = item('x', null, '神秘醬', { zone: 'seasoning', running_low: true });
+    const p = proposal({
+      update: [
+        { id: 'm', restock: true, running_low: false },
+        { id: 'c', restock: true, running_low: false, zone: 'freezer', expires_at: '2026-12-10' },
+        { id: 'x', restock: true, running_low: false },
+      ],
+    });
+    const { changes, counts } = toChanges(p, new Set(), [milk, cabbage, custom], {}, (k) => `new-${k}`);
+    expect(changes.add).toEqual([
+      { id: 'new-update:m', raw_name: '牛奶', ingredient_id: 'milk', zone: 'fridge', running_low: false },
+      { id: 'new-update:c', raw_name: '高麗菜', ingredient_id: 'cabbage', zone: 'freezer', running_low: false },
+    ]);
+    expect(changes.update).toEqual([{ id: 'c', zone: 'freezer', expires_at: '2026-12-10' }, { id: 'x', running_low: false }]);
+    expect(counts).toEqual({ adds: 0, updates: 3, removes: 0, shopping: 0 });
   });
 });

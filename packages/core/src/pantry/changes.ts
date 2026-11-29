@@ -41,6 +41,8 @@ export interface PantryAdd {
 // 只帶要改的欄位；expires_at 是 null 表示清掉期限
 export interface PantryUpdate {
   id: string;
+  // 又買回來了：套用時和再加入一次一樣（加入日期更新）。這種列一定帶 running_low
+  restock?: true;
   zone?: PantryZone;
   want_to_use_soon?: boolean;
   running_low?: boolean;
@@ -135,12 +137,12 @@ export function isExpiryInRange(date: unknown, today: string): date is string {
 
 const isZone = (z: unknown): z is PantryZone => (PANTRY_ZONES as readonly unknown[]).includes(z);
 
-// 和目前一樣的欄位拿掉。running_low: false 例外：「又買了」要留著（再加入會清掉快用完了）
+// 和目前一樣的欄位拿掉
 function diffFields(item: PantryCurrentItem, raw: RawPantryFields, today: string): Omit<PantryUpdate, 'id'> {
   const out: Omit<PantryUpdate, 'id'> = {};
   if (isZone(raw.zone) && raw.zone !== item.zone) out.zone = raw.zone;
   if (typeof raw.soon === 'boolean' && raw.soon !== item.want_to_use_soon) out.want_to_use_soon = raw.soon;
-  if (raw.low === false || (raw.low === true && !item.running_low)) out.running_low = raw.low;
+  if (typeof raw.low === 'boolean' && raw.low !== item.running_low) out.running_low = raw.low;
   if (raw.expires === 'clear') {
     if (item.expires_at !== null) out.expires_at = null;
   } else if (isExpiryInRange(raw.expires, today) && raw.expires !== item.expires_at) {
@@ -191,13 +193,20 @@ export function pantryChanges(
     const x = asItem(name);
     const have = existing(x);
     if (have) {
-      // 廚房已經有的再說「買了」→ 改成更新
+      // 廚房已經有的再說「買了」→ 列在修改，標成又買回來。套用時走新增，所以和新增合計上限
+      if (proposal.add.length + proposal.update.filter((u) => u.restock).length >= PANTRY_GROUP_MAX) continue;
+      const same = proposal.update.find((u) => u.id === have.id);
+      if (same) {
+        same.restock = true;
+        same.running_low ??= false;
+        continue;
+      }
       if (touched.has(have.id) || proposal.update.length >= PANTRY_GROUP_MAX) continue;
       touched.add(have.id);
-      proposal.update.push({ id: have.id, ...diffFields(have, { ...a, low: a.low ?? false }, today) });
+      proposal.update.push({ id: have.id, ...diffFields(have, a, today), restock: true, running_low: a.low === true });
       continue;
     }
-    if (added.some((o) => names.same(o, x)) || proposal.add.length >= PANTRY_GROUP_MAX) continue;
+    if (added.some((o) => names.same(o, x)) || proposal.add.length + proposal.update.filter((u) => u.restock).length >= PANTRY_GROUP_MAX) continue;
     added.push(x);
     proposal.add.push({
       name,

@@ -88,8 +88,8 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
     ids.current.set(key, id);
     return id;
   };
-  const changes = proposal ? toChanges(proposal, unchecked, lastZones.data ?? {}, idFor) : null;
-  const count = changes ? changeCount(changes) : 0;
+  const ready = proposal ? toChanges(proposal, unchecked, items, lastZones.data ?? {}, idFor) : null;
+  const count = ready ? changeCount(ready.counts) : 0;
 
   async function send(text: string) {
     if (!text || busy || full) return;
@@ -126,16 +126,15 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
   }
 
   function onApply(requestClose: () => void) {
-    if (!changes || count === 0) return;
-    apply.mutate(changes, {
+    if (!ready || count === 0) return;
+    const { adds, updates, removes, shopping: wanted } = ready.counts;
+    apply.mutate(ready.changes, {
       onSuccess: (written) => {
-        const adds = changes.add.length;
-        const wanted = changes.shopping.length;
         track('pantry.voice_apply', {
           turns: said,
           adds: capped(adds),
-          updates: capped(changes.update.length),
-          removes: capped(changes.remove.length),
+          updates: capped(updates),
+          removes: capped(removes),
           shopping: capped(wanted),
         });
         if (adds > 0) track('pantry.add', { method: 'voice', count: capped(adds) });
