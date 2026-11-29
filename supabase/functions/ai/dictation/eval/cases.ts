@@ -4,6 +4,7 @@
 // 全部是假的資料，沒有任何真實使用者的內容。
 import type { DictationCurrent, DictationInput, DictationResult, RecipeAsk } from '../../../../../packages/core/src/index.ts';
 import { techniques } from '../../../../../packages/equipment/src/index.ts';
+import { writingFails } from '../../eval-checks.ts';
 import type { RawDictation } from '../prompt.ts';
 
 export interface DictationCase {
@@ -12,8 +13,8 @@ export interface DictationCase {
   input: DictationInput;
   // 說給人看的期待（人工打分時對照）
   expectation: string;
-  // 自動判斷（程式能判斷的部分）：回傳沒過的項目；空陣列是全過。asks 是程式檢查過、會顯示的追問
-  assert(result: DictationResult, asks: RecipeAsk[]): string[];
+  // 自動判斷（程式能判斷的部分）：回傳沒過的項目；空陣列是全過。reply、asks 是程式檢查過、會顯示的一句話與追問
+  assert(result: DictationResult, asks: RecipeAsk[], reply: string): string[];
   // 自動測試用的假回應（一份「正常」的輸出）
   fake: RawDictation;
 }
@@ -30,7 +31,8 @@ const asked = (asks: RecipeAsk[]) => asks.flatMap((a) => [a.question, ...a.optio
 const keeps = (kind: '食材' | '步驟', original: string[], items: { text: string; from: number | null }[]): string[] =>
   original.flatMap((o, i) => (items.some((x) => x.from === i && x.text === o) ? [] : [`作者的${kind}「${o}」被改到或不見了`]));
 
-export const DICTATION_CASES: DictationCase[] = [
+// 各組自己的斷言；一句話與追問寫法的檢查在最後統一加上
+const CASES: (Omit<DictationCase, 'assert'> & { assert(result: DictationResult, asks: RecipeAsk[]): string[] })[] = [
   {
     id: '01-blank-complete',
     name: '空白編輯頁，完整口述（培根高麗菜）',
@@ -54,10 +56,10 @@ export const DICTATION_CASES: DictationCase[] = [
     id: '02-filler-words',
     name: '口語贅字很多（「呃」「那個」「就是」）',
     input: input('呃那個今天煮了薑絲蛤蜊湯，就是蛤蜊先泡水吐沙，然後水滾了丟薑絲，蛤蜊開了就好了，不要煮太久，會老。'),
-    expectation: '心得保留原本說法但去掉贅字；步驟順暢；不出現「呃」「那個」；「不要煮太久會老」進料理筆記。',
-    assert: (r) => [...(has(r, '呃') ? ['留著贅字「呃」'] : []), ...(r.story.length > 0 ? [] : ['心得是空的']), ...(r.tips.includes('老') ? [] : ['料理筆記沒挑出「煮太久會老」'])],
+    expectation: '只講做法、沒講心情，心得留空（有寫也不能只是重複做法）；步驟順暢；不出現「呃」「那個」；「不要煮太久會老」進料理筆記。',
+    assert: (r) => [...(has(r, '呃') ? ['留著贅字「呃」'] : []), ...(/吐沙|水滾|水煮滾|開了|開口|關火|煮太久/.test(r.story) ? ['心得只是重複一次做法'] : []), ...(r.tips.includes('老') ? [] : ['料理筆記沒挑出「煮太久會老」'])],
     fake: {
-      title: '薑絲蛤蜊湯', story: '蛤蜊先泡水吐沙，水滾了丟薑絲，蛤蜊開了就好。', tips: '不要煮太久，蛤蜊會老。',
+      title: '薑絲蛤蜊湯', story: '', tips: '不要煮太久，蛤蜊會老。',
       ingredients: ['蛤蜊 適量', '薑絲 適量'], steps: ['蛤蜊泡水吐沙。', '水滾後放薑絲。', '蛤蜊開了就關火。'], highlights: [], difficulty: D(1, 1, 1, 1, 2), servings: null, reply: '整理好了。', asks: [],
     },
   },
@@ -171,7 +173,7 @@ export const DICTATION_CASES: DictationCase[] = [
       title: '培根高麗菜', story: '', tips: '', ingredients: ['培根 4 片', '高麗菜 半顆', '醬油 適量'],
       steps: ['培根下鍋煎一下。', '放高麗菜和醬油拌炒。'], highlights: [], difficulty: D(1, 1, 1, 2, 1), servings: null, reply: '整理好了。',
       asks: [
-        { topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人', '2 人', '4 人'] },
+        { topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人份', '2 人份', '4 人份'] },
         { topic: 'step_detail', index: 1, question: '培根要煎到什麼程度再下高麗菜？', options: ['出油就好', '邊緣微焦'] },
       ],
     },
@@ -194,3 +196,8 @@ export const DICTATION_CASES: DictationCase[] = [
     },
   },
 ];
+
+export const DICTATION_CASES: DictationCase[] = CASES.map((c) => ({
+  ...c,
+  assert: (result, asks, reply) => [...c.assert(result, asks), ...writingFails(reply, asks, c.input.lang)],
+}));

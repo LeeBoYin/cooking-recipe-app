@@ -98,18 +98,19 @@ for (const m of MODELS) {
       mergeKeepingOriginals(cur.steps, raw.steps, DICTATION_LIMITS.steps, DICTATION_LIMITS.step) !== null;
     const result = raw ? buildResult(cur, raw) : null;
     const asks = raw && result ? dictationAsks(raw, result) : [];
+    const reply = recipeChatReply(raw?.reply ?? '');
     const row: Row = {
       model: m.name,
       case: c.id,
       ok: !!raw,
       keptOriginals: kept,
-      assertFails: result ? c.assert(result, asks) : ['沒有有效的輸出'],
+      assertFails: result ? c.assert(result, asks, reply) : ['沒有有效的輸出'],
       input: res?.usage.inputTokens ?? 0,
       output: res?.usage.outputTokens ?? 0,
       cost: res ? costUsd(res.model, res.usage) : 0,
       ms,
       result,
-      reply: recipeChatReply(raw?.reply ?? ''),
+      reply,
       asks,
       ...(error ? { error } : {}),
     };
