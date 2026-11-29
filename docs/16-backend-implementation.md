@@ -125,7 +125,7 @@
 | `admin_audit_logs` | M1a | 管理員每個寫入操作的紀錄（誰、何時、做了什麼；`detail` 只放代號、數字與設定的前後值，不放 email 與 token）。只能新增：沒有任何角色能直接讀寫，修改、刪除、清空由觸發器擋下（連資料庫擁有者也一樣）；`admin_user_id` 不設外鍵，免得刪帳號時被「不能修改」擋住 |
 | `analytics_identities` | M1a-11 | 使用者與分析 ID 的對照：`user_id` 主鍵（外鍵 `on delete cascade`，刪帳號時對照一起刪）、`analytics_id`（uuid、唯一）、`created_at`。`setup_new_user` 建立（`init_first_admin` 也走這條），migration 補上現有帳號。沒有 RLS 政策、不授權給任何 API 角色：連本人都讀不到 |
 | `product_events` | M1a-11 | 產品事件（14 第三節）：`analytics_id`（不設外鍵，帳號刪了事件留下但對不回人）、`session_id`、`name`（`text`＋`CHECK`，清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對）、`screen`、`props`（`jsonb`、`pg_jsonschema` 檢查形狀、帶 `schemaVersion`，值只能是短字串、整數、布林）、`app_version`、`platform`、`installed`、`at`（有索引）。沒有 RLS 政策、不授權給任何 API 角色，只經 `track_events`（`SECURITY DEFINER`，只給 `service_role`）寫入：查分析 ID、`analytics_opt_out` 開著就整批不記、再擋一次名稱與形狀。丟掉的事件呼叫 `private.log_error` 記一筆（`edge_function`、`track_event_dropped`，每個丟掉的事件累加一次），只有代號與數量。沒有使用者 ID 與點子 ID。保留 13 個月與每月匯總在 M2 和後台「產品數據」一起做 |
-| `notification_digests` | M2 | 待送的合併通知（05 `NotificationDigest`）。購物清單的觸發器寫入，每分鐘的 `deliver_notification_digests` 送出；沒有任何角色能直接存取。`(user_id, kitchen_id, actor_id, type)` 還沒送出的只有一筆 |
+| `notification_digests` | M2 | 待送的合併通知（05 `NotificationDigest`）。購物清單的觸發器寫入，每分鐘的 `deliver_notification_digests` 送出；`items` 是 `jsonb`（最多列 50 樣，超過的累加在 `overflow`）；沒有任何角色能直接存取。`(user_id, kitchen_id, actor_id, type)` 還沒送出的只有一筆 |
 | `product_metrics_monthly` | M2 | 每月匯總的產品數據 |
 | `feedback`、`announcements` | M2 | |
 | `feature_flags` | M3 | |
@@ -228,7 +228,7 @@
 | `regenerate_friend_link`、`accept_friend_link`、`remove_friend` | 本人 | 好友連結與移除好友 |
 | `mark_notifications_read` | 本人 | |
 | `mark_kitchen_seen` | 廚房成員 | `p_kitchen`、`p_scope`（`shopping`／`pantry`）：把自己這段成員關係的 `shopping_seen_at`／`pantry_seen_at` 設成現在。手機在那一頁開著且在前景時呼叫（打開、收到即時更新、從背景回來），debounce 數秒 |
-| `deliver_notification_digests` | 只有排程 | 處理 `deliver_at` 到了的待送：拿掉比收件人看過時間還早的那幾樣（`kitchen_shopping_changed` 比 `shopping_seen_at`；`kitchen_shopping_stocked` 比兩個看過時間裡較晚的），收件人關了這類通知、已經離開廚房也丟掉；還有剩才寫一則 `notifications`（`data` 放數量與前 3 樣名稱）；處理完刪掉待送 |
+| `deliver_notification_digests` | 只有排程 | 處理 `deliver_at` 到了的待送：拿掉比收件人看過時間還早的那幾樣（`kitchen_shopping_changed` 比 `shopping_seen_at`；`kitchen_shopping_stocked` 比兩個看過時間裡較晚的；`overflow` 在看過時間晚於它的 `lastAt` 時整份拿掉），收件人關了這類通知、已經離開廚房也丟掉；還有剩才寫一則 `notifications`（`data` 放數量與前 3 樣名稱）；處理完刪掉待送 |
 | `set_current_kitchen` | 本人 | 切換廚房 |
 
 ## 六、Edge Functions

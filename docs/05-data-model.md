@@ -735,7 +735,7 @@ interface UserSettings extends UserEntity {   // 只有本人能讀
     defaultVisibility: Visibility;              // 記錄食譜的預設可見範圍，預設 'friends'
     showAllergensToFriends: boolean;            // 讓好友知道我的過敏原（P2），預設 false
     allowFriendSuggestions: boolean;            // 出現在「你可能認識」（P2），預設 false
-    notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，代碼和 Notification.type 相同；沒設定的預設開啟。設定畫面把幾類合成一個開關（例：廚房成員＝加入、離開、角色；購物清單＝改購物清單、買到的）
+    notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，代碼和 Notification.type 相同；沒設定的預設開啟。存成 user_settings.social_notify（jsonb，帶 schemaVersion，其他的鍵只能是 NotificationType 的代碼）。設定畫面把幾類合成一個開關（例：廚房成員＝加入、離開、角色；購物清單＝改購物清單、買到的）
   };
 }
 ```
@@ -1148,7 +1148,14 @@ interface NotificationDigest {
   id: string;
   userId: string; kitchenId: string; actorId: string;
   type: 'kitchen_shopping_changed' | 'kitchen_shopping_stocked';
-  items: { name: string; op: 'add' | 'update' | 'remove' | 'stock'; at: Instant }[];   // 最多 50 樣，超過只累加數量
+  items: {                            // jsonb，pg_jsonschema 檢查
+    schemaVersion: 1;
+    items: { name: string; op: 'add' | 'update' | 'remove' | 'stock'; at: Instant }[];   // 最多 50 樣
+    overflow?: {                      // 超過 50 樣的只累加數量
+      add: number; update: number; remove: number; stock: number;
+      lastAt: Instant;                // 其中最後一個變動的時間；看過時間晚於它，整份 overflow 才算看過
+    };
+  };
   deliverAt: Instant;                 // 第一個變動＋10 分鐘
   createdAt: Instant;
 }
