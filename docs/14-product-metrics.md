@@ -38,7 +38,7 @@
 | **靈感** | 對話：每月有和大廚對話的人數比例、每段對話的輪數、對話後有收藏或記錄的比例；點子漏斗：顯示 → 點開 → 收藏 → 做了並記錄；各槽位（熟悉的／變化版／新挑戰）的採用率；「不想要」的原因分布；首頁大廚點子「留白」的比例 | 大廚的點子準不準、有沒有讓人想煮 | 事件 |
 | **留存** | 註冊後第 1、2、3 個月還有打開的比例；**隔一個月以上才回來的人**，回來後當月有沒有交流 | 偶爾用的人是否仍覺得有價值 | 事件 |
 | **新手引導** | 每一步的完成、跳過、流失比例；口味探索平均回答幾題；新手引導後首頁點子有出現的比例 | 哪一步讓人卡住 | 事件（見 [12 衡量方式](12-onboarding.md)） |
-| **食材與廚具** | 每月有更新食材的人數比例；用哪種方式新增（快速新增、搜尋、盤點）；設定期限的比例 | 食材清單值不值得維護 | 資料表＋事件 |
+| **食材與廚具** | 每月有更新食材的人數比例；用哪種方式更新（打字、用說的、購物清單放進廚房）；設定期限的比例；有用購物清單的廚房比例 | 食材清單值不值得維護 | 資料表＋事件 |
 | **穩定度** | 照片上傳失敗率、AI 被擋下或出錯的次數、權限錯誤 | 哪裡讓人挫折 | 事件＋AI 用量紀錄 |
 | **成本** | 每人每月 AI 成本、照片儲存量 | 營運是否健康 | AI 用量紀錄、Storage |
 
@@ -74,7 +74,8 @@
 | 記錄 | **`record.start`**、`record.dictation_used`、`record.ai_filled`、`record.chef_note`、**`record.publish`**、**`record.abandon`**、**`record.draft_saved`**、**`record.draft_published`**、**`recipe.revision_restored`**、`recipe.cook_again` | `entry`（`plus`＝＋記錄、`bookmark`＝收藏；烹飪模式、點子、又做了一次之後加）；`photoCount`、`hasSteps`、`visibility`、`highlightCount`；`fieldsEditedAfterAi`（作者改了哪幾類 AI 填的欄位，只記類別，不記內容）；放棄時的 `step`（`blank`、`photo`、`text`、`method`：做到哪裡，只看有沒有內容）。`record.draft_saved` 是這篇第一次存成草稿；`record.draft_published` 是打開時就是草稿的那一篇發佈；`recipe.revision_restored` 是還原食譜版本，不帶屬性（不記哪一篇、哪一版）；`recipe.refine_by_voice`（用說的改食譜）帶 `result`（`proposed`＝大廚列出「會改這些」、`empty`＝沒聽出要改哪裡、`unavailable`＝AI 不能用、`applied`＝作者按套用、`cancelled`＝作者按取消）與 `changeCount`（列出或套用的處數，其他結果是 0），不記指令與內容；`record.dictation_used` 帶 `entry`（`speak`＝說了一段、`organize`＝按「讓大廚整理」）與 `result`（`ok`＝整理好了、`unavailable`＝AI 不能用，原話放進心得），`record.ai_filled` 帶 `fieldCount`（填了或補了幾個欄位，整理好時才有），都不記口述與內容。`record.chef_note` 是草稿第一次發佈後大廚的一句話有沒有顯示，帶 `result`（`shown`＝2 秒內顯示了、`none`＝AI 不能用或超過 2 秒），不記內容。`fieldsEditedAfterAi` 還沒做 |
 | 食譜 | `recipe.cooking_mode_start`、`recipe.cooking_mode_finish`、`recipe.shopping_list_shared`、`recipe.import` | `importType`（網址） |
 | 靈感 | **`chat.start`**、**`chat.message_sent`**、`chat.ingredients_added`、**`suggestion.shown`**、**`suggestion.opened`**、**`suggestion.bookmarked`**、**`suggestion.recorded`**、`suggestion.dismissed`（還沒接上：目前沒有「不想要」的入口） | `turn`、`count`、`source`（`home`、`chat`、`egg`＝首頁的靈感彩蛋）、`slot`（`familiar`、`twist`、`adventure`）、`dismissReason`；`suggestion.recorded` 是從收藏的點子記錄並發佈，收藏沒存槽位與來源，所以不帶屬性。**不記對話內容，也不記點子的 ID**（點子 ID 能對回使用者，會破壞匿名） |
-| 食材 | `pantry.add`、`pantry.remove`、`pantry.restore`、`pantry.expiry_set`、`pantry.stocktake` | `method`（快速新增、搜尋、盤點）、`count` |
+| 食材 | `pantry.add`、`pantry.remove`、`pantry.restore`、`pantry.expiry_set`、`pantry.filter`、`pantry.voice`、`pantry.voice_apply` | `method`（`typed`＝新增頁、`voice`＝用說的、`shopping`＝從購物清單放進廚房）、`count`、`filter`（`expiring`、`running_low`、`use_soon`）；用說的另記 `turns`（幾輪）、`adds`、`updates`、`removes`、`shopping`（各幾樣），不記說的話與食材名稱 |
+| 購物清單 | `shopping.add`、`shopping.stock`、`shopping.copied` | `method`（`typed`、`voice`、`running_low`、`recipe`）、`count`；`stock` 另記 `stocked`、`skipped`（放進廚房與只拿掉的樣數） |
 | 社群 | `friend.added`、`feed.end_reached`、`social.reaction`、`social.comment`、`social.bookmark`、`social.version_recorded`、`social.share_to_friend` | `via`（好友連結、QR Code、邀請） |
 | 分享 | `share.link_created`、`share.text_copied`、`share.card_saved` | — |
 | 新手引導 | **`onboarding.step`**、**`taste.answered`** | `step`、`action`（`start`、`complete`、`skip`）；`questionType`（題型代碼） |
