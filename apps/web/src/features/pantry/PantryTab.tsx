@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
-import { useCurrentKitchen, usePantryItems, useRemovePantryItem, useRestorePantryItem } from '../../data/hooks.ts';
-import type { PantryItem } from '../../data/pantry.ts';
+import { useCurrentKitchen, usePantryItems } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { ActionBar } from '../kitchen/ActionBar.tsx';
 import { ItemCard } from '../kitchen/ItemCard.tsx';
 import { StockCard } from '../kitchen/StockCard.tsx';
-import { Icon } from '../shell/Icon.tsx';
-import { useToast } from '../shell/Toast.tsx';
+import { Icon, type IconName } from '../shell/Icon.tsx';
 import { ZONES, ZONE_ICON, displayName } from './labels.ts';
+import { allFlagged, type BulkFlag } from './bulk.ts';
+import { BulkBar } from './BulkBar.tsx';
+import { useBulkActions } from './useBulkActions.ts';
 import { todayIn } from './dates.ts';
 import { FilterMenu } from './FilterMenu.tsx';
 import { PANTRY_FILTERS, filterItems, parseFilter, statusesOf, type PantryFilter } from './status.ts';
@@ -20,27 +21,16 @@ import { OrganizeSheet } from './voice/OrganizeSheet.tsx';
 
 const FLASH_MS = 600;
 
-// 廚房頁的「食材」：依放哪裡分組，小卡片網格。移除一鍵完成、可以復原（02 食材）
+// 廚房頁的「食材」：依放哪裡分組，小卡片網格。可以一次選好幾樣做批次動作（02 食材）
 export function PantryTab() {
   const chef = useChef();
   const intl = useIntl();
   const { kitchen } = useCurrentKitchen();
   const pantry = usePantryItems(kitchen?.id);
-  const remove = useRemovePantryItem(kitchen?.id);
-  const restore = useRestorePantryItem(kitchen?.id);
-  const toast = useToast();
-  const [editing, setEditing] = useState(false);
+  // 選取模式：null 是沒在選。記食材的 ID，切換篩選時保留
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const bulk = useBulkActions(kitchen?.id, () => setPicked(null));
   const today = todayIn(kitchen?.timezone ?? 'Asia/Taipei');
-
-  function onRemove(item: PantryItem) {
-    remove.mutate(item.id, {
-      onSuccess: () =>
-        toast(intl.formatMessage({ id: 'pantry.removed.toast' }, { name: displayName(item) }), {
-          action: { label: intl.formatMessage({ id: 'pantry.restore' }), onClick: () => restore.mutate(item.id) },
-          durationMs: 6000,
-        }),
-    });
-  }
 
   // 用說的整理面板；套用後面板收起，改到的卡片閃一下
   const [organizing, setOrganizing] = useState(false);
@@ -53,8 +43,8 @@ export function PantryTab() {
   }, [flashing]);
 
   const items = pantry.data ?? [];
-  // 移除到一樣都不剩就結束編輯模式：這時沒有「完成」可以按
-  if (editing && pantry.data?.length === 0) setEditing(false);
+  // 一樣都不剩就結束選取模式
+  if (picked && pantry.data?.length === 0) setPicked(null);
   // 選的篩選放在網址（?filter=expiring），從編輯頁返回時還在。沒有東西符合時當成沒選
   const [params, setParams] = useSearchParams();
   const available = PANTRY_FILTERS.filter((f) => filterItems(items, f, today).length > 0);
@@ -62,21 +52,48 @@ export function PantryTab() {
   const filter = wanted && available.includes(wanted) ? wanted : null;
   const shown = filter ? filterItems(items, filter, today) : items;
 
+  // 只算還在的：剛被家人移除的不算
+  const selected = picked ? items.filter((i) => picked.has(i.id)) : [];
+  const shownIds = new Set(shown.map((i) => i.id));
+  const allShown = shown.length > 0 && shown.every((i) => picked?.has(i.id));
+
+  function toggle(ids: string[], on: boolean) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  const flagAction = (flag: BulkFlag, key: 'useSoon' | 'runningLow', icon: IconName) => ({
+    key,
+    icon,
+    label: intl.formatMessage({ id: `pantry.bulk.${key}.${allFlagged(selected, flag) ? 'off' : 'on'}` }),
+    onClick: () => bulk.flag(selected, flag),
+  });
+
   function onFilter(next: PantryFilter | null) {
     if (next) track('pantry.filter', { filter: next });
     setParams(next ? { filter: next } : {}, { replace: true });
   }
 
   return (
-    <div className="flex flex-col gap-3 pb-16">
+    <div className={`flex flex-col gap-3 ${selected.length > 0 ? 'pb-28' : 'pb-16'}`}>
       <ActionBar
         left={<FilterMenu filters={available} active={filter} onChange={onFilter} />}
         addTo="/kitchen/pantry/add"
         addId="pantry.add"
         addFocuses
-        editing={editing}
-        canEdit={items.length > 0}
-        onToggleEdit={() => setEditing((v) => !v)}
+        select={{
+          active: !!picked,
+          canSelect: items.length > 0,
+          allShown,
+          onToggle: () => setPicked((prev) => (prev ? null : new Set())),
+          onToggleAll: () => toggle([...shownIds], !allShown),
+        }}
       />
 
       {pantry.isPending ? (
@@ -112,9 +129,8 @@ export function PantryTab() {
                     name={displayName(item)}
                     visual={<ItemIcon kind="ingredient" id={item.ingredient_id} size={54} />}
                     badges={statusesOf(item, today)}
-                    editing={editing}
                     flash={flashing && changed.has(item.id)}
-                    onRemove={() => onRemove(item)}
+                    selection={picked ? { selected: picked.has(item.id), onToggle: () => toggle([item.id], !picked.has(item.id)) } : undefined}
                   />
                 ))}
               </ul>
@@ -123,11 +139,21 @@ export function PantryTab() {
         })
       )}
 
-      {remove.isError && (
-        <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.error.write" /></p>
+      {selected.length > 0 && (
+        <BulkBar
+          count={selected.length}
+          hidden={selected.filter((i) => !shownIds.has(i.id)).length}
+          disabled={bulk.pending}
+          actions={[
+            { key: 'shopping', icon: 'cart', label: intl.formatMessage({ id: 'pantry.bulk.shopping' }), onClick: () => bulk.addToShopping(selected) },
+            flagAction('want_to_use_soon', 'useSoon', 'bulb'),
+            flagAction('running_low', 'runningLow', 'batteryLow'),
+            { key: 'remove', icon: 'trash', label: intl.formatMessage({ id: 'pantry.remove' }), danger: true, onClick: () => bulk.remove(selected) },
+          ]}
+        />
       )}
 
-      {kitchen && pantry.data && !editing && (
+      {kitchen && pantry.data && !picked && (
         <button
           type="button"
           aria-haspopup="dialog"

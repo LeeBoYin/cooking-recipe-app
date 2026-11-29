@@ -1,6 +1,5 @@
 // 購物清單（廚房要買的東西）。權限由資料庫的 RLS 判斷，這裡只負責讀寫。
 // 加入與「放進廚房」走資料庫函式；直接改的是勾選、名稱、備註和順序，也可以直接刪。
-// 「快用完了」那幾項由資料庫的觸發器加進來，手機不用做事。
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
 import type { StorageZone } from './pantry.ts';
@@ -8,9 +7,9 @@ import type { StorageZone } from './pantry.ts';
 export type ShoppingItem = Row<'shopping_items'>;
 
 // id 由手機產生；同一種已經在清單上的不重複加（備註有給就更新）。
-// 後面幾個只有「復原」刪掉的項目時才給；沒給順序就排在最後。
+// pantry_item_id 是從哪一樣食材加的；順序與勾選只有「復原」刪掉的項目時才給，沒給順序就排在最後。
 export type NewShoppingItem = { id: string; raw_name: string; ingredient_id: string | null; note?: string | null } &
-  Partial<Pick<ShoppingItem, 'sort_key' | 'checked' | 'source' | 'pantry_item_id'>>;
+  Partial<Pick<ShoppingItem, 'sort_key' | 'checked' | 'pantry_item_id'>>;
 
 export type ShoppingPatch = Partial<Pick<ShoppingItem, 'checked' | 'note' | 'raw_name' | 'ingredient_id' | 'sort_key'>>;
 

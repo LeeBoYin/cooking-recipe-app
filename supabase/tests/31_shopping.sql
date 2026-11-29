@@ -1,6 +1,6 @@
 -- 快用完了與購物清單：權限、觸發器、add_shopping_items／apply_pantry_changes／stock_shopping_items（16 第三、四、五、七節）
 begin;
-select plan(115);
+select plan(120);
 
 -- 執行一句 UPDATE／DELETE，回傳影響幾列（用呼叫者的權限執行，RLS 照常生效）
 create function tests.affected_rows(p_sql text)
@@ -58,46 +58,26 @@ select public.add_pantry_items(:'k2', jsonb_build_array(
   jsonb_build_object('id', :'other', 'ingredient_id', 'st-egg', 'raw_name', '別人的蛋')));
 
 ---------------------------------------------------------------------------
--- 一、快用完了 ↔ 購物清單
+-- 一、快用完了不會動到購物清單
 ---------------------------------------------------------------------------
+select hasnt_column('public', 'shopping_items', 'source', '購物清單沒有來源欄位');
 select tests.login_as(:'member');
 select is((select running_low from public.pantry_items where id = :'egg'), false, '預設不是快用完了');
 select is(
   tests.affected_rows(format($$update public.pantry_items set running_low = true where id = %L$$, :'egg')),
   1, '成員可以標快用完了');
-select results_eq(
-  format($$select raw_name, ingredient_id, source, pantry_item_id, checked, created_by
-           from public.shopping_items where kitchen_id = %L$$, :'k1'),
-  format($$values ('雞蛋'::text, 'st-egg'::text, 'running_low'::text, %L::uuid, false, %L::uuid)$$, :'egg', :'member'),
-  '自動加一項，連到這樣食材');
-
-update public.pantry_items set running_low = true where id = :'egg';
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 1, '重複標記不會多一項');
-
-update public.pantry_items set running_low = false where id = :'egg';
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 0, '取消標記時，沒勾的自動拿掉');
-
-update public.pantry_items set running_low = true where id = :'egg';
-update public.shopping_items set checked = true where pantry_item_id = :'egg';
-update public.pantry_items set running_low = false where id = :'egg';
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1' and checked), 1, '已經勾了的留著');
-delete from public.shopping_items where kitchen_id = :'k1';
-
--- 清單上已經有同一種：連到那一項（字典食材與自訂名稱）
-select public.add_shopping_items(:'k1', jsonb_build_array(
-  jsonb_build_object('id', :'s_soy', 'ingredient_id', 'st-soy', 'raw_name', '薄鹽醬油', 'note', '小罐的'),
-  jsonb_build_object('id', :'s_paper', 'raw_name', '阿嬤的辣醬')));
-update public.pantry_items set running_low = true where id in (:'soy', :'custom');
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 2, '已經有同一種的不多加');
-select is((select pantry_item_id from public.shopping_items where id = :'s_soy'), :'soy'::uuid, '字典食材：連到既有那一項');
-select is((select source from public.shopping_items where id = :'s_soy'), 'manual', '來源不變');
-select is((select pantry_item_id from public.shopping_items where id = :'s_paper'), :'custom'::uuid, '自訂名稱：連到既有那一項');
-update public.pantry_items set running_low = false where id in (:'soy', :'custom');
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 2, '取消標記不刪自己加的');
-delete from public.shopping_items where kitchen_id = :'k1';
-
 update public.pantry_items set running_low = true where id = :'custom';
-select is((select source from public.shopping_items where kitchen_id = :'k1' and ingredient_id is null), 'running_low', '自訂食材也自動加');
+select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 0, '標了不會自動加進清單');
+select public.add_pantry_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'milk', 'ingredient_id', 'st-milk', 'raw_name', '牛奶', 'running_low', true)));
+select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 0, '新增時就標快用完了也不加');
+
+-- 自己加的、連到食材的項目：取消標記不會動到
+select public.add_shopping_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'s_paper', 'raw_name', '阿嬤的辣醬', 'pantry_item_id', :'custom')));
+select is((select pantry_item_id from public.shopping_items where id = :'s_paper'), :'custom'::uuid, '加的時候可以連到食材');
+update public.pantry_items set running_low = false where id in (:'egg', :'custom');
+select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 1, '取消標記不刪清單項目');
 
 -- 食材移除：項目留著、連結設空
 select public.remove_pantry_item(:'custom');
@@ -107,19 +87,13 @@ select results_eq(
   '食材移除後項目留著，連結設為空');
 delete from public.shopping_items where kitchen_id = :'k1';
 
--- 新增時就標快用完了；再加入同一種時清掉
+-- 再加入同一種時清掉快用完了
 select tests.logout();
 update public.pantry_items set running_low = true where id = :'egg';
 select tests.login_as(:'owner');
 select public.add_pantry_items(:'k1', jsonb_build_array(
   jsonb_build_object('id', private.uuid_v7(), 'ingredient_id', 'st-egg', 'raw_name', '雞蛋')));
 select is((select running_low from public.pantry_items where id = :'egg'), false, '再加入同一種食材時清掉快用完了');
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 0, '自動加的那一項跟著拿掉');
-select public.add_pantry_items(:'k1', jsonb_build_array(
-  jsonb_build_object('id', :'milk', 'ingredient_id', 'st-milk', 'raw_name', '牛奶', 'running_low', true)));
-select is((select count(*)::int from public.shopping_items where pantry_item_id = :'milk' and source = 'running_low'), 1,
-  '新增時就標快用完了，也自動加進清單');
-delete from public.shopping_items where kitchen_id = :'k1';
 
 ---------------------------------------------------------------------------
 -- 二、放哪裡的預設
@@ -153,9 +127,9 @@ select is(
   2, '成員一次加兩樣');
 select is((select raw_name from public.shopping_items where id = :'s_paper'), '衛生紙', '名稱去掉頭尾空白');
 select results_eq(
-  format($$select source, checked, created_by from public.shopping_items where id = %L$$, :'s_soy'),
-  format($$values ('manual'::text, false, %L::uuid)$$, :'member'),
-  '自己加的、還沒勾、記下是誰加的');
+  format($$select checked, created_by from public.shopping_items where id = %L$$, :'s_soy'),
+  format($$values (false, %L::uuid)$$, :'member'),
+  '還沒勾、記下是誰加的');
 select public.add_shopping_items(:'k1', jsonb_build_array(
   jsonb_build_object('id', private.uuid_v7(), 'raw_name', '衛生紙', 'note', '兩串'),
   jsonb_build_object('id', private.uuid_v7(), 'ingredient_id', 'st-soy', 'raw_name', '黑豆醬油')));
@@ -215,7 +189,6 @@ select throws_ok(
   format($$insert into public.shopping_items (id, kitchen_id, raw_name) values (%L, %L, '米')$$, private.uuid_v7(), :'k1'),
   '42501', null, '不能直接新增');
 select is(tests.affected_rows(format($$update public.shopping_items set checked = true, note = '要有機的' where id = %L$$, :'s_soy')), 1, '成員可以改勾選與備註');
-select throws_ok(format($$update public.shopping_items set source = 'running_low' where id = %L$$, :'s_soy'), '42501', null, '不能改來源');
 select throws_ok(format($$update public.shopping_items set pantry_item_id = %L where id = %L$$, :'tofu', :'s_soy'), '42501', null, '不能改連到的食材');
 select throws_ok(format($$update public.shopping_items set kitchen_id = %L where id = %L$$, :'k2', :'s_soy'), '42501', null, '不能搬到別的廚房');
 select throws_ok(format($$update public.shopping_items set note = repeat('長', 101) where id = %L$$, :'s_soy'), '23514', null, '備註最多 100 字');
@@ -262,11 +235,11 @@ select results_eq(
 select is((select status from public.pantry_items where id = :'milk'), 'removed', '移除套用');
 select is((select removed_by from public.pantry_items where id = :'milk'), :'owner'::uuid, '記下是誰移除的');
 select is((select status from public.pantry_items where id = :'rice'), 'active', '新增套用');
-select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 2, '快用完了自動加的和清單上的合成一項');
+select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 2, '只加指定的購物清單項目');
 select results_eq(
-  format($$select source, pantry_item_id, note from public.shopping_items where kitchen_id = %L and ingredient_id = 'st-soy'$$, :'k1'),
-  format($$values ('running_low'::text, %L::uuid, '兩瓶'::text)$$, :'soy'),
-  '自動加的那一項補上備註');
+  format($$select pantry_item_id, note from public.shopping_items where kitchen_id = %L and ingredient_id = 'st-soy'$$, :'k1'),
+  $$values (null::uuid, '兩瓶'::text)$$,
+  '同一批標了快用完了也不會自己連過去');
 
 select public.apply_pantry_changes(:'k1', p_update => jsonb_build_array(jsonb_build_object('id', :'tofu', 'expires_at', null)));
 select results_eq(
@@ -314,12 +287,13 @@ update public.pantry_items set running_low = true, added_on = '2026-01-01' where
 select private.uuid_v7() as s_milk \gset
 select private.uuid_v7() as s_paper2 \gset
 select private.uuid_v7() as s_keep \gset
+select private.uuid_v7() as s_soy_auto \gset
 select tests.login_as(:'member');
 select public.add_shopping_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'s_soy_auto', 'ingredient_id', 'st-soy', 'raw_name', '醬油', 'pantry_item_id', :'soy'),
   jsonb_build_object('id', :'s_milk', 'ingredient_id', 'st-milk', 'raw_name', '牛奶', 'note', '兩瓶'),
   jsonb_build_object('id', :'s_paper2', 'raw_name', '衛生紙'),
   jsonb_build_object('id', :'s_keep', 'raw_name', '垃圾袋')));
-select id as s_soy_auto from public.shopping_items where pantry_item_id = :'soy' \gset
 
 select throws_ok(
   format($$select public.stock_shopping_items(%L, jsonb_build_array(jsonb_build_object('id', %L, 'zone', 'fridge')), array[%L]::uuid[])$$,
@@ -373,9 +347,11 @@ update public.pantry_items set running_low = true, added_on = '2026-01-01', zone
 select private.uuid_v7() as s_custom_new \gset
 select private.uuid_v7() as s_tofu_new \gset
 select tests.login_as(:'member');
--- 快用完了的兩樣已經由觸發器加進清單
-select id as s_tofu from public.shopping_items where pantry_item_id = :'tofu' \gset
-select id as s_custom from public.shopping_items where pantry_item_id = :'custom' \gset
+select private.uuid_v7() as s_tofu \gset
+select private.uuid_v7() as s_custom \gset
+select public.add_shopping_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'s_tofu', 'ingredient_id', 'st-tofu', 'raw_name', '豆腐', 'pantry_item_id', :'tofu'),
+  jsonb_build_object('id', :'s_custom', 'raw_name', '阿嬤的辣醬', 'pantry_item_id', :'custom')));
 
 select throws_ok(
   format($$select public.stock_shopping_items(%L, jsonb_build_array(
@@ -437,10 +413,10 @@ select results_eq(
   format($$select id, sort_key from public.shopping_items where kitchen_id = %L order by sort_key$$, :'k1'),
   format($$values (%L::uuid, 1::float8), (%L::uuid, 2::float8)$$, :'r_a', :'r_b'),
   '一次加幾樣，照順序排在後面');
-update public.pantry_items set running_low = true where id = :'tofu';
-select is((select sort_key from public.shopping_items where pantry_item_id = :'tofu'), 3::float8,
-  '快用完了自動加的也排在最後');
-select id as r_tofu from public.shopping_items where pantry_item_id = :'tofu' \gset
+select private.uuid_v7() as r_tofu \gset
+select public.add_shopping_items(:'k1', jsonb_build_array(jsonb_build_object(
+  'id', :'r_tofu', 'ingredient_id', 'st-tofu', 'raw_name', '豆腐', 'pantry_item_id', :'tofu')));
+select is((select sort_key from public.shopping_items where id = :'r_tofu'), 3::float8, '另外加的也排在最後');
 
 select is(tests.affected_rows(format($$update public.shopping_items set sort_key = 0.5 where id = %L$$, :'r_b')), 1, '成員可以改順序');
 select public.add_shopping_items(:'k1', jsonb_build_array(jsonb_build_object('id', :'r_c', 'raw_name', '保鮮膜')));
@@ -460,27 +436,21 @@ select throws_ok(format($$update public.shopping_items set ingredient_id = 'st-n
 
 update public.shopping_items set raw_name = '板豆腐' where id = :'r_tofu';
 select results_eq(
-  format($$select source, pantry_item_id from public.shopping_items where id = %L$$, :'r_tofu'),
-  format($$values ('running_low'::text, %L::uuid)$$, :'tofu'),
+  format($$select pantry_item_id from public.shopping_items where id = %L$$, :'r_tofu'),
+  format($$values (%L::uuid)$$, :'tofu'),
   '同一種食材只換叫法，連結留著');
 update public.shopping_items set raw_name = '垃圾袋', ingredient_id = null where id = :'r_tofu';
-select results_eq(
-  format($$select source, pantry_item_id from public.shopping_items where id = %L$$, :'r_tofu'),
-  $$values ('manual'::text, null::uuid)$$,
-  '改成別樣東西就和原本的食材脫鉤');
-update public.pantry_items set running_low = false where id = :'tofu';
-select is((select count(*)::int from public.shopping_items where id = :'r_tofu'), 1, '取消快用完了不會刪掉改過的項目');
+select is((select pantry_item_id from public.shopping_items where id = :'r_tofu'), null::uuid, '改成別樣東西就和原本的食材脫鉤');
 
 -- 復原：刪掉再用同一個 id 加回原本的位置
-update public.pantry_items set running_low = true where id = :'tofu';
-select id as r_low from public.shopping_items where pantry_item_id = :'tofu' \gset
-delete from public.shopping_items where id = :'r_low';
+delete from public.shopping_items where id = :'r_tofu';
+select private.uuid_v7() as r_low \gset
 select public.add_shopping_items(:'k1', jsonb_build_array(jsonb_build_object(
   'id', :'r_low', 'ingredient_id', 'st-tofu', 'raw_name', '豆腐', 'note', '嫩的', 'sort_key', 1.5, 'checked', true,
-  'source', 'running_low', 'pantry_item_id', :'tofu')));
+  'pantry_item_id', :'tofu')));
 select results_eq(
-  format($$select note, sort_key, checked, source, pantry_item_id from public.shopping_items where id = %L$$, :'r_low'),
-  format($$values ('嫩的'::text, 1.5::float8, true, 'running_low'::text, %L::uuid)$$, :'tofu'),
+  format($$select note, sort_key, checked, pantry_item_id from public.shopping_items where id = %L$$, :'r_low'),
+  format($$values ('嫩的'::text, 1.5::float8, true, %L::uuid)$$, :'tofu'),
   '復原回到原本的位置、勾選與連結');
 delete from public.shopping_items where id = :'r_low';
 select public.add_shopping_items(:'k1', jsonb_build_array(jsonb_build_object(
@@ -492,19 +462,81 @@ select is(tests.affected_rows(format($$update public.shopping_items set raw_name
   0, '非成員改不到名稱與順序');
 
 ---------------------------------------------------------------------------
--- 八、刪除與即時同步
+-- 八、restore_pantry_items
+---------------------------------------------------------------------------
+select tests.logout();
+select private.uuid_v7() as b_a \gset
+select private.uuid_v7() as b_b \gset
+select private.uuid_v7() as b_again \gset
+select tests.login_as(:'member');
+select public.add_pantry_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'b_a', 'raw_name', '米'),
+  jsonb_build_object('id', :'b_b', 'raw_name', '麵')));
+select public.apply_pantry_changes(:'k1', p_remove => array[:'b_a', :'b_b']::uuid[]);
+
+select tests.login_as(:'stranger');
+select throws_ok(
+  format($$select public.restore_pantry_items(array[%L]::uuid[])$$, :'b_a'),
+  'P0002', 'pantry_item_not_found', '非成員不能復原');
+select tests.login_as(:'exmember');
+select throws_ok(
+  format($$select public.restore_pantry_items(array[%L]::uuid[])$$, :'b_a'),
+  'P0002', 'pantry_item_not_found', '前成員不能復原');
+
+select tests.login_as(:'member');
+select throws_ok(
+  format($$select public.restore_pantry_items(array[%L, %L]::uuid[])$$, :'b_a', :'other'),
+  'P0002', 'pantry_item_not_found', '有一樣是別的廚房的：整批拒絕');
+select is((select count(*)::int from public.pantry_items where id in (:'b_a', :'b_b') and status = 'removed'), 2, '一樣都沒復原');
+select throws_ok($$select public.restore_pantry_items('{}')$$, '22023', 'invalid_items', '空的被拒絕');
+select throws_ok($$select public.restore_pantry_items(null)$$, '22023', 'invalid_items', '沒給被拒絕');
+select throws_ok($$select public.restore_pantry_items(array[null]::uuid[])$$, '22023', 'invalid_items', '有空值被拒絕');
+select throws_ok(
+  $$select public.restore_pantry_items(array(select private.uuid_v7() from generate_series(1, 101)))$$,
+  '22023', 'invalid_items', '超過 100 樣被拒絕');
+
+select tests.logout();
+update public.user_profiles set status = 'suspended' where user_id = :'member';
+select tests.login_as(:'member');
+select throws_ok(
+  format($$select public.restore_pantry_items(array[%L]::uuid[])$$, :'b_a'),
+  '42501', 'account_not_active', '停用的帳號不能復原');
+select tests.logout();
+update public.user_profiles set status = 'active' where user_id = :'member';
+select ok(not has_function_privilege('anon', 'public.restore_pantry_items(uuid[])', 'execute'), '沒登入的人不能批次復原');
+
+select tests.login_as(:'member');
+select is(
+  (select count(*)::int from public.restore_pantry_items(array[:'b_a', :'b_b', :'b_a']::uuid[])),
+  2, '一次復原兩樣（重複的只算一次）');
+select is((select count(*)::int from public.pantry_items
+  where id in (:'b_a', :'b_b') and status = 'active' and removed_at is null and removed_by is null), 2, '都回到廚房');
+
+-- 同一種食材已經又被加回來：併進現有那一筆
+select public.apply_pantry_changes(:'k1', p_remove => array[:'tofu']::uuid[]);
+select public.add_pantry_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'b_again', 'ingredient_id', 'st-tofu', 'raw_name', '豆腐')));
+select results_eq(
+  format($$select id from public.restore_pantry_items(array[%L]::uuid[])$$, :'tofu'),
+  format($$values (%L::uuid)$$, :'b_again'),
+  '回傳現有的那一筆');
+select is((select status from public.pantry_items where id = :'tofu'), 'removed', '被復原的那一筆維持移除');
+
+---------------------------------------------------------------------------
+-- 九、刪除與即時同步
 ---------------------------------------------------------------------------
 select tests.logout();
 delete from public.shopping_items where kitchen_id = :'k1';
 update public.pantry_items set running_low = false where kitchen_id = :'k1';
+select private.uuid_v7() as s_last \gset
 select tests.login_as(:'member');
-update public.pantry_items set running_low = true where id = :'soy';
+select public.add_shopping_items(:'k1', jsonb_build_array(jsonb_build_object(
+  'id', :'s_last', 'ingredient_id', 'st-soy', 'raw_name', '醬油', 'pantry_item_id', :'soy')));
 select tests.logout();
 update public.pantry_items set status = 'removed', removed_at = now() - interval '31 days' where id = :'soy';
 select is(private.purge_removed_pantry_items() >= 1, true, '每日維護清掉移除的食材');
 select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1' and ingredient_id = 'st-soy'), 1, '清單項目留著');
 select lives_ok(format($$delete from auth.users where id = %L$$, :'member'), '刪掉成員帳號不受購物清單影響');
-update public.pantry_items set running_low = true where id = :'tofu';
 select lives_ok(format($$delete from public.kitchens where id = %L$$, :'k1'), '刪廚房時一起刪');
 select is((select count(*)::int from public.shopping_items where kitchen_id = :'k1'), 0, '購物清單跟著廚房刪掉');
 select ok(

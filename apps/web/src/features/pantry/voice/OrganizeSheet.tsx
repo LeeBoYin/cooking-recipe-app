@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { newId, PANTRY_VOICE_MAX_CHARS, PANTRY_VOICE_MAX_TURNS, type PantryProposal, type PantryTurn, type PantryVoiceResponse } from '@zhusha/core';
 import { organizePantry } from '../../../data/ai.ts';
-import { useApplyPantryChanges, useLastZones, useShoppingItems } from '../../../data/hooks.ts';
+import { useApplyPantryChanges, useLastZones } from '../../../data/hooks.ts';
 import type { PantryItem } from '../../../data/pantry.ts';
 import { track } from '../../../data/track.ts';
 import { Sheet } from '../../../ui/Sheet.tsx';
@@ -16,7 +16,7 @@ import { Icon } from '../../shell/Icon.tsx';
 import { useToast } from '../../shell/Toast.tsx';
 import { daysBetween } from '../dates.ts';
 import { displayName } from '../labels.ts';
-import { autoShopping, changeCount, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
+import { changeCount, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 
 type Answer = Pick<PantryVoiceResponse, 'proposal' | 'missing' | 'ask'>;
@@ -36,13 +36,12 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
   const apply = useApplyPantryChanges(kitchenId);
   const stillThere = useApplyPantryChanges(kitchenId);
   const lastZones = useLastZones(kitchenId);
-  const liveShopping = useShoppingItems(kitchenId).data ?? [];
 
   // 套用中與套用後（面板收起的動畫）停在按下去時的清單，整理卡不會在眼前變空
-  const frozen = useRef({ items: liveItems, shopping: liveShopping });
+  const frozen = useRef(liveItems);
   const applying = apply.isPending || apply.isSuccess;
-  if (!applying) frozen.current = { items: liveItems, shopping: liveShopping };
-  const { items, shopping } = frozen.current;
+  if (!applying) frozen.current = liveItems;
+  const items = frozen.current;
 
   // 開場：預寫的一句，有放很久的生鮮時順便問一樣
   const [candidate] = useState(() => stillThereCandidate(liveItems, today));
@@ -84,7 +83,6 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
 
   const proposal: PantryProposal | null = answer ? pruneProposal(answer.proposal, items) : null;
   const rows = proposal ? proposal.add.length + proposal.update.length + proposal.remove.length + proposal.shopping.length : 0;
-  const auto = proposal ? autoShopping(proposal, unchecked, items, shopping) : [];
   const idFor = (key: string) => {
     const id = ids.current.get(key) ?? newId();
     ids.current.set(key, id);
@@ -214,7 +212,6 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
                 proposal={proposal}
                 unchecked={unchecked}
                 missing={answer!.missing}
-                auto={auto}
                 items={items}
                 lastZones={lastZones.data ?? {}}
                 today={today}

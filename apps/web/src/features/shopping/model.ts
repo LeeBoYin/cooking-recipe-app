@@ -81,7 +81,6 @@ export function draftRows(items: readonly NewShoppingItem[], list: readonly Shop
     created_at: now,
     updated_at: now,
     note: null,
-    source: 'manual',
     pantry_item_id: null,
     checked: false,
     sort_key: last + i + 1,
@@ -96,8 +95,8 @@ export function putBack(list: readonly ShoppingItem[], rows: readonly ShoppingIt
 
 // 復原要送給資料庫的內容：同一個 id、備註、位置與勾選
 export const restoreItems = (rows: readonly ShoppingItem[]): NewShoppingItem[] =>
-  rows.map(({ id, raw_name, ingredient_id, note, sort_key, checked, source, pantry_item_id }) =>
-    ({ id, raw_name, ingredient_id, note, sort_key, checked, source, pantry_item_id }));
+  rows.map(({ id, raw_name, ingredient_id, note, sort_key, checked, pantry_item_id }) =>
+    ({ id, raw_name, ingredient_id, note, sort_key, checked, pantry_item_id }));
 
 export function chunks<T>(list: readonly T[], size = BATCH): T[][] {
   const out: T[][] = [];

@@ -17,7 +17,7 @@ export const PANTRY_PROMPT_STABLE =
   '怎麼判斷：\n' +
   '- 「買了」「加」「補貨了」：一律放 add，廚房已經有的也放 add（App 會當成又買回來）。\n' +
   '- 已經有的東西沒有再買，只是還很多（「醬油其實還很多」）：update 給 low: false。\n' +
-  '- 「快沒了」「剩一點」：update 給 low: true（廚房沒有的放進 missing）。標了快用完了的東西，App 會自動加進購物清單，所以不要再放進 shopping。\n' +
+  '- 「快沒了」「剩一點」：update 給 low: true（廚房沒有的放進 missing）。只標快用完了，App 不會幫忙加到購物清單。\n' +
   '- 「用完了」「喝完了」「吃完了」「丟了」「壞掉了」：remove。\n' +
   '- 「想先吃掉」「要趕快用」：soon: true。\n' +
   '- 使用者開口說「記得買」「要買」才放 shopping；只說快沒了或用完了，不放 shopping。\n' +

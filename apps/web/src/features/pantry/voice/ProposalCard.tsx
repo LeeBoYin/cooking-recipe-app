@@ -9,13 +9,12 @@ import { shortDate } from '../dates.ts';
 import { ItemOptions } from '../ItemOptions.tsx';
 import { displayName } from '../labels.ts';
 import { ZoneSelect } from '../ZoneSelect.tsx';
-import { addZone, dropAuto, editUpdate, effective, hasChange, itemName, rowKey, type AutoShopping } from './card.ts';
+import { addZone, editUpdate, effective, hasChange, itemName, rowKey } from './card.ts';
 
 type Props = {
   proposal: PantryProposal;
   unchecked: ReadonlySet<string>;
   missing: string[];
-  auto: AutoShopping[];
   items: readonly PantryItem[];
   lastZones: Record<string, StorageZone>;
   today: string;
@@ -23,11 +22,10 @@ type Props = {
   onChange: (proposal: PantryProposal, unchecked: Set<string>) => void;
 };
 
-function Row({ name, summary, tag, checkLabel = 'pantry.voice.row.check', checked, disabled, onCheck, open, onToggle, children }: {
+function Row({ name, summary, tag, checked, disabled, onCheck, open, onToggle, children }: {
   name: string;
   summary: string;
   tag?: string;
-  checkLabel?: string; // 勾選框念給讀螢幕的話
   checked: boolean;
   disabled: boolean;
   onCheck: () => void;
@@ -55,7 +53,7 @@ function Row({ name, summary, tag, checkLabel = 'pantry.voice.row.check', checke
             checked={checked}
             disabled={disabled}
             onChange={onCheck}
-            aria-label={intl.formatMessage({ id: checkLabel }, { name })}
+            aria-label={intl.formatMessage({ id: 'pantry.voice.row.check' }, { name })}
             className="size-5 accent-bulb"
           />
         </label>
@@ -82,7 +80,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ProposalCard({ proposal, unchecked, missing, auto, items, lastZones, today, disabled, onChange }: Props) {
+export function ProposalCard({ proposal, unchecked, missing, items, lastZones, today, disabled, onChange }: Props) {
   const intl = useIntl();
   const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const [open, setOpen] = useState<string | null>(null);
@@ -190,7 +188,7 @@ export function ProposalCard({ proposal, unchecked, missing, auto, items, lastZo
             ))}
           </Group>
         )}
-        {proposal.shopping.length + auto.length > 0 && (
+        {proposal.shopping.length > 0 && (
           <Group title={t('pantry.voice.group.shopping')}>
             {proposal.shopping.map((s) => {
               const key = rowKey.shopping(s);
@@ -211,21 +209,6 @@ export function ProposalCard({ proposal, unchecked, missing, auto, items, lastZo
                 </Row>
               );
             })}
-            {auto.map((a) => (
-              <Row
-                key={`auto:${a.key}`}
-                name={a.name}
-                summary=""
-                tag={t('pantry.voice.auto')}
-                checkLabel="pantry.voice.row.checkAuto"
-                checked
-                disabled={disabled}
-                onCheck={() => {
-                  const next = dropAuto(proposal, unchecked, a.key);
-                  onChange(next.proposal, next.unchecked);
-                }}
-              />
-            ))}
           </Group>
         )}
         {missing.map((name) => (

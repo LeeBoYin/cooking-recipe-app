@@ -191,7 +191,7 @@ export function useUpdatePantryItem(kitchenId: string | undefined) {
   return usePantryMutation(kitchenId, (v: { id: string; patch: PantryItemPatch }) => updatePantryItem(v.id, v.patch));
 }
 
-// 購物清單；沒有廚房 ID 時不查。放在 ['kitchen', id] 底下，食材改了「快用完了」也會一起重讀
+// 購物清單；沒有廚房 ID 時不查。放在 ['kitchen', id] 底下，食材有變動時一起重讀
 export function useShoppingItems(kitchenId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.shopping(kitchenId ?? ''),
@@ -242,6 +242,18 @@ export function useShoppingWrite(kitchenId: string | undefined, onError: (error:
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) === 1) return queryClient.invalidateQueries({ queryKey });
     },
+  });
+}
+
+// 食材一次選好幾樣的動作與復原（可能同時寫食材與購物清單）；排在清單的寫入佇列裡，剛加的馬上復原才不會倒過來。
+// onError 掛在這裡：離開食材頁之後按「復原」失敗，一樣會提示
+export function usePantryBulk(kitchenId: string | undefined, onError: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: shoppingQueue(kitchenId) },
+    mutationFn: (run: () => Promise<void>) => run(),
+    onError,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['kitchen', kitchenId ?? ''] }),
   });
 }
 
