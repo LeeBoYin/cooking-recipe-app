@@ -265,7 +265,7 @@ migration 編號：03 用 43–44；04a 用 45；04b 用 46–47；04c 用 48；
 | [ ] M1d-1 | **改過的地方**：拿掉食材與步驟的「新的」小標記（`NewBadge` 與食材列的 pill），改成右上角的小圓點，標題、心得、料理筆記、份量也有；記住每一處的原本內容，點圓點浮出「原本：…」或「大廚加的」；作者編輯過或按儲存就消失；讀螢幕的文字 | Sonnet | 02 A〈改過的地方〉；17〈改過的地方〉 |
 | [x] M1d-2 | **`core` 的 `recipeGaps`**：輸入標題、心得、料理筆記、份量、食材（用 `core` 的食材解析判斷有沒有數量）、步驟，回傳缺口（主題代號＋編號，`amount` 最多 5 樣）；加上「問過的」與「還能問幾題」時，篩掉不能問的追問；單元測試；`pnpm check:deno` 要過 | Sonnet | 03〈和大廚一起寫〉的主題表 |
 | [ ] M1d-3 | **後端**：`recipe_chat` 任務（`ai-models.ts`、`functions/ai/recipe-chat/`、提示詞照 03〈寫法〉、`refineChanges` 加 `servings`、套用後用 `recipeGaps` 檢查追問、評估集至少 12 組）；`dictation` 的輸出加 `reply`、`asks`、`servings`，提示詞加〈寫法〉，口述評估集補追問的案例；拿掉 `edit_by_voice` 與 `functions/ai/refine/`；產品事件白名單（migration）拿掉 `recipe.refine_by_voice`、加 `recipe.chat_*`。真 Claude 評估交給使用者在本機跑 | Sonnet | 03；16 第六節；14 |
-| [ ] M1d-4 | **面板**：`DictationSheet` 與 `RefineSheet` 換成一個「和大廚一起寫」面板（用 M1d-0 的 `ui/chef-chat/`、約 60% 高，使用者的話用 `outlined`）；第一段走 `dictation`、之後走 `recipe_chat`；每一輪直接套用、留一份這一輪之前的內容給「復原」；追問一次顯示一題、「略過」不呼叫 AI；最多 5 題、10 輪；套用後捲到改到的地方並閃一下；AI 不能用時列出還可以補的地方；食譜頁的 🎙 照舊先跳進編輯頁；`recipe.chat_*` 事件；語系檔 | Sonnet | 02 A；17〈食譜編輯頁〉〈大廚的對話元件〉；14 |
+| [ ] M1d-4 | **面板**：`DictationSheet` 與 `RefineSheet` 換成一個「和大廚一起寫」面板（用 M1d-0 的 `ui/chef-chat/`、約 60% 高，使用者的話用 `outlined`）；第一段走 `dictation`、之後走 `recipe_chat`；每一輪直接套用、留一份這一輪之前的內容給「復原」；追問一次顯示一題、「略過」不呼叫 AI；問過的題目用食材與步驟的 `id` 記，每一輪送出前換成當下的編號（被刪掉的就拿掉）；最多 5 題、10 輪；套用後捲到改到的地方並閃一下；AI 不能用時列出還可以補的地方；食譜頁的 🎙 照舊先跳進編輯頁；`recipe.chat_*` 事件；語系檔 | Sonnet | 02 A；17〈食譜編輯頁〉〈大廚的對話元件〉；14 |
 
 **每一段都要順便做**：語系檔的文字（不寫死中文）；文件與程式同步改；做完在這裡打勾、更新 `CLAUDE.md` 的目前狀態。
 
