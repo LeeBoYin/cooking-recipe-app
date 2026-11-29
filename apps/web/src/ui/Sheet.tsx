@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
 // 底部抽屜的共用外框（點子抽屜、單選、列出要買的、安裝教學都用它）。
 // 可拖曳關閉：
@@ -11,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 
 // 內容裡的按鈕要關抽屜時，用 children 的函式形式拿到 requestClose，不要直接把上層的狀態清掉（那樣會沒有關閉動畫）。
 // locked：做事做到一半不能關（遮罩、Escape、拖曳都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
 // 內容放在可捲動的 body 裡，把手固定在上方。
+// tall：固定佔畫面約 85% 的白底面板（整理面板），高度跟著鍵盤上方的可見範圍；header、footer 固定不跟著捲。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
@@ -24,13 +26,21 @@ export function Sheet({
   label,
   onClose,
   locked = false,
+  tall = false,
+  header,
+  footer,
   children,
 }: {
   label: string;
   onClose: () => void;
   locked?: boolean;
+  tall?: boolean;
+  header?: (requestClose: () => void) => ReactNode;
+  footer?: ReactNode;
   children: ReactNode | ((requestClose: () => void) => ReactNode);
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const viewport = useVisualViewportFit(root, tall);
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -198,21 +208,26 @@ export function Sheet({
   }, [requestClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end">
+    <div ref={root} className={`fixed z-50 flex items-end ${tall && viewport ? 'inset-x-0' : 'inset-0'}`}>
       <div ref={backdrop} aria-hidden="true" onClick={requestClose} className="absolute inset-0 bg-ink/45" />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative mx-auto flex max-h-[90dvh] w-full max-w-[560px] flex-col rounded-t-2xl bg-bg"
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-2xl ${tall ? 'h-[85%] bg-surface' : 'max-h-[90dvh] bg-bg'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
           <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-line-strong" />
         </div>
-        <div ref={body} className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pb-[calc(28px+env(safe-area-inset-bottom))]">
+        {header?.(closeNow)}
+        <div
+          ref={body}
+          className={`flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain ${tall ? 'flex-1 px-4 py-3' : 'px-5 pb-[calc(28px+env(safe-area-inset-bottom))]'}`}
+        >
           {typeof children === 'function' ? children(closeNow) : children}
         </div>
+        {footer}
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import type { StorageZone } from './pantry.ts';
 export type ShoppingItem = Row<'shopping_items'>;
 
 // id 由手機產生；同一種已經在清單上的不重複加（備註有給就更新）
-export type NewShoppingItem = { id: string; raw_name: string; ingredient_id: string | null };
+export type NewShoppingItem = { id: string; raw_name: string; ingredient_id: string | null; note?: string | null };
 
 export async function listShoppingItems(kitchenId: string): Promise<ShoppingItem[]> {
   const { data, error } = await supabase()

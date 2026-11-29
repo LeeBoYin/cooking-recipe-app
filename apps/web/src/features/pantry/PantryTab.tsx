@@ -1,5 +1,5 @@
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
@@ -16,6 +16,9 @@ import { todayIn } from './dates.ts';
 import { FilterChips } from './FilterChips.tsx';
 import { PANTRY_FILTERS, filterItems, parseFilter, statusesOf, type PantryFilter } from './status.ts';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
+import { OrganizeSheet } from './voice/OrganizeSheet.tsx';
+
+const FLASH_MS = 600;
 
 // 廚房頁的「食材」：依放哪裡分組，小卡片網格。移除一鍵完成、可以復原（02 食材）
 export function PantryTab() {
@@ -39,6 +42,16 @@ export function PantryTab() {
     });
   }
 
+  // 用說的整理面板；套用後面板收起，改到的卡片閃一下
+  const [organizing, setOrganizing] = useState(false);
+  const [changed, setChanged] = useState<ReadonlySet<string>>(() => new Set());
+  const flashing = !organizing && changed.size > 0;
+  useEffect(() => {
+    if (!flashing) return;
+    const timer = window.setTimeout(() => setChanged(new Set()), FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flashing]);
+
   const items = pantry.data ?? [];
   // 選的篩選放在網址（?filter=expiring），從編輯頁返回時還在。沒有東西符合時當成沒選
   const [params, setParams] = useSearchParams();
@@ -53,7 +66,7 @@ export function PantryTab() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-16">
       <ActionBar addTo="/kitchen/pantry/add" addId="pantry.add" editing={editing} canEdit={items.length > 0} onToggleEdit={() => setEditing((v) => !v)} />
 
       {available.length > 0 && <FilterChips filters={available} active={filter} onChange={onFilter} />}
@@ -92,6 +105,7 @@ export function PantryTab() {
                     visual={<ItemIcon kind="ingredient" id={item.ingredient_id} size={54} />}
                     badges={statusesOf(item, today)}
                     editing={editing}
+                    flash={flashing && changed.has(item.id)}
                     onRemove={() => onRemove(item)}
                   />
                 ))}
@@ -103,6 +117,31 @@ export function PantryTab() {
 
       {remove.isError && (
         <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.error.write" /></p>
+      )}
+
+      {kitchen && pantry.data && !editing && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={intl.formatMessage({ id: 'pantry.voice.open' })}
+          onClick={() => {
+            track('pantry.voice');
+            setChanged(new Set());
+            setOrganizing(true);
+          }}
+          className="fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex size-14 items-center justify-center rounded-full border-2 border-ink bg-bulb text-ink shadow-[0_2px_12px_rgba(43,38,34,0.18)]"
+        >
+          <Icon name="mic" size={26} />
+        </button>
+      )}
+      {organizing && kitchen && (
+        <OrganizeSheet
+          kitchenId={kitchen.id}
+          items={items}
+          today={today}
+          onApplied={(ids) => setChanged(new Set(ids))}
+          onClose={() => setOrganizing(false)}
+        />
       )}
     </div>
   );
