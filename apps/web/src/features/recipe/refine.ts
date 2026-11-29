@@ -1,4 +1,4 @@
-// 用說的改食譜（M1b-04a）：編輯頁的表單 ⇄ recipe_chat 任務的食譜，以及把確認過的變更套進表單（純函式，方便測試）。
+// 和大廚一起寫：編輯頁的表單 ⇄ recipe_chat 任務的食譜，以及把大廚回的變更套進表單（純函式，方便測試）。
 import { newId, type RefineChange, type RefineCurrent, type RefineListChange } from '@zhusha/core';
 import type { EditorForm, EditorIngredient, EditorStep } from './model.ts';
 
@@ -14,14 +14,6 @@ export function refineCurrentOf(form: EditorForm): RefineCurrent {
     ingredients: form.ingredients.filter((i) => filled(i.text)).map((i) => i.text.trim()),
     steps: form.steps.filter((s) => filled(s.text)).map((s) => s.text.trim()),
   };
-}
-
-// 「會改這些」清單裡每一列的內容（畫面再依 kind 與 op 配上文案）
-export function describeChange(c: RefineChange): { kind: RefineChange['kind']; op: 'field' | 'replace' | 'remove' | 'add'; field?: string; from?: string; to?: string } {
-  if (c.kind === 'field') return { kind: 'field', op: 'field', field: c.field, from: c.from, to: c.to };
-  if (c.op === 'add') return { kind: c.kind, op: 'add', to: c.to };
-  if (c.op === 'remove') return { kind: c.kind, op: 'remove', from: c.from };
-  return { kind: c.kind, op: 'replace', from: c.from, to: c.to };
 }
 
 // 變更清單的編號對的是「送出去的清單」（略過空白列）。這裡把它對回表單上的列：

@@ -3,10 +3,10 @@ import { useEffect, type RefObject } from 'react';
 // 手指在畫面上滑：只有「往那個方向還能捲」的區塊（訊息區、變高的輸入框）才放行，其餘一律擋下，不讓滑動傳到整個網頁。
 // 對話頁是 position: fixed、又每一格追著 visualViewport，網頁一被拉動，iOS 的橡皮筋與 visual viewport 位移就讓整頁看起來反向移動。
 // 打開時 html、body 也關掉 overscroll，離開時還原。
-export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>) {
+export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>, enabled = true) {
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || !enabled) return;
     const html = document.documentElement;
     const prev = [html.style.overscrollBehavior, document.body.style.overscrollBehavior] as const;
     html.style.overscrollBehavior = 'none';
@@ -34,5 +34,5 @@ export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>) {
       html.style.overscrollBehavior = prev[0];
       document.body.style.overscrollBehavior = prev[1];
     };
-  }, [root]);
+  }, [root, enabled]);
 }

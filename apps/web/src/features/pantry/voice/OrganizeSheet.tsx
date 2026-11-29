@@ -150,7 +150,7 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
   return (
     <Sheet
       label={label}
-      tall
+      size="tall"
       onClose={onClose}
       header={(requestClose) => (
         <div className="flex flex-none items-center gap-2 border-b border-line-soft px-4 pb-1">

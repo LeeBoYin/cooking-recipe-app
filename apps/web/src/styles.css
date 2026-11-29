@@ -200,6 +200,19 @@ html[data-vt='back']::view-transition-new(root) {
   }
 }
 
+/* 和大廚一起寫套用後，編輯頁上第一個改到的地方閃一下，回到原本的底色（17〈食譜編輯頁〉） */
+@keyframes chef-flash {
+  0%, 60% { background-color: var(--color-bulb-soft); }
+}
+.chef-flash {
+  animation: chef-flash 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chef-flash {
+    animation: none;
+  }
+}
+
 /* 用說的整理套用後，改到的食材卡閃一下（17〈大廚的整理面板〉） */
 @keyframes card-flash {
   0%, 60% { background-color: var(--color-bulb-soft); }
