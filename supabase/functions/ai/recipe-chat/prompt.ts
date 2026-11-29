@@ -9,7 +9,7 @@ import {
   type RefineCurrent,
 } from '../../../../packages/core/src/index.ts';
 import type { JsonSchema } from '../../_shared/json-schema.ts';
-import { ASK_RULES, ASKS_SCHEMA, gapLine, WRITING_RULES } from '../../_shared/recipe-writing.ts';
+import { ASK_RULES, ASKS_SCHEMA, defaultServingsBlock, gapLine, WRITING_RULES } from '../../_shared/recipe-writing.ts';
 import type { PromptParts } from '../pipeline.ts';
 
 export const RECIPE_CHAT_PROMPT_STABLE =
@@ -52,6 +52,7 @@ export function buildRecipeChatPrompt(input: RecipeChatInput): PromptParts {
   const history = input.turns.slice(0, -1).map((t) => `${t.role === 'user' ? '使用者' : '大廚'}${t.reverted ? '（已復原）' : ''}：${t.text}`);
   const content = [
     recipeBlock(input.current),
+    ...(input.current.servings === null && input.defaultServings ? [defaultServingsBlock(input.defaultServings)] : []),
     `【還可以問的缺口】\n${gaps.length === 0 ? '（沒有）' : gaps.join('\n')}`,
     `【問過或略過的】\n${asked.length === 0 ? '（沒有）' : asked.join('\n')}`,
     `【還能問幾題】${input.askRemaining}`,

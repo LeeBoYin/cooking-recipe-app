@@ -67,6 +67,7 @@ Deno.test('輸入：對話、食譜、問過的題目、還能問幾題都有上
     { ...IN, current: { ...IN.current, servings: 100 } },
     { ...IN, asked: [{ topic: 'amount', index: 60 }, { topic: 'tips', index: null }] },
     { ...IN, askRemaining: 0 },
+    { ...IN, defaultServings: 4 },
   ];
   for (const v of ok) assertEquals(parseRecipeChatInput(v).ok, true, JSON.stringify(v).slice(0, 80));
   assertEquals(parseRecipeChatInput({ ...IN, turns: [user(' 好 ')] }), { ok: true, value: { ...IN, turns: [{ role: 'user', text: '好' }] } });
@@ -83,6 +84,7 @@ Deno.test('輸入：對話、食譜、問過的題目、還能問幾題都有上
     { ...IN, current: { ...IN.current, title: '字'.repeat(81) } }, { ...IN, current: { ...IN.current, tips: '字'.repeat(1001) } },
     { ...IN, asked: null }, { ...IN, asked: [{ topic: 'nope' }] }, { ...IN, asked: [{ topic: 'amount', index: 0 }] },
     { ...IN, asked: Array(6).fill({ topic: 'tips' }) }, { ...IN, askRemaining: 6 }, { ...IN, askRemaining: -1 }, { ...IN, askRemaining: 1.5 },
+    { ...IN, defaultServings: 0 }, { ...IN, defaultServings: 101 }, { ...IN, defaultServings: null },
   ];
   for (const v of bad) assertEquals(parseRecipeChatInput(v), { ok: false }, JSON.stringify(v)?.slice(0, 80));
 });
@@ -100,6 +102,14 @@ Deno.test('提示詞：資料不當指示、附編號與缺口與問過的題目
   assertStringIncludes(text, '【還能問幾題】4');
   assertStringIncludes(text, '使用者（已復原）：加醋\n大廚：醬油大概放多少？');
   assertStringIncludes(text, '【這一輪使用者說的話】\n大概一大匙');
+});
+
+Deno.test('平常煮幾人份：只在份量還沒填時附上，提示詞請模型放第一個選項', () => {
+  assertStringIncludes(RECIPE_CHAT_PROMPT_STABLE, '放在第一個選項');
+  const text = (i: typeof IN) => buildRecipeChatPrompt(i).messages[0]!.content;
+  assertStringIncludes(text({ ...IN, defaultServings: 3 }), '【平常煮幾人份】3');
+  assertEquals(text(IN).includes('平常煮幾人份'), false);
+  assertEquals(text({ ...IN, current: { ...IN.current, servings: 2 }, defaultServings: 3 }).includes('平常煮幾人份'), false);
 });
 
 Deno.test('輸出格式：只用結構化輸出支援的關鍵字', () => {

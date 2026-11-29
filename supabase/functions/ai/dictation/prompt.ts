@@ -3,7 +3,7 @@
 import { techniques } from '../../../../packages/equipment/src/index.ts';
 import { DICTATION_HIGHLIGHTS, type DictationCurrent, type DictationInput, type RawRecipeAsk } from '../../../../packages/core/src/index.ts';
 import type { JsonSchema } from '../../_shared/json-schema.ts';
-import { ASK_RULES, ASKS_SCHEMA, WRITING_RULES } from '../../_shared/recipe-writing.ts';
+import { ASK_RULES, ASKS_SCHEMA, defaultServingsBlock, WRITING_RULES } from '../../_shared/recipe-writing.ts';
 import type { PromptParts } from '../pipeline.ts';
 
 const techniqueLines = techniques.map((t) => `${t.name['zh-TW']}${t.skillLevel}`).join('、');
@@ -58,9 +58,10 @@ export function buildDictationPrompt(input: DictationInput, problems: ('ingredie
   const notes = problems.length
     ? `\n\n【上一次的問題】${problems.map((p) => (p === 'ingredients' ? 'ingredients' : 'steps')).join('、')} 裡，目前已有的項目有被改寫、刪掉或換了順序。這次請逐字原樣保留「目前的欄位」裡已有的每一項，只在合理的位置插入新的項目。`
     : '';
+  const hint = input.current.servings === null && input.defaultServings ? `\n\n${defaultServingsBlock(input.defaultServings)}` : '';
   return {
     stable: DICTATION_PROMPT_STABLE,
-    messages: [{ role: 'user', content: `${currentBlock(input.current)}\n\n【口述】\n${input.text}${notes}` }],
+    messages: [{ role: 'user', content: `${currentBlock(input.current)}${hint}\n\n【口述】\n${input.text}${notes}` }],
   };
 }
 

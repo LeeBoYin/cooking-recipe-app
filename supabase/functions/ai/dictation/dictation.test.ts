@@ -227,3 +227,15 @@ Deno.test('追問的編號：程式拿掉重複的食材之後換成合併後的
   const raw = { ...OK_OUT, ingredients: ['蛋', '蛋', '鹽 適量'], steps: ['改寫過的打蛋。', '下鍋炒。'], asks: [ask('amount', 3), ask('step_detail', 2)] };
   assertEquals(dictationAsks(raw, buildResult(cur, raw)).map((a) => [a.topic, a.index]), [['amount', 2]]);
 });
+
+Deno.test('平常煮幾人份：只是提示，份量沒填時附在提示詞裡，不會被當成作者填的值', async () => {
+  assertEquals(parseDictationInput({ ...IN, defaultServings: 3 }).ok, true);
+  for (const n of [0, 101, null, '3']) assertEquals(parseDictationInput({ ...IN, defaultServings: n }), { ok: false }, String(n));
+  assertStringIncludes(DICTATION_PROMPT_STABLE, '放在第一個選項');
+  const d = mk({ outs: [{ ...OK_OUT, servings: null }] });
+  const r = await runDictation(d, 'u1', { ...IN, defaultServings: 3 });
+  if (!r.ok) throw new Error('應該成功');
+  assertStringIncludes(d.calls[0]!.messages[0]!.content, '【平常煮幾人份】3');
+  assertEquals(r.data.result.servings, null);
+  assertEquals(buildDictationPrompt({ ...IN, current: { ...CURRENT, servings: 2 }, defaultServings: 3 }).messages[0]!.content.includes('平常煮幾人份'), false);
+});

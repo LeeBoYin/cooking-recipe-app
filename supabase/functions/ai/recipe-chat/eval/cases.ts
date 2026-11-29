@@ -46,7 +46,7 @@ const SOUS_VIDE: RefineCurrent = {
 function input(
   text: string,
   current: RefineCurrent,
-  opts: { chef?: string; asked?: RecipeAskRef[]; askRemaining?: number; lang?: string; earlier?: RecipeChatTurn[] } = {},
+  opts: { chef?: string; asked?: RecipeAskRef[]; askRemaining?: number; lang?: string; earlier?: RecipeChatTurn[]; defaultServings?: number } = {},
 ): RecipeChatInput {
   return {
     turns: [...(opts.earlier ?? []), ...(opts.chef ? [{ role: 'chef' as const, text: opts.chef }] : []), { role: 'user', text }],
@@ -54,6 +54,7 @@ function input(
     current,
     asked: opts.asked ?? [],
     askRemaining: opts.askRemaining ?? 4,
+    ...(opts.defaultServings ? { defaultServings: opts.defaultServings } : {}),
   };
 }
 
@@ -85,16 +86,17 @@ export const RECIPE_CHAT_CASES: RecipeChatCase[] = [
   {
     id: '02-answer-amount',
     name: '回答食材數量',
-    input: input('大概一大匙', BACON, { chef: '醬油大概放多少？', asked: [{ topic: 'amount', index: 3 }] }),
-    expectation: '只有第 3 樣食材改成「醬油 1 大匙」（或「一大匙」）；不再問醬油。',
+    input: input('大概一大匙', BACON, { chef: '醬油大概放多少？', asked: [{ topic: 'amount', index: 3 }], defaultServings: 3 }),
+    expectation: '只有第 3 樣食材改成「醬油 1 大匙」（或「一大匙」）；不再問醬油；如果問幾人份，第一個選項是 3 人（平常煮的人數），而且不自己填份量。',
     assert: (r) => [
       ...(/(1|一)\s*大匙/.test(replaced(r, 'ingredient', 2)?.to ?? '') ? [] : ['醬油沒改成一大匙']),
       ...onlyTouched(r, ['ingredient:replace:2']),
       ...(r.asks.some((a) => a.topic === 'amount' && a.index === 3) ? ['又問了醬油'] : []),
+      ...(r.asks.some((a) => a.topic === 'servings' && !/3|三/.test(a.options[0] ?? '')) ? ['問幾人份時第一個選項不是平常的人數'] : []),
     ],
     fake: {
       ...NONE, reply: '好，醬油一大匙。', ingredients: [{ op: 'replace', index: 3, text: '醬油 一大匙' }],
-      asks: [{ topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['1 人', '2 人', '4 人'] }],
+      asks: [{ topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人', '2 人', '4 人'] }],
     },
   },
   {

@@ -40,6 +40,9 @@ function strings(v: unknown, maxItems: number, maxChars: number): string[] | nul
   return v.every((x) => typeof x === 'string' && x.trim() !== '' && len(x) <= maxChars) ? (v as string[]) : null;
 }
 
+// 編輯頁的份量加減鈕最多到 100
+const isServings = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 100;
+
 function parseCurrent(raw: unknown): DictationCurrent | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const { title, story, tips, servings, ingredients, steps, highlights, difficultySource, ...rest } = raw as Record<string, unknown>;
@@ -47,7 +50,7 @@ function parseCurrent(raw: unknown): DictationCurrent | null {
   if (typeof title !== 'string' || len(title) > DICTATION_LIMITS.title) return null;
   if (typeof story !== 'string' || len(story) > DICTATION_LIMITS.story) return null;
   if (typeof tips !== 'string' || len(tips) > DICTATION_LIMITS.tips) return null;
-  if (servings !== null && !(typeof servings === 'number' && Number.isInteger(servings) && servings >= 1 && servings <= 100)) return null;
+  if (servings !== null && !isServings(servings)) return null;
   const ing = strings(ingredients, DICTATION_LIMITS.ingredients, DICTATION_LIMITS.ingredient);
   const stp = strings(steps, DICTATION_LIMITS.steps, DICTATION_LIMITS.step);
   const hl = strings(highlights, DICTATION_HIGHLIGHTS.length, 40);
@@ -58,14 +61,15 @@ function parseCurrent(raw: unknown): DictationCurrent | null {
 
 export function parseDictationInput(raw: unknown): { ok: true; value: DictationInput } | { ok: false } {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ok: false };
-  const { text, lang, current, ...rest } = raw as Record<string, unknown>;
+  const { text, lang, current, defaultServings, ...rest } = raw as Record<string, unknown>;
   if (Object.keys(rest).length > 0) return { ok: false };
   if (typeof text !== 'string' || typeof lang !== 'string' || lang.length === 0 || lang.length > 20) return { ok: false };
   const trimmed = text.trim();
   if (trimmed === '' || len(trimmed) > DICTATION_MAX_CHARS) return { ok: false };
   const cur = parseCurrent(current);
   if (!cur) return { ok: false };
-  return { ok: true, value: { text: trimmed, lang, current: cur } };
+  if (defaultServings !== undefined && !isServings(defaultServings)) return { ok: false };
+  return { ok: true, value: { text: trimmed, lang, current: cur, ...(defaultServings === undefined ? {} : { defaultServings }) } };
 }
 
 const clampFacet = (n: number) => Math.min(5, Math.max(1, Math.round(n)));

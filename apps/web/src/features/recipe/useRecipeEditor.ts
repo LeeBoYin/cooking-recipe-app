@@ -24,7 +24,7 @@ import {
   onRecipePhotoUploaded,
   subscribeUploads,
 } from '../../photos/uploadQueue.ts';
-import { applyResult, currentOf, withRawDictation } from './dictation.ts';
+import { applyResult, currentOf, defaultServingsOf, withRawDictation } from './dictation.ts';
 import { isMarkField } from './marks.ts';
 import { useChefMarks } from './useChefMarks.ts';
 import { applyChanges, refineCurrentOf } from './refine.ts';
@@ -288,7 +288,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   // 作者自己改的都走下面這幾個：改到的那一項拿掉大廚的標記
   const patchForm = useCallback(
     (patch: Partial<EditorForm>) => {
-      setForm((f) => ({ ...f, ...patch }));
+      setForm((f) => ({ ...f, ...patch, ...(patch.servings === undefined ? {} : { servingsIsDefault: false }) }));
       removeMarks(...Object.keys(patch).filter(isMarkField));
     },
     [removeMarks, setForm],
@@ -374,7 +374,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
         }
       };
       try {
-        const res = await dictateRecipe({ text, lang, current: currentOf(cur, previous?.text) });
+        const res = await dictateRecipe({ text, lang, current: currentOf(cur, previous?.text), ...defaultServingsOf(cur) });
         const applied = applyResult(cur, res.result, previous?.text);
         setForm(() => applied.form);
         recordChefChanges(cur, applied.form);
@@ -400,7 +400,8 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   const proposeRefine = useCallback(async (text: string): Promise<{ status: 'ok'; changes: RefineChange[] } | { status: 'unavailable' }> => {
     try {
       // 目前的面板只說一句、只看要改的地方：不帶對話，也不要追問
-      const res = await chatRecipe({ turns: [{ role: 'user', text }], lang: 'zh-TW', current: refineCurrentOf(formRef.current), asked: [], askRemaining: 0 });
+      const cur = formRef.current;
+      const res = await chatRecipe({ turns: [{ role: 'user', text }], lang: 'zh-TW', current: refineCurrentOf(cur), asked: [], askRemaining: 0, ...defaultServingsOf(cur) });
       track('recipe.chat_turn', { result: res.changes.length > 0 ? 'changed' : 'no_change', changeCount: res.changes.length });
       return { status: 'ok', changes: res.changes };
     } catch {

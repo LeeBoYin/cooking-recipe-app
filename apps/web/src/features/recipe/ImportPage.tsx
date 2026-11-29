@@ -19,6 +19,7 @@ const PASTE_HINT: ReadonlySet<AiError> = new Set(['import_fetch_failed', 'import
 export function editorDraftOfImport(r: ImportedRecipe): EditorDraft {
   return {
     servings: r.servings ?? DEFAULT_SERVINGS,
+    servingsIsDefault: r.servings === null || r.servings === undefined,
     ingredients: r.ingredients.map((text) => ({ id: newId(), text })),
     steps: r.steps.map((text) => ({ id: newId(), text })),
     tips: r.tips,

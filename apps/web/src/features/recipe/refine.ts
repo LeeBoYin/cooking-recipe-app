@@ -10,7 +10,7 @@ export function refineCurrentOf(form: EditorForm): RefineCurrent {
     title: form.title.trim(),
     story: form.story.trim(),
     tips: form.tips.trim(),
-    servings: form.servings,
+    servings: form.servingsIsDefault ? null : form.servings,
     ingredients: form.ingredients.filter((i) => filled(i.text)).map((i) => i.text.trim()),
     steps: form.steps.filter((s) => filled(s.text)).map((s) => s.text.trim()),
   };
@@ -61,7 +61,10 @@ export function applyChanges(form: EditorForm, changes: RefineChange[]): { form:
   const next: EditorForm = { ...form };
   for (const c of changes) {
     if (c.kind !== 'field') continue;
-    if (c.field === 'servings') next.servings = Number(c.to);
+    if (c.field === 'servings') {
+      next.servings = Number(c.to);
+      next.servingsIsDefault = false;
+    }
     else next[c.field] = c.to;
   }
   next.ingredients = applyList<EditorIngredient>(form.ingredients, 'ingredient', changes, (text) => ({ id: newId(), text }), () => false);

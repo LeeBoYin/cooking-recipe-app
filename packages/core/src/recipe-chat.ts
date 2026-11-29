@@ -25,6 +25,8 @@ export interface RecipeChatInput {
   current: RefineCurrent; // 編輯頁目前的食譜（含還沒儲存的）
   asked: RecipeAskRef[]; // 這次已經問過或略過的；index 是 current 裡的編號（1 起算）
   askRemaining: number; // 還能問幾題
+  // 平常煮幾人份。只在 current.servings 是 null 時帶，給大廚問「幾人份」時放第一個選項；不是作者填的值
+  defaultServings?: number;
 }
 
 // 一題追問。index 只有 amount、long_step、step_detail 有：套用這一輪修改之後的編號（1 起算）

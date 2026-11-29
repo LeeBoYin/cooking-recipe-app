@@ -24,6 +24,8 @@ export interface DictationInput {
   text: string;
   lang: string; // 口述用的語言（介面語言）
   current: DictationCurrent;
+  // 平常煮幾人份。只在 current.servings 是 null 時帶，給大廚問「幾人份」時放第一個選項；不是作者填的值
+  defaultServings?: number;
 }
 
 // 合併後的一項：from 是它在作者原本清單裡的位置（作者寫的）；null 就是這次口述新加的

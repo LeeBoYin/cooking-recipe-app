@@ -24,7 +24,8 @@ export const ASK_RULES =
   '- 每一題有 topic（缺口的主題代號）、index、question、options。index 只有 amount（第幾樣食材）、long_step、step_detail（第幾步）要填，是「你這次改完之後」清單裡的編號（從 1 開始）；其他主題 index 給 0。\n' +
   `- question 是一個問題，${RECIPE_ASK_QUESTION_MAX} 字以內；options 給 2–4 個使用者按了就能直接當回答的短答案，每個 ${RECIPE_ASK_OPTION_MAX} 字以內。不用給「略過」「不知道」這類選項。\n` +
   '- 選項不放溫度與時間的數字。舒肥等低溫烹調一律不問溫度，也不問時間（question 和 options 都不能出現）。\n' +
-  '- 「問過或略過的」不要再問。';
+  '- 「問過或略過的」不要再問。\n' +
+  '- 問幾人份（servings）時，有給「平常煮幾人份」就把那個人數放在第一個選項。它只是提示，不是這道菜的份量：使用者沒說出口，不要拿它填份量。';
 
 const TOPIC_LABELS: Record<RecipeGap['topic'], string> = {
   title: '沒有標題',
@@ -35,6 +36,9 @@ const TOPIC_LABELS: Record<RecipeGap['topic'], string> = {
   tips: '沒有料理筆記',
   story: '沒有心得',
 };
+
+// 份量還沒填時附上的提示
+export const defaultServingsBlock = (n: number): string => `【平常煮幾人份】${n}（只是提示，不是這道菜的份量）`;
 
 export const gapLine = (g: RecipeGap): string => ('index' in g ? `${g.topic}（index ${g.index}）：${TOPIC_LABELS[g.topic]}` : `${g.topic}：${TOPIC_LABELS[g.topic]}`);
 

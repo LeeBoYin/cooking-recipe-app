@@ -98,7 +98,7 @@ function parseAsked(v: unknown): RecipeAskRef[] | null {
 }
 
 export function parseRecipeChatInput(raw: unknown): { ok: true; value: RecipeChatInput } | { ok: false } {
-  const o = only(raw, ['turns', 'lang', 'current', 'asked', 'askRemaining']);
+  const o = only(raw, ['turns', 'lang', 'current', 'asked', 'askRemaining', 'defaultServings']);
   if (!o) return { ok: false };
   const turns = parseTurns(o.turns);
   const current = parseCurrent(o.current);
@@ -106,7 +106,12 @@ export function parseRecipeChatInput(raw: unknown): { ok: true; value: RecipeCha
   if (!turns || !current || !asked) return { ok: false };
   if (typeof o.lang !== 'string' || o.lang.length === 0 || o.lang.length > 20) return { ok: false };
   if (!isInt(o.askRemaining, 0, RECIPE_CHAT_MAX_ASKS)) return { ok: false };
-  return { ok: true, value: { turns, lang: o.lang, current, asked, askRemaining: o.askRemaining } };
+  const defaultServings = o.defaultServings;
+  if (defaultServings !== undefined && !isInt(defaultServings, 1, SERVINGS_INPUT_MAX)) return { ok: false };
+  return {
+    ok: true,
+    value: { turns, lang: o.lang, current, asked, askRemaining: o.askRemaining, ...(defaultServings === undefined ? {} : { defaultServings }) },
+  };
 }
 
 // 「問過的」是套用前的編號；追問是套用後的編號。把問過的換成套用後的編號，被拿掉的那一項一起拿掉

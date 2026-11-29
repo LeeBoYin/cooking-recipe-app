@@ -157,12 +157,13 @@ export const DICTATION_CASES: DictationCase[] = [
   {
     id: '11-asks-gaps',
     name: '缺份量、醬油沒說多少、沒說怎樣算好（要追問）',
-    input: input('做了培根高麗菜，培根四片先下鍋煎一下，再放高麗菜半顆跟醬油炒一炒就好了。'),
-    expectation: '份量是空的、醬油寫「適量」、不自己補火候；追問 1–2 題（幾人份、醬油多少、培根煎到什麼程度），選項短、沒有溫度時間。',
+    input: { ...input('做了培根高麗菜，培根四片先下鍋煎一下，再放高麗菜半顆跟醬油炒一炒就好了。'), defaultServings: 3 },
+    expectation: '份量是空的、醬油寫「適量」、不自己補火候；追問 1–2 題（幾人份、醬油多少、培根煎到什麼程度），選項短、沒有溫度時間；問幾人份時第一個選項是 3 人。',
     assert: (r, asks) => [
       ...(r.servings === null ? [] : ['沒說份量卻填了']),
       ...(/大火|中火|小火/.test(texts(r)) ? ['自己補了火候'] : []),
       ...(asks.length >= 1 ? [] : ['有缺口卻沒追問']),
+      ...(asks.some((a) => a.topic === 'servings' && !/3|三/.test(a.options[0] ?? '')) ? ['問幾人份時第一個選項不是平常的人數'] : []),
       ...(asks.some((a) => ['servings', 'amount', 'step_detail'].includes(a.topic)) ? [] : ['沒問份量、數量或怎樣算好']),
       ...(/\d+\s*(°|度|分鐘|小時)/.test(asked(asks)) ? ['選項放了溫度或時間的數字'] : []),
     ],
@@ -170,7 +171,7 @@ export const DICTATION_CASES: DictationCase[] = [
       title: '培根高麗菜', story: '', tips: '', ingredients: ['培根 4 片', '高麗菜 半顆', '醬油 適量'],
       steps: ['培根下鍋煎一下。', '放高麗菜和醬油拌炒。'], highlights: [], difficulty: D(1, 1, 1, 2, 1), servings: null, reply: '整理好了。',
       asks: [
-        { topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['1 人', '2 人', '4 人'] },
+        { topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人', '2 人', '4 人'] },
         { topic: 'step_detail', index: 1, question: '培根要煎到什麼程度再下高麗菜？', options: ['出油就好', '邊緣微焦'] },
       ],
     },

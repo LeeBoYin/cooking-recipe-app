@@ -17,12 +17,17 @@ export function currentOf(form: EditorForm, dictation: string | null | undefined
     title: form.title.trim(),
     story: (own ?? form.story).trim(),
     tips: form.tips.trim(),
-    servings: form.servings,
+    servings: form.servingsIsDefault ? null : form.servings,
     ingredients: form.ingredients.filter((i) => filled(i.text)).map((i) => i.text.trim()),
     steps: form.steps.filter((s) => filled(s.text)).map((s) => s.text.trim()),
     highlights: form.highlights,
     difficultySource: form.difficulty?.source ?? null,
   };
+}
+
+// 份量還沒填時，把預設人數當提示一起送給大廚（問「幾人份」時放在第一個選項）
+export function defaultServingsOf(form: EditorForm): { defaultServings?: number } {
+  return form.servingsIsDefault ? { defaultServings: form.servings } : {};
 }
 
 // AI 不能用時：原話放進心得（接在作者自己寫的後面）
@@ -50,6 +55,12 @@ export function applyResult(form: EditorForm, result: DictationResult, dictation
   }
   if (result.tips !== '' && form.tips.trim() === '') {
     next.tips = result.tips;
+    fieldCount++;
+  }
+
+  if (result.servings !== null && form.servingsIsDefault) {
+    next.servings = result.servings;
+    next.servingsIsDefault = false;
     fieldCount++;
   }
 
