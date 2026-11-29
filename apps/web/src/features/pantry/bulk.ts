@@ -25,7 +25,9 @@ export function flagPlan(selected: readonly PantryItem[], flag: BulkFlag) {
 }
 
 // 加到購物清單：清單上已經有的（含這次選到兩樣一樣的）跳過。added 是新項目的 ID，復原時刪掉
-export function shoppingPlan(selected: readonly PantryItem[], list: readonly ExistingItem[], id: () => string = newId) {
+export type ShoppingSource = Pick<PantryItem, 'id' | 'raw_name' | 'ingredient_id'>;
+
+export function shoppingPlan(selected: readonly ShoppingSource[], list: readonly ExistingItem[], id: () => string = newId) {
   const wanted: NewShoppingItem[] = [];
   for (const item of selected) {
     if ([...list, ...wanted].some((x) => sameItem(x, item))) continue;

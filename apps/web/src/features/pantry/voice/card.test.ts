@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryProposal } from '@zhusha/core';
 import type { PantryItem } from '../../../data/pantry.ts';
-import { changeCount, editUpdate, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
+import { changeCount, editUpdate, lowRows, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
 
 const TODAY = '2026-11-29';
 const item = (id: string, ingredient_id: string | null, raw_name: string, patch: Partial<PantryItem> = {}): PantryItem =>
@@ -93,5 +93,36 @@ describe('整理卡', () => {
     ]);
     expect(changes.update).toEqual([{ id: 'c', zone: 'freezer', expires_at: '2026-12-10' }, { id: 'x', running_low: false }]);
     expect(counts).toEqual({ adds: 0, updates: 3, removes: 0, shopping: 0 });
+  });
+});
+
+describe('lowRows（快用完了順便加到購物清單）', () => {
+  const idFor = (k: string) => `new-${k}`;
+  const low = item('l', 'egg', '雞蛋', { running_low: true });
+  const p = proposal({
+    add: [add('紅藜', null, true), add('豆腐', 'tofu')],
+    update: [{ id: 'm', running_low: true }, { id: 'l', running_low: true }, { id: 'c', want_to_use_soon: true }],
+  });
+
+  it('只列剛變成快用完了的（新增的與修改的），帶食材 ID', () => {
+    expect(lowRows(p, new Set(), [milk, cabbage, low], [], idFor)).toEqual([
+      { id: 'new-low:new-add:紅藜', raw_name: '紅藜', ingredient_id: null, pantry_item_id: 'new-add:紅藜' },
+      { id: 'new-low:m', raw_name: '牛奶', ingredient_id: 'milk', pantry_item_id: 'm' },
+    ]);
+  });
+
+  it('取消勾選的列、清單上已經有的、大廚已經列進購物清單的都不列', () => {
+    expect(lowRows(p, new Set(['add:紅藜']), [milk, cabbage, low], [{ ingredient_id: 'milk', raw_name: '牛奶' }], idFor)).toEqual([]);
+    const asked = { ...p, shopping: [{ name: '牛奶', ingredient_id: 'milk', note: null }] };
+    expect(lowRows(asked, new Set(['add:紅藜', 'shopping:牛奶']), [milk, cabbage, low], [], idFor)).toEqual([]);
+  });
+
+  it('跟著整理卡一起送；取消勾選就不送', () => {
+    const rows = lowRows(p, new Set(), [milk, cabbage, low], [], idFor);
+    const all = toChanges(p, new Set(), [milk, cabbage, low], {}, idFor, rows);
+    expect(all.changes.shopping.map((s) => s.pantry_item_id)).toEqual(['new-add:紅藜', 'm']);
+    expect(all.changes.add[0]?.id).toBe('new-add:紅藜');
+    expect(all.counts.shopping).toBe(2);
+    expect(toChanges(p, new Set(['low:m']), [milk, cabbage, low], {}, idFor, rows).counts.shopping).toBe(1);
   });
 });

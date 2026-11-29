@@ -419,7 +419,7 @@ interface ShoppingItem extends KitchenEntity {   // 屬於廚房，同廚房的�
 
 - 買到後「放進廚房」或使用者刪掉，這一項就直接刪除，不留紀錄。使用者刪掉的，手機在提示還在時可以用同一個 ID 原樣加回去（含備註、順序、勾選）。
 - 名稱可以直接改，手機重新比對字典；改成清單上已經有的同一種時由唯一索引擋下（自訂名稱不分大小寫、不計前後空白）。改成別樣東西時，資料庫清掉 `pantryItemId`。
-- 標或取消「快用完了」不會動到購物清單。
+- 資料庫不會因為「快用完了」自己改購物清單。使用者打開 `UserSettings.runningLowToShopping` 時，由手機在同一次寫入裡加進清單；取消「快用完了」不會從清單拿掉。
 
 
 ### Recipe — 食譜
@@ -722,6 +722,7 @@ interface UserSettings extends UserEntity {   // 只有本人能讀
   sound: boolean;
   haptics: boolean;
   analyticsOptOut: boolean;   // 不參與使用統計，預設 false；開啟後不記錄產品事件、不出現微問卷
+  runningLowToShopping: boolean;   // 標成快用完了時，順便加到購物清單，預設 false
   onboarding: {               // 新手引導進度（見 12），中途離開可以接著做
     completedSteps: string[];   // 例 ['vision', 'account', 'kitchen', 'taste']
     completedAt?: Instant;

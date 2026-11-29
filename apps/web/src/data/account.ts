@@ -19,6 +19,7 @@ export type UserSettingsPatch = Partial<
     | 'weekend_inspiration'
     | 'sound'
     | 'haptics'
+    | 'running_low_to_shopping'
     | 'analytics_opt_out'
     | 'onboarding_completed_steps'
     | 'onboarding_completed_at'

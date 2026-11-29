@@ -8,11 +8,13 @@ import {
   type PantryProposal,
   type PantryUpdate,
 } from '@zhusha/core';
-import { getIngredient, type StorageZone } from '@zhusha/ingredients';
+import { getIngredient, sameItem, type StorageZone } from '@zhusha/ingredients';
 import type { PantryChanges, PantryItem } from '../../../data/pantry.ts';
+import type { NewShoppingItem } from '../../../data/shopping.ts';
 import { zoneOf } from '../addDrafts.ts';
 import { daysBetween } from '../dates.ts';
 import { displayName } from '../labels.ts';
+import { lowShopping, type LowChange } from '../runningLow.ts';
 
 // 送給大廚的食材清單：最多 300 樣（清單本身是加入日期新的在前面）
 export function toCurrent(items: readonly PantryItem[]): PantryCurrentItem[] {
@@ -49,6 +51,7 @@ export const rowKey = {
   update: (u: { id: string }) => `update:${u.id}`,
   remove: (r: { id: string }) => `remove:${r.id}`,
   shopping: (s: { name: string }) => `shopping:${s.name}`,
+  low: (s: { pantry_item_id?: string | null }) => `low:${s.pantry_item_id}`,
 };
 
 // 廚房裡已經沒有的（剛被家人移除）不列出來，免得整批套用失敗
@@ -93,6 +96,33 @@ export function itemName(x: { name: string; ingredient_id: string | null }): str
 
 export const addZone = (a: PantryAdd, lastZones: Record<string, StorageZone>): StorageZone => zoneOf(a, undefined, lastZones);
 
+// 打開「快用完了順便加到購物清單」時：勾著的列裡會讓食材剛變成快用完了的，列進「加到購物清單」。
+// 清單上已經有的、大廚已經列進這一組的（不管勾不勾）不重複列
+export function lowRows(
+  p: PantryProposal,
+  unchecked: ReadonlySet<string>,
+  items: readonly PantryItem[],
+  list: readonly { ingredient_id: string | null; raw_name: string }[],
+  idFor: (key: string) => string,
+): NewShoppingItem[] {
+  const on = (key: string) => !unchecked.has(key);
+  const changes: LowChange[] = [];
+  for (const a of p.add.filter((a) => on(rowKey.add(a)))) {
+    const item = { ingredient_id: a.ingredient_id, raw_name: itemName(a) };
+    const existing = items.find((i) => sameItem(i, item));
+    changes.push(existing
+      ? { ...existing, was: existing.running_low, now: a.running_low }
+      : { ...item, id: idFor(rowKey.add(a)), was: false, now: a.running_low });
+  }
+  for (const u of p.update.filter((u) => on(rowKey.update(u)) && hasChange(u))) {
+    const item = items.find((i) => i.id === u.id);
+    if (item) changes.push({ ...item, was: item.running_low, now: effective(item, u).running_low });
+  }
+  const listed = [...list, ...p.shopping.map((s) => ({ ingredient_id: s.ingredient_id, raw_name: itemName(s) }))];
+  const plan = lowShopping(changes, listed, () => '');
+  return (plan?.shopping ?? []).map((s) => ({ ...s, id: idFor(rowKey.low(s)) }));
+}
+
 export type CardCounts = { adds: number; updates: number; removes: number; shopping: number };
 
 // 勾著、而且真的有事要做的列 → apply_pantry_changes 的內容，和整理卡上各組幾樣。
@@ -103,6 +133,7 @@ export function toChanges(
   items: readonly PantryItem[],
   lastZones: Record<string, StorageZone>,
   idFor: (key: string) => string,
+  low: readonly NewShoppingItem[] = [], // lowRows 的結果
 ): { changes: Required<PantryChanges>; counts: CardCounts } {
   const on = (key: string) => !unchecked.has(key);
   const updates = p.update.filter((u) => on(rowKey.update(u)) && hasChange(u));
@@ -123,7 +154,7 @@ export function toChanges(
       raw_name: itemName(s),
       ingredient_id: s.ingredient_id,
       note: s.note,
-    })),
+    })).concat(low.filter((s) => on(rowKey.low(s))).map((s) => ({ note: null, ...s }))),
   };
   const counts = { adds: changes.add.length, updates: updates.length, removes: changes.remove.length, shopping: changes.shopping.length };
   for (const { restock, ...u } of updates) {

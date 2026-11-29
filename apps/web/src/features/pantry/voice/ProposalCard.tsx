@@ -5,6 +5,7 @@ import { useIntl } from 'react-intl';
 import { PANTRY_NOTE_MAX, type PantryProposal } from '@zhusha/core';
 import type { StorageZone } from '@zhusha/ingredients';
 import type { PantryItem } from '../../../data/pantry.ts';
+import type { NewShoppingItem } from '../../../data/shopping.ts';
 import { shortDate } from '../dates.ts';
 import { ItemOptions } from '../ItemOptions.tsx';
 import { displayName } from '../labels.ts';
@@ -13,6 +14,7 @@ import { addZone, editUpdate, effective, hasChange, itemName, rowKey } from './c
 
 type Props = {
   proposal: PantryProposal;
+  low: readonly NewShoppingItem[]; // 因為快用完了而列進購物清單的
   unchecked: ReadonlySet<string>;
   missing: string[];
   items: readonly PantryItem[];
@@ -80,7 +82,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ProposalCard({ proposal, unchecked, missing, items, lastZones, today, disabled, onChange }: Props) {
+export function ProposalCard({ proposal, low, unchecked, missing, items, lastZones, today, disabled, onChange }: Props) {
   const intl = useIntl();
   const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const [open, setOpen] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function ProposalCard({ proposal, unchecked, missing, items, lastZones, t
             ))}
           </Group>
         )}
-        {proposal.shopping.length > 0 && (
+        {proposal.shopping.length + low.length > 0 && (
           <Group title={t('pantry.voice.group.shopping')}>
             {proposal.shopping.map((s) => {
               const key = rowKey.shopping(s);
@@ -209,6 +211,9 @@ export function ProposalCard({ proposal, unchecked, missing, items, lastZones, t
                 </Row>
               );
             })}
+            {low.map((s) => (
+              <Row key={rowKey.low(s)} {...rowProps(rowKey.low(s))} name={displayName(s)} summary={t('pantry.runningLow')} />
+            ))}
           </Group>
         )}
         {missing.map((name) => (

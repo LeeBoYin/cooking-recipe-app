@@ -7,13 +7,14 @@ import { track } from '../../data/track.ts';
 import { useToast } from '../shell/Toast.tsx';
 import { chunks } from '../shopping/model.ts';
 import { flagPlan, removePlan, shoppingPlan, type BulkFlag } from './bulk.ts';
-
-const UNDO_MS = 6000;
+import { withShopping } from './runningLow.ts';
+import { UNDO_MS, useRunningLowShopping } from './useRunningLowShopping.ts';
 
 export function useBulkActions(kitchenId: string | undefined, done: () => void) {
   const intl = useIntl();
   const toast = useToast();
   const bulk = usePantryBulk(kitchenId, () => toast(intl.formatMessage({ id: 'pantry.error.write' })));
+  const runningLow = useRunningLowShopping(kitchenId);
 
   const apply = async (id: string, batches: PantryChanges[]) => {
     for (const batch of batches) await applyPantryChanges(id, batch);
@@ -64,13 +65,20 @@ export function useBulkActions(kitchenId: string | undefined, done: () => void) 
     flag: (selected: PantryItem[], flag: BulkFlag) =>
       run(async (id) => {
         const plan = flagPlan(selected, flag);
-        await apply(id, plan.apply);
+        const low =
+          flag === 'running_low'
+            ? await runningLow.plan(selected.map((i) => ({ ...i, was: i.running_low, now: plan.value })))
+            : null;
+        await apply(id, low ? withShopping(plan.apply, low.shopping) : plan.apply);
         return () => {
           tracked(plan.action, selected.length);
-          undoable(
-            intl.formatMessage({ id: `pantry.bulk.${plan.action}.done` }, { count: plan.count }),
-            () => apply(id, plan.undo),
-          );
+          const marked = intl.formatMessage({ id: `pantry.bulk.${plan.action}.done` }, { count: plan.count });
+          const undoFlag = () => apply(id, plan.undo);
+          if (!low) return undoable(marked, undoFlag);
+          // 和「加到購物清單」合成一則。有加進清單時，復原只拿掉剛加的；沒有加到時照原本復原標記
+          const message = intl.formatMessage({ id: 'pantry.low.combined' }, { marked, shopping: runningLow.message(low) });
+          if (low.added.length === 0) return undoable(message, undoFlag);
+          toast(message, { action: runningLow.undo(low), durationMs: UNDO_MS });
         };
       }),
     remove: (selected: PantryItem[]) =>

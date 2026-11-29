@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigate, useParams } from 'react-router';
 import type { StorageZone } from '@zhusha/ingredients';
-import { useCurrentKitchen, usePantryItems, useRemovePantryItem, useUpdatePantryItem } from '../../data/hooks.ts';
+import { useApplyPantryChanges, useCurrentKitchen, usePantryItems, useRemovePantryItem, useUpdatePantryItem } from '../../data/hooks.ts';
 import type { PantryItem } from '../../data/pantry.ts';
 import { SubPage } from '../shell/SubPage.tsx';
 import { todayIn } from './dates.ts';
 import { ItemOptions } from './ItemOptions.tsx';
+import { useRunningLowShopping } from './useRunningLowShopping.ts';
 import { displayName } from './labels.ts';
 import { ZoneSelect } from './ZoneSelect.tsx';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
@@ -16,6 +17,10 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   const navigate = useNavigate();
   const update = useUpdatePantryItem(kitchenId);
   const remove = useRemovePantryItem(kitchenId);
+  const apply = useApplyPantryChanges(kitchenId);
+  const lowShopping = useRunningLowShopping(kitchenId);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [zone, setZone] = useState(item.zone);
   const [soon, setSoon] = useState(item.want_to_use_soon);
   const [runningLow, setRunningLow] = useState(item.running_low);
@@ -24,14 +29,22 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   const name = displayName(item);
 
   async function save() {
+    setSaving(true);
+    setFailed(false);
     try {
+      const low = await lowShopping.plan([{ ...item, was: item.running_low, now: runningLow }]);
+      const withList = !!low && low.shopping.length > 0;
       await update.mutateAsync({
         id: item.id,
-        patch: { zone, want_to_use_soon: soon, running_low: runningLow, expires_at: expiresAt, note: note.trim() || null },
+        // 要一起加進清單時，快用完了留到下一步和清單同一次寫入
+        patch: { zone, want_to_use_soon: soon, ...(withList ? {} : { running_low: runningLow }), expires_at: expiresAt, note: note.trim() || null },
       });
+      if (withList) await apply.mutateAsync({ add: [], update: [{ id: item.id, running_low: true }], shopping: low.shopping });
+      if (low) lowShopping.notify(low);
       void navigate(-1);
     } catch {
-      // 錯誤訊息由下方 update.isError 顯示
+      setFailed(true);
+      setSaving(false);
     }
   }
 
@@ -69,17 +82,17 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
       >
         <FormattedMessage id="pantry.remove" />
       </button>
-      {(update.isError || remove.isError) && (
+      {(failed || remove.isError) && (
         <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.error.write" /></p>
       )}
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[560px] bg-bg px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))]">
         <button
           type="button"
-          disabled={update.isPending}
+          disabled={saving}
           onClick={() => void save()}
           className="h-12 w-full rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-50"
         >
-          {intl.formatMessage({ id: update.isPending ? 'pantry.saving' : 'pantry.save' })}
+          {intl.formatMessage({ id: saving ? 'pantry.saving' : 'pantry.save' })}
         </button>
       </div>
     </div>

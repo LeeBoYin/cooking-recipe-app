@@ -7,9 +7,11 @@ import { useApplyPantryChanges, useCurrentKitchen, useLastZones, usePantryItems 
 import { track } from '../../data/track.ts';
 import { InlineAddRow } from '../../ui/InlineAddRow.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
-import { asItem, draftChanges, findExisting, newDraft, zoneOf, type Draft } from './addDrafts.ts';
+import { asItem, draftChanges, draftLowChanges, findExisting, newDraft, zoneOf, type Draft } from './addDrafts.ts';
 import { todayIn } from './dates.ts';
 import { DraftCard } from './DraftCard.tsx';
+import { withShopping } from './runningLow.ts';
+import { useRunningLowShopping } from './useRunningLowShopping.ts';
 
 // 資料庫一次最多收這麼多樣
 const BATCH = 100;
@@ -44,6 +46,9 @@ export function AddPage() {
   const pantry = usePantryItems(kitchenId);
   const lastZones = useLastZones(kitchenId);
   const apply = useApplyPantryChanges(kitchenId);
+  const runningLow = useRunningLowShopping(kitchenId);
+  const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [openId, setOpenId] = useState<string>();
@@ -74,16 +79,21 @@ export function AddPage() {
   }
 
   async function submit() {
+    setSubmitting(true);
+    setFailed(false);
     try {
-      for (let i = 0; i < drafts.length; i += BATCH) {
-        await apply.mutateAsync(draftChanges(drafts.slice(i, i + BATCH), items, zones));
-      }
+      const low = await runningLow.plan(draftLowChanges(drafts, items));
+      const batches = [];
+      for (let i = 0; i < drafts.length; i += BATCH) batches.push(draftChanges(drafts.slice(i, i + BATCH), items, zones));
+      for (const batch of low ? withShopping(batches, low.shopping) : batches) await apply.mutateAsync(batch);
       track('pantry.add', { method: 'typed', count: Math.min(drafts.length, BATCH) });
       setDrafts([]);
       if (kitchenId) saveDrafts(kitchenId, []);
+      if (low) runningLow.notify(low);
       void navigate('/kitchen');
     } catch {
-      // 錯誤訊息由下方 apply.isError 顯示；卡片留著，可以再按一次
+      setFailed(true); // 卡片留著，可以再按一次
+      setSubmitting(false);
     }
   }
 
@@ -122,7 +132,7 @@ export function AddPage() {
         {pantry.error && (
           <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.loadError" /></p>
         )}
-        {apply.isError && (
+        {failed && (
           <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.error.write" /></p>
         )}
       </div>
@@ -130,11 +140,11 @@ export function AddPage() {
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-[560px] bg-bg px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))]">
         <button
           type="button"
-          disabled={drafts.length === 0 || !ready || apply.isPending}
+          disabled={drafts.length === 0 || !ready || submitting}
           onClick={() => void submit()}
           className="h-12 w-full rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-50"
         >
-          {apply.isPending ? (
+          {submitting ? (
             <FormattedMessage id="pantry.adding" />
           ) : (
             <FormattedMessage id="pantry.addN" values={{ count: drafts.length }} />

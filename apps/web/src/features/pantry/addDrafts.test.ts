@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryItem } from '../../data/pantry.ts';
-import { draftChanges, newDraft, zoneOf } from './addDrafts.ts';
+import { draftChanges, draftLowChanges, newDraft, zoneOf } from './addDrafts.ts';
 
 const row = (p: Partial<PantryItem>) =>
   ({ id: 'row', ingredient_id: 'egg', raw_name: '雞蛋', zone: 'fridge', want_to_use_soon: false, running_low: false, expires_at: null, ...p }) as PantryItem;
@@ -39,5 +39,17 @@ describe('送出的內容', () => {
     const out = draftChanges([newDraft('d', existing, existing)], [existing], {});
     expect(out.add).toEqual([]);
     expect(out.update).toHaveLength(1);
+  });
+});
+
+describe('快用完了怎麼變', () => {
+  it('廚房有的比原本那一筆；沒有的從「沒有」開始、用新增的 ID', () => {
+    const existing = row({ running_low: true });
+    const old = { ...newDraft('d1', existing, existing), running_low: true };
+    const fresh = { ...newDraft('d2', { ingredient_id: 'milk', raw_name: '牛奶' }), running_low: true };
+    expect(draftLowChanges([old, fresh], [existing])).toEqual([
+      { id: 'row', raw_name: '雞蛋', ingredient_id: 'egg', was: true, now: true },
+      { id: 'd2', raw_name: '牛奶', ingredient_id: 'milk', was: false, now: true },
+    ]);
   });
 });
