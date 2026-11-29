@@ -22,6 +22,7 @@ import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 import { cardTitleText } from '../taste/cardTitle.ts';
 import { SettingsSheet, type SettingsSheetKind } from './SettingsSheets.tsx';
+import { RunningLowRow } from './RunningLowRow.tsx';
 import { maskEmail } from './tasteMap.ts';
 
 const ONBOARDING_HINT = 'me.onboarding_card';
@@ -213,6 +214,7 @@ export function MePage() {
         <Row onClick={() => setSheet('servings')} label={intl.formatMessage({ id: 'me.servings' })} value={st ? intl.formatMessage({ id: 'settings.servings.value' }, { count: st.household_size }) : undefined} />
         <Row onClick={() => setSheet('units')} label={intl.formatMessage({ id: 'me.units' })} value={unitsText} />
         <Row onClick={() => setSheet('persona')} label={intl.formatMessage({ id: 'me.persona' })} value={st ? intl.formatMessage({ id: `settings.persona.${st.chef_persona}` }) : undefined} />
+        <RunningLowRow />
       </div>
 
       <div className="overflow-hidden rounded-card bg-surface">

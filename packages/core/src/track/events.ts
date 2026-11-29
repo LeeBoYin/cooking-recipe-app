@@ -112,7 +112,7 @@ export const TRACK_EVENTS = {
   },
   'taste.answered': { questionType: e(['dish_card', 'this_or_that', 'spectrum', 'quick_fire', 'constraint', 'context']) },
   'settings.changed': {
-    key: e(['units', 'chef_persona', 'servings', 'dietary', 'taste_map']),
+    key: e(['units', 'chef_persona', 'servings', 'dietary', 'taste_map', 'running_low_to_shopping']),
   },
   'error': { kind: e(['photo_upload', 'ai_blocked', 'permission', 'network']) },
 } as const satisfies Record<string, Record<string, PropSpec>>;

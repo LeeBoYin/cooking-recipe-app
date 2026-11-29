@@ -12,6 +12,7 @@ import {
 import type { KitchenEquipment } from '../../data/equipment.ts';
 import { removeFiles } from '../../data/photos.ts';
 import { EquipmentPhoto } from './EquipmentPhoto.tsx';
+import { Switch } from '../../ui/Switch.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 
 const INPUT = 'h-12 rounded-card border border-line bg-surface px-3 text-body text-ink';
@@ -147,13 +148,7 @@ function Form({ item, kitchenId }: { item: KitchenEquipment; kitchenId: string }
       {type?.optionalTechniques?.map((t) => (
         <label key={t} className="flex min-h-12 items-center gap-3 rounded-card bg-surface px-3 text-body">
           <span className="flex-1">{intl.formatMessage({ id: 'equipment.optional' }, { technique: techniqueName(t) })}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={optional.has(t)}
-            onChange={() => toggleOptional(t)}
-            className="relative h-[26px] w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors before:absolute before:top-[3px] before:left-[3px] before:size-5 before:rounded-full before:bg-surface before:transition-transform before:content-[''] checked:bg-bulb checked:before:translate-x-[18px]"
-          />
+          <Switch checked={optional.has(t)} onChange={() => toggleOptional(t)} />
         </label>
       ))}
 

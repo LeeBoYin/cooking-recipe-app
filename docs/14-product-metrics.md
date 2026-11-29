@@ -79,7 +79,7 @@
 | 社群 | `friend.added`、`feed.end_reached`、`social.reaction`、`social.comment`、`social.bookmark`、`social.version_recorded`、`social.share_to_friend` | `via`（好友連結、QR Code、邀請） |
 | 分享 | `share.link_created`、`share.text_copied`、`share.card_saved` | — |
 | 新手引導 | **`onboarding.step`**、**`taste.answered`** | `step`、`action`（`start`、`complete`、`skip`）；`questionType`（題型代碼） |
-| 設定 | **`settings.changed`** | `key`（`units`、`chef_persona`、`servings`、`dietary`、`taste_map`；之後的設定再加）；只記改了哪一項，不記值 |
+| 設定 | **`settings.changed`** | `key`（`units`、`chef_persona`、`servings`、`dietary`、`taste_map`、`running_low_to_shopping`；之後的設定再加）；只記改了哪一項，不記值 |
 | 錯誤 | **`error`** | `kind`（`photo_upload`、`ai_blocked`、`permission`、`network`） |
 | 微問卷 | `survey.answered` | `question`、`answer`（👍／👎） |
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { newId, PANTRY_VOICE_MAX_CHARS, PANTRY_VOICE_MAX_TURNS, type PantryProposal, type PantryTurn, type PantryVoiceResponse } from '@zhusha/core';
 import { organizePantry } from '../../../data/ai.ts';
-import { useApplyPantryChanges, useLastZones } from '../../../data/hooks.ts';
+import { useApplyPantryChanges, useLastZones, useMySettings, useShoppingItems } from '../../../data/hooks.ts';
 import type { PantryItem } from '../../../data/pantry.ts';
 import { track } from '../../../data/track.ts';
 import { Sheet } from '../../../ui/Sheet.tsx';
@@ -16,7 +16,7 @@ import { Icon } from '../../shell/Icon.tsx';
 import { useToast } from '../../shell/Toast.tsx';
 import { daysBetween } from '../dates.ts';
 import { displayName } from '../labels.ts';
-import { changeCount, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
+import { changeCount, lowRows, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 
 type Answer = Pick<PantryVoiceResponse, 'proposal' | 'missing' | 'ask'>;
@@ -36,12 +36,15 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
   const apply = useApplyPantryChanges(kitchenId);
   const stillThere = useApplyPantryChanges(kitchenId);
   const lastZones = useLastZones(kitchenId);
+  const settings = useMySettings();
+  const shoppingList = useShoppingItems(kitchenId);
 
   // 套用中與套用後（面板收起的動畫）停在按下去時的清單，整理卡不會在眼前變空
-  const frozen = useRef(liveItems);
+  const live = { items: liveItems, list: shoppingList.data ?? [] };
+  const frozen = useRef(live);
   const applying = apply.isPending || apply.isSuccess;
-  if (!applying) frozen.current = liveItems;
-  const items = frozen.current;
+  if (!applying) frozen.current = live;
+  const { items, list } = frozen.current;
 
   // 開場：預寫的一句，有放很久的生鮮時順便問一樣
   const [candidate] = useState(() => stillThereCandidate(liveItems, today));
@@ -82,13 +85,15 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
   const busy = pending !== null || applying;
 
   const proposal: PantryProposal | null = answer ? pruneProposal(answer.proposal, items) : null;
-  const rows = proposal ? proposal.add.length + proposal.update.length + proposal.remove.length + proposal.shopping.length : 0;
   const idFor = (key: string) => {
     const id = ids.current.get(key) ?? newId();
     ids.current.set(key, id);
     return id;
   };
-  const ready = proposal ? toChanges(proposal, unchecked, items, lastZones.data ?? {}, idFor) : null;
+  // 設定打開時，快用完了的由手機列進「加到購物清單」那一組
+  const low = proposal && settings.data?.running_low_to_shopping ? lowRows(proposal, unchecked, items, list, idFor) : [];
+  const rows = proposal ? proposal.add.length + proposal.update.length + proposal.remove.length + proposal.shopping.length + low.length : 0;
+  const ready = proposal ? toChanges(proposal, unchecked, items, lastZones.data ?? {}, idFor, low) : null;
   const count = ready ? changeCount(ready.counts) : 0;
 
   async function send(text: string) {
@@ -210,6 +215,7 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
             <>
               <ProposalCard
                 proposal={proposal}
+                low={low}
                 unchecked={unchecked}
                 missing={answer!.missing}
                 items={items}
