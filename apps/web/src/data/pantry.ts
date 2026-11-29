@@ -1,5 +1,5 @@
 // 食材（廚房有什麼）。權限由資料庫的 RLS 判斷，這裡只負責讀寫。
-// 新增、移除、復原一律走資料庫函式；直接改的只有放哪裡、想先用掉、期限、備註。
+// 新增、移除、復原一律走資料庫函式；直接改的只有放哪裡、想先用掉、快用完了、期限、備註。
 // 新增食材頁一次套用多筆（含改到已經有的那幾樣）走 apply_pantry_changes。
 import { newId } from '@zhusha/core';
 import type { StorageZone as Zone } from '@zhusha/ingredients';
@@ -22,7 +22,7 @@ export type NewPantryItem = {
 };
 
 export type PantryItemPatch = Partial<
-  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'expires_at' | 'note'>
+  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'running_low' | 'expires_at' | 'note'>
 >;
 
 // 廚房現在「有」的食材

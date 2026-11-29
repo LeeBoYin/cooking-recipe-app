@@ -1,27 +1,21 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { EXPIRY_SOON_DAYS } from '@zhusha/core';
+import { Link, useSearchParams } from 'react-router';
 import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
 import { useCurrentKitchen, usePantryItems, useRemovePantryItem, useRestorePantryItem } from '../../data/hooks.ts';
 import type { PantryItem } from '../../data/pantry.ts';
+import { track } from '../../data/track.ts';
 import { ActionBar } from '../kitchen/ActionBar.tsx';
-import { ItemCard, type CardBadge } from '../kitchen/ItemCard.tsx';
+import { ItemCard } from '../kitchen/ItemCard.tsx';
 import { StockCard } from '../kitchen/StockCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { ZONES, ZONE_ICON, displayName } from './labels.ts';
-import { addDays, todayIn } from './dates.ts';
+import { todayIn } from './dates.ts';
+import { FilterChips } from './FilterChips.tsx';
+import { PANTRY_FILTERS, filterItems, parseFilter, statusesOf, type PantryFilter } from './status.ts';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
-
-function badgeOf(item: PantryItem, today: string): CardBadge | undefined {
-  if (item.expires_at) {
-    if (item.expires_at < today) return 'expired';
-    if (item.expires_at <= addDays(today, EXPIRY_SOON_DAYS)) return 'soon';
-  }
-  return item.want_to_use_soon ? 'useSoon' : undefined;
-}
 
 // 廚房頁的「食材」：依放哪裡分組，小卡片網格。移除一鍵完成、可以復原（02 食材）
 export function PantryTab() {
@@ -46,10 +40,23 @@ export function PantryTab() {
   }
 
   const items = pantry.data ?? [];
+  // 選的篩選放在網址（?filter=expiring），從編輯頁返回時還在。沒有東西符合時當成沒選
+  const [params, setParams] = useSearchParams();
+  const available = PANTRY_FILTERS.filter((f) => filterItems(items, f, today).length > 0);
+  const wanted = parseFilter(params.get('filter'));
+  const filter = wanted && available.includes(wanted) ? wanted : null;
+  const shown = filter ? filterItems(items, filter, today) : items;
+
+  function onFilter(next: PantryFilter | null) {
+    if (next) track('pantry.filter', { filter: next });
+    setParams(next ? { filter: next } : {}, { replace: true });
+  }
 
   return (
     <div className="flex flex-col gap-3">
       <ActionBar addTo="/kitchen/pantry/add" addId="pantry.add" editing={editing} canEdit={items.length > 0} onToggleEdit={() => setEditing((v) => !v)} />
+
+      {available.length > 0 && <FilterChips filters={available} active={filter} onChange={onFilter} />}
 
       {pantry.isPending ? (
         <p className="m-0 text-caption text-ink-muted"><FormattedMessage id="common.loading" /></p>
@@ -68,7 +75,7 @@ export function PantryTab() {
         </>
       ) : (
         ZONES.map((zone) => {
-          const inZone = items.filter((i) => i.zone === zone);
+          const inZone = shown.filter((i) => i.zone === zone);
           if (inZone.length === 0) return null;
           return (
             <section key={zone} aria-labelledby={`zone-${zone}`}>
@@ -83,7 +90,7 @@ export function PantryTab() {
                     to={`/kitchen/pantry/${item.id}`}
                     name={displayName(item)}
                     visual={<ItemIcon kind="ingredient" id={item.ingredient_id} size={54} />}
-                    badge={badgeOf(item, today)}
+                    badges={statusesOf(item, today)}
                     editing={editing}
                     onRemove={() => onRemove(item)}
                   />
@@ -97,7 +104,6 @@ export function PantryTab() {
       {remove.isError && (
         <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.error.write" /></p>
       )}
-
     </div>
   );
 }

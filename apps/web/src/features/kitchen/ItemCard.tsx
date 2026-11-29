@@ -1,29 +1,34 @@
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { Link } from 'react-router';
+import type { ItemStatus } from '../pantry/status.ts';
 import { Icon, type IconName } from '../shell/Icon.tsx';
 
-export type CardBadge = 'expired' | 'soon' | 'useSoon';
-
-const BADGE: Record<CardBadge, { icon: IconName; cls: string }> = {
+const BADGE: Record<ItemStatus, { icon: IconName; cls: string }> = {
   expired: { icon: 'clock', cls: 'text-error' },
   soon: { icon: 'clock', cls: 'text-ink' },
   useSoon: { icon: 'bulb', cls: 'text-ink' },
+  runningLow: { icon: 'batteryLow', cls: 'text-ink' },
 };
 
+const CORNER = 'flex size-6 items-center justify-center rounded-full border-2 border-bg bg-surface shadow-sm';
+const MAX_BADGES = 3;
+const BADGE_STEP = 10; // 疊在下面的每一個往左錯開幾 px
+
 // 廚房清單的小卡片（食材、廚具共用）：圖示加名稱，不放標籤。
-// 右上角最多一個狀態小圖示；編輯模式換成刪除鈕，卡片本身不進編輯頁。
+// 右上角是疊在一起的狀態小圖示（最重要的在最上層）；編輯模式換成刪除鈕蓋過整疊，卡片本身不進編輯頁。
 export function ItemCard({
-  to, name, visual, badge, editing, onRemove,
+  to, name, visual, badges = [], editing, onRemove,
 }: {
   to: string;
   name: string;
   visual: ReactNode;
-  badge?: CardBadge;
+  badges?: ItemStatus[]; // 依重要性排好
   editing: boolean;
   onRemove: () => void;
 }) {
   const intl = useIntl();
+  const stack = badges.slice(0, MAX_BADGES);
   const body = (
     <>
       {visual}
@@ -39,18 +44,28 @@ export function ItemCard({
           type="button"
           aria-label={intl.formatMessage({ id: 'pantry.remove.aria' }, { name })}
           onClick={onRemove}
-          className="absolute -top-2.5 -right-2.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-surface p-0 text-error shadow-sm after:absolute after:-inset-2 after:content-['']"
+          className={`${CORNER} absolute -top-3 -right-3 p-0 text-error after:absolute after:-inset-2 after:content-['']`}
         >
           <Icon name="trash" size={14} />
         </button>
       ) : (
-        badge && (
+        stack.length > 0 && (
+          // 整疊是一張圖，只念一段文字
           <span
             role="img"
-            aria-label={intl.formatMessage({ id: `kitchen.badge.${badge}` })}
-            className={`pointer-events-none absolute -top-2.5 -right-2.5 flex size-6 items-center justify-center rounded-full border-2 border-bg bg-surface shadow-sm ${BADGE[badge].cls}`}
+            aria-label={stack.map((b) => intl.formatMessage({ id: `kitchen.badge.${b}` })).join(intl.formatMessage({ id: 'kitchen.badge.separator' }))}
+            className="pointer-events-none absolute -top-3 -right-3 size-6"
           >
-            <Icon name={BADGE[badge].icon} size={14} />
+            {stack.map((b, i) => (
+              <span
+                key={b}
+                data-badge={b}
+                style={{ right: i * BADGE_STEP, zIndex: MAX_BADGES - i }}
+                className={`${CORNER} absolute top-0 ${BADGE[b].cls}`}
+              >
+                <Icon name={BADGE[b].icon} size={14} />
+              </span>
+            ))}
           </span>
         )
       )}

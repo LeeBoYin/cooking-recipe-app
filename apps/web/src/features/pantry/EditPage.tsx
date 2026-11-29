@@ -18,6 +18,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   const remove = useRemovePantryItem(kitchenId);
   const [zone, setZone] = useState(item.zone);
   const [soon, setSoon] = useState(item.want_to_use_soon);
+  const [runningLow, setRunningLow] = useState(item.running_low);
   const [expiresAt, setExpiresAt] = useState(item.expires_at);
   const [note, setNote] = useState(item.note ?? '');
   const name = displayName(item);
@@ -26,7 +27,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
     try {
       await update.mutateAsync({
         id: item.id,
-        patch: { zone, want_to_use_soon: soon, expires_at: expiresAt, note: note.trim() || null },
+        patch: { zone, want_to_use_soon: soon, running_low: runningLow, expires_at: expiresAt, note: note.trim() || null },
       });
       void navigate(-1);
     } catch {
@@ -40,7 +41,16 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
         <ItemIcon kind="ingredient" id={item.ingredient_id} size={36} /> {name}
       </h2>
       <ZoneSelect value={zone} onChange={setZone} />
-      <ItemOptions zone={zone as StorageZone} soon={soon} onSoon={setSoon} expiresAt={expiresAt} today={today} onExpiresAt={setExpiresAt} />
+      <ItemOptions
+        zone={zone as StorageZone}
+        soon={soon}
+        onSoon={setSoon}
+        runningLow={runningLow}
+        onRunningLow={setRunningLow}
+        expiresAt={expiresAt}
+        today={today}
+        onExpiresAt={setExpiresAt}
+      />
       <label className="flex flex-col gap-1">
         <span className="text-caption font-bold"><FormattedMessage id="pantry.note" /></span>
         <input
@@ -76,7 +86,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   );
 }
 
-// 編輯一樣食材：放哪裡、想先用掉、期限、備註，或移除
+// 編輯一樣食材：放哪裡、想先用掉、快用完了、期限、備註，或移除
 export function EditPage() {
   const intl = useIntl();
   const { id } = useParams();
