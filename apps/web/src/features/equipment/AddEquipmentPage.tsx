@@ -38,7 +38,7 @@ export function AddEquipmentPage() {
   const pick = (t: EquipmentType) => create({ equipment_type_id: t.id, raw_name: typeName(t) });
 
   return (
-    <SubPage srTitle={intl.formatMessage({ id: 'equipment.add' })}>
+    <SubPage title={intl.formatMessage({ id: 'equipment.add' })}>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col">
           <span className="sr-only"><FormattedMessage id="equipment.search.label" /></span>

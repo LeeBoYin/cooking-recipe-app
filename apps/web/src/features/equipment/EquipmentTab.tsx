@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from 'react-router';
 import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
 import { useCurrentKitchen, useDeleteKitchenEquipment, useEquipmentPhotos, useKitchenEquipment, usePhotoUrls } from '../../data/hooks.ts';
@@ -7,6 +8,7 @@ import type { KitchenEquipment } from '../../data/equipment.ts';
 import { ActionBar } from '../kitchen/ActionBar.tsx';
 import { ItemCard } from '../kitchen/ItemCard.tsx';
 import { StockCard } from '../kitchen/StockCard.tsx';
+import { Icon } from '../shell/Icon.tsx';
 import { removeFiles } from '../../data/photos.ts';
 import { groupEquipment } from './logic.ts';
 import { ItemIcon } from '../../icons/ItemIcon.tsx';
@@ -39,7 +41,6 @@ export function EquipmentTab() {
   return (
     <div className="flex flex-col gap-3">
       <ActionBar
-        inventory={{ to: '/kitchen/equipment/inventory', id: 'equipment.inventory' }}
         addTo="/kitchen/equipment/add"
         addId="equipment.add"
         editing={editing}
@@ -68,6 +69,10 @@ export function EquipmentTab() {
           <div className="flex flex-col items-center py-10 text-center">
             <Chef size={96} mood="quiet" />
             <p className="mt-4 mb-0 font-round text-body">{chef.line('emptyEquipment')}</p>
+            <Link to="/kitchen/equipment/inventory" className="mt-4 flex h-11 items-center gap-1 rounded-card bg-bulb-soft px-4 text-caption font-bold text-ink no-underline">
+              <Icon name="zonePantry" size={18} />
+              <FormattedMessage id="equipment.inventory" />
+            </Link>
           </div>
         </>
       ) : (

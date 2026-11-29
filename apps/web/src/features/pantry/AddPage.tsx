@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigate } from 'react-router';
-import { parseIngredientNames, sameItem, searchIngredients, type ExistingItem } from '@zhusha/ingredients';
+import { sameItem, type ExistingItem } from '@zhusha/ingredients';
 import { newId } from '@zhusha/core';
 import { useApplyPantryChanges, useCurrentKitchen, useLastZones, usePantryItems } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
+import { InlineAddRow } from '../../ui/InlineAddRow.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { asItem, draftChanges, findExisting, newDraft, zoneOf, type Draft } from './addDrafts.ts';
 import { todayIn } from './dates.ts';
 import { DraftCard } from './DraftCard.tsx';
-import { NameInput, NameSuggestions } from './NameEntry.tsx';
 
 // 資料庫一次最多收這麼多樣
 const BATCH = 100;
+// 下面固定的「加入 N 樣食材」那一塊的高度（px），輸入框要捲到它上面
+const BOTTOM_BAR = 80;
 
 const draftKey = (kitchenId: string) => `draft:pantry-cards:${kitchenId}`;
 
@@ -33,7 +35,7 @@ function saveDrafts(kitchenId: string, drafts: Draft[]) {
   }
 }
 
-// 新增食材：一個輸入框打一樣或好幾樣，下方多幾張食材卡，最後一次加入（02 新增食材、09 買菜回來）
+// 新增食材：食材卡清單的最後一列是輸入框，打一樣或好幾樣，加進清單變成食材卡，最後一次加入（02 新增食材、09 買菜回來）
 export function AddPage() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -61,7 +63,6 @@ export function AddPage() {
   const today = todayIn(kitchen?.timezone ?? 'Asia/Taipei');
   const items = pantry.data ?? [];
   const zones = lastZones.data ?? {};
-  const names = parseIngredientNames(query, items);
   const isHave = (item: ExistingItem) => items.some((p) => sameItem(p, item));
   const isCarded = (item: ExistingItem) => drafts.some((d) => sameItem(asItem(d), item));
   // 要先知道廚房有什麼、上次放哪裡，卡片上看到的才會是實際存的
@@ -70,19 +71,6 @@ export function AddPage() {
   function addCards(added: ExistingItem[]) {
     setDrafts((all) => [...all, ...added.map((a) => newDraft(newId(), a, items.find((p) => sameItem(p, a))))]);
     setQuery('');
-  }
-
-  // 鍵盤的 Enter：打好幾樣就全部加入；打一樣時只加字典裡剛好叫這個名字的，搜尋沒有結果才當自訂加入
-  function onEnter() {
-    const [first] = names;
-    if (!first || !pantry.data) return;
-    if (names.length > 1) {
-      const fresh = names.filter((n) => !n.existing && !isCarded(n));
-      if (fresh.length > 0) addCards(fresh);
-      return;
-    }
-    const decided = first.ingredient_id !== null || searchIngredients(first.raw_name).length === 0;
-    if (decided && !isCarded(first)) addCards([first]);
   }
 
   async function submit() {
@@ -100,14 +88,8 @@ export function AddPage() {
   }
 
   return (
-    <SubPage
-      srTitle={intl.formatMessage({ id: 'pantry.add' })}
-      rightFill
-      right={<NameInput value={query} onChange={setQuery} onSubmit={onEnter} autoFocus />}
-    >
-      <div className="flex flex-col gap-3 pb-24">
-        {pantry.data && <NameSuggestions names={names} isHave={isHave} isCarded={isCarded} onAdd={addCards} />}
-
+    <SubPage title={intl.formatMessage({ id: 'pantry.add' })}>
+      <div className="flex flex-col gap-2 pb-24">
         {drafts.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {drafts.map((d) => (
@@ -124,6 +106,18 @@ export function AddPage() {
             ))}
           </ul>
         )}
+
+        <InlineAddRow
+          value={query}
+          onChange={setQuery}
+          items={pantry.data}
+          isHave={isHave}
+          isCarded={isCarded}
+          onAdd={addCards}
+          autoFocus
+          revealKey={drafts.length}
+          bottomInset={BOTTOM_BAR}
+        />
 
         {pantry.error && (
           <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="pantry.loadError" /></p>

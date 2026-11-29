@@ -387,7 +387,6 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
       <TopBar
         className=""
         onBack={back}
-        rightFill
         right={
           <>
         <span role="status" className="flex flex-1 items-center justify-end gap-1.5 text-small text-ink-muted">
