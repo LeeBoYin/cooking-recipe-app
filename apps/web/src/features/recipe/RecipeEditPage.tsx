@@ -3,7 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { DIFFICULTY_FACETS, difficultyOverall, type DifficultyFacet } from '@zhusha/core';
 import type { Dictation, RecipeVisibility } from '@zhusha/shared-types';
-import { useDeleteRecipe, useLinkBookmark, useMySettings, usePhotoUrls, useRecipe, useRecipePhotos, useRecipePrivate, useUpdateSettings } from '../../data/hooks.ts';
+import { useCurrentKitchen, useDeleteRecipe, useLinkBookmark, useMyKitchens, useMySettings, usePhotoUrls, useRecipe, useRecipePhotos, useRecipePrivate, useUpdateSettings } from '../../data/hooks.ts';
 import { recipeLimits, type Recipe } from '../../data/recipes.ts';
 import type { Photo } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
@@ -11,11 +11,14 @@ import { setUnsavedEdits } from '../../pwa/unsaved.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { shortDate, todayIn } from '../pantry/dates.ts';
 import {
   DEFAULT_SERVINGS,
   HIGHLIGHTS,
   canAddStep,
+  cookedDateOf,
   hasContent,
+  noonIn,
   isBlank,
   overBy,
   overLimit,
@@ -23,6 +26,7 @@ import {
   textLimits,
   type EditorDifficulty,
   type EditorDraft,
+  type EditorForm,
   type EditorPhoto,
   type EditorStep,
 } from './model.ts';
@@ -39,6 +43,7 @@ import { useRecipeEditor } from './useRecipeEditor.ts';
 // 這次打開 App 已經記過 record.start 的食譜（StrictMode 與重新渲染不重複記）
 const startedRecipes = new Set<string>();
 
+const EARLIEST_COOKED_DATE = '2000-01-01';
 const VISIBILITIES: RecipeVisibility[] = ['friends', 'household', 'private'];
 const CARD = 'rounded-card bg-surface p-3';
 const LABEL = 'text-caption text-ink-muted';
@@ -124,6 +129,47 @@ function DifficultySection({ difficulty, onChange }: { difficulty: EditorDifficu
         )}
       </div>
     </Section>
+  );
+}
+
+// 做的日期：看起來是一顆按鈕，實際點到的是蓋在上面的日期欄位；不能選未來的日期
+function CookedDateField({ form, createdAt, timeZone, onChange }: {
+  form: EditorForm;
+  createdAt: string | undefined;
+  timeZone: string;
+  onChange: (cookedAt: string) => void;
+}) {
+  const intl = useIntl();
+  const today = todayIn(timeZone);
+  const date = cookedDateOf(form, createdAt, timeZone);
+  const label = intl.formatMessage({ id: 'recipe.cookedDate' });
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <span className={LABEL}>{label}</span>
+      <label className="relative flex h-11 items-center rounded-full border border-line bg-surface px-4 text-body font-bold text-ink focus-within:outline-2">
+        <span aria-hidden="true">{shortDate(date, today)}</span>
+        <input
+          type="date"
+          aria-label={label}
+          min={EARLIEST_COOKED_DATE}
+          max={today}
+          value={date}
+          onClick={(e) => {
+            try {
+              e.currentTarget.showPicker();
+            } catch {
+              // 不支援的瀏覽器用它自己的點法
+            }
+          }}
+          // 桌面瀏覽器打年份打到一半會是很早以前的日期，那種不算；日曆裡按「清除」是空字串，不動
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v >= EARLIEST_COOKED_DATE && v <= today) onChange(noonIn(v, timeZone));
+          }}
+          className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
+        />
+      </label>
+    </div>
   );
 }
 
@@ -229,6 +275,10 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
   const remove = useDeleteRecipe();
   const { form, patchForm } = ed;
   const { marks } = ed.chefMarks;
+  // 做的日期依食譜所在廚房的時區；還沒建立的食譜用目前的廚房
+  const kitchens = useMyKitchens();
+  const current = useCurrentKitchen();
+  const timeZone = kitchens.data?.find((k) => k.id === ed.recipe?.kitchen_id)?.timezone ?? current.kitchen?.timezone ?? 'Asia/Taipei';
   const [methodOpen, setMethodOpen] = useState(
     form.ingredients.length > 0 || form.steps.length > 0 || form.tips !== '',
   );
@@ -499,16 +549,19 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
       )}
 
       <Section title={intl.formatMessage({ id: 'recipe.method' })} hint={methodOpen ? intl.formatMessage({ id: 'recipe.method.hint' }) : methodSummary} open={methodOpen} onToggle={() => setMethodOpen((o) => !o)}>
-        <div data-chef-target="servings" className="flex items-center justify-between rounded-card">
-          <span className="relative">
-            <span className={LABEL}><FormattedMessage id="recipe.servings" /></span>
-            <ChefDot mark={marks.get('servings')} servings align="left" className="-top-2 -right-2.5" />
-          </span>
-          <div className="flex items-center gap-1">
-            <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.less' })} disabled={form.servings <= 1} onClick={() => patchForm({ servings: form.servings - 1 })} className="size-9 rounded-full border border-line bg-surface text-body text-ink disabled:opacity-40">−</button>
-            <b className="min-w-6 text-center text-body">{form.servings}</b>
-            <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.more' })} disabled={form.servings >= 100} onClick={() => patchForm({ servings: form.servings + 1 })} className="size-9 rounded-full border border-line bg-surface text-body text-ink disabled:opacity-40">＋</button>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div data-chef-target="servings" className="flex flex-col items-start gap-1.5 rounded-card">
+            <span className="relative">
+              <span className={LABEL}><FormattedMessage id="recipe.servings" /></span>
+              <ChefDot mark={marks.get('servings')} servings align="left" className="-top-2 -right-2.5" />
+            </span>
+            <div className="flex h-11 items-center gap-1">
+              <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.less' })} disabled={form.servings <= 1} onClick={() => patchForm({ servings: form.servings - 1 })} className="size-9 rounded-full border border-line bg-surface text-body text-ink disabled:opacity-40">−</button>
+              <b className="min-w-6 text-center text-body">{form.servings}</b>
+              <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.more' })} disabled={form.servings >= 100} onClick={() => patchForm({ servings: form.servings + 1 })} className="size-9 rounded-full border border-line bg-surface text-body text-ink disabled:opacity-40">＋</button>
+            </div>
           </div>
+          <CookedDateField form={form} createdAt={ed.recipe?.created_at} timeZone={timeZone} onChange={(cookedAt) => patchForm({ cookedAt })} />
         </div>
 
         <div className="flex flex-col gap-1.5">

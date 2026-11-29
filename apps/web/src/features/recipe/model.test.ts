@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPatch,
+  cookedAtToSave,
+  cookedDateOf,
+  formFromRecipe,
+  noonIn,
   emptyForm,
   hasContent,
   isBlank,
   knownHighlights,
   overBy,
   overLimit,
+  patchToSave,
   photosChanged,
   recordProgress,
   startingForm,
@@ -16,6 +21,8 @@ import {
   type EditorForm,
   type EditorPhoto,
 } from './model.ts';
+import type { Photo } from '../../data/photos.ts';
+import type { Recipe } from '../../data/recipes.ts';
 
 const photo = (id: string): EditorPhoto => ({ id, width: 1200, height: 900 });
 const base = (): EditorForm => ({ ...emptyForm(), title: '紅燒肉' });
@@ -155,5 +162,72 @@ describe('匯入的來源', () => {
   });
   it('沒有來源的食譜 source 是 null', () => {
     expect(toFields(emptyForm()).source).toBeNull();
+  });
+});
+
+describe('做的日期', () => {
+  const now = new Date('2026-11-29T01:00:00Z'); // 台北 11/29 09:00
+  const created = '2026-11-20T10:00:00.123456+00:00';
+  const taken = '2026-11-18T11:30:00.000Z';
+  const shot = (id: string, takenAt?: string): EditorPhoto => ({ ...photo(id), ...(takenAt ? { takenAt } : {}) });
+  const recipe = (cooked_at: string | null) =>
+    ({ title: '', story: null, servings: 2, ingredients: [], steps: [], tips: null, highlights: [], difficulty: null, visibility: 'friends', source: null, created_at: created, cooked_at }) as unknown as Recipe;
+  const row = (takenAt: string) => ({ id: 'p', owner_type: 'recipe', owner_id: 'r', width: 1, height: 1, taken_at: takenAt, thumb_path: 't', storage_path: 's' }) as unknown as Photo;
+
+  it('預設用照片順序裡第一張讀得到的拍攝時間', () => {
+    expect(cookedAtToSave(null, [shot('a'), shot('b', taken)], recipe(null), now)).toBe(taken);
+  });
+  it('沒有照片時間就用建立時間；還沒建立先不送', () => {
+    expect(cookedAtToSave(null, [], recipe(null), now)).toBe(created);
+    expect(cookedAtToSave(null, [], null, now)).toBeUndefined();
+  });
+  it('寫成未來的拍攝時間不算', () => {
+    expect(cookedAtToSave(null, [shot('a', '2027-01-01T00:00:00Z')], recipe(null), now)).toBe(created);
+  });
+  it('原本是自動帶的，放了照片就跟著照片', () => {
+    expect(cookedAtToSave(null, [shot('a', taken)], recipe(created), now)).toBe(taken);
+  });
+  it('作者改過的日期不被照片蓋掉', () => {
+    const chosen = '2026-11-01T04:00:00.000Z';
+    expect(cookedAtToSave(chosen, [shot('a', taken)], recipe(null), now)).toBe(chosen);
+    expect(cookedAtToSave(chosen, [shot('a', taken)], recipe(chosen), now)).toBeUndefined();
+  });
+  it('和存的一樣（寫法不同）就不送', () => {
+    expect(cookedAtToSave(null, [shot('a', taken)], recipe('2026-11-18T11:30:00+00:00'), now)).toBeUndefined();
+  });
+  it('重新打開時分得出日期是不是作者改的', () => {
+    expect(formFromRecipe(recipe(null), []).cookedAt).toBeNull();
+    expect(formFromRecipe(recipe(created), [row(taken)]).cookedAt).toBeNull();
+    expect(formFromRecipe(recipe(taken), [row(taken)]).cookedAt).toBeNull();
+    expect(formFromRecipe(recipe('2026-11-01T04:00:00+00:00'), [row(taken)]).cookedAt).toBe('2026-11-01T04:00:00+00:00');
+  });
+  it('顯示的日期依廚房時區', () => {
+    const form = { ...base(), photos: [shot('a', '2026-11-18T18:00:00Z')] };
+    expect(cookedDateOf(form, created, 'Asia/Taipei', now)).toBe('2026-11-19');
+    expect(cookedDateOf(form, created, 'America/Los_Angeles', now)).toBe('2026-11-18');
+    expect(cookedDateOf(base(), undefined, 'Asia/Taipei', now)).toBe('2026-11-29');
+  });
+  it('選的日期存成廚房時區的中午；今天還沒到中午就用現在', () => {
+    expect(noonIn('2026-11-10', 'Asia/Taipei', now)).toBe('2026-11-10T04:00:00.000Z');
+    expect(noonIn('2026-07-10', 'America/Los_Angeles', now)).toBe('2026-07-10T19:00:00.000Z');
+    expect(noonIn('2026-11-29', 'Asia/Taipei', now)).toBe(now.toISOString());
+  });
+});
+
+describe('patchToSave', () => {
+  const stored = (servings: number | null) => ({ servings }) as unknown as Recipe;
+
+  it('第一次存檔送出沒動過的預設份量', () => {
+    expect(patchToSave(startingForm(4, undefined, undefined), startingForm(4, '紅燒肉', undefined), null)).toEqual({ title: '紅燒肉', servings: 4 });
+  });
+  it('匯入沒寫份量的也送畫面上的預設值', () => {
+    const imported = startingForm(3, '湯', { servings: 3, servingsIsDefault: true, ingredients: [], steps: [], tips: '' });
+    expect(patchToSave(startingForm(3, undefined, undefined), imported, null).servings).toBe(3);
+  });
+  it('資料庫還沒有份量的食譜，下一次存檔補上', () => {
+    expect(patchToSave(base(), base(), stored(null))).toEqual({ servings: 2 });
+  });
+  it('已經有份量、沒改就不送', () => {
+    expect(patchToSave(base(), base(), stored(2))).toEqual({});
   });
 });
