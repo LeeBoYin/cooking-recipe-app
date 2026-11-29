@@ -13,7 +13,7 @@ import {
 import { deletePhoto, getAvatar, listEquipmentPhotos, listMyRecipePhotos, listRecipePhotos, replaceAvatar, signPhotoUrls, type Photo } from './photos.ts';
 import { listRecipeRevisions, restoreRecipeRevision } from './recipeRevisions.ts';
 import { deleteRecipe, getRecipe, getRecipePrivate, listMyDeletedRecipes, listMyRecipes, restoreRecipe, searchMyRecipes, type Recipe } from './recipes.ts';
-import { currentUserId, getMyIdentity, getMySettings, updateDisplayName, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
+import { currentUserId, getIdentities, getMyIdentity, getMySettings, updateDisplayName, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
 import { bookmarkAiIdea, bookmarkIdea, linkBookmarkToRecipe, listMyBookmarks, unbookmark } from './bookmarks.ts';
 import { getMyDietary, saveMyDietary, type Dietary } from './dietary.ts';
 import { getMyHardLimits, getMyTasteProfile, saveTasteProfile } from './taste.ts';
@@ -59,6 +59,7 @@ export type StockBatch = { items: { id: string; zone: StorageZone }[]; done: str
 export const queryKeys = {
   settings: ['me', 'settings'] as const,
   identity: ['me', 'identity'] as const,
+  identityOf: (userId: string) => ['identity', userId] as const,
   kitchens: ['me', 'kitchens'] as const,
   pantry: (kitchenId: string) => ['kitchen', kitchenId, 'pantry'] as const,
   pantryZones: (kitchenId: string) => ['kitchen', kitchenId, 'pantry-zones'] as const,
@@ -90,6 +91,15 @@ export function useMySettings() {
 
 export function useMyIdentity() {
   return useQuery({ queryKey: queryKeys.identity, queryFn: getMyIdentity });
+}
+
+// 別人（或自己）的顯示名稱；看不到的人回 null
+export function useIdentity(userId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.identityOf(userId ?? ''),
+    queryFn: async () => (await getIdentities([userId as string]))[0] ?? null,
+    enabled: !!userId,
+  });
 }
 
 export function useMyKitchens() {

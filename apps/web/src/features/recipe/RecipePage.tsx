@@ -9,8 +9,9 @@ import { Chef } from '../../chef/Chef.tsx';
 import { useChef } from '../../chef/useChef.ts';
 import type { RecipeSource } from '@zhusha/shared-types';
 import { fetchChefNote } from '../../data/ai.ts';
-import { queryKeys, useCurrentKitchen, useDeleteRecipe, useMySettings, useMyRecipes, usePantryItems, usePhotoUrls, useRecipe, useRecipePhotos, useRecipePrivate } from '../../data/hooks.ts';
+import { queryKeys, useAvatar, useCurrentKitchen, useDeleteRecipe, useIdentity, useMySettings, useMyRecipes, usePantryItems, usePhotoUrls, useRecipe, useRecipePhotos, useRecipePrivate } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
+import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -22,6 +23,8 @@ import { ShoppingSheet } from './ShoppingSheet.tsx';
 
 const TILT = ['-rotate-3', 'rotate-2'];
 const HEADING = 'm-0 font-round text-card-title';
+const STEPPER = 'size-11 rounded-full border border-line bg-surface text-[20px] text-ink disabled:opacity-40';
+const VISIBILITY_ICON = { private: 'lock', household: 'house', friends: 'people' } as const;
 
 // 大廚的一句話（只有作者看得到，存在 recipe_private）：之後打開自己的食譜都在。
 // 第一次發佈後的這一次，等 2 秒內回來才顯示；超過或 AI 不能用就不顯示，也不留任何痕跡
@@ -75,7 +78,6 @@ export function RecipePage() {
   const [facetsOpen, setFacetsOpen] = useState(false);
   // 這次瀏覽的人數與單位：只影響畫面，不存
   const [servings, setServings] = useState<number | null>(null);
-  const [servingsOpen, setServingsOpen] = useState(false);
   const [flipUnits, setFlipUnits] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -110,6 +112,8 @@ export function RecipePage() {
   const stepPhoto = (stepId: string) => rows.find((p) => p.owner_type === 'recipe_step' && p.owner_id === stepId);
   const urls = usePhotoUrls(rows.map((p) => p.thumb_path)).data;
   const r = recipe.data;
+  const author = useIdentity(r?.user_id);
+  const avatar = useAvatar(r?.user_id);
 
   if (recipe.isPending || photos.isPending) {
     return <p className="m-0 text-caption text-ink-muted"><FormattedMessage id="common.loading" /></p>;
@@ -120,7 +124,10 @@ export function RecipePage() {
   // 已刪除或找不到（例如刪除後按上一頁回到這裡）：直接換成「食譜」清單，不停在找不到的畫面
   if (!r || r.deleted_at) return <Navigate to="/recipes" replace />;
 
-  const date = intl.formatDate(r.cooked_at ?? r.published_at ?? r.created_at, { month: 'numeric', day: 'numeric' });
+  // 做的日期用資料庫依廚房時區算好的 cooked_on；中午是避免裝置時區把日期推到前後一天
+  const date = intl.formatDate(r.cooked_on ? `${r.cooked_on}T12:00:00` : (r.published_at ?? r.created_at), { month: 'numeric', day: 'numeric' });
+  const authorName = author.data?.display_name ?? '';
+  const visibility = r.visibility as RecipeVisibility;
   const title = r.title?.trim() || intl.formatMessage({ id: 'recipe.view.untitled' }, { date });
   const highlights = knownHighlights(r.highlights);
   const ingredients = r.ingredients as RecipeIngredient[];
@@ -266,13 +273,13 @@ export function RecipePage() {
 
       <article className="flex flex-col gap-2 rounded-card bg-surface p-3">
         <div className="flex items-center gap-2 text-caption">
-          <span className="flex size-7 items-center justify-center rounded-full bg-line-soft text-small font-bold">
-            <FormattedMessage id="recipe.view.me" />
-          </span>
-          <span className="flex-1">
-            <b><FormattedMessage id="recipe.view.me" /></b>
-            <span className="text-ink-muted">
-              ・<FormattedMessage id="recipe.view.meta" values={{ date, visibility: intl.formatMessage({ id: `recipe.visibility.${r.visibility as RecipeVisibility}` }) }} />
+          <Avatar photo={avatar.data} name={authorName} size={28} />
+          <span className="flex min-w-0 flex-1 flex-wrap items-center">
+            <b>{authorName}</b>
+            <span className="text-ink-muted">・{date}・</span>
+            <span className="inline-flex items-center gap-1 text-ink-muted">
+              <Icon name={VISIBILITY_ICON[visibility]} size={14} />
+              <FormattedMessage id={`recipe.view.visibility.${visibility}`} />
             </span>
           </span>
         </div>
@@ -339,45 +346,34 @@ export function RecipePage() {
 
       {ingredients.length > 0 && (
         <>
-          <div className="flex items-center justify-between">
+          <div className="flex min-h-11 items-center justify-between gap-2">
             <h2 className={HEADING}><FormattedMessage id="recipe.view.ingredients" /></h2>
-            {shownServings && (
-              <button
-                type="button"
-                aria-expanded={servingsOpen}
-                aria-label={intl.formatMessage({ id: 'recipe.view.servingsMore' })}
-                onClick={() => setServingsOpen((o) => !o)}
-                className="min-h-9 rounded-full border border-line bg-surface px-3 py-1 text-caption text-ink"
-              >
-                <FormattedMessage id="recipe.view.servings" values={{ count: shownServings }} /> ▾
-              </button>
+            {shownServings && baseServings && (
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.less' })} disabled={shownServings <= 1} onClick={() => setServings(shownServings - 1)} className={STEPPER}>−</button>
+                <span className="flex min-w-20 flex-col items-center">
+                  <b role="status" className="text-body"><FormattedMessage id="recipe.view.servings" values={{ count: shownServings }} /></b>
+                  {shownServings !== baseServings && (
+                    // 字小，點擊範圍用 before 撐高
+                    <button type="button" onClick={() => setServings(null)} className="relative border-0 bg-transparent p-0 text-small font-[inherit] text-ink-muted underline before:absolute before:-inset-x-1 before:-top-1 before:-bottom-3">
+                      <FormattedMessage id="recipe.view.servingsOriginal" values={{ count: baseServings }} />
+                    </button>
+                  )}
+                </span>
+                <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.more' })} disabled={shownServings >= 100} onClick={() => setServings(shownServings + 1)} className={STEPPER}>＋</button>
+              </div>
             )}
           </div>
-          {servingsOpen && shownServings && baseServings && (
-            <div className="-mt-1.5 flex flex-col gap-2 rounded-card bg-surface p-3">
-              <div className="flex items-center justify-center gap-3">
-                <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.less' })} disabled={shownServings <= 1} onClick={() => setServings(shownServings - 1)} className="size-11 rounded-full border border-line bg-surface text-[20px] text-ink disabled:opacity-40">−</button>
-                <b className="min-w-16 text-center text-[18px]"><FormattedMessage id="recipe.view.servings" values={{ count: shownServings }} /></b>
-                <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.more' })} disabled={shownServings >= 100} onClick={() => setServings(shownServings + 1)} className="size-11 rounded-full border border-line bg-surface text-[20px] text-ink disabled:opacity-40">＋</button>
-              </div>
-              <span className="text-center text-small text-ink-muted"><FormattedMessage id="recipe.view.servingsHint" /></span>
-              {shownServings !== baseServings && (
-                <button type="button" onClick={() => setServings(null)} className="self-center border-0 bg-transparent p-1 text-caption font-bold text-ink underline">
-                  <FormattedMessage id="recipe.view.servingsOriginal" values={{ count: baseServings }} />
-                </button>
-              )}
-            </div>
-          )}
           <ul className="-mt-1.5 m-0 list-none rounded-card bg-surface px-3 py-0.5">
             {ingredientLines.map((l) => (
               <li key={l.id} className="border-b border-line-soft py-2.5 text-[15px] last:border-b-0">{l.text}</li>
             ))}
           </ul>
           <div className="-mt-1.5 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setBuyOpen(true)} className="min-h-11 border-0 bg-transparent p-0 text-caption font-bold text-ink underline">
+            <button type="button" onClick={() => setBuyOpen(true)} className="flex min-h-11 items-center border-0 bg-transparent p-0 text-caption font-bold text-ink underline">
               <FormattedMessage id="recipe.view.buy" />
             </button>
-            <button type="button" aria-pressed={flipUnits} onClick={() => setFlipUnits((f) => !f)} className="flex min-h-11 flex-col items-end border-0 bg-transparent p-0 text-caption font-bold text-ink underline">
+            <button type="button" aria-pressed={flipUnits} onClick={() => setFlipUnits((f) => !f)} className="flex min-h-11 items-center border-0 bg-transparent p-0 text-caption font-bold text-ink underline">
               <FormattedMessage id="recipe.view.unitsTo" values={{ system: measurePref.system === 'us' ? 'metric' : 'us' }} />
             </button>
           </div>

@@ -34,6 +34,7 @@ import {
   buildPatch,
   canAddPhoto,
   canAddStep,
+  cookedAtToSave,
   startingForm,
   type EditorDraft,
   formFromRecipe,
@@ -125,9 +126,9 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
       const current = formRef.current;
       const ready = isReadyRef.current;
       const patch = buildPatch(savedForm.current, current);
-      // 料理時間預設取第一張照片的拍攝時間（時間軸依它排序）；之後不再改
-      const takenAt = current.photos.find((p) => ready(p.id))?.takenAt;
-      if (takenAt && !savedRecipe.current?.cooked_at) patch.cooked_at = takenAt;
+      // 做的日期（時間軸依它排序）：作者選的優先；沒改過就跟著照片的拍攝時間，再來是建立時間
+      const cookedAt = cookedAtToSave(current.cookedAt, current.photos.filter((p) => ready(p.id)), savedRecipe.current);
+      if (cookedAt) patch.cooked_at = cookedAt;
       const photosDiff = photosChanged(savedForm.current, current, ready);
       const priv = pendingDictation.current;
       if (Object.keys(patch).length === 0 && !photosDiff && !priv) return savedRecipe.current;
@@ -202,7 +203,10 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   // recipeState 在每次存好後換新，dirty 才會跟著重算
   const dirty = useMemo(
     () =>
-      Object.keys(buildPatch(savedForm.current, form)).length > 0 || photosChanged(savedForm.current, form, isReady) || privateDirty,
+      Object.keys(buildPatch(savedForm.current, form)).length > 0 ||
+      form.cookedAt !== savedForm.current.cookedAt ||
+      photosChanged(savedForm.current, form, isReady) ||
+      privateDirty,
     [form, isReady, recipeState, privateDirty], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
@@ -470,9 +474,11 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   // 發佈：先把最新的存好，再發佈
   const publish = useCallback(async (): Promise<Recipe | null> => {
     firstPublish.current = startedAsDraft.current; // 打開時就是草稿 → 這次是第一次發佈（已發佈的再儲存不算）
-    const saved = await save();
+    let saved = await save();
+    // 剛剛才建立的食譜還沒有做的日期（要等建立時間），再存一次
+    if (saved && !saved.cooked_at) saved = await save();
     // 存失敗、或有欄位超過長度（沒存進去）就不發佈
-    if (!saved || Object.keys(buildPatch(savedForm.current, formRef.current)).length > 0) return null;
+    if (!saved || Object.keys(buildPatch(savedForm.current, formRef.current)).length > 0 || formRef.current.cookedAt !== savedForm.current.cookedAt) return null;
     try {
       const result = await publishRecipe(recipeId);
       const published = formRef.current;

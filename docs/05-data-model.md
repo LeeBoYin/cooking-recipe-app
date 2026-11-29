@@ -433,7 +433,7 @@ interface Recipe extends UserEntity {
   title?: string;             // 草稿可以沒有，發佈時要有（還要至少一張照片）；沒有標題時顯示記錄日期
   story?: string;             // 心得與故事（「阿嬤的味道」）；封面是 isCover 的那張 Photo
   highlights: Highlight[];    // 為什麼值得記住，可多選、可空
-  cookedAt?: Instant;         // 記錄的那次料理的時間點（預設取第一張照片的拍攝時間）；匯入的食譜沒有
+  cookedAt?: Instant;         // 做的日期：作者選的（存廚房時區的中午），沒選過就取第一張有拍攝時間的照片，再來是建立時間
   cookedOn?: LocalDate;       // 衍生：依當時廚房時區算出的日期，只在 cookedAt 改變時重算；時間軸、回顧用
   kitchenId?: string;         // 在哪個廚房做的；沒指定時用作者目前的廚房
   // 一起吃的人只有作者看得到，放在 RecipePrivate.diners；招待朋友用 highlights 的 'hosted_friends'

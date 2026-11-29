@@ -4,6 +4,7 @@ import { ingredients as dictionaryIngredients, getIngredient, MAX_ITEM_NAME_LENG
 import type { Highlight, RecipeDifficulty, RecipeIngredient, RecipeSource, RecipeStep, RecipeVisibility } from '@zhusha/shared-types';
 import type { Photo } from '../../data/photos.ts';
 import { recipeLimits, type Recipe, type RecipePatch, type RecipePhotoInput } from '../../data/recipes.ts';
+import { todayIn } from '../pantry/dates.ts';
 
 // 固定的七個選項（不能自訂）
 export const HIGHLIGHTS: readonly Highlight[] = [
@@ -58,6 +59,8 @@ export type EditorForm = {
   difficulty: EditorDifficulty | null; // 還沒有難易度就是 null
   visibility: RecipeVisibility;
   source: RecipeSource | null; // 從網址匯入的來源；其他食譜是 null
+  // 作者自己選的「做的日期」（時間點）；null 是沒改過，跟著照片的拍攝日或建立的日子走
+  cookedAt: string | null;
 };
 
 export const DEFAULT_SERVINGS = 2;
@@ -90,6 +93,7 @@ export function emptyForm(servings = DEFAULT_SERVINGS): EditorForm {
     difficulty: null,
     visibility: 'friends',
     source: null,
+    cookedAt: null,
   };
 }
 
@@ -124,10 +128,11 @@ function editorDifficulty(d: unknown): EditorDifficulty | null {
 
 export function formFromRecipe(recipe: Recipe, photos: Photo[]): EditorForm {
   const steps = (recipe.steps as RecipeStep[]).slice().sort((a, b) => a.order - b.order);
+  const ownPhotos = photos.filter((p) => p.owner_type === 'recipe').map(toEditorPhoto);
   return {
     title: recipe.title ?? '',
     story: recipe.story ?? '',
-    photos: photos.filter((p) => p.owner_type === 'recipe').map(toEditorPhoto),
+    photos: ownPhotos,
     servings: recipe.servings ?? DEFAULT_SERVINGS,
     servingsIsDefault: false, // 存過的草稿重開之後，一律算填過
     ingredients: (recipe.ingredients as RecipeIngredient[]).map((i) => ({ id: i.id, text: i.raw_text })),
@@ -140,7 +145,52 @@ export function formFromRecipe(recipe: Recipe, photos: Photo[]): EditorForm {
     difficulty: editorDifficulty(recipe.difficulty),
     visibility: recipe.visibility as RecipeVisibility,
     source: (recipe.source as RecipeSource | null) ?? null,
+    cookedAt: chosenCookedAt(recipe, ownPhotos),
   };
+}
+
+// ---- 做的日期 ----
+// 存進 cooked_at（時間點），cooked_on 由資料庫依廚房時區算。作者沒改過時依序用：照片的拍攝時間、建立時間
+
+const sameInstant = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
+
+// 照片順序裡第一張讀得到拍攝時間的；相機時間不準、寫成未來的不算
+export function photoTakenAt(photos: EditorPhoto[], now = new Date()): string | undefined {
+  return photos.find((p) => p.takenAt && new Date(p.takenAt).getTime() <= now.getTime())?.takenAt;
+}
+
+// 資料庫裡的 cooked_at 是不是作者自己選的：和自動帶的兩種值都不一樣才算
+function chosenCookedAt(recipe: Recipe, photos: EditorPhoto[]): string | null {
+  const saved = recipe.cooked_at;
+  if (!saved) return null;
+  const auto = [photoTakenAt(photos), recipe.created_at];
+  return auto.some((a) => a && sameInstant(a, saved)) ? null : saved;
+}
+
+// 這次存檔要不要送 cooked_at：回傳要送的值，不用改回 undefined。
+// photos 只放已經傳完的；recipe 是 null（還沒建立）而且沒有照片時間時先不送，建立之後才知道建立時間
+export function cookedAtToSave(chosen: string | null, photos: EditorPhoto[], recipe: Recipe | null, now = new Date()): string | undefined {
+  const next = chosen ?? photoTakenAt(photos, now) ?? recipe?.created_at;
+  if (!next) return undefined;
+  return recipe?.cooked_at && sameInstant(next, recipe.cooked_at) ? undefined : next;
+}
+
+// 畫面上顯示的日期（廚房時區的 YYYY-MM-DD）
+export function cookedDateOf(form: EditorForm, createdAt: string | undefined, timeZone: string, now = new Date()): string {
+  const at = form.cookedAt ?? photoTakenAt(form.photos, now) ?? createdAt;
+  return todayIn(timeZone, at ? new Date(at) : now);
+}
+
+// 廚房時區裡某一天的中午，作者選日期時存這個時間點；選今天而中午還沒到，就用現在
+export function noonIn(date: string, timeZone: string, now = new Date()): string {
+  const target = Date.parse(`${date}T12:00:00Z`);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(new Date(target));
+  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+  const noon = target - (wall - target);
+  return new Date(Math.min(noon, now.getTime())).toISOString();
 }
 
 export function newStep(): EditorStep {
