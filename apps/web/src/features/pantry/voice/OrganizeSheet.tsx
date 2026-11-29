@@ -4,7 +4,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { newId, PANTRY_VOICE_MAX_CHARS, PANTRY_VOICE_MAX_TURNS, type PantryProposal, type PantryTurn, type PantryVoiceResponse } from '@zhusha/core';
-import { Chef } from '../../../chef/Chef.tsx';
 import { organizePantry } from '../../../data/ai.ts';
 import { useApplyPantryChanges, useLastZones, useShoppingItems } from '../../../data/hooks.ts';
 import type { PantryItem } from '../../../data/pantry.ts';
@@ -154,7 +153,6 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
       onClose={onClose}
       header={(requestClose) => (
         <div className="flex flex-none items-center gap-2 border-b border-line-soft px-4 pb-1">
-          <Chef size={40} className="flex-none" />
           <h2 className="m-0 min-w-0 flex-1 font-round text-card-title">{label}</h2>
           <button
             type="button"
@@ -181,7 +179,6 @@ export function OrganizeSheet({ kitchenId, items: liveItems, today, onApplied, o
             maxLength={PANTRY_VOICE_MAX_CHARS}
             readOnly={busy}
             sendDisabled={busy}
-            mic
             outlined
           />
         )
