@@ -125,6 +125,7 @@
 | `admin_audit_logs` | M1a | 管理員每個寫入操作的紀錄（誰、何時、做了什麼；`detail` 只放代號、數字與設定的前後值，不放 email 與 token）。只能新增：沒有任何角色能直接讀寫，修改、刪除、清空由觸發器擋下（連資料庫擁有者也一樣）；`admin_user_id` 不設外鍵，免得刪帳號時被「不能修改」擋住 |
 | `analytics_identities` | M1a-11 | 使用者與分析 ID 的對照：`user_id` 主鍵（外鍵 `on delete cascade`，刪帳號時對照一起刪）、`analytics_id`（uuid、唯一）、`created_at`。`setup_new_user` 建立（`init_first_admin` 也走這條），migration 補上現有帳號。沒有 RLS 政策、不授權給任何 API 角色：連本人都讀不到 |
 | `product_events` | M1a-11 | 產品事件（14 第三節）：`analytics_id`（不設外鍵，帳號刪了事件留下但對不回人）、`session_id`、`name`（`text`＋`CHECK`，清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對）、`screen`、`props`（`jsonb`、`pg_jsonschema` 檢查形狀、帶 `schemaVersion`，值只能是短字串、整數、布林）、`app_version`、`platform`、`installed`、`at`（有索引）。沒有 RLS 政策、不授權給任何 API 角色，只經 `track_events`（`SECURITY DEFINER`，只給 `service_role`）寫入：查分析 ID、`analytics_opt_out` 開著就整批不記、再擋一次名稱與形狀。丟掉的事件呼叫 `private.log_error` 記一筆（`edge_function`、`track_event_dropped`，每個丟掉的事件累加一次），只有代號與數量。沒有使用者 ID 與點子 ID。保留 13 個月與每月匯總在 M2 和後台「產品數據」一起做 |
+| `notification_digests` | M2 | 待送的合併通知（05 `NotificationDigest`）。購物清單的觸發器寫入，每分鐘的 `deliver_notification_digests` 送出；沒有任何角色能直接存取。`(user_id, kitchen_id, actor_id, type)` 還沒送出的只有一筆 |
 | `product_metrics_monthly` | M2 | 每月匯總的產品數據 |
 | `feedback`、`announcements` | M2 | |
 | `feature_flags` | M3 | |
@@ -168,7 +169,7 @@
 | `reactions`、`comments` | 讀得到那篇食譜的人 | 讀得到那篇食譜的人 | 本人 | 本人；食譜作者可刪自己食譜下的留言 |
 | `friendships`、`friend_preferences` | 當事人 | 函式（好友連結） | 當事人 | 當事人 |
 | `friend_shares` | 送出與收到的人 | 作者 | 作者（收回）；收件人（已讀） | 作者 |
-| `notifications` | 本人 | 觸發器 | 本人（已讀） | 本人 |
+| `notifications` | 本人 | 觸發器；合併型的由排程函式 | 本人（只能改已讀） | 本人 |
 | `public_profiles`、`public_taste_summaries` | 本人、家人、好友 | 本人 | 本人 | 本人 |
 | 只在後端的表 | 沒有（只有 Edge Function 以服務權限存取） | — | — | — |
 | `dict_*` | 所有已登入的人 | — | — | — |
@@ -200,7 +201,7 @@
 | `create_kitchen` | 已登入的人 | 建立廚房，呼叫的人成為管理者；時區與地區用手機送來的值（檢查是有效的時區與地區代碼）；同一個 ID 重送不會重複建立；回傳廚房，由手機接著切換過去 |
 | `leave_kitchen` | 成員 | 離開；最後一位管理者要先指定接手者；最後一位成員離開時軟刪除廚房 |
 | `create_kitchen_join_code` | 廚房成員 | 產生 6 碼代碼（只回傳一次，資料庫存雜湊），10 分鐘後到期；同一個成員再產生時，舊的作廢 |
-| `join_kitchen_by_code` | 已登入的人 | 先回傳廚房名稱與成員給使用者確認，確認後加入（成員身分）、標記代碼已用、通知廚房成員；每人失敗 5 次暫停 15 分鐘（記在速率計數表）；自己的空廚房一併刪除 |
+| `join_kitchen_by_code` | 已登入的人 | 先回傳廚房名稱與成員給使用者確認，確認後加入（成員身分）、標記代碼已用、通知廚房成員；每人失敗 5 次暫停 15 分鐘（記在速率計數表）。確認時帶 `p_own_kitchen`（`merge`：經 `merge_kitchen_into` 搬進去；`discard`：刪掉），自己的空廚房不管帶什麼都直接刪；目前的廚房還有其他成員時拒絕（`leave_current_kitchen_first`）；`current_kitchen_id` 改成新廚房。廚房邀請連結的接受走同一套規則 |
 | `set_member_role` | 廚房管理者 | 改角色；不能讓廚房沒有管理者 |
 | `create_invite` | 系統管理員經 `admin` 函式；服務權限（本機用 `scripts/create-invite.sh`）；廚房成員發廚房邀請 M2 才開放 | 檢查人數上限（已註冊加上還沒過期的待接受邀請）後建立邀請，回傳邀請 ID 與原始 token（只此一次，資料庫只存 SHA-256 雜湊）；email 存小寫；14 天有效；同一個 email 還有沒過期的待接受邀請時拒絕（`invite_pending_exists`），過期的舊邀請改成已撤銷；已註冊的 email 拒絕（`already_registered`）。M1a 只發一般邀請，`type = 'kitchen'` 回 `invite_type_unsupported`（M2 才做）；`befriend_inviter` 只存旗標，M2 建好友關係時照旗標補上。對方已經是使用者時改成產生一則加入廚房的通知（M2） |
 | `setup_new_user` | 只有後端（初始化腳本、`accept-invite`） | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
@@ -226,6 +227,8 @@
 | `toggle_reaction`、`add_comment`、`delete_comment` | 讀得到食譜的人 | 回覆只能一層 |
 | `regenerate_friend_link`、`accept_friend_link`、`remove_friend` | 本人 | 好友連結與移除好友 |
 | `mark_notifications_read` | 本人 | |
+| `mark_kitchen_seen` | 廚房成員 | `p_kitchen`、`p_scope`（`shopping`／`pantry`）：把自己這段成員關係的 `shopping_seen_at`／`pantry_seen_at` 設成現在。手機在那一頁開著且在前景時呼叫（打開、收到即時更新、從背景回來），debounce 數秒 |
+| `deliver_notification_digests` | 只有排程 | 處理 `deliver_at` 到了的待送：拿掉比收件人看過時間還早的那幾樣（`kitchen_shopping_changed` 比 `shopping_seen_at`；`kitchen_shopping_stocked` 比兩個看過時間裡較晚的），收件人關了這類通知、已經離開廚房也丟掉；還有剩才寫一則 `notifications`（`data` 放數量與前 3 樣名稱）；處理完刪掉待送 |
 | `set_current_kitchen` | 本人 | 切換廚房 |
 
 ## 六、Edge Functions
@@ -292,6 +295,7 @@
 | `kitchen_members` 新增、修改、刪除 | 每人最多 5 個廚房、每廚房最多 10 人、至少一位管理者；產生廚房相關通知 |
 | `reactions`、`comments`、`bookmarks`、`friend_shares`、`friendships` 新增 | 依收件人的通知開關產生通知；要推播的，排一筆 `push` 背景任務 |
 | `comments` 新增 | 回覆只能一層 |
+| `shopping_items` 新增、修改、刪除；`stock_shopping_items` | 對同廚房其他還在的成員寫 `notification_digests`（改購物清單記 `kitchen_shopping_changed`；買到的放進廚房記 `kitchen_shopping_stocked`，這時從清單刪掉的不再另記一次「刪除」）。只記新增、改名稱或備註、刪除；勾選與排序不記。同一筆還沒送出的就附加，沒有就新開一筆，`deliver_at` 是現在＋10 分鐘。錯誤吞掉，購物清單的操作不受影響 |
 | `notifications` 新增 | Realtime 推給收件人，「我的」分頁出現紅點 |
 | `pantry_items`、`kitchen_equipment`、`shopping_items` 變更 | Realtime 推給同廚房的成員 |
 | `pantry_items` 移除 | 連到它的購物清單項目留著，`pantry_item_id` 設為空 |
@@ -319,6 +323,7 @@
 |------|------|-------|
 | 到期提醒、週末靈感 | 每 15 分鐘（`pg_cron`） | 找出現在是當地提醒時間的廚房、週六早上的使用者，排入推播 |
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務、而且累積到 20 個或最早的已經等超過 2 分鐘，才用 `pg_net` 叫 `background-jobs`（累積幾個詞一起送，少呼叫幾次 AI）；失敗就退避重試。另每天 19:40（UTC）清掉完成與放棄很久的任務 |
+| 合併通知 | 每分鐘（`pg_cron`） | `deliver_notification_digests`（見第五節） |
 | 每日維護 | 每天凌晨 | 刪除超過 30 天的對話、移除超過 30 天的食材（`private.purge_removed_pantry_items`）、90 天的通知與錯誤紀錄、過期的速率計數；軟刪除到期的資料（食譜、廚房）；13 個月以上的產品事件與 AI 用量明細；AI 費用對帳 |
 | 每月匯總 | 每月 1 日 | 產生上個月的 `product_metrics_monthly` |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
