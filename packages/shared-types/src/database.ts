@@ -529,16 +529,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"kitchen_members": {
+                },"kitchen_join_codes": {
                   Row: {
-                    "default_diners_all": boolean,"expiry_alerts": boolean,"id": string,"joined_at": string,"kitchen_id": string,"left_at": string | null,"role": string,"share_dietary_info": boolean,"updated_at": string,"user_id": string
+                    "code_hash": string,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"kitchen_id": string,"used_at": string | null,"used_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_diners_all"?: boolean,"expiry_alerts"?: boolean,"id": string,"joined_at"?: string,"kitchen_id": string,"left_at"?: string | null,"role"?: string,"share_dietary_info"?: boolean,"updated_at"?: string,"user_id": string
+                    "code_hash": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id": string,"kitchen_id": string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Update: {
-                    "default_diners_all"?: boolean,"expiry_alerts"?: boolean,"id"?: string,"joined_at"?: string,"kitchen_id"?: string,"left_at"?: string | null,"role"?: string,"share_dietary_info"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "code_hash"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"kitchen_id"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_join_codes_kitchen_id_fkey"
+      columns: ["kitchen_id"]
+isOneToOne: false
+      referencedRelation: "kitchens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"kitchen_members": {
+                  Row: {
+                    "default_diners_all": boolean,"expiry_alerts": boolean,"id": string,"joined_at": string,"kitchen_id": string,"left_at": string | null,"pantry_seen_at": string | null,"role": string,"share_dietary_info": boolean,"shopping_seen_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_diners_all"?: boolean,"expiry_alerts"?: boolean,"id": string,"joined_at"?: string,"kitchen_id": string,"left_at"?: string | null,"pantry_seen_at"?: string | null,"role"?: string,"share_dietary_info"?: boolean,"shopping_seen_at"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "default_diners_all"?: boolean,"expiry_alerts"?: boolean,"id"?: string,"joined_at"?: string,"kitchen_id"?: string,"left_at"?: string | null,"pantry_seen_at"?: string | null,"role"?: string,"share_dietary_info"?: boolean,"shopping_seen_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -559,6 +579,40 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"id"?: string,"name"?: string,"region"?: string,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notification_digests": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"deliver_at": string,"id": string,"items": NonNullable<Json>,"kitchen_id": string,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"deliver_at"?: string,"id"?: string,"items": NonNullable<Json>,"kitchen_id": string,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"deliver_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"kitchen_id"?: string,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_digests_kitchen_id_fkey"
+      columns: ["kitchen_id"]
+isOneToOne: false
+      referencedRelation: "kitchens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"data": Json | null,"id": string,"read_at": string | null,"target_id": string | null,"target_type": string | null,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"data"?: Json | null,"id": string,"read_at"?: string | null,"target_id"?: string | null,"target_type"?: string | null,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"data"?: Json | null,"id"?: string,"read_at"?: string | null,"target_id"?: string | null,"target_type"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -825,14 +879,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "alert_time": string,"analytics_opt_out": boolean,"chef_persona": string,"created_at": string,"current_kitchen_id": string | null,"expiring_alert": boolean,"haptics": boolean,"household_size": number,"last_survey_shown_at": string | null,"locale": string,"measure_unit": string,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"running_low_to_shopping": boolean,"seen_hints": (string)[],"sound": boolean,"temperature_unit": string,"updated_at": string,"user_id": string,"weekend_inspiration": boolean
+                    "alert_time": string,"analytics_opt_out": boolean,"chef_persona": string,"created_at": string,"current_kitchen_id": string | null,"expiring_alert": boolean,"haptics": boolean,"household_size": number,"last_survey_shown_at": string | null,"locale": string,"measure_unit": string,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"running_low_to_shopping": boolean,"seen_hints": (string)[],"social_notify": NonNullable<Json>,"sound": boolean,"temperature_unit": string,"updated_at": string,"user_id": string,"weekend_inspiration": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "alert_time"?: string,"analytics_opt_out"?: boolean,"chef_persona"?: string,"created_at"?: string,"current_kitchen_id"?: string | null,"expiring_alert"?: boolean,"haptics"?: boolean,"household_size"?: number,"last_survey_shown_at"?: string | null,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"running_low_to_shopping"?: boolean,"seen_hints"?: (string)[],"sound"?: boolean,"temperature_unit"?: string,"updated_at"?: string,"user_id": string,"weekend_inspiration"?: boolean
+                    "alert_time"?: string,"analytics_opt_out"?: boolean,"chef_persona"?: string,"created_at"?: string,"current_kitchen_id"?: string | null,"expiring_alert"?: boolean,"haptics"?: boolean,"household_size"?: number,"last_survey_shown_at"?: string | null,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"running_low_to_shopping"?: boolean,"seen_hints"?: (string)[],"social_notify"?: NonNullable<Json>,"sound"?: boolean,"temperature_unit"?: string,"updated_at"?: string,"user_id": string,"weekend_inspiration"?: boolean
                   }
                   Update: {
-                    "alert_time"?: string,"analytics_opt_out"?: boolean,"chef_persona"?: string,"created_at"?: string,"current_kitchen_id"?: string | null,"expiring_alert"?: boolean,"haptics"?: boolean,"household_size"?: number,"last_survey_shown_at"?: string | null,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"running_low_to_shopping"?: boolean,"seen_hints"?: (string)[],"sound"?: boolean,"temperature_unit"?: string,"updated_at"?: string,"user_id"?: string,"weekend_inspiration"?: boolean
+                    "alert_time"?: string,"analytics_opt_out"?: boolean,"chef_persona"?: string,"created_at"?: string,"current_kitchen_id"?: string | null,"expiring_alert"?: boolean,"haptics"?: boolean,"household_size"?: number,"last_survey_shown_at"?: string | null,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"running_low_to_shopping"?: boolean,"seen_hints"?: (string)[],"social_notify"?: NonNullable<Json>,"sound"?: boolean,"temperature_unit"?: string,"updated_at"?: string,"user_id"?: string,"weekend_inspiration"?: boolean
                   }
                   Relationships: [
                     {

@@ -325,7 +325,7 @@ M2 分三波。第一波讓家人共用廚房，第二波讓朋友互動，第�
 
 | 編號 | 內容 | 模型 | 讀 |
 |------|------|------|-----|
-| [ ] M2-01 | **家人的資料表與 RLS**：`kitchen_join_codes`、廚房邀請、成員的權限、`notifications`、`notification_digests`、成員的看過時間，權限測試 | Sonnet | 02 核心概念、通知中心；05 `KitchenMember`、`Notification`；16 第三、四節 |
+| [x] M2-01 | **家人的資料表與 RLS**：`kitchen_join_codes`、廚房邀請、成員的權限、`notifications`、`notification_digests`、成員的看過時間，權限測試 | Sonnet | 02 核心概念、通知中心；05 `KitchenMember`、`Notification`；16 第三、四節 |
 | [ ] M2-02 | **邀請與加入**：直接邀請家人（廚房邀請連結）、6 碼代碼加入、新手引導的「家人已經在用」入口、確認加入家人的廚房、合併食材 | Sonnet | 02 核心概念；12 |
 | [ ] M2-03 | **成員管理**：成員清單、管理者與成員、移除成員、離開廚房 | Sonnet | 02 核心概念 |
 | [ ] M2-04 | **即時更新**：食材、購物清單、廚具的 Realtime 訂閱，家人改的內容不用重新整理就出現 | Sonnet | 04；16 第七節 |
