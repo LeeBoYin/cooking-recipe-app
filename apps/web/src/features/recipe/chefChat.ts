@@ -85,8 +85,6 @@ export const EMPTY_CHAT: ChatState = { lines: [], rounds: 0, reverted: [], undoa
 
 export const isFull = (s: ChatState): boolean => s.rounds >= RECIPE_CHAT_MAX_TURNS;
 export const askRemaining = (s: ChatState): number => Math.max(0, RECIPE_CHAT_MAX_ASKS - s.asked.length);
-// 問完（大廚回了話、沒有要問的）或到上限：「先這樣就好」換成「關閉」
-export const isFinished = (s: ChatState): boolean => isFull(s) || (s.rounds > 0 && !s.current);
 
 const sameRef = (a: AskedRef, b: AskedRef) => a.topic === b.topic && (listOf(a.topic) ? a.id === b.id : true);
 

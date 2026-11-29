@@ -10,7 +10,6 @@ import {
   EMPTY_CHAT,
   firstChangedTarget,
   gapTopics,
-  isFinished,
   isFull,
   skipAsk,
   turnDone,
@@ -66,7 +65,6 @@ describe('一輪', () => {
     expect(s.asked).toEqual([{ topic: 'servings' }]);
     expect(askRemaining(s)).toBe(RECIPE_CHAT_MAX_ASKS - 1);
     expect(s.lines.map((l) => l.kind)).toEqual(['user', 'reply', 'question']);
-    expect(isFinished(s)).toBe(false);
   });
 
   it('略過：顯示下一題；沒有下一題就什麼都不顯示，算問完', () => {
@@ -77,7 +75,6 @@ describe('一輪', () => {
     expect(second.rounds).toBe(1);
     const third = skipAsk(second, base);
     expect(third.current).toBeNull();
-    expect(isFinished(third)).toBe(true);
   });
 
   it('問過的不再顯示', () => {
@@ -100,7 +97,6 @@ describe('一輪', () => {
     expect(isFull(s)).toBe(false);
     s = done(s, [ask('servings')]);
     expect(isFull(s)).toBe(true);
-    expect(isFinished(s)).toBe(true);
     expect(s.current).toBeNull();
     expect(s.lines.at(-1)).toEqual({ kind: 'limit' });
     // 送給後端的對話不超過上限：使用者 10 則
@@ -117,7 +113,6 @@ describe('一輪', () => {
       { role: 'chef', text: 'servings?' },
       { role: 'user', text: '新的話' },
     ]);
-    expect(isFinished(turnFailed(EMPTY_CHAT, 'x', 'dictate', []))).toBe(false);
   });
 });
 
