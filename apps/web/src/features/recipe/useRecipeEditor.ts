@@ -42,6 +42,7 @@ import {
   newIngredient,
   newStep,
   overLimit,
+  patchToSave,
   photosChanged,
   toPhotoInputs,
   type EditorForm,
@@ -125,7 +126,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
     const run = async (): Promise<Recipe | null> => {
       const current = formRef.current;
       const ready = isReadyRef.current;
-      const patch = buildPatch(savedForm.current, current);
+      const patch = patchToSave(savedForm.current, current, savedRecipe.current);
       // 做的日期（時間軸依它排序）：作者選的優先；沒改過就跟著照片的拍攝時間，再來是建立時間
       const cookedAt = cookedAtToSave(current.cookedAt, current.photos.filter((p) => ready(p.id)), savedRecipe.current);
       if (cookedAt) patch.cooked_at = cookedAt;

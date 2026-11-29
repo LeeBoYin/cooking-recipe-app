@@ -164,7 +164,8 @@ export function RecipePage() {
       {
         title,
         story: r?.story,
-        servings: shownServings ? intl.formatMessage({ id: 'recipe.view.servings' }, { count: shownServings }) : undefined,
+        // 沒有食材的食譜畫面上看不到份量，分享的文字也不放
+        servings: shownServings && ingredientLines.length > 0 ? intl.formatMessage({ id: 'recipe.view.servings' }, { count: shownServings }) : undefined,
         ingredients: ingredientLines.map((l) => l.text),
         steps: steps.map((s) => (s.target_temp ? `${s.text}\n${intl.formatMessage({ id: 'recipe.view.stepTemp' }, { value: formatTemperature(s.target_temp, tempPref) })}` : s.text)),
         tips: r?.tips,
