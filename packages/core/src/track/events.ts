@@ -79,6 +79,15 @@ export const TRACK_EVENTS = {
   'suggestion.bookmarked': { source: e(SOURCES), slot: e(SLOTS) },
   // 收藏沒存槽位與來源，所以「做了並記錄」不帶屬性
   'suggestion.recorded': {},
+  // 食材清單的篩選
+  'pantry.filter': { filter: e(['expiring', 'running_low', 'use_soon']) },
+  // 用說的管理食材：打開面板；套用整理卡時記幾輪、各幾樣。不記說的話與食材名稱
+  'pantry.voice': {},
+  'pantry.voice_apply': { turns: n(5), adds: n(100), updates: n(100), removes: n(100), shopping: n(100) },
+  // 購物清單：怎麼加的與幾樣；放進廚房與只拿掉的樣數；複製成文字。不記名稱
+  'shopping.add': { method: e(['typed', 'voice', 'running_low', 'recipe']), count: n(100) },
+  'shopping.stock': { stocked: n(100), skipped: n(100) },
+  'shopping.copied': {},
   'onboarding.step': {
     step: e(['vision', 'install', 'diet', 'taste', 'kitchen', 'stock', 'done']),
     action: e(['start', 'complete', 'skip']),

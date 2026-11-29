@@ -565,14 +565,14 @@ isOneToOne: false
                   ]
                 },"pantry_items": {
                   Row: {
-                    "added_on": string,"alert_on": string | null,"alert_tier": string | null,"created_at": string,"created_by": string | null,"date_type": string | null,"expires_at": string | null,"expiry_set_on": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"raw_name": string,"removed_at": string | null,"removed_by": string | null,"removed_with_recipe_id": string | null,"status": string,"still_there_asked_on": string | null,"updated_at": string,"updated_by": string | null,"want_to_use_soon": boolean,"zone": string
+                    "added_on": string,"alert_on": string | null,"alert_tier": string | null,"created_at": string,"created_by": string | null,"expires_at": string | null,"expiry_set_on": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"raw_name": string,"removed_at": string | null,"removed_by": string | null,"removed_with_recipe_id": string | null,"running_low": boolean,"status": string,"still_there_asked_on": string | null,"updated_at": string,"updated_by": string | null,"want_to_use_soon": boolean,"zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_on": string,"alert_on"?: string | null,"alert_tier"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_type"?: string | null,"expires_at"?: string | null,"expiry_set_on"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"raw_name": string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_with_recipe_id"?: string | null,"status"?: string,"still_there_asked_on"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"want_to_use_soon"?: boolean,"zone": string
+                    "added_on": string,"alert_on"?: string | null,"alert_tier"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"expiry_set_on"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"raw_name": string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_with_recipe_id"?: string | null,"running_low"?: boolean,"status"?: string,"still_there_asked_on"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"want_to_use_soon"?: boolean,"zone": string
                   }
                   Update: {
-                    "added_on"?: string,"alert_on"?: string | null,"alert_tier"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_type"?: string | null,"expires_at"?: string | null,"expiry_set_on"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"raw_name"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_with_recipe_id"?: string | null,"status"?: string,"still_there_asked_on"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"want_to_use_soon"?: boolean,"zone"?: string
+                    "added_on"?: string,"alert_on"?: string | null,"alert_tier"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"expiry_set_on"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"raw_name"?: string,"removed_at"?: string | null,"removed_by"?: string | null,"removed_with_recipe_id"?: string | null,"running_low"?: boolean,"status"?: string,"still_there_asked_on"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"want_to_use_soon"?: boolean,"zone"?: string
                   }
                   Relationships: [
                     {
@@ -723,6 +723,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shopping_items": {
+                  Row: {
+                    "checked": boolean,"created_at": string,"created_by": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"pantry_item_id": string | null,"raw_name": string,"source": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopping_items_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "dict_ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopping_items_kitchen_id_fkey"
+      columns: ["kitchen_id"]
+isOneToOne: false
+      referencedRelation: "kitchens"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopping_items_pantry_item_id_fkey"
+      columns: ["pantry_item_id"]
+isOneToOne: false
+      referencedRelation: "pantry_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"taste_profile_snapshots": {
                   Row: {
                     "computed_at": string,"created_at": string,"data": NonNullable<Json>,"period": string,"stale": boolean,"updated_at": string,"user_id": string
@@ -824,7 +856,6 @@ isOneToOne: false
 "alert_tier": string | null,
 "created_at": string,
 "created_by": string | null,
-"date_type": string | null,
 "expires_at": string | null,
 "expiry_set_on": string | null,
 "id": string,
@@ -835,6 +866,7 @@ isOneToOne: false
 "removed_at": string | null,
 "removed_by": string | null,
 "removed_with_recipe_id": string | null,
+"running_low": boolean,
 "status": string,
 "still_there_asked_on": string | null,
 "updated_at": string,
@@ -845,6 +877,27 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "pantry_items"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"add_shopping_items":
+{ Args: { "p_items": Json,"p_kitchen": string }; Returns: {
+              "checked": boolean,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"ingredient_id": string | null,
+"kitchen_id": string,
+"note": string | null,
+"pantry_item_id": string | null,
+"raw_name": string,
+"source": string,
+"updated_at": string,
+"updated_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "shopping_items"
         isOneToOne: false
         isSetofReturn: true
       } },
@@ -956,6 +1009,37 @@ isOneToOne: false
 "ai_record_usage":
 { Args: { "p_cache_read_tokens": number,"p_cache_write_tokens": number,"p_cost_usd": number,"p_input_hash"?: string,"p_input_ratio"?: number,"p_input_tokens": number,"p_latency_ms"?: number,"p_model": string,"p_now"?: string,"p_ok": boolean,"p_output_tokens": number,"p_session_id"?: string,"p_task": string,"p_user": string }; Returns: undefined
                            },
+"apply_pantry_changes":
+{ Args: { "p_add"?: Json,"p_kitchen": string,"p_remove"?: (string)[],"p_shopping"?: Json,"p_update"?: Json }; Returns: {
+              "added_on": string,
+"alert_on": string | null,
+"alert_tier": string | null,
+"created_at": string,
+"created_by": string | null,
+"expires_at": string | null,
+"expiry_set_on": string | null,
+"id": string,
+"ingredient_id": string | null,
+"kitchen_id": string,
+"note": string | null,
+"raw_name": string,
+"removed_at": string | null,
+"removed_by": string | null,
+"removed_with_recipe_id": string | null,
+"running_low": boolean,
+"status": string,
+"still_there_asked_on": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"want_to_use_soon": boolean,
+"zone": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "pantry_items"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "backfill_recipe_ingredients":
 { Args: { "p_ingredients": Json,"p_recipe_id": string }; Returns: boolean
                            },
@@ -1167,7 +1251,6 @@ isOneToOne: false
 "alert_tier": string | null,
 "created_at": string,
 "created_by": string | null,
-"date_type": string | null,
 "expires_at": string | null,
 "expiry_set_on": string | null,
 "id": string,
@@ -1178,6 +1261,7 @@ isOneToOne: false
 "removed_at": string | null,
 "removed_by": string | null,
 "removed_with_recipe_id": string | null,
+"running_low": boolean,
 "status": string,
 "still_there_asked_on": string | null,
 "updated_at": string,
@@ -1198,7 +1282,6 @@ isOneToOne: false
 "alert_tier": string | null,
 "created_at": string,
 "created_by": string | null,
-"date_type": string | null,
 "expires_at": string | null,
 "expiry_set_on": string | null,
 "id": string,
@@ -1209,6 +1292,7 @@ isOneToOne: false
 "removed_at": string | null,
 "removed_by": string | null,
 "removed_with_recipe_id": string | null,
+"running_low": boolean,
 "status": string,
 "still_there_asked_on": string | null,
 "updated_at": string,
@@ -1371,6 +1455,37 @@ isOneToOne: false
 "setup_new_user":
 { Args: { "p_create_kitchen"?: boolean,"p_display_name"?: string,"p_kitchen_name"?: string,"p_region"?: string,"p_timezone"?: string,"p_user_id": string }; Returns: string
                            },
+"stock_shopping_items":
+{ Args: { "p_done"?: (string)[],"p_items"?: Json,"p_kitchen": string }; Returns: {
+              "added_on": string,
+"alert_on": string | null,
+"alert_tier": string | null,
+"created_at": string,
+"created_by": string | null,
+"expires_at": string | null,
+"expiry_set_on": string | null,
+"id": string,
+"ingredient_id": string | null,
+"kitchen_id": string,
+"note": string | null,
+"raw_name": string,
+"removed_at": string | null,
+"removed_by": string | null,
+"removed_with_recipe_id": string | null,
+"running_low": boolean,
+"status": string,
+"still_there_asked_on": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"want_to_use_soon": boolean,
+"zone": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "pantry_items"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "taste_profile_save":
 { Args: { "p_data": Json,"p_read_at": string,"p_user": string }; Returns: undefined
                            },

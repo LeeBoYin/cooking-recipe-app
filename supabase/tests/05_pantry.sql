@@ -1,6 +1,6 @@
 -- 食材：誰能讀寫、add／remove／restore 的規則、期限與維護（16 第三、四節）
 begin;
-select plan(46);
+select plan(47);
 
 -- 執行一句 UPDATE，回傳改到幾列（用呼叫者的權限執行，RLS 照常生效）
 create function tests.updated_rows(p_sql text)
@@ -77,14 +77,13 @@ select is((select count(*)::int from public.pantry_items where raw_name = '阿�
 -- 同一批裡出現同一種食材：合併成一筆，保留較早的期限
 select is(
   (select count(*)::int from public.add_pantry_items(:'k1', jsonb_build_array(
-    jsonb_build_object('id', :'id_salt', 'ingredient_id', 'pt-salt', 'raw_name', '鹽', 'expires_at', '2027-06-01', 'date_type', 'best-before'),
-    jsonb_build_object('id', :'id_salt2', 'ingredient_id', 'pt-salt', 'raw_name', '鹽', 'expires_at', '2027-03-01', 'date_type', 'use-by')))),
+    jsonb_build_object('id', :'id_salt', 'ingredient_id', 'pt-salt', 'raw_name', '鹽', 'expires_at', '2027-06-01'),
+    jsonb_build_object('id', :'id_salt2', 'ingredient_id', 'pt-salt', 'raw_name', '鹽', 'expires_at', '2027-03-01')))),
   2, '同一批重複的食材也各回傳一筆');
 select is(
   (select count(*)::int from public.pantry_items where ingredient_id = 'pt-salt' and status = 'active'), 1,
   '同一種食材只有一筆「有」');
 select is((select expires_at::text from public.pantry_items where ingredient_id = 'pt-salt'), '2027-03-01', '保留較早的期限');
-select is((select date_type from public.pantry_items where ingredient_id = 'pt-salt'), 'use-by', '期限的種類跟著較早的期限');
 select is((select expiry_set_on::text from public.pantry_items where ingredient_id = 'pt-salt'), :'today', '資料庫填設定期限的日期');
 
 -- 再加入已有的食材：更新加入日期、期限比較晚就不蓋掉
@@ -157,7 +156,7 @@ select is(
 -- 期限
 ---------------------------------------------------------------------------
 select tests.login_as(:'owner');
-update public.pantry_items set expires_at = '2027-05-01', date_type = 'best-before' where id = :'id_sauce';
+update public.pantry_items set expires_at = '2027-05-01' where id = :'id_sauce';
 select is((select expiry_set_on::text from public.pantry_items where id = :'id_sauce'), :'today', '設定期限時填「設定那天」');
 
 select tests.logout();
@@ -168,8 +167,14 @@ select is((select alert_tier from public.pantry_items where id = :'id_sauce'), n
 
 update public.pantry_items set expires_at = null where id = :'id_sauce';
 select is(
-  (select expiry_set_on is null and date_type is null from public.pantry_items where id = :'id_sauce'), true,
-  '清掉期限時，種類與設定日期一起清掉');
+  (select expiry_set_on is null from public.pantry_items where id = :'id_sauce'), true,
+  '清掉期限時，設定日期一起清掉');
+select hasnt_column('public', 'pantry_items', 'date_type', '期限只有一種，沒有日期類型');
+select tests.logout();
+select throws_ok(
+  format($$update public.pantry_items set alert_tier = 'past_best', alert_on = '2027-04-01' where id = %L$$, :'id_sauce'),
+  '23514', null, '提醒分級沒有 past_best');
+select tests.login_as(:'owner');
 
 ---------------------------------------------------------------------------
 -- 移除與復原

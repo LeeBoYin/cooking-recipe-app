@@ -115,7 +115,7 @@ export function AddPage() {
     if (!ing || carded.has(id)) return;
     setDrafts((d) => [
       ...d,
-      { id: newId(), ingredient_id: id, name: ing.name['zh-TW'], zone: ing.defaultStorage, want_to_use_soon: false, expires_at: null, date_type: null },
+      { id: newId(), ingredient_id: id, name: ing.name['zh-TW'], zone: ing.defaultStorage, want_to_use_soon: false, expires_at: null },
     ]);
     setQuery('');
   }
@@ -130,14 +130,13 @@ export function AddPage() {
         zone: ing.defaultStorage,
         want_to_use_soon: false,
         expires_at: null,
-        date_type: null,
       })),
     );
   }
   function addCustom(name: string) {
     setDrafts((d) => [
       ...d,
-      { id: newId(), ingredient_id: null, name, zone: 'pantry', want_to_use_soon: false, expires_at: null, date_type: null },
+      { id: newId(), ingredient_id: null, name, zone: 'pantry', want_to_use_soon: false, expires_at: null },
     ]);
     setQuery('');
   }
@@ -150,7 +149,6 @@ export function AddPage() {
       zone: d.zone,
       want_to_use_soon: d.want_to_use_soon,
       expires_at: d.expires_at,
-      date_type: d.date_type,
     }));
     try {
       await add.mutateAsync(items);

@@ -18,7 +18,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   const remove = useRemovePantryItem(kitchenId);
   const [zone, setZone] = useState(item.zone);
   const [soon, setSoon] = useState(item.want_to_use_soon);
-  const [expiry, setExpiry] = useState<Expiry>({ expires_at: item.expires_at, date_type: item.date_type });
+  const [expiry, setExpiry] = useState<Expiry>({ expires_at: item.expires_at });
   const [note, setNote] = useState(item.note ?? '');
   const name = displayName(item);
 
@@ -26,7 +26,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
     try {
       await update.mutateAsync({
         id: item.id,
-        patch: { zone, want_to_use_soon: soon, expires_at: expiry.expires_at, date_type: expiry.date_type, note: note.trim() || null },
+        patch: { zone, want_to_use_soon: soon, expires_at: expiry.expires_at, note: note.trim() || null },
       });
       void navigate(-1);
     } catch {

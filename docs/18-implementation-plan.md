@@ -240,7 +240,7 @@ migration 編號：03 用 43–44；04a 用 45；04b 用 46–47；04c 用 48；
 
 | 編號 | 內容 | 模型 | 讀 |
 |------|------|------|-----|
-| [ ] M1c-P1 | **資料庫**：`pantry_items` 加 `running_low`（成員可改），拿掉 `date_type` 與 `past_best` 這一級；`add_pantry_items` 再加入時清掉快用完了、放哪裡預設用這個廚房最近一筆同一種食材的；`shopping_items` 表、RLS、唯一索引；快用完了與購物清單連動的觸發器；`apply_pantry_changes`、`add_shopping_items`、`stock_shopping_items`；Realtime 發布加 `shopping_items`；產品事件白名單；pgTAP 權限與函式測試（含「收回權限」模擬雲端）；`pnpm gen:types`。前端只做到型別能過（拿掉 `date_type` 的地方先改掉） | Sonnet | 05；16 第三、四、五、七節 |
+| [x] M1c-P1 | **資料庫**：`pantry_items` 加 `running_low`（成員可改），拿掉 `date_type` 與 `past_best` 這一級；`add_pantry_items` 再加入時清掉快用完了、放哪裡預設用這個廚房最近一筆同一種食材的；`shopping_items` 表、RLS、唯一索引；快用完了與購物清單連動的觸發器；`apply_pantry_changes`、`add_shopping_items`、`stock_shopping_items`；Realtime 發布加 `shopping_items`；產品事件白名單；pgTAP 權限與函式測試（含「收回權限」模擬雲端）；`pnpm gen:types`。前端只做到型別能過（拿掉 `date_type` 的地方先改掉） | Sonnet | 05；16 第三、四、五、七節 |
 | [ ] M1c-P3 | **新增食材頁**：拿掉食材的快速盤點（路由、`InventoryPage`、動作列的入口；廚具的保留，`ActionBar` 的盤點入口改成選用）與常買清單；一個輸入框可以一次打好幾樣（`@zhusha/ingredients` 切開比對，放在共用套件給 P-5 用）、「會加入」預覽、清除鈕、Enter 加入後清空；收合式食材卡（一次只展開一張）；新的期限元件（快捷按鈕依放哪裡、只有一種期限），編輯頁一起換；送出改用 `apply_pantry_changes`；刪掉 `RegionProfile.commonPantryIngredientIds` 與它的測試；空清單與「30 秒盤點」小卡改連到新增頁；`pantry.add` 的 `method` | Sonnet | 02 C；17〈新增食材頁〉；12 ⑦ |
 | [ ] M1c-P2 | **食材清單**：`core` 加期限的比例分級函式（🟡🟠🔴，依廚房時區），小圖示與篩選都用它（取代寫死 3 天）；`ItemCard` 的狀態小圖示改成堆疊（最多 3 個、一段報讀文字）；篩選 chip；編輯頁的「想先用掉」「快用完了」兩顆切換鈕；首頁到期小卡點了套用「快到期」篩選；`pantry.filter` 事件 | Sonnet | 02 C；17〈廚房清單〉〈食材的篩選〉 |
 | [ ] M1c-P5 | **購物清單**：廚房頁頂端改兩行、第三個分頁；清單、勾選（樂觀更新）、備註、刪除；「＋ 新增」用 P-3 的輸入框；「把買到的 N 樣放進廚房」確認面板接 `stock_shopping_items`；複製成文字；食譜頁「列出要買的」加「加到購物清單」；`shopping.*` 事件 | Sonnet | 02 C〈購物清單〉、A〈列出要買的〉；17〈購物清單〉 |
