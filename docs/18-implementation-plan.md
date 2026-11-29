@@ -261,7 +261,7 @@ migration 編號：03 用 43–44；04a 用 45；04b 用 46–47；04c 用 48；
 
 | 段 | 內容 | 模型 | 看哪裡 |
 |----|------|------|--------|
-| [ ] M1d-0 | **補齊大廚的對話元件**：`features/chat/Bubbles.tsx` 搬到 `ui/chef-chat/`；再抽出輸入列（可以長高的輸入框＋送出鈕，提示文字由外面給）、選項按鈕元件（單選、多選加「好了」、選填的「略過」）、`useContainTouchScroll`（滑動不傳到整個網頁）；對話頁與食材的整理面板改用它們，畫面與操作不變；`OPTION_BUTTON` 不再對外 | Sonnet | 17〈對話頁〉〈大廚的對話元件〉 |
+| [x] M1d-0 | **補齊大廚的對話元件**：`features/chat/Bubbles.tsx` 搬到 `ui/chef-chat/`；再抽出輸入列（可以長高的輸入框＋送出鈕，提示文字由外面給）、選項按鈕元件（單選、多選加「好了」、選填的「略過」）、`useContainTouchScroll`（滑動不傳到整個網頁）；對話頁與食材的整理面板改用它們，畫面與操作不變；`OPTION_BUTTON` 不再對外 | Sonnet | 17〈對話頁〉〈大廚的對話元件〉 |
 | [ ] M1d-1 | **改過的地方**：拿掉食材與步驟的「新的」小標記（`NewBadge` 與食材列的 pill），改成右上角的小圓點，標題、心得、料理筆記、份量也有；記住每一處的原本內容，點圓點浮出「原本：…」或「大廚加的」；作者編輯過或按儲存就消失；讀螢幕的文字 | Sonnet | 02 A〈改過的地方〉；17〈改過的地方〉 |
 | [x] M1d-2 | **`core` 的 `recipeGaps`**：輸入標題、心得、料理筆記、份量、食材（用 `core` 的食材解析判斷有沒有數量）、步驟，回傳缺口（主題代號＋編號，`amount` 最多 5 樣）；加上「問過的」與「還能問幾題」時，篩掉不能問的追問；單元測試；`pnpm check:deno` 要過 | Sonnet | 03〈和大廚一起寫〉的主題表 |
 | [ ] M1d-3 | **後端**：`recipe_chat` 任務（`ai-models.ts`、`functions/ai/recipe-chat/`、提示詞照 03〈寫法〉、`refineChanges` 加 `servings`、套用後用 `recipeGaps` 檢查追問、評估集至少 12 組）；`dictation` 的輸出加 `reply`、`asks`、`servings`，提示詞加〈寫法〉，口述評估集補追問的案例；拿掉 `edit_by_voice` 與 `functions/ai/refine/`；產品事件白名單（migration）拿掉 `recipe.refine_by_voice`、加 `recipe.chat_*`。真 Claude 評估交給使用者在本機跑 | Sonnet | 03；16 第六節；14 |
