@@ -6,7 +6,6 @@ import type { Row } from './types.ts';
 
 export type PantryItem = Row<'pantry_items'>;
 export type StorageZone = PantryItem['zone'];
-export type DateType = NonNullable<PantryItem['date_type']>;
 
 // 要加入的一樣食材。id 由手機產生；重送同一個 id 不會重複新增
 export type NewPantryItem = {
@@ -16,12 +15,11 @@ export type NewPantryItem = {
   zone?: StorageZone;
   want_to_use_soon?: boolean;
   expires_at?: string | null; // YYYY-MM-DD，以廚房時區解讀
-  date_type?: DateType | null;
   note?: string | null;
 };
 
 export type PantryItemPatch = Partial<
-  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'expires_at' | 'date_type' | 'note'>
+  Pick<PantryItem, 'zone' | 'want_to_use_soon' | 'expires_at' | 'note'>
 >;
 
 // 廚房現在「有」的食材
