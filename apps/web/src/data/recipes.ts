@@ -203,7 +203,7 @@ export async function attachPhotoToDraft(recipeId: string, photo: RecipePhotoInp
   await updateRecipe(recipeId, {}, recipe.updated_at, { photos: [...list, photo] });
 }
 
-// 發佈：要有標題或至少一張照片。已經發佈的重複呼叫沒有影響
+// 發佈：要有菜名和至少一張照片。已經發佈的重複呼叫沒有影響
 export async function publishRecipe(id: string): Promise<Recipe> {
   const { data, error } = await supabase().rpc('publish_recipe', { p_id: id });
   if (error) throw error;

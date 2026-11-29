@@ -4,7 +4,7 @@
 // - 衝突由資料層自動用最新版重送，畫面上不處理。M0 不暫存文字。
 import { useQueryClient } from '@tanstack/react-query';
 import { arrayMove } from '@dnd-kit/sortable';
-import { newId, type RefineChange } from '@zhusha/core';
+import { newId, type RecipeChatTurn, type RecipeGapTopic } from '@zhusha/core';
 import type { Dictation, RecipeSource } from '@zhusha/shared-types';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { queryKeys } from '../../data/hooks.ts';
@@ -24,8 +24,9 @@ import {
   onRecipePhotoUploaded,
   subscribeUploads,
 } from '../../photos/uploadQueue.ts';
+import { askedForSend, asksById, chefRouteOf, countChanges, firstChangedTarget, gapTopics, type AskedRef, type PendingAsk } from './chefChat.ts';
 import { applyResult, currentOf, defaultServingsOf, withRawDictation } from './dictation.ts';
-import { isMarkField } from './marks.ts';
+import { isMarkField, type ChefMarks } from './marks.ts';
 import { useChefMarks } from './useChefMarks.ts';
 import { applyChanges, refineCurrentOf } from './refine.ts';
 import {
@@ -49,6 +50,12 @@ import {
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 export type PhotoStatus = 'ready' | 'uploading' | 'failed';
 export type Removed = { photo: EditorPhoto; stepId?: string; index: number; key: number };
+// 套用一輪之前的內容，「復原」用
+export type ChefSnapshot = { form: EditorForm; marks: ChefMarks; changedBy: 'ai_dictation' | 'ai_refine' | null };
+export type ChefTurnResult =
+  | { status: 'ok'; reply: string; changeCount: number; asks: PendingAsk[]; form: EditorForm; target: string | null; before: ChefSnapshot }
+  | { status: 'unavailable'; route: 'dictate' | 'chat'; gaps: RecipeGapTopic[] };
+export type ChefTurnInput = { text: string; turns: RecipeChatTurn[]; asked: AskedRef[]; askRemaining: number };
 
 const AUTOSAVE_MS = 1000;
 
@@ -87,7 +94,9 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
 
   // 改過的地方：大廚新增或改過的地方與原本的內容
   const chefMarks = useChefMarks();
-  const { record: recordChefChanges, remove: removeMarks } = chefMarks;
+  const { record: recordChefChanges, remove: removeMarks, restore: restoreMarks } = chefMarks;
+  const marksRef = useRef(chefMarks.marks);
+  marksRef.current = chefMarks.marks;
 
   const uploads = useSyncExternalStore(subscribeUploads, getUploadState);
   const uploaded = useSyncExternalStore(subscribeUploads, getUploadedPhotoIds);
@@ -356,12 +365,13 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   );
 
   // ---- 用說的 ----
-  // entry：speak 是說了一段新的；organize 是 AI 不能用時原話放進了心得，之後按「讓大廚整理」用存著的原話再跑一次。
+  // 口述整理。entry：speak 是在面板說了一段；organize 是 AI 不能用時原話放進了心得，之後按「讓大廚整理」用存著的原話再跑一次。
   // 成功：把整理好的內容填進欄位（作者填的原樣保留，大廚填的地方做標記）。
-  // 失敗：speak 把原話放進心得（照樣能發佈），organize 什麼都不動。回傳結果給畫面顯示。
+  // 失敗：speak 把原話放進心得（照樣能發佈），organize 什麼都不動。
+  // alive 回傳 false（面板關掉了）：這一輪不套用，回 null。
   const runDictation = useCallback(
-    async (text: string, entry: 'speak' | 'organize'): Promise<'ok' | 'unavailable'> => {
-      const cur = formRef.current;
+    async (text: string, entry: 'speak' | 'organize', alive: () => boolean = () => true) => {
+      const sent = formRef.current;
       const previous = dictationRef.current;
       const lang = 'zh-TW';
       const record = (): Dictation => (entry === 'organize' && previous ? previous : { text, lang, at: new Date().toISOString() });
@@ -374,50 +384,87 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
         }
       };
       try {
-        const res = await dictateRecipe({ text, lang, current: currentOf(cur, previous?.text), ...defaultServingsOf(cur) });
-        const applied = applyResult(cur, res.result, previous?.text);
+        const res = await dictateRecipe({ text, lang, current: currentOf(sent, previous?.text), ...defaultServingsOf(sent) });
+        if (!alive()) return null;
+        const prev = formRef.current;
+        const applied = applyResult(prev, res.result, previous?.text);
+        const before: ChefSnapshot = { form: prev, marks: marksRef.current, changedBy: aiFilledPending.current };
         setForm(() => applied.form);
-        recordChefChanges(cur, applied.form);
+        recordChefChanges(prev, applied.form);
         remember(record());
         aiFilledPending.current = 'ai_dictation';
         track('record.dictation_used', { entry, result: 'ok' });
         track('record.ai_filled', { fieldCount: Math.min(applied.fieldCount, 10) });
-        return 'ok';
+        return { status: 'ok' as const, reply: res.reply, asks: res.asks, form: applied.form, before };
       } catch {
+        if (!alive()) return null;
         if (entry === 'speak') {
           setForm((f) => withRawDictation(f, text, previous?.text));
           remember(record());
         }
         track('record.dictation_used', { entry, result: 'unavailable' });
-        return 'unavailable';
+        return { status: 'unavailable' as const };
       }
     },
     [recordChefChanges, setForm],
   );
 
-  // ---- 用說的改食譜 ----
-  // 先問大廚要改哪些（不動表單）；作者在畫面上確認後才呼叫 applyRefine 套進還沒儲存的表單，按儲存才寫入
-  const proposeRefine = useCallback(async (text: string): Promise<{ status: 'ok'; changes: RefineChange[] } | { status: 'unavailable' }> => {
-    try {
-      // 目前的面板只說一句、只看要改的地方：不帶對話，也不要追問
-      const cur = formRef.current;
-      const res = await chatRecipe({ turns: [{ role: 'user', text }], lang: 'zh-TW', current: refineCurrentOf(cur), asked: [], askRemaining: 0, ...defaultServingsOf(cur) });
-      track('recipe.chat_turn', { result: res.changes.length > 0 ? 'changed' : 'no_change', changeCount: res.changes.length });
-      return { status: 'ok', changes: res.changes };
-    } catch {
-      track('recipe.chat_turn', { result: 'unavailable', changeCount: 0 });
-      return { status: 'unavailable' };
-    }
-  }, []);
-  const applyRefine = useCallback(
-    (changes: RefineChange[]) => {
-      const prev = formRef.current;
-      const next = applyChanges(prev, changes).form;
-      setForm(() => next);
-      recordChefChanges(prev, next);
-      aiFilledPending.current = 'ai_refine';
+  // ---- 和大廚一起寫 ----
+  // 面板的一輪：走口述整理或 recipe_chat（chefRouteOf），改的地方直接套進還沒儲存的表單，按「儲存」才寫入。
+  // 面板關掉了（alive 回 false）就不套用。
+  const chefTurn = useCallback(
+    async ({ text, turns, asked, askRemaining }: ChefTurnInput, alive: () => boolean): Promise<ChefTurnResult | null> => {
+      const sent = formRef.current;
+      const route = chefRouteOf(sent, dictationRef.current?.text);
+      const unavailable: ChefTurnResult = { status: 'unavailable', route, gaps: gapTopics(sent) };
+      if (route === 'dictate') {
+        const res = await runDictation(text, 'speak', alive);
+        if (!res) return null;
+        if (res.status === 'unavailable') return unavailable;
+        return {
+          status: 'ok',
+          reply: res.reply,
+          changeCount: countChanges(res.before.form, res.form),
+          asks: asksById(res.asks, res.form),
+          form: res.form,
+          target: firstChangedTarget(res.before.form, res.form),
+          before: res.before,
+        };
+      }
+      try {
+        const res = await chatRecipe({ turns, lang: 'zh-TW', current: refineCurrentOf(sent), asked: askedForSend(asked, sent), askRemaining, ...defaultServingsOf(sent) });
+        if (!alive()) return null;
+        const prev = formRef.current;
+        const next = applyChanges(prev, res.changes).form;
+        const before: ChefSnapshot = { form: prev, marks: marksRef.current, changedBy: aiFilledPending.current };
+        if (res.changes.length > 0) {
+          setForm(() => next);
+          recordChefChanges(prev, next);
+          aiFilledPending.current = 'ai_refine';
+        }
+        return {
+          status: 'ok',
+          reply: res.reply,
+          changeCount: res.changes.length,
+          asks: asksById(res.asks, next),
+          form: next,
+          target: firstChangedTarget(prev, next),
+          before,
+        };
+      } catch {
+        return alive() ? unavailable : null;
+      }
     },
-    [recordChefChanges, setForm],
+    [recordChefChanges, runDictation, setForm],
+  );
+  // 復原最近一輪：整份表單、小圓點一起回到那一輪之前。口述原文照樣留著
+  const undoChefTurn = useCallback(
+    (before: ChefSnapshot) => {
+      setForm(() => before.form);
+      restoreMarks(before.marks);
+      aiFilledPending.current = before.changedBy;
+    },
+    [restoreMarks, setForm],
   );
 
   // 發佈：先把最新的存好，再發佈
@@ -484,7 +531,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
     retryUploads,
     dictation,
     runDictation,
-    proposeRefine,
-    applyRefine,
+    chefTurn,
+    undoChefTurn,
   };
 }

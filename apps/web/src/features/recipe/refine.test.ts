@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { refineChanges, type RawRefine } from '@zhusha/core';
-import { applyChanges, describeChange, refineCurrentOf } from './refine.ts';
+import { applyChanges, refineCurrentOf } from './refine.ts';
 import { emptyForm, type EditorForm } from './model.ts';
 
 const photo = { id: 'p1', width: 1, height: 1 };
@@ -65,12 +65,5 @@ describe('applyChanges', () => {
 
   it('沒有變更：表單原樣', () => {
     expect(applyChanges(base, []).form).toEqual(base);
-  });
-});
-
-describe('describeChange', () => {
-  it('依種類整理成畫面用的內容', () => {
-    expect(describeChange({ kind: 'ingredient', op: 'remove', index: 0, from: '蒜頭' })).toEqual({ kind: 'ingredient', op: 'remove', from: '蒜頭' });
-    expect(describeChange({ kind: 'field', field: 'title', from: 'a', to: 'b' })).toEqual({ kind: 'field', op: 'field', field: 'title', from: 'a', to: 'b' });
   });
 });

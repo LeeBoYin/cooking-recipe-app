@@ -28,8 +28,8 @@ import {
 } from './model.ts';
 
 import { ChefDot } from './ChefDot.tsx';
-import { DictationSheet } from './DictationSheet.tsx';
-import { RefineSheet } from './RefineSheet.tsx';
+import { ChefWriteSheet } from './ChefWriteSheet.tsx';
+import { chefRouteOf } from './chefChat.ts';
 import { hasRawDictation } from './dictation.ts';
 import type { ChefMark } from './marks.ts';
 import { PhotoStrip } from './PhotoStrip.tsx';
@@ -162,6 +162,7 @@ function StepRow({ step, mark, index, thumb, onText, onPhoto, onRemovePhoto, onR
             value={step.text}
             aria-label={intl.formatMessage({ id: 'recipe.step.aria' }, { n: index + 1 })}
             aria-invalid={over > 0}
+            data-chef-target={`step:${step.id}`}
             onChange={(e) => onText(e.target.value)}
             className={`${INPUT} resize-none leading-relaxed ${over > 0 ? 'border-error' : ''}`}
           />
@@ -221,7 +222,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
   const intl = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
-  const fromState = location.state as { title?: string; bookmarkId?: string; draft?: EditorDraft; source?: { url: string; name: string | null }; openRefine?: boolean } | null;
+  const fromState = location.state as { title?: string; bookmarkId?: string; draft?: EditorDraft; source?: { url: string; name: string | null }; openChefWrite?: boolean } | null;
   const initialTitle = fromState?.title;
   const linkBookmark = useLinkBookmark();
   const ed = useRecipeEditor(recipeId, recipe, photoRows, initialTitle, defaultServings, fromState?.draft, fromState?.source ? { type: 'url', url: fromState.source.url, ...(fromState.source.name ? { name: fromState.source.name } : {}) } : null, savedDictation);
@@ -239,9 +240,9 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
   // 用說的
   const settings = useMySettings();
   const updateSettings = useUpdateSettings();
-  const [speakOpen, setSpeakOpen] = useState(false);
-  const [refineOpen, setRefineOpen] = useState(fromState?.openRefine === true); // 食譜頁的 🎙 跳進來時直接開「再跟大廚說」
-  const [notice, setNotice] = useState<'filled' | 'refined' | 'unavailable' | 'organizeFailed' | null>(null);
+  const [chatOpen, setChatOpen] = useState(fromState?.openChefWrite === true); // 食譜頁的 🎙 跳進來時直接打開面板
+  const [chefFocus, setChefFocus] = useState<{ target: string } | null>(null); // 這一輪第一個改到的地方
+  const [notice, setNotice] = useState<'filled' | 'organizeFailed' | null>(null);
   const [organizing, setOrganizing] = useState(false);
   const [introOpen, setIntroOpen] = useState(!introSeen);
   const introMarked = useRef(false);
@@ -251,21 +252,37 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
     updateSettings.mutate({ seen_hints: [...settings.data.seen_hints, DICTATION_INTRO_HINT] });
   }, [introSeen, settings.data, updateSettings]);
   const rawDictation = hasRawDictation(form, ed.dictation?.text);
-  // 已經用過一次用說的、或已經有食材或做法：同一個 🎙 變成「再跟大廚說」（只改要改的地方）
-  const canRefine = !!ed.dictation || form.ingredients.some((i) => i.text.trim() !== '') || form.steps.some((s) => s.text.trim() !== '');
 
-  async function speak(text: string) {
-    const result = await ed.runDictation(text, 'speak');
-    setNotice(result === 'ok' ? 'filled' : 'unavailable');
-    if (result === 'ok') setMethodOpen(true);
+  // 大廚改完：打開做法，捲到第一個改到的地方（面板蓋住下半部，所以捲到畫面上方），底色閃一下
+  function showChange(target: string | null) {
+    if (!target) return;
+    if (target !== 'title' && target !== 'story') setMethodOpen(true);
+    setChefFocus({ target });
   }
+  useEffect(() => {
+    if (!chefFocus) return;
+    const el = document.querySelector<HTMLElement>(`[data-chef-target="${CSS.escape(chefFocus.target)}"]`);
+    if (!el) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = window.scrollY + el.getBoundingClientRect().top - (window.visualViewport?.offsetTop ?? 0) - 72;
+    window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+    if (calm) return;
+    el.classList.add('chef-flash');
+    const timer = window.setTimeout(() => el.classList.remove('chef-flash'), 600);
+    return () => {
+      window.clearTimeout(timer);
+      el.classList.remove('chef-flash');
+    };
+  }, [chefFocus]);
+
   async function organize() {
     if (!ed.dictation || organizing) return;
     setOrganizing(true);
     const result = await ed.runDictation(ed.dictation.text, 'organize');
     setOrganizing(false);
-    setNotice(result === 'ok' ? 'filled' : 'organizeFailed');
-    if (result === 'ok') setMethodOpen(true);
+    const ok = result?.status === 'ok';
+    setNotice(ok ? 'filled' : 'organizeFailed');
+    if (ok) setMethodOpen(true);
   }
 
   // 產品事件：新的一篇開始記錄；離開時沒發佈就記放棄（做到哪一步）。只記步驟，不記內容。
@@ -366,7 +383,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
   );
 
   return (
-    <div className="flex flex-col gap-3.5 pb-44">
+    <div className={`flex flex-col gap-3.5 ${chatOpen ? 'pb-[80dvh]' : 'pb-44'}`}>
       <TopBar
         className=""
         onBack={back}
@@ -429,9 +446,6 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
           </button>
         </div>
       )}
-      {notice === 'refined' && (
-        <p role="status" className="m-0 text-small text-ink-muted"><FormattedMessage id="refine.applied" /></p>
-      )}
       {notice === 'filled' && !rawDictation && (
         <p role="status" className="m-0 text-small text-ink-muted"><FormattedMessage id="dictation.filled" /></p>
       )}
@@ -445,6 +459,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
               value={form.title}
               placeholder={intl.formatMessage({ id: 'recipe.field.title' })}
               aria-invalid={titleOver > 0}
+              data-chef-target="title"
               onChange={(e) => patchForm({ title: e.target.value })}
               className={`border-0 bg-transparent py-1 font-round text-title font-bold text-ink outline-none placeholder:text-ink-muted ${titleOver > 0 ? 'rounded-card border border-error' : ''}`}
             />
@@ -461,6 +476,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
               value={form.story}
               placeholder={intl.formatMessage({ id: 'recipe.field.story' })}
               aria-invalid={storyOver > 0}
+              data-chef-target="story"
               onChange={(e) => patchForm({ story: e.target.value })}
               className="resize-none border-0 bg-transparent py-1 text-body leading-[1.7] text-ink outline-none placeholder:text-ink-muted"
             />
@@ -484,7 +500,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
       )}
 
       <Section title={intl.formatMessage({ id: 'recipe.method' })} hint={methodOpen ? intl.formatMessage({ id: 'recipe.method.hint' }) : methodSummary} open={methodOpen} onToggle={() => setMethodOpen((o) => !o)}>
-        <div className="flex items-center justify-between">
+        <div data-chef-target="servings" className="flex items-center justify-between rounded-card">
           <span className="relative">
             <span className={LABEL}><FormattedMessage id="recipe.servings" /></span>
             <ChefDot mark={marks.get('servings')} servings align="left" className="-top-2 -right-2.5" />
@@ -498,7 +514,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
 
         <div className="flex flex-col gap-1.5">
           <span className={LABEL}><FormattedMessage id="recipe.ingredients.help" /></span>
-          <div className="flex flex-col rounded-card border border-line px-1">
+          <div data-chef-target="ingredients" className="flex flex-col rounded-card border border-line px-1">
             <SortableList ids={form.ingredients.map((i) => i.id)} onReorder={ed.reorderIngredients}>
               {form.ingredients.map((ing, i) => (
                 <SortableItem
@@ -512,6 +528,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
                       type="text"
                       autoFocus={focusId === ing.id}
                       value={ing.text}
+                      data-chef-target={`ingredient:${ing.id}`}
                       aria-label={intl.formatMessage({ id: 'recipe.ingredient.aria' }, { n: i + 1 })}
                       onChange={(e) => ed.setIngredientText(ing.id, e.target.value)}
                       className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-body text-ink outline-none"
@@ -535,7 +552,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div data-chef-target="steps" className="flex flex-col gap-2 rounded-card">
           <span className={LABEL}>
             <FormattedMessage id="recipe.steps.help" values={{ max: recipeLimits.steps }} />
           </span>
@@ -577,6 +594,7 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
               id="recipe-tips"
               rows={2}
               value={form.tips}
+              data-chef-target="tips"
               aria-invalid={tipsOver > 0}
               onChange={(e) => patchForm({ tips: e.target.value })}
               className={`${INPUT} resize-none leading-relaxed ${tipsOver > 0 ? 'border-error' : ''}`}
@@ -611,22 +629,21 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
 
       <button
         type="button"
-        onClick={() => (canRefine ? setRefineOpen(true) : setSpeakOpen(true))}
-        aria-label={intl.formatMessage({ id: canRefine ? 'dictation.openAgain' : 'dictation.open' })}
+        onClick={() => setChatOpen(true)}
+        disabled={organizing}
+        aria-label={intl.formatMessage({ id: 'chefWrite.title' })}
         className="fixed right-4 bottom-[calc(132px+env(safe-area-inset-bottom))] z-10 flex size-14 items-center justify-center rounded-full border-2 border-ink bg-bulb text-ink shadow-[0_2px_12px_rgba(43,38,34,0.18)]"
       >
         <Icon name="mic" size={26} />
       </button>
-      {speakOpen && <DictationSheet onSubmit={speak} onClose={() => setSpeakOpen(false)} />}
-      {refineOpen && (
-        <RefineSheet
-          onPropose={ed.proposeRefine}
-          onApply={(changes) => {
-            ed.applyRefine(changes);
-            setNotice('refined');
-            setMethodOpen(true);
-          }}
-          onClose={() => setRefineOpen(false)}
+      {chatOpen && (
+        <ChefWriteSheet
+          route={chefRouteOf(form, ed.dictation?.text)}
+          form={form}
+          onTurn={ed.chefTurn}
+          onUndo={ed.undoChefTurn}
+          onChanged={showChange}
+          onClose={() => setChatOpen(false)}
         />
       )}
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useContainTouchScroll } from './chef-chat/useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
 // 底部抽屜的共用外框（點子抽屜、單選、列出要買的、安裝教學都用它）。
@@ -12,7 +13,9 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // 內容裡的按鈕要關抽屜時，用 children 的函式形式拿到 requestClose，不要直接把上層的狀態清掉（那樣會沒有關閉動畫）。
 // locked：做事做到一半不能關（遮罩、Escape、拖曳都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
 // 內容放在可捲動的 body 裡，把手固定在上方。
-// tall：固定佔畫面約 85% 的白底面板（整理面板），高度跟著鍵盤上方的可見範圍；header、footer 固定不跟著捲。
+// size：固定高度的白底面板，高度跟著鍵盤上方的可見範圍，header、footer 固定不跟著捲。
+// 這兩種面板的滑動都不傳到整個網頁。tall 約 85%（整理面板）；half 約 60%（和大廚一起寫）：後面的頁面看得到，遮罩淡一點、點了不關。
+// onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
@@ -26,7 +29,8 @@ export function Sheet({
   label,
   onClose,
   locked = false,
-  tall = false,
+  size,
+  onClosing,
   header,
   footer,
   children,
@@ -34,19 +38,23 @@ export function Sheet({
   label: string;
   onClose: () => void;
   locked?: boolean;
-  tall?: boolean;
+  size?: 'tall' | 'half';
+  onClosing?: () => void;
   header?: (requestClose: () => void) => ReactNode;
   footer?: ReactNode;
   children: ReactNode | ((requestClose: () => void) => ReactNode);
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const viewport = useVisualViewportFit(root, tall);
+  const viewport = useVisualViewportFit(root, !!size);
+  useContainTouchScroll(root, !!size);
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const closing = useRef(false);
+  const closingRef = useRef(onClosing);
+  closingRef.current = onClosing;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
   const closeTimer = useRef<number | undefined>(undefined);
@@ -69,6 +77,7 @@ export function Sheet({
   const closeNow = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
+    closingRef.current?.();
     const panelEl = panel.current;
     if (reduced() || !panelEl) {
       closeRef.current();
@@ -208,14 +217,14 @@ export function Sheet({
   }, [requestClose]);
 
   return (
-    <div ref={root} className={`fixed z-50 flex items-end ${tall && viewport ? 'inset-x-0' : 'inset-0'}`}>
-      <div ref={backdrop} aria-hidden="true" onClick={requestClose} className="absolute inset-0 bg-ink/45" />
+    <div ref={root} className={`fixed z-50 flex items-end ${size && viewport ? 'inset-x-0' : 'inset-0'}`}>
+      <div ref={backdrop} aria-hidden="true" onClick={size === 'half' ? undefined : requestClose} className={`absolute inset-0 ${size === 'half' ? 'bg-ink/20' : 'bg-ink/45'}`} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-2xl ${tall ? 'h-[85%] bg-surface' : 'max-h-[90dvh] bg-bg'}`}
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-2xl ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-bg'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
           <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-line-strong" />
@@ -223,7 +232,7 @@ export function Sheet({
         {header?.(closeNow)}
         <div
           ref={body}
-          className={`flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain ${tall ? 'flex-1 px-4 py-3' : 'px-5 pb-[calc(28px+env(safe-area-inset-bottom))]'}`}
+          className={`flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain ${size ? 'flex-1 px-4 py-3' : 'px-5 pb-[calc(28px+env(safe-area-inset-bottom))]'}`}
         >
           {typeof children === 'function' ? children(closeNow) : children}
         </div>

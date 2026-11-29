@@ -430,7 +430,7 @@ interface Recipe extends UserEntity {
   lang: LanguageTag;          // 內容的語言（預設取作者的介面語言）；內容不翻譯，給 AI、字型與之後的顯示判斷用
   status: 'draft' | 'published';   // draft：編輯頁自動存的草稿，只有自己看得到（不論 visibility），不會提醒補完
   publishedAt?: Instant;      // 第一次發佈的時間；朋友動態依它排序（草稿可能放很久才發佈，不能用 createdAt）
-  title?: string;             // 照片或標題至少一項；只有照片時顯示記錄日期
+  title?: string;             // 草稿可以沒有，發佈時要有（還要至少一張照片）；沒有標題時顯示記錄日期
   story?: string;             // 心得與故事（「阿嬤的味道」）；封面是 isCover 的那張 Photo
   highlights: Highlight[];    // 為什麼值得記住，可多選、可空
   cookedAt?: Instant;         // 記錄的那次料理的時間點（預設取第一張照片的拍攝時間）；匯入的食譜沒有
