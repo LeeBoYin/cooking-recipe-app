@@ -28,7 +28,7 @@ export function newDraft(id: string, item: ExistingItem, existing?: PantryItem):
 }
 
 // 放哪裡：使用者選的 → 廚房裡現在那一筆 → 上次替同一種食材選的 → 字典預設 → 常溫
-export function zoneOf(draft: Draft, existing: PantryItem | undefined, lastZones: Record<string, StorageZone>): StorageZone {
+export function zoneOf(draft: Pick<Draft, 'zone' | 'ingredient_id'>, existing: PantryItem | undefined, lastZones: Record<string, StorageZone>): StorageZone {
   return (
     draft.zone ??
     (existing?.zone as StorageZone | undefined) ??

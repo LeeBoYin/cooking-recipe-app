@@ -32,7 +32,17 @@ import {
   type NewPantryItem,
   type PantryChanges,
   type PantryItemPatch,
+  type StorageZone,
 } from './pantry.ts';
+import {
+  addShoppingItems,
+  deleteShoppingItem,
+  listShoppingItems,
+  stockShoppingItems,
+  updateShoppingItem,
+  type NewShoppingItem,
+  type ShoppingItem,
+} from './shopping.ts';
 import {
   addKitchenEquipment,
   deleteKitchenEquipment,
@@ -43,6 +53,9 @@ import {
   type NewEquipment,
 } from './equipment.ts';
 
+// 一次最多 100 樣（資料庫函式的上限）
+export type StockBatch = { items: { id: string; zone: StorageZone }[]; done: string[] };
+
 export const queryKeys = {
   settings: ['me', 'settings'] as const,
   identity: ['me', 'identity'] as const,
@@ -50,6 +63,7 @@ export const queryKeys = {
   pantry: (kitchenId: string) => ['kitchen', kitchenId, 'pantry'] as const,
   pantryZones: (kitchenId: string) => ['kitchen', kitchenId, 'pantry-zones'] as const,
   pantryRemoved: (kitchenId: string) => ['kitchen', kitchenId, 'pantry', 'removed'] as const,
+  shopping: (kitchenId: string) => ['kitchen', kitchenId, 'shopping'] as const,
   equipment: (kitchenId: string) => ['kitchen', kitchenId, 'equipment'] as const,
   equipmentItem: (kitchenId: string, id: string) => ['kitchen', kitchenId, 'equipment', id] as const,
   equipmentPhotos: (kitchenId: string) => ['kitchen', kitchenId, 'photos', 'equipment'] as const,
@@ -167,6 +181,70 @@ export function useRestorePantryItem(kitchenId: string | undefined) {
 }
 export function useUpdatePantryItem(kitchenId: string | undefined) {
   return usePantryMutation(kitchenId, (v: { id: string; patch: PantryItemPatch }) => updatePantryItem(v.id, v.patch));
+}
+
+// 購物清單；沒有廚房 ID 時不查。放在 ['kitchen', id] 底下，食材改了「快用完了」也會一起重讀
+export function useShoppingItems(kitchenId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.shopping(kitchenId ?? ''),
+    queryFn: () => listShoppingItems(kitchenId as string),
+    enabled: !!kitchenId,
+  });
+}
+
+// 失敗也重讀：清單可能剛被家人改過
+function useShoppingMutation<TVars, TResult>(kitchenId: string | undefined, fn: (vars: TVars) => Promise<TResult>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.shopping(kitchenId ?? '') }),
+  });
+}
+
+export function useAddShoppingItems(kitchenId: string | undefined) {
+  return useShoppingMutation(kitchenId, (items: NewShoppingItem[]) => addShoppingItems(kitchenId as string, items));
+}
+export function useUpdateShoppingNote(kitchenId: string | undefined) {
+  return useShoppingMutation(kitchenId, (v: { id: string; note: string | null }) => updateShoppingItem(v.id, { note: v.note }));
+}
+export function useDeleteShoppingItem(kitchenId: string | undefined) {
+  return useShoppingMutation(kitchenId, (id: string) => deleteShoppingItem(id));
+}
+
+// 勾選：先改畫面，失敗再改回來。連續點好幾樣時，最後一筆做完才重讀，勾選不會跳回去
+export function useCheckShoppingItem(kitchenId: string | undefined) {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.shopping(kitchenId ?? '');
+  const mutationKey = ['shopping-check', kitchenId ?? ''];
+  const set = (id: string, checked: boolean) =>
+    queryClient.setQueryData<ShoppingItem[]>(queryKey, (all) => all?.map((i) => (i.id === id ? { ...i, checked } : i)));
+  return useMutation({
+    mutationKey,
+    // 同一個清單的勾選照順序送，快速點兩下不會倒過來
+    scope: { id: mutationKey.join(':') },
+    mutationFn: (v: { id: string; checked: boolean }) => updateShoppingItem(v.id, { checked: v.checked }),
+    onMutate: async (v) => {
+      set(v.id, v.checked);
+      await queryClient.cancelQueries({ queryKey });
+    },
+    onError: (_error, v) => set(v.id, !v.checked),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey }) === 1) return queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
+
+// 買到的放進廚房
+export function useStockShoppingItems(kitchenId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (batches: StockBatch[]) => {
+      for (const { items, done } of batches) {
+        await stockShoppingItems(kitchenId as string, items, done);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['kitchen', kitchenId ?? ''] }),
+  });
 }
 
 // 廚房的廚具；沒有廚房 ID 時不查

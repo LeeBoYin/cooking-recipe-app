@@ -23,6 +23,8 @@ export const TRACK_SCREENS = [
   'equipment_add',
   'equipment_inventory',
   'equipment_edit',
+  'kitchen_shopping',
+  'shopping_add',
   'me',
   'me_taste',
   'me_diet',

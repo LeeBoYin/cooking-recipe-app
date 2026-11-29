@@ -1,6 +1,6 @@
 -- 快用完了與購物清單：權限、觸發器、add_shopping_items／apply_pantry_changes／stock_shopping_items（16 第三、四、五、七節）
 begin;
-select plan(87);
+select plan(98);
 
 -- 執行一句 UPDATE／DELETE，回傳影響幾列（用呼叫者的權限執行，RLS 照常生效）
 create function tests.affected_rows(p_sql text)
@@ -364,6 +364,62 @@ select results_eq(
 select lives_ok(
   format($$select public.stock_shopping_items(%L, p_done => array[%L]::uuid[])$$, :'k1', :'s_keep'),
   '可以只從清單拿掉');
+
+-- 廚房已經有的：直接更新那一筆
+select tests.logout();
+-- 兩樣在前面移除過：先復原
+update public.pantry_items set status = 'active', removed_at = null, removed_by = null, running_low = false
+  where id in (:'tofu', :'custom');
+update public.pantry_items set running_low = true, added_on = '2026-01-01', zone = 'fridge' where id in (:'tofu', :'custom');
+select private.uuid_v7() as s_custom_new \gset
+select private.uuid_v7() as s_tofu_new \gset
+select tests.login_as(:'member');
+-- 快用完了的兩樣已經由觸發器加進清單
+select id as s_tofu from public.shopping_items where pantry_item_id = :'tofu' \gset
+select id as s_custom from public.shopping_items where pantry_item_id = :'custom' \gset
+
+select throws_ok(
+  format($$select public.stock_shopping_items(%L, jsonb_build_array(
+    jsonb_build_object('id', %L, 'zone', 'freezer'), jsonb_build_object('id', %L, 'zone', 'freezer')), array[%L]::uuid[])$$,
+    :'k1', :'s_tofu', :'s_custom', :'s_other'),
+  'P0002', 'shopping_item_not_found', '有一筆是別的廚房的：整批拒絕');
+select results_eq(
+  format($$select zone, running_low, added_on::text from public.pantry_items where id in (%L, %L)$$, :'tofu', :'custom'),
+  $$values ('fridge'::text, true, '2026-01-01'::text), ('fridge', true, '2026-01-01')$$,
+  '已經有的食材沒動');
+select throws_ok(
+  format($$select public.stock_shopping_items(%L, jsonb_build_array(
+    jsonb_build_object('id', %L, 'zone', 'freezer'), jsonb_build_object('id', %L, 'zone', 'balcony')))$$,
+    :'k1', :'s_tofu', :'s_custom'),
+  '23514', null, '改已有食材時放哪裡不對：整批拒絕');
+select is((select zone from public.pantry_items where id = :'tofu'), 'fridge', '前面那一樣也退回');
+
+select is(
+  (select count(*)::int from public.stock_shopping_items(
+    :'k1',
+    jsonb_build_array(
+      jsonb_build_object('id', :'s_tofu', 'zone', 'freezer'),
+      jsonb_build_object('id', :'s_custom')))),
+  2, '回傳更新到的食材');
+select results_eq(
+  format($$select zone, running_low, added_on = (now() at time zone 'Asia/Taipei')::date from public.pantry_items where id = %L$$, :'tofu'),
+  $$values ('freezer'::text, false, true)$$,
+  '已有的食材改放哪裡、清掉快用完了、更新加入日期');
+select results_eq(
+  format($$select zone, running_low, added_on = (now() at time zone 'Asia/Taipei')::date from public.pantry_items where id = %L$$, :'custom'),
+  $$values ('fridge'::text, false, true)$$,
+  '自訂食材清掉快用完了；沒給放哪裡就不動');
+select is((select count(*)::int from public.pantry_items where kitchen_id = :'k1' and raw_name = '阿嬤的辣醬'), 1, '自訂名稱不多一筆');
+
+select public.add_shopping_items(:'k1', jsonb_build_array(
+  jsonb_build_object('id', :'s_custom_new', 'raw_name', '  阿嬤的辣醬 ')));
+select public.stock_shopping_items(:'k1', jsonb_build_array(jsonb_build_object('id', :'s_custom_new', 'zone', 'seasoning')));
+select results_eq(
+  format($$select id, zone from public.pantry_items where kitchen_id = %L and raw_name = '阿嬤的辣醬'$$, :'k1'),
+  format($$values (%L::uuid, 'seasoning'::text)$$, :'custom'),
+  '自己加到清單的同名自訂食材，更新原本那一筆');
+select is((select count(*)::int from public.shopping_items where id in (:'s_tofu', :'s_custom', :'s_custom_new')), 0, '放進廚房的從清單拿掉');
+select is((select count(*)::int from public.pantry_items where kitchen_id = :'k1' and ingredient_id = 'st-tofu' and status = 'active'), 1, '字典食材也只有一筆');
 
 ---------------------------------------------------------------------------
 -- 七、刪除與即時同步
