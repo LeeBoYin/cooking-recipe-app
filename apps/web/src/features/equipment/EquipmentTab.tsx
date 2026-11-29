@@ -26,6 +26,8 @@ export function EquipmentTab() {
   const thumbPaths = [...(photos?.values() ?? [])].map((p) => p.thumb_path);
   const thumbUrls = usePhotoUrls(thumbPaths).data;
   const remove = useDeleteKitchenEquipment(kitchen?.id);
+  // 刪到一件都不剩就結束編輯模式：這時沒有「完成」可以按
+  if (editing && equipment.data?.length === 0) setEditing(false);
 
   function confirmRemove(item: KitchenEquipment) {
     remove.mutate(item.id, {

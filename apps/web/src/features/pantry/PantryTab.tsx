@@ -53,6 +53,8 @@ export function PantryTab() {
   }, [flashing]);
 
   const items = pantry.data ?? [];
+  // 移除到一樣都不剩就結束編輯模式：這時沒有「完成」可以按
+  if (editing && pantry.data?.length === 0) setEditing(false);
   // 選的篩選放在網址（?filter=expiring），從編輯頁返回時還在。沒有東西符合時當成沒選
   const [params, setParams] = useSearchParams();
   const available = PANTRY_FILTERS.filter((f) => filterItems(items, f, today).length > 0);
