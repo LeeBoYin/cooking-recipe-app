@@ -39,9 +39,8 @@ export function EquipmentTab() {
   return (
     <div className="flex flex-col gap-3">
       <ActionBar
-        inventoryTo="/kitchen/equipment/inventory"
+        inventory={{ to: '/kitchen/equipment/inventory', id: 'equipment.inventory' }}
         addTo="/kitchen/equipment/add"
-        inventoryId="equipment.inventory"
         addId="equipment.add"
         editing={editing}
         canEdit={groups.length > 0}

@@ -13,6 +13,17 @@ export function addDays(date: string, days: number): string {
   return fromParts(y, m - 1, d + days);
 }
 
+// 從 from 到 to 差幾天（to 比較早是負的）
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+// 「2026-12-03」→「12/3」；和今天不同年時帶年份「2027/1/3」
+export function shortDate(date: string, today: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return date.slice(0, 4) === today.slice(0, 4) ? `${m}/${d}` : `${y}/${m}/${d}`;
+}
+
 // 加幾個月；目標月份沒有那一天時（例：1/31 + 1 個月）取該月最後一天
 export function addMonths(date: string, months: number): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];

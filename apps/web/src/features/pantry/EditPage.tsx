@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigate, useParams } from 'react-router';
+import type { StorageZone } from '@zhusha/ingredients';
 import { useCurrentKitchen, usePantryItems, useRemovePantryItem, useUpdatePantryItem } from '../../data/hooks.ts';
 import type { PantryItem } from '../../data/pantry.ts';
 import { SubPage } from '../shell/SubPage.tsx';
 import { todayIn } from './dates.ts';
-import type { Expiry } from './ExpiryFields.tsx';
 import { ItemOptions } from './ItemOptions.tsx';
 import { displayName } from './labels.ts';
 import { ZoneSelect } from './ZoneSelect.tsx';
@@ -18,7 +18,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
   const remove = useRemovePantryItem(kitchenId);
   const [zone, setZone] = useState(item.zone);
   const [soon, setSoon] = useState(item.want_to_use_soon);
-  const [expiry, setExpiry] = useState<Expiry>({ expires_at: item.expires_at });
+  const [expiresAt, setExpiresAt] = useState(item.expires_at);
   const [note, setNote] = useState(item.note ?? '');
   const name = displayName(item);
 
@@ -26,7 +26,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
     try {
       await update.mutateAsync({
         id: item.id,
-        patch: { zone, want_to_use_soon: soon, expires_at: expiry.expires_at, note: note.trim() || null },
+        patch: { zone, want_to_use_soon: soon, expires_at: expiresAt, note: note.trim() || null },
       });
       void navigate(-1);
     } catch {
@@ -40,7 +40,7 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
         <ItemIcon kind="ingredient" id={item.ingredient_id} size={36} /> {name}
       </h2>
       <ZoneSelect value={zone} onChange={setZone} />
-      <ItemOptions soon={soon} onSoon={setSoon} expiry={expiry} today={today} onExpiry={setExpiry} />
+      <ItemOptions zone={zone as StorageZone} soon={soon} onSoon={setSoon} expiresAt={expiresAt} today={today} onExpiresAt={setExpiresAt} />
       <label className="flex flex-col gap-1">
         <span className="text-caption font-bold"><FormattedMessage id="pantry.note" /></span>
         <input

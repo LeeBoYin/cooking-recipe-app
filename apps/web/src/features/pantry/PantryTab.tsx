@@ -49,7 +49,7 @@ export function PantryTab() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ActionBar inventoryTo="/kitchen/pantry/inventory" addTo="/kitchen/pantry/add" inventoryId="pantry.inventory" addId="pantry.add" editing={editing} canEdit={items.length > 0} onToggleEdit={() => setEditing((v) => !v)} />
+      <ActionBar addTo="/kitchen/pantry/add" addId="pantry.add" editing={editing} canEdit={items.length > 0} onToggleEdit={() => setEditing((v) => !v)} />
 
       {pantry.isPending ? (
         <p className="m-0 text-caption text-ink-muted"><FormattedMessage id="common.loading" /></p>
@@ -61,8 +61,8 @@ export function PantryTab() {
           <div className="flex flex-col items-center py-10 text-center">
             <Chef size={96} mood="quiet" />
             <p className="mt-4 mb-0 font-round text-body">{chef.line('emptyPantry')}</p>
-            <Link to="/kitchen/pantry/inventory" className="mt-3 flex h-11 items-center rounded-card border-2 border-ink bg-bulb px-4 text-body font-bold text-ink no-underline">
-              <FormattedMessage id="pantry.inventory" />
+            <Link to="/kitchen/pantry/add" className="mt-3 flex h-11 items-center rounded-card border-2 border-ink bg-bulb px-4 text-body font-bold text-ink no-underline">
+              <FormattedMessage id="pantry.add" />
             </Link>
           </div>
         </>

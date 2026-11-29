@@ -16,10 +16,10 @@ export function StockCard({ kind }: { kind: 'pantry' | 'equipment' }) {
       <p className="m-0 text-caption text-ink-muted"><FormattedMessage id={`stockCard.${kind}`} /></p>
       <div className="flex items-center gap-2">
         <Link
-          to={kind === 'pantry' ? '/kitchen/pantry/inventory' : '/kitchen/equipment/inventory'}
+          to={kind === 'pantry' ? '/kitchen/pantry/add' : '/kitchen/equipment/inventory'}
           className="flex h-11 items-center rounded-card border-2 border-ink bg-bulb px-4 text-caption font-bold text-ink no-underline"
         >
-          <FormattedMessage id="stockCard.start" />
+          <FormattedMessage id={kind === 'pantry' ? 'pantry.add' : 'stockCard.start'} />
         </Link>
         <button
           type="button"
