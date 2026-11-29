@@ -1,4 +1,4 @@
-// 對話泡泡與選項按鈕：「和大廚聊聊」和食材的整理面板共用（17〈對話頁〉）
+// 對話泡泡與思考中（17〈大廚的對話元件（共用）〉）
 import type { ReactNode } from 'react';
 import { Chef } from '../../chef/Chef.tsx';
 import type { ChefMood } from '../../chef/chef-shape.ts';
@@ -31,5 +31,3 @@ export function ThinkingRow({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-export const OPTION_BUTTON = 'min-h-11 rounded-full border border-line bg-surface px-4 font-[inherit] text-[15px] text-ink';
