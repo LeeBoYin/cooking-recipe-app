@@ -542,12 +542,12 @@ interface RecipePrivate {             // 只有作者能讀寫（另開一張表
   updatedAt: Instant;
 }
 
-interface RecipeRevision {            // 做法的每一版；「用說的改食譜」與食譜版本（P1）都用它
+interface RecipeRevision {            // 做法的每一版；「和大廚一起寫」與食譜版本（P1）都用它
   id: string;
   recipeId: string;
   version: number;                    // 對應 Recipe.version；(recipeId, version) 唯一
   snapshot: Pick<Recipe, 'title' | 'servings' | 'difficulty' | 'ingredients' | 'steps' | 'tips'>;
-  changedBy: 'author' | 'ai_refine' | 'ai_dictation';   // 作者手動改、用說的改、口述整理
+  changedBy: 'author' | 'ai_refine' | 'ai_dictation';   // 作者手動改、和大廚一起寫、口述整理
   createdAt: Instant;
 }
 ```
@@ -930,7 +930,7 @@ interface AiUsageAlert {              // 異常使用紀錄，只存在後端；
 interface AiUsageRecord {             // 每次呼叫 AI 一筆，只存在後端；保留 13 個月，之後只留 AiSpendMonthly 的月加總
   id: string;
   userId: string;
-  task: string;                       // 'home' | 'chat' | 'expand' | 'dictation' | 'refine' | 'import_url' | 'chef_note' | 'post_publish' | 'normalize' | 'easter_egg'
+  task: string;                       // 'home' | 'chat' | 'expand' | 'dictation' | 'recipe_chat' | 'import_url' | 'chef_note' | 'post_publish' | 'normalize' | 'easter_egg'
   model: string;                      // 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5'（模型依任務，見 03）
   inputTokens: number;
   outputTokens: number;
@@ -1037,7 +1037,7 @@ interface ProductMetricMonthly {      // 每月匯總的產品數據，後台「
 }
 
 interface FeatureFlag {               // 功能開關（M3）
-  key: string;                        // 例：'refine-by-voice'
+  key: string;                        // 例：'recipe-chat'
   enabledForAll: boolean;
   enabledUserIds: string[];           // 只開給部分使用者試用
 }
