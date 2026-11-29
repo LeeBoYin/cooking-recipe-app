@@ -36,10 +36,8 @@ import {
 } from './pantry.ts';
 import {
   addShoppingItems,
-  deleteShoppingItem,
   listShoppingItems,
   stockShoppingItems,
-  updateShoppingItem,
   type NewShoppingItem,
   type ShoppingItem,
 } from './shopping.ts';
@@ -202,52 +200,56 @@ export function useShoppingItems(kitchenId: string | undefined) {
   });
 }
 
-// 失敗也重讀：清單可能剛被家人改過
-function useShoppingMutation<TVars, TResult>(kitchenId: string | undefined, fn: (vars: TVars) => Promise<TResult>) {
+// 購物清單的寫入都排在同一個佇列：照操作順序送（剛加的馬上刪、刪掉馬上復原，才不會倒過來）
+const shoppingQueue = (kitchenId: string | undefined) => `shopping:${kitchenId ?? ''}`;
+
+// 加進清單（食譜頁用；會等寫完）
+export function useAddShoppingItems(kitchenId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: fn,
+    scope: { id: shoppingQueue(kitchenId) },
+    mutationFn: (items: NewShoppingItem[]) => addShoppingItems(kitchenId as string, items),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.shopping(kitchenId ?? '') }),
   });
 }
 
-export function useAddShoppingItems(kitchenId: string | undefined) {
-  return useShoppingMutation(kitchenId, (items: NewShoppingItem[]) => addShoppingItems(kitchenId as string, items));
-}
-export function useUpdateShoppingNote(kitchenId: string | undefined) {
-  return useShoppingMutation(kitchenId, (v: { id: string; note: string | null }) => updateShoppingItem(v.id, { note: v.note }));
-}
-export function useDeleteShoppingItem(kitchenId: string | undefined) {
-  return useShoppingMutation(kitchenId, (id: string) => deleteShoppingItem(id));
-}
+// 清單上直接做的一次寫入：apply 先改畫面，失敗時 revert 改回來
+export type ShoppingWrite = {
+  apply: (list: ShoppingItem[]) => ShoppingItem[];
+  revert: (list: ShoppingItem[]) => ShoppingItem[];
+  run: () => Promise<unknown>;
+};
 
-// 勾選：先改畫面，失敗再改回來。連續點好幾樣時，最後一筆做完才重讀，勾選不會跳回去
-export function useCheckShoppingItem(kitchenId: string | undefined) {
+// 最後一筆做完才重讀（失敗也重讀：清單可能剛被家人改過），畫面不會跳回舊的樣子
+export function useShoppingWrite(kitchenId: string | undefined, onError: (error: unknown) => void) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.shopping(kitchenId ?? '');
-  const mutationKey = ['shopping-check', kitchenId ?? ''];
-  const set = (id: string, checked: boolean) =>
-    queryClient.setQueryData<ShoppingItem[]>(queryKey, (all) => all?.map((i) => (i.id === id ? { ...i, checked } : i)));
+  const mutationKey = ['shopping-write', kitchenId ?? ''];
+  const change = (fn: ShoppingWrite['apply']) => queryClient.setQueryData<ShoppingItem[]>(queryKey, (all) => all && fn(all));
   return useMutation({
     mutationKey,
-    // 同一個清單的勾選照順序送，快速點兩下不會倒過來
-    scope: { id: mutationKey.join(':') },
-    mutationFn: (v: { id: string; checked: boolean }) => updateShoppingItem(v.id, { checked: v.checked }),
-    onMutate: async (v) => {
-      set(v.id, v.checked);
+    scope: { id: shoppingQueue(kitchenId) },
+    mutationFn: (w: ShoppingWrite) => w.run(),
+    onMutate: async (w) => {
+      // 先停掉進行中的讀取，舊的結果才不會蓋掉剛改的畫面
       await queryClient.cancelQueries({ queryKey });
+      change(w.apply);
     },
-    onError: (_error, v) => set(v.id, !v.checked),
+    onError: (error, w) => {
+      change(w.revert);
+      onError(error);
+    },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) === 1) return queryClient.invalidateQueries({ queryKey });
     },
   });
 }
 
-// 買到的放進廚房
+// 買到的放進廚房；排在清單的寫入後面（剛加、剛勾的先寫完）
 export function useStockShoppingItems(kitchenId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: { id: shoppingQueue(kitchenId) },
     mutationFn: async (batches: StockBatch[]) => {
       for (const { items, done } of batches) {
         await stockShoppingItems(kitchenId as string, items, done);

@@ -725,14 +725,14 @@ isOneToOne: false
                   ]
                 },"shopping_items": {
                   Row: {
-                    "checked": boolean,"created_at": string,"created_by": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"pantry_item_id": string | null,"raw_name": string,"source": string,"updated_at": string,"updated_by": string | null
+                    "checked": boolean,"created_at": string,"created_by": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"pantry_item_id": string | null,"raw_name": string,"sort_key": number,"source": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name": string,"sort_key": number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name"?: string,"sort_key"?: number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -891,6 +891,7 @@ isOneToOne: false
 "note": string | null,
 "pantry_item_id": string | null,
 "raw_name": string,
+"sort_key": number,
 "source": string,
 "updated_at": string,
 "updated_by": string | null

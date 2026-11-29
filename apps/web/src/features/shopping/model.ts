@@ -1,6 +1,6 @@
-// 購物清單的純邏輯：複製成文字、要加進清單的、放進廚房時要送什麼。
+// 購物清單的純邏輯：分享的文字、要加進清單的、改名與排序、復原、放進廚房時要送什麼。
 import { newId } from '@zhusha/core';
-import { sameItem, type ExistingItem, type StorageZone } from '@zhusha/ingredients';
+import { matchIngredientName, sameItem, type ExistingItem, type StorageZone } from '@zhusha/ingredients';
 import type { StockBatch } from '../../data/hooks.ts';
 import type { PantryItem } from '../../data/pantry.ts';
 import type { NewShoppingItem, ShoppingItem } from '../../data/shopping.ts';
@@ -23,6 +23,86 @@ export function newShoppingItems(wanted: readonly ExistingItem[], list: readonly
     out.push({ id: id(), raw_name: w.raw_name, ingredient_id: w.ingredient_id });
   }
   return out.slice(0, BATCH);
+}
+
+// 改名：沒變（或清空）就不用存；改成清單上已經有的同一種要擋下來。字典在手機重新比對
+export type Rename =
+  | { kind: 'same' }
+  | { kind: 'taken' }
+  | { kind: 'save'; patch: { raw_name: string; ingredient_id: string | null } };
+
+export function renameItem(item: ShoppingItem, input: string, list: readonly ShoppingItem[]): Rename {
+  const raw_name = input.trim();
+  if (!raw_name || raw_name === displayName(item)) return { kind: 'same' };
+  const patch = { raw_name, ingredient_id: matchIngredientName(raw_name) };
+  if (list.some((x) => x.id !== item.id && sameItem(x, patch))) return { kind: 'taken' };
+  return { kind: 'save', patch };
+}
+
+// 和資料庫的排序一樣
+export function sortItems(list: readonly ShoppingItem[]): ShoppingItem[] {
+  return [...list].sort(
+    (a, b) => a.sort_key - b.sort_key || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+  );
+}
+
+export type SortPatch = { id: string; sort_key: number };
+
+// 把一項拖到另一項的位置，回傳要改順序的列：通常只有拖的那一列（取前後兩列的中間值）。
+// 前後兩列的值一樣、或中間插不下新的數字時，整張清單重新編號。
+export function reorderPatches(list: readonly ShoppingItem[], activeId: string, overId: string): SortPatch[] {
+  const from = list.findIndex((x) => x.id === activeId);
+  const to = list.findIndex((x) => x.id === overId);
+  if (from < 0 || to < 0 || from === to) return [];
+  const next = [...list];
+  const [moved] = next.splice(from, 1) as [ShoppingItem];
+  next.splice(to, 0, moved);
+  const before = next[to - 1]?.sort_key;
+  const after = next[to + 1]?.sort_key;
+  const key =
+    before === undefined ? (after as number) - 1 : after === undefined ? before + 1 : (before + after) / 2;
+  if ((before === undefined || key > before) && (after === undefined || key < after)) return [{ id: activeId, sort_key: key }];
+  return next.flatMap((x, i) => (x.sort_key === i + 1 ? [] : [{ id: x.id, sort_key: i + 1 }]));
+}
+
+export function applySort(list: readonly ShoppingItem[], patches: readonly SortPatch[]): ShoppingItem[] {
+  const keys = new Map(patches.map((p) => [p.id, p.sort_key]));
+  return sortItems(list.map((x) => (keys.has(x.id) ? { ...x, sort_key: keys.get(x.id) as number } : x)));
+}
+
+// 加進去的幾樣先畫在清單最後面；真正的順序與時間由資料庫決定，寫完會重讀
+export function draftRows(items: readonly NewShoppingItem[], list: readonly ShoppingItem[], kitchenId: string): ShoppingItem[] {
+  const last = Math.max(0, ...list.map((x) => x.sort_key));
+  const now = new Date().toISOString();
+  return items.map((item, i) => ({
+    kitchen_id: kitchenId,
+    created_by: null,
+    updated_by: null,
+    created_at: now,
+    updated_at: now,
+    note: null,
+    source: 'manual',
+    pantry_item_id: null,
+    checked: false,
+    sort_key: last + i + 1,
+    ...item,
+  }));
+}
+
+// 把拿掉的項目放回原本的位置（清單上已經有的不重複）
+export function putBack(list: readonly ShoppingItem[], rows: readonly ShoppingItem[]): ShoppingItem[] {
+  return sortItems([...list, ...rows.filter((r) => !list.some((x) => x.id === r.id))]);
+}
+
+// 復原要送給資料庫的內容：同一個 id、備註、位置與勾選
+export const restoreItems = (rows: readonly ShoppingItem[]): NewShoppingItem[] =>
+  rows.map(({ id, raw_name, ingredient_id, note, sort_key, checked, source, pantry_item_id }) =>
+    ({ id, raw_name, ingredient_id, note, sort_key, checked, source, pantry_item_id }));
+
+export function chunks<T>(list: readonly T[], size = BATCH): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }
 
 export const findInPantry = (item: ExistingItem, pantry: readonly PantryItem[]): PantryItem | undefined =>

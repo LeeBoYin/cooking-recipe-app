@@ -12,6 +12,7 @@ import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { shortDate, todayIn } from '../pantry/dates.ts';
+import { SortableItem, SortableList } from '../../ui/SortableList.tsx';
 import {
   DEFAULT_SERVINGS,
   HIGHLIGHTS,
@@ -37,7 +38,6 @@ import { chefRouteOf } from './chefChat.ts';
 import { hasRawDictation } from './dictation.ts';
 import type { ChefMark } from './marks.ts';
 import { PhotoStrip } from './PhotoStrip.tsx';
-import { SortableItem, SortableList } from './SortableList.tsx';
 import { useRecipeEditor } from './useRecipeEditor.ts';
 
 // 這次打開 App 已經記過 record.start 的食譜（StrictMode 與重新渲染不重複記）

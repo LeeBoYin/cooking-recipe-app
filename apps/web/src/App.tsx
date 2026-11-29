@@ -27,7 +27,6 @@ import { NewRecipe } from './features/recipe/NewRecipe.tsx';
 import { RecipeEditPage } from './features/recipe/RecipeEditPage.tsx';
 import { RecipePage } from './features/recipe/RecipePage.tsx';
 import { PantryTab } from './features/pantry/PantryTab.tsx';
-import { ShoppingAddPage } from './features/shopping/ShoppingAddPage.tsx';
 import { ShoppingTab } from './features/shopping/ShoppingTab.tsx';
 import { TrashPage } from './features/me/TrashPage.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
@@ -100,7 +99,6 @@ const signedInRoutes = (
               <Route path="kitchen/pantry/add" element={<AddPage />} />
               <Route path="kitchen/pantry/removed" element={<Navigate to="/me/trash" replace />} />
               <Route path="kitchen/pantry/:id" element={<EditPage />} />
-              <Route path="kitchen/shopping/add" element={<ShoppingAddPage />} />
               <Route path="kitchen/equipment/add" element={<AddEquipmentPage />} />
               <Route path="kitchen/equipment/inventory" element={<EquipmentInventoryPage />} />
               <Route path="kitchen/equipment/:id" element={<EditEquipmentPage />} />

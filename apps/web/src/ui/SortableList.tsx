@@ -12,11 +12,11 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { ReactNode } from 'react';
-import { Icon } from '../shell/Icon.tsx';
+import { Icon } from '../features/shell/Icon.tsx';
 
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-// 食材列、步驟共用的上下拖拉排序：只有左邊的把手能拖（手指按住把手就拖，不會和捲動打架），也能用鍵盤
+// 食譜的食材列與步驟、購物清單共用的上下拖拉排序：只有左邊的把手能拖（手指按住把手就拖，不會和捲動打架），也能用鍵盤
 export function SortableList({ ids, onReorder, children }: { ids: string[]; onReorder: (activeId: string, overId: string) => void; children: ReactNode }) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),

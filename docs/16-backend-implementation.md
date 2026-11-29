@@ -158,7 +158,7 @@
 | `kitchen_join_codes` | 無（只經函式） | 函式 | 函式 | 函式 |
 | `household_profiles` | 成員 | 管理者 | 管理者 | 管理者 |
 | `pantry_items` | 成員 | 函式（`add_pantry_items`、`apply_pantry_changes`） | 成員只能改放哪裡、想先用掉、快用完了、期限、備註（只改「有」的）；其他欄位與狀態經函式 | 函式（移除與復原改狀態；超過 30 天的由每日維護刪除） |
-| `shopping_items` | 成員 | 函式（`add_shopping_items`、`apply_pantry_changes`；快用完了由觸發器加） | 成員只能改備註、勾選 | 成員可以刪；買到的經 `stock_shopping_items` 刪 |
+| `shopping_items` | 成員 | 函式（`add_shopping_items`、`apply_pantry_changes`；快用完了由觸發器加） | 成員只能改名稱、`ingredient_id`、備註、勾選、順序 | 成員可以刪；買到的經 `stock_shopping_items` 刪 |
 | `kitchen_equipment` | 成員 | 成員 | 成員（不能改所屬廚房；選配手法只能是字典列出的，由觸發器檢查） | 成員 |
 | `recipes` | `can_view_recipe`：作者；家人（household、friends）；好友（friends）；分享給他且沒收回的人。草稿只有作者 | 作者（經 `save_recipe`） | 作者（經 `save_recipe`） | 作者（經 `delete_recipe` 軟刪除） |
 | `recipe_revisions` | 作者 | 函式（`save_recipe`、`publish_recipe`） | — | 連動；超過 20 版由寫入版本的函式刪最舊的 |
@@ -192,7 +192,7 @@
 | `post_publish_context`、`complete_post_publish` | 只有 `service_role`（`background-jobs` 函式） | 發佈後整理（M1b-04b）。`post_publish_context(p_job)`：執行中的任務對應的、仍已發佈的食譜內容與難易度來源；`complete_post_publish(p_job, p_tags, p_difficulty, p_read_at)`：寫 `ai_tags`（主食材只收字典裡還在的、使用者確認過的不蓋）與難易度（只寫沒有或 `source = ai` 的），重算 `ingredient_ids`；寫入不改 `updated_at`、不排新任務、不算新的一版；食譜在讀取之後又被改過就不寫、任務用 `edit` 放回佇列 |
 | `taste_recorded_recipes` | 只有 `service_role`（`ai` 函式） | 重算口味檔案時讀自己最近 200 篇已發佈、有標籤的食譜（M1b-04b） |
 | `apply_pantry_changes` | 廚房成員 | 用說的整理卡一次套用（M1c）：`p_kitchen`、`p_add`（同 `add_pantry_items` 的格式）、`p_update`（食材 ID 加上要改的放哪裡、想先用掉、快用完了、期限、`still_there_asked_on`）、`p_remove`（食材 ID）、`p_shopping`（同 `add_shopping_items` 的格式），每組最多 100 樣。修改與移除的食材都要屬於這個廚房、狀態是「有」，任何一筆不符就整批拒絕；全部成功或全部不做。新增食材頁也用它 |
-| `add_shopping_items` | 廚房成員 | 一次加入購物清單（最多 100 樣）：名稱、選填的 `ingredient_id` 與備註；同一種已經在清單上的不重複加（備註有給就更新）。對應字典的順序同 `add_pantry_items`，但對不到不排背景任務（可能不是食材） |
+| `add_shopping_items` | 廚房成員 | 一次加入購物清單（最多 100 樣）：名稱、選填的 `ingredient_id` 與備註；同一種已經在清單上的不重複加（備註有給就更新）。沒給順序的排在最後；復原刪掉的項目時另外給 `sort_key`、`checked`、`source`、`pantry_item_id`（食材要還在這個廚房，否則留空）。對應字典的順序同 `add_pantry_items`，但對不到不排背景任務（可能不是食材） |
 | `stock_shopping_items` | 廚房成員 | 買到的放進廚房：`p_kitchen`、`p_items`（購物清單 ID 加上放哪裡）放進食材、`p_done`（只從清單拿掉的 ID）；這兩組都從清單刪掉。廚房已經有「有」的同一種食材（有 `ingredient_id` 比 ID；自訂名稱比去掉前後空白、不分大小寫的名稱，且沒有 `ingredient_id`）就更新那一筆：放哪裡改成這次給的（沒給不動）、清掉快用完了、加入日期改成廚房的今天；沒有才照 `add_pantry_items` 的規則新增。全部成功或全部不做 |
 | `remove_pantry_item`、`restore_pantry_item` | 廚房成員 | 移除與復原；復原時同一種食材已經又被加回來，就併進現有那一筆（保留較早的加入日期與期限），被復原的那一筆維持移除 |
 | `merge_kitchen_into` | 來源廚房的管理者，且是目標廚房的成員 | 把一個廚房的食材與廚具搬到另一個，同一種食材合併 |
@@ -296,6 +296,7 @@
 | `pantry_items` 的 `running_low` 變成真 | 加一筆 `shopping_items`（`source = 'running_low'`，連到這樣食材）；清單上已經有同一種的，就把那一項連過來 |
 | `pantry_items` 的 `running_low` 變成假 | 連到它、還沒勾的 `running_low` 那一項刪掉；已經勾了的留著 |
 | `pantry_items` 移除 | 連到它的購物清單項目留著，`pantry_item_id` 設為空 |
+| `shopping_items` 寫入 | 名稱去掉前後空白；新增沒給 `sort_key` 的設成這個廚房的最大值＋1；改成別樣東西（`ingredient_id` 變了，或自訂名稱變了）時 `source` 改回 `manual`、清掉 `pantry_item_id` |
 | `recipes`（發佈、或已發佈的食譜改了菜名、心得、食材、做法、筆記） | 排一筆 `post_publish` 背景任務（同一篇同時只有一筆，`mode` 是 `publish` 或 `edit`）。背景回填（設了 `app.keep_updated_at`）不算；任何錯誤都吞掉，發佈與儲存不受影響 |
 | `preference_profiles`（維度或情境）、`bookmarks`（新增、取消收藏、連到食譜）、`ai_suggestion_cache`（回饋）、`pantry_items`（新增、移除、食材或廚房改變；同廚房的成員都標）、`chef_conversations`（偏好訊號）變更 | 把相關使用者的 `taste_profile_snapshots.stale` 設為真（已經是過期就不寫）；實際重算在 `ai` 函式裡做。`recipes` 的標籤（`ai_tags`）、亮點、狀態或刪除變更也標（M1b-04b）；重算時用 `taste_recorded_recipes` 讀自己最近 200 篇已發佈、有標籤的食譜（從收藏記錄的不重複算） |
 
