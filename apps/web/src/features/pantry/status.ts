@@ -1,4 +1,4 @@
-// 食材清單的狀態小圖示與篩選（02 C、17〈廚房清單〉〈食材的篩選〉）
+// 食材清單的狀態小圖示、排序與篩選（02 C、17〈廚房清單〉〈食材的篩選〉）
 import { expiryLevel, type TrackProps } from '@zhusha/core';
 import type { PantryItem } from '../../data/pantry.ts';
 
@@ -12,6 +12,32 @@ export function statusesOf(item: PantryItem, today: string): ItemStatus[] {
   if (item.want_to_use_soon) out.push('useSoon');
   if (item.running_low) out.push('runningLow');
   return out;
+}
+
+// 沒有狀態的排在所有狀態後面
+const STATUS_ORDER: ItemStatus[] = ['expired', 'soon', 'useSoon', 'runningLow'];
+
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+// 清單裡一個分區的順序：最重要的狀態在前；同一個狀態期限早的在前，沒有期限的在後；
+// 其餘新加入的在前。不看 updated_at，編輯過不換位置
+export function sortItems(items: PantryItem[], today: string): PantryItem[] {
+  return items
+    .map((item) => {
+      const status = statusesOf(item, today)[0];
+      const rank = status ? STATUS_ORDER.indexOf(status) : STATUS_ORDER.length;
+      // 沒有狀態的不看期限；'~' 排在所有日期後面
+      return { item, rank, due: (status && item.expires_at) || '~' };
+    })
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        compare(a.due, b.due) ||
+        compare(b.item.added_on, a.item.added_on) ||
+        compare(b.item.created_at, a.item.created_at) ||
+        compare(b.item.id, a.item.id),
+    )
+    .map(({ item }) => item);
 }
 
 export type PantryFilter = TrackProps<'pantry.filter'>['filter'];
@@ -28,13 +54,7 @@ export function parseFilter(value: string | null): PantryFilter | null {
   return PANTRY_FILTERS.find((f) => f === value) ?? null;
 }
 
-// 符合篩選的食材。「快到期」把已過期的排前面，其他照原本的順序
+// 符合篩選的食材。只挑不排，順序交給 sortItems
 export function filterItems(items: PantryItem[], filter: PantryFilter, today: string): PantryItem[] {
-  const matched = items
-    .map((item) => ({ item, statuses: statusesOf(item, today) }))
-    .filter(({ statuses }) => statuses.some((s) => MATCHES[filter].includes(s)));
-  if (filter === 'expiring') {
-    matched.sort((a, b) => Number(b.statuses[0] === 'expired') - Number(a.statuses[0] === 'expired'));
-  }
-  return matched.map(({ item }) => item);
+  return items.filter((item) => statusesOf(item, today).some((s) => MATCHES[filter].includes(s)));
 }

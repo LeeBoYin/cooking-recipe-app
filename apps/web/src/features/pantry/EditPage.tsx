@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { StorageZone } from '@zhusha/ingredients';
 import { useApplyPantryChanges, useCurrentKitchen, usePantryItems, useRemovePantryItem, useUpdatePantryItem } from '../../data/hooks.ts';
 import type { PantryItem } from '../../data/pantry.ts';
+import { setBackState } from '../shell/backState.ts';
 import { SubPage } from '../shell/SubPage.tsx';
 import { todayIn } from './dates.ts';
 import { ItemOptions } from './ItemOptions.tsx';
@@ -41,6 +42,8 @@ function Form({ item, today, kitchenId }: { item: PantryItem; today: string; kit
       });
       if (withList) await apply.mutateAsync({ add: [], update: [{ id: item.id, running_low: true }], shopping: low.shopping });
       if (low) lowShopping.notify(low);
+      // 回到清單時讓這張卡片閃一下
+      setBackState({ flash: item.id });
       void navigate(-1);
     } catch {
       setFailed(true);
