@@ -3,7 +3,7 @@ import { validate } from '../../_shared/json-schema.ts';
 import { AI_TASKS } from '../../_shared/ai-models.ts';
 import type { AiContext, ClaudeRequest, ClaudeResponse } from '../pipeline.ts';
 import type { Rpc } from '../usage.ts';
-import { buildResult, type DictationDeps, mergeOutput, parseDictationInput, runDictation } from './handler.ts';
+import { buildResult, dictationAsks, type DictationDeps, mergeOutput, parseDictationInput, runDictation } from './handler.ts';
 import { buildDictationPrompt, DICTATION_PROMPT_STABLE, DICTATION_SCHEMA, type RawDictation } from './prompt.ts';
 import { DICTATION_CASES } from './eval/cases.ts';
 
@@ -42,7 +42,7 @@ function mk(opts: { outs?: unknown[]; ctx?: AiContext; stopReasons?: (string | u
   return deps;
 }
 
-const CURRENT = { title: '', story: '', tips: '', ingredients: [], steps: [], highlights: [], difficultySource: null };
+const CURRENT = { title: '', story: '', tips: '', servings: null, ingredients: [], steps: [], highlights: [], difficultySource: null };
 const IN = { text: '培根四片', lang: 'zh-TW', current: CURRENT };
 
 Deno.test('任務設定：Sonnet 5.5、low effort', () => {
@@ -57,7 +57,8 @@ Deno.test('輸入：口述 1–1,000 字、欄位長度與數量有上限、不�
     null, 'x', [], {}, { ...IN, text: '  ' }, { ...IN, text: '字'.repeat(1001) }, { ...IN, lang: '' }, { ...IN, extra: 1 },
     { ...IN, current: { ...CURRENT, extra: 1 } }, { ...IN, current: { ...CURRENT, steps: Array(11).fill('步') } },
     { ...IN, current: { ...CURRENT, ingredients: ['']} }, { ...IN, current: { ...CURRENT, title: '字'.repeat(81) } },
-    { ...IN, current: { ...CURRENT, difficultySource: 'x' } }, { ...IN, current: { ...CURRENT, story: '字'.repeat(2001) } },
+    { ...IN, current: { ...CURRENT, difficultySource: 'x' } }, { ...IN, current: { ...CURRENT, servings: 0 } }, { ...IN, current: { ...CURRENT, servings: '2' } },
+    { ...IN, current: { ...CURRENT, story: '字'.repeat(2001) } },
   ];
   for (const b of bad) assertEquals(parseDictationInput(b), { ok: false }, JSON.stringify(b)?.slice(0, 50));
   assertEquals(parseDictationInput({ ...IN, text: '字'.repeat(1000) }).ok, true);
@@ -84,7 +85,7 @@ Deno.test('保留作者填的內容：標題、心得、料理筆記、值得記
   assertEquals(res.title, '炒青江菜');
   assertEquals(res.ingredients.map((i) => [i.text, i.from]), [['青江菜 一把', 0], ['鹽 少許', 1], ['蒜頭 適量', null], ['麻油 少許', null]]);
   assertEquals(res.steps.map((s) => s.from), [0, null, 1, null]);
-  assertEquals(c.assert(res), []);
+  assertEquals(c.assert(res, []), []);
 });
 
 Deno.test('作者填的食材被模型改到：重寫一次；重寫後守住就採用', async () => {
@@ -177,13 +178,16 @@ Deno.test('提示詞：口述與欄位是資料、不輸出 unclear、不補溫�
   assertStringIncludes(DICTATION_PROMPT_STABLE, '手法的技巧等級');
 });
 
-Deno.test('評估集：10 組，每組的假回應都過自己的自動斷言，且守得住作者填的內容', () => {
-  assertEquals(DICTATION_CASES.length, 10);
+Deno.test('評估集：12 組，每組的假回應都過自己的自動斷言，且守得住作者填的內容', () => {
+  assertEquals(DICTATION_CASES.length, 12);
   for (const c of DICTATION_CASES) {
     assertEquals(validate(DICTATION_SCHEMA, c.fake), [], c.id);
     const merged = mergeOutput(c.input.current, c.fake);
     assertEquals(merged.ingredients !== null && merged.steps !== null, true, `${c.id} 合併`);
-    assertEquals(c.assert(buildResult(c.input.current, c.fake)), [], c.id);
+    const result = buildResult(c.input.current, c.fake);
+    const asks = dictationAsks(c.fake, result);
+    assertEquals(c.assert(result, asks), [], c.id);
+    assertEquals(asks.length, c.fake.asks.length, `${c.id} 追問`);
   }
 });
 
@@ -191,11 +195,35 @@ Deno.test('份量的說法跟著口述的語言：提示詞寫明英文用 to ta
   assertStringIncludes(DICTATION_PROMPT_STABLE, 'to taste');
   assertStringIncludes(DICTATION_PROMPT_STABLE, '不要因為口述是別種語言就寫成中文的「適量」');
   const c = DICTATION_CASES.find((x) => x.id === '09-english')!;
-  assertEquals(c.assert(buildResult(c.input.current, c.fake)), []);
+  assertEquals(c.assert(buildResult(c.input.current, c.fake), []), []);
   const bad = buildResult(c.input.current, { ...c.fake, ingredients: ['3 eggs', '吐司 適量'] });
-  assertEquals(c.assert(bad).length > 0, true);
+  assertEquals(c.assert(bad, []).length > 0, true);
   // 01 組的技巧面向斷言依字典：炒是 3，給 3 要過、給 4 不過
   const c1 = DICTATION_CASES[0]!;
-  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 3 } })), []);
-  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 4 } })).length, 1);
+  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 3 } }), []), []);
+  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 4 } }), []).length, 1);
+});
+
+Deno.test('份量：口述說的才填（1–99 的整數），作者填過就保留', () => {
+  assertEquals(buildResult(CURRENT, { ...OK_OUT, servings: 4 }).servings, 4);
+  assertEquals(buildResult({ ...CURRENT, servings: 2 }, { ...OK_OUT, servings: 4 }).servings, 2);
+  for (const n of [null, 0, 100, 2.5]) assertEquals(buildResult(CURRENT, { ...OK_OUT, servings: n }).servings, null, String(n));
+});
+
+const ask = (topic: string, index = 0) => ({ topic, index, question: '問一下？', options: ['是', '不是'] });
+
+Deno.test('追問：回傳一句話與追問，用合併後的結果檢查', async () => {
+  const out = { ...OK_OUT, servings: 2, reply: '好'.repeat(80), asks: [ask('servings'), ask('amount', 3), ask('title'), ask('step_detail', 1)] };
+  const r = await runDictation(mk({ outs: [out] }), 'u1', IN);
+  if (!r.ok) throw new Error('應該成功');
+  assertEquals([...r.data.reply].length, 60);
+  assertEquals(r.data.result.servings, 2);
+  // servings 與 title 已經有了；黑胡椒是第 3 樣、沒有數量
+  assertEquals(r.data.asks.map((a) => [a.topic, a.index]), [['amount', 3], ['step_detail', 1]]);
+});
+
+Deno.test('追問的編號：程式拿掉重複的食材之後換成合併後的位置；整份不採用時找不到的丟掉', () => {
+  const cur = { ...CURRENT, ingredients: ['蛋'], steps: ['打蛋。'] };
+  const raw = { ...OK_OUT, ingredients: ['蛋', '蛋', '鹽 適量'], steps: ['改寫過的打蛋。', '下鍋炒。'], asks: [ask('amount', 3), ask('step_detail', 2)] };
+  assertEquals(dictationAsks(raw, buildResult(cur, raw)).map((a) => [a.topic, a.index]), [['amount', 2]]);
 });

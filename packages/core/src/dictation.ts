@@ -1,6 +1,7 @@
 // 用說的（M1b-03，03〈用說的：口述整理成食譜〉）：`ai` 函式 dictation 任務的輸入、回傳，
 // 以及「保留作者已經填的內容、只補新的」的合併規則。前端（心得還是原話的判斷）與 Edge Functions（合併）共用。
 import type { DifficultyValues } from './difficulty.ts';
+import type { RecipeAsk } from './recipe-chat.ts';
 
 export const DICTATION_MAX_CHARS = 1000; // 每次口述的字數上限
 export const DICTATION_LIMITS = { title: 80, story: 2000, tips: 1000, ingredient: 200, step: 500, ingredients: 60, steps: 10 } as const;
@@ -11,6 +12,7 @@ export interface DictationCurrent {
   title: string;
   story: string;
   tips: string;
+  servings: number | null;
   ingredients: string[];
   steps: string[];
   highlights: string[];
@@ -34,13 +36,15 @@ export interface DictationResult {
   title: string;
   story: string;
   tips: string;
+  servings: number | null; // 幾人份：作者填的，或口述裡說出口的；都沒有就是 null
   ingredients: DictationItem[];
   steps: DictationItem[];
   highlights: string[];
   difficulty: DifficultyValues | null; // 作者動過難易度（source 為 author）時是 null
 }
 
-export type DictationResponse = { status: 'ok'; result: DictationResult };
+// reply：大廚的一句話（可能是空字串）；asks：整理完的追問，index 對 result 裡的食材與步驟（1 起算）
+export type DictationResponse = { status: 'ok'; result: DictationResult; reply: string; asks: RecipeAsk[] };
 
 const norm = (s: string): string => s.trim();
 const cut = (s: string, max: number): string => ([...s].length > max ? [...s].slice(0, max).join('') : s);

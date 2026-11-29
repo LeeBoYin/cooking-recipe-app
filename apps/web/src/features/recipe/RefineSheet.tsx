@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { REFINE_MAX_CHARS, type RefineChange } from '@zhusha/core';
 import { Sheet } from '../../ui/Sheet.tsx';
-import { track } from '../../data/track.ts';
 import { describeChange } from './refine.ts';
 
 type Phase = { kind: 'speak' } | { kind: 'busy' } | { kind: 'confirm'; changes: RefineChange[] } | { kind: 'empty' } | { kind: 'unavailable' };
@@ -92,10 +91,7 @@ export function RefineSheet({
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    track('recipe.refine_by_voice', { result: 'cancelled', changeCount: Math.min(phase.changes.length, 30) });
-                    requestClose();
-                  }}
+                  onClick={requestClose}
                   className="min-h-12 rounded-full border border-line bg-transparent px-5 text-body font-[inherit] text-ink"
                 >
                   <FormattedMessage id="common.cancel" />

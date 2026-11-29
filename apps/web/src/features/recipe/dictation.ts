@@ -17,6 +17,7 @@ export function currentOf(form: EditorForm, dictation: string | null | undefined
     title: form.title.trim(),
     story: (own ?? form.story).trim(),
     tips: form.tips.trim(),
+    servings: form.servings,
     ingredients: form.ingredients.filter((i) => filled(i.text)).map((i) => i.text.trim()),
     steps: form.steps.filter((s) => filled(s.text)).map((s) => s.text.trim()),
     highlights: form.highlights,

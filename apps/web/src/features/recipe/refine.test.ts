@@ -15,7 +15,7 @@ const base = form({
 
 describe('refineCurrentOf', () => {
   it('空白列略過、文字去頭尾空白（編號就是略過之後的位置）', () => {
-    expect(refineCurrentOf(base)).toEqual({ title: '炒飯', story: '', tips: '先放涼', ingredients: ['蛋 2 顆', '蒜頭 3 瓣', '蔥花'], steps: ['炒蛋', '加蒜頭', '起鍋'] });
+    expect(refineCurrentOf(base)).toEqual({ title: '炒飯', story: '', tips: '先放涼', servings: 2, ingredients: ['蛋 2 顆', '蒜頭 3 瓣', '蔥花'], steps: ['炒蛋', '加蒜頭', '起鍋'] });
   });
 });
 
@@ -52,6 +52,10 @@ describe('applyChanges', () => {
     const f = form({ steps: [{ id: 's1', text: '炒蛋', photo }, { id: 's2', text: '起鍋' }] });
     const r = applyChanges(f, refineChanges(refineCurrentOf(f), { ...NONE, steps: [{ op: 'remove', index: 1, text: '' }] }));
     expect(r.form.steps.map((s) => [s.text, !!s.photo])).toEqual([['', true], ['起鍋', false]]);
+  });
+
+  it('改份量', () => {
+    expect(run({ ...NONE, fields: [{ field: 'servings', value: '4' }] }).form.servings).toBe(4);
   });
 
   it('沒有變更：表單原樣', () => {

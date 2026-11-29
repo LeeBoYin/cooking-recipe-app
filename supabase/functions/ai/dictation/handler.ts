@@ -1,8 +1,9 @@
 // dictation（M1b-03）：把口述整理進編輯頁的欄位。
 // 流程：驗證輸入 → 帳號與開關 → 組提示詞、呼叫 Claude → 驗證格式 → 程式合併（保留作者填的內容，只補新的）
-// → 作者原本的食材或步驟被模型改到就重寫一次，還是不行就那一份維持作者原本的 → 回傳。
+// → 作者原本的食材或步驟被模型改到就重寫一次，還是不行就那一份維持作者原本的 → 用合併後的結果篩追問 → 回傳。
 // 什麼都不存：口述原文與欄位由手機隨草稿存檔。紀錄只有數量與原因代號，不含口述與內容。
 import {
+  cleanRecipeAsks,
   DICTATION_HIGHLIGHTS,
   DICTATION_LIMITS,
   DICTATION_MAX_CHARS,
@@ -11,7 +12,12 @@ import {
   type DictationItem,
   type DictationResponse,
   type DifficultyValues,
+  filterRecipeAsks,
   mergeKeepingOriginals,
+  RECIPE_CHAT_MAX_ASKS,
+  type RecipeAsk,
+  recipeChatReply,
+  REFINE_SERVINGS,
 } from '../../../../packages/core/src/index.ts';
 import { type AiErrorCode, type Deps, runAi, type TaskDefinition } from '../pipeline.ts';
 import { recordOutcome, type Rpc } from '../usage.ts';
@@ -36,17 +42,18 @@ function strings(v: unknown, maxItems: number, maxChars: number): string[] | nul
 
 function parseCurrent(raw: unknown): DictationCurrent | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const { title, story, tips, ingredients, steps, highlights, difficultySource, ...rest } = raw as Record<string, unknown>;
+  const { title, story, tips, servings, ingredients, steps, highlights, difficultySource, ...rest } = raw as Record<string, unknown>;
   if (Object.keys(rest).length > 0) return null;
   if (typeof title !== 'string' || len(title) > DICTATION_LIMITS.title) return null;
   if (typeof story !== 'string' || len(story) > DICTATION_LIMITS.story) return null;
   if (typeof tips !== 'string' || len(tips) > DICTATION_LIMITS.tips) return null;
+  if (servings !== null && !(typeof servings === 'number' && Number.isInteger(servings) && servings >= 1 && servings <= 100)) return null;
   const ing = strings(ingredients, DICTATION_LIMITS.ingredients, DICTATION_LIMITS.ingredient);
   const stp = strings(steps, DICTATION_LIMITS.steps, DICTATION_LIMITS.step);
   const hl = strings(highlights, DICTATION_HIGHLIGHTS.length, 40);
   if (!ing || !stp || !hl) return null;
   if (difficultySource !== null && difficultySource !== 'author' && difficultySource !== 'ai') return null;
-  return { title, story, tips, ingredients: ing, steps: stp, highlights: hl, difficultySource };
+  return { title, story, tips, servings, ingredients: ing, steps: stp, highlights: hl, difficultySource };
 }
 
 export function parseDictationInput(raw: unknown): { ok: true; value: DictationInput } | { ok: false } {
@@ -72,6 +79,10 @@ export function mergeOutput(cur: DictationCurrent, raw: RawDictation): { ingredi
   };
 }
 
+// 口述裡說的份量：1–99 的整數才採用
+const spokenServings = (n: number | null): number | null =>
+  n !== null && Number.isInteger(n) && n >= REFINE_SERVINGS.min && n <= REFINE_SERVINGS.max ? n : null;
+
 // 整理成回給編輯頁的結果。作者填過的欄位原樣保留，空的才用模型的；作者填的食材或步驟被改到的那一份維持作者原本的
 export function buildResult(cur: DictationCurrent, raw: RawDictation): DictationResultData {
   const merged = mergeOutput(cur, raw);
@@ -94,11 +105,29 @@ export function buildResult(cur: DictationCurrent, raw: RawDictation): Dictation
     title: cur.title !== '' ? cur.title : cutTo(raw.title.trim(), DICTATION_LIMITS.title),
     story: cur.story !== '' ? cur.story : cutTo(raw.story.trim(), DICTATION_LIMITS.story),
     tips: cur.tips !== '' ? cur.tips : cutTo(raw.tips.trim(), DICTATION_LIMITS.tips),
+    servings: cur.servings ?? spokenServings(raw.servings),
     ingredients: merged.ingredients ?? keep(cur.ingredients),
     steps: merged.steps ?? keep(cur.steps),
     highlights,
     difficulty,
   };
+}
+
+// 模型的追問 → 可以顯示的追問，用合併後的結果檢查。模型的編號是它自己回的清單裡的位置，
+// 程式拿掉項目（重複、超過上限、整份不採用）之後會位移，所以用同一段文字找合併後的位置，找不到就丟掉那一題
+export function dictationAsks(raw: RawDictation, result: DictationResultData): RecipeAsk[] {
+  const ingredients = { from: raw.ingredients, to: result.ingredients, max: DICTATION_LIMITS.ingredient };
+  const steps = { from: raw.steps, to: result.steps, max: DICTATION_LIMITS.step };
+  const asks = cleanRecipeAsks(raw.asks).flatMap((a) => {
+    if (!(a.topic === 'amount' || a.topic === 'long_step' || a.topic === 'step_detail')) return [a];
+    const list = a.topic === 'amount' ? ingredients : steps;
+    const said = list.from[(a.index ?? 0) - 1]?.trim();
+    if (!said) return [];
+    const at = list.to.findIndex((i) => i.text.trim() === cutTo(said, list.max));
+    return at < 0 ? [] : [{ ...a, index: at + 1 }];
+  });
+  const recipe = { ...result, ingredients: result.ingredients.map((i) => i.text), steps: result.steps.map((s) => s.text) };
+  return filterRecipeAsks(asks, recipe, [], RECIPE_CHAT_MAX_ASKS) as RecipeAsk[];
 }
 
 export async function runDictation(deps: DictationDeps, userId: string, rawInput: unknown): Promise<DictationRunResult> {
@@ -141,5 +170,8 @@ export async function runDictation(deps: DictationDeps, userId: string, rawInput
   if (!raw) return { ok: false, error: 'invalid_output' };
   // 重寫後作者填的項目還是被改到：那一份不採用，維持作者原本的（buildResult 處理）
   if (problems.length > 0) await recordOutcome(deps.rpc, userId, 'dictation', 'blocked');
-  return { ok: true, data: { status: 'ok', result: buildResult(cur, raw) } };
+  const data = buildResult(cur, raw);
+  const asks = dictationAsks(raw, data);
+  console.log('ai: dictation asks', JSON.stringify({ asks: asks.length }));
+  return { ok: true, data: { status: 'ok', result: data, reply: recipeChatReply(raw.reply), asks } };
 }

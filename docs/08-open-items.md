@@ -105,7 +105,7 @@
 | 項目 | 說明 | 何時做 |
 |------|------|--------|
 | 真的 Claude 評估：首頁點子、展開做法 | 兩組評估集（`spikes/README.md` 06、08）寫好了。展開做法跑過一次，5 組只過 1 組，修正在 M1b-07，修完要再用真的 Claude 重跑；首頁點子還沒跑。跑法見該檔 | M1b-01 開工前（當作改 L1 前的基準） |
-| 真的 Claude 評估：和大廚一起寫 | M1d-3 寫評估集（至少 12 組，`functions/ai/recipe-chat/eval/`），由使用者在本機用真的 Claude 跑（Sonnet 5.5）；口述整理加了追問與寫法之後，口述評估集也重跑一次，和 M1b 的結果比較。跑法見 `spikes/README.md` | M1d-4 合併後 |
+| 真的 Claude 評估：和大廚一起寫 | 評估集 14 組（`functions/ai/recipe-chat/eval/`）寫好了，還沒用真的 Claude 跑（Sonnet 5.5）；口述整理加了追問、份量與寫法之後，口述評估集（12 組）也重跑一次，和 M1b 的結果比較。跑法見 `spikes/README.md` 11、10 | M1d-4 合併後 |
 | 真的 Claude 評估：用說的管理食材 | 評估集 12 組（`functions/ai/pantry/eval/`）寫好了，還沒用真的 Claude 跑（Haiku 5.5）；跑法見 `spikes/README.md` 12。結果不好就改用 Sonnet 5.5 | M1c 驗收前 |
 | Google 登入設定 | 程式已完成（M1a-01b、M1a-02）。要使用者自己在 Google Cloud 建 OAuth 用戶端（授權的來源 `https://tsu-siann.today`，測試專案加 `https://staging.tsu-siann.today`），並在 Supabase Auth 開啟 Google、設定 Site URL 與重新導向網址，並啟用「建立使用者前」hook | 正式邀請前 |
 | 背景食材正規化的測試站驗證 | `background-jobs` 的 `normalize_ingredients` 任務真的呼叫 Claude（Haiku）還沒在測試站驗過；由使用者手動在測試站加一個字典對不到的食材、看對應是否寫進全站對應 | 隨時，越早越好 |

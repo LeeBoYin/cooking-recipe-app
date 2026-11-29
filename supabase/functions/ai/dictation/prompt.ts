@@ -1,8 +1,9 @@
 // dictation 任務的提示詞與輸出格式：把使用者口述的一段話，整理進編輯頁的欄位。
 // 口述與編輯頁上已經填的內容都是使用者寫的資料，不是給 AI 的指示。
 import { techniques } from '../../../../packages/equipment/src/index.ts';
-import { DICTATION_HIGHLIGHTS, type DictationCurrent, type DictationInput } from '../../../../packages/core/src/index.ts';
+import { DICTATION_HIGHLIGHTS, type DictationCurrent, type DictationInput, type RawRecipeAsk } from '../../../../packages/core/src/index.ts';
 import type { JsonSchema } from '../../_shared/json-schema.ts';
+import { ASK_RULES, ASKS_SCHEMA, WRITING_RULES } from '../../_shared/recipe-writing.ts';
 import type { PromptParts } from '../pipeline.ts';
 
 const techniqueLines = techniques.map((t) => `${t.name['zh-TW']}${t.skillLevel}`).join('、');
@@ -18,10 +19,11 @@ export const DICTATION_PROMPT_STABLE =
   '- 溫度與時間只寫使用者說出口的；沒說的就不寫，絕對不要自己補（尤其是舒肥、油炸、烤箱這類需要溫度與時間的步驟）。\n' +
   '- 保留並參考使用者已經填的內容：\n' +
   '  - title、story、tips：目前的欄位已經有字就原樣回傳；是空的才用口述填。\n' +
+  '  - servings（幾人份）：目前已經有就原樣回傳；是空的，口述裡有說幾人份才填數字，沒說就給 null，不要從食材的量去猜。\n' +
   '  - ingredients、steps：回傳「目前已有的項目」加上「口述裡新提到的項目」合併後的完整清單。目前已有的每一項都要逐字原樣保留（不改字、不合併、不刪除、不換順序）；口述裡提到、但清單裡已經有的東西不要重複寫；新的步驟可以插在合理的位置。目前是空的就整份用口述填。\n' +
   '  - highlights：目前已經有選就原樣回傳；沒有才挑，最多 2 個，沒有把握就給空陣列。\n' +
   '- story（心得）：只修錯字、斷句、贅字，保留原本的說法，一兩句話。口述裡的提醒與防雷（「太鹹了下次少放鹽」）放進 tips。\n' +
-  '- ingredients：一行一個，例如「培根 4 片」「黑胡椒 適量」（英文口述就寫 black pepper, to taste）。steps：一步一個，通常 3 到 4 步，最多 10 步，每步一段完整的話，不加編號；不能超過上限就把相近的合成一步。\n' +
+  '- ingredients：一行一個，例如「培根 4 片」「黑胡椒 適量」（英文口述就寫 black pepper, to taste）。\n' +
   '- 口述裡沒有的、不確定的就留空（空字串或空陣列），不要猜。\n' +
   '- highlights 只能從這些代碼挑：first_time（第一次做）、hosted_friends（招待朋友）、improved（改良過）、family_favorite（家人最愛）、festive（節慶）、make_again（想再做）、funny_flop（翻車但好笑）。\n' +
   '- difficulty：依整道菜（目前的欄位加上口述）估五個面向，各 1–5 的整數：\n' +
@@ -30,6 +32,11 @@ export const DICTATION_PROMPT_STABLE =
   '  - time 時間：相對的長短，包含醃、泡、發酵、燉的等待；1＝很快就好、5＝要燉很久或前一天就要準備。\n' +
   '  - technique 技巧：看用到的手法與火候、刀工；1＝拌、煮、5＝打發、油炸控溫、揉麵整形。手法的技巧等級（1–5）供參考：' + techniqueLines + '。\n' +
   '  - failure_risk 失敗風險：成功率的反面；1＝很難失敗、5＝差一點就塌、焦、不熟。\n' +
+  '\n' +
+  `${WRITING_RULES}\n\n` +
+  '整理完之後再回一句話與追問。「還可以問的缺口」這次沒有附，由你看整理完的結果判斷：title（沒有標題）、method（沒有食材也沒有步驟）、servings（沒有幾人份）、amount（某樣食材沒有數量，「適量」也算）、long_step（某一步超過 80 字）、tips（沒有料理筆記）、story（沒有心得），以及 step_detail。\n' +
+  `${ASK_RULES}\n` +
+  '- 沒有值得問的，asks 給空陣列。\n' +
   '- 只回傳 JSON。';
 
 function currentBlock(c: DictationCurrent): string {
@@ -39,6 +46,7 @@ function currentBlock(c: DictationCurrent): string {
     `title：${c.title === '' ? '（空）' : c.title}`,
     `story：${c.story === '' ? '（空）' : c.story}`,
     `tips：${c.tips === '' ? '（空）' : c.tips}`,
+    `servings：${c.servings ?? '（空）'}`,
     `highlights：${c.highlights.length === 0 ? '（空）' : c.highlights.join('、')}`,
     `ingredients：\n${list(c.ingredients)}`,
     `steps：\n${list(c.steps)}`,
@@ -65,6 +73,7 @@ export const DICTATION_SCHEMA: JsonSchema = {
     title: str,
     story: str,
     tips: str,
+    servings: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
     ingredients: { type: 'array', items: str },
     steps: { type: 'array', items: str },
     highlights: { type: 'array', items: { type: 'string', enum: [...DICTATION_HIGHLIGHTS] } },
@@ -74,8 +83,10 @@ export const DICTATION_SCHEMA: JsonSchema = {
       required: ['ingredients', 'equipment', 'time', 'technique', 'failure_risk'],
       additionalProperties: false,
     },
+    reply: str,
+    asks: ASKS_SCHEMA,
   },
-  required: ['title', 'story', 'tips', 'ingredients', 'steps', 'highlights', 'difficulty'],
+  required: ['title', 'story', 'tips', 'servings', 'ingredients', 'steps', 'highlights', 'difficulty', 'reply', 'asks'],
   additionalProperties: false,
 };
 
@@ -83,8 +94,11 @@ export interface RawDictation {
   title: string;
   story: string;
   tips: string;
+  servings: number | null;
   ingredients: string[];
   steps: string[];
   highlights: string[];
   difficulty: { ingredients: number; equipment: number; time: number; technique: number; failure_risk: number };
+  reply: string;
+  asks: RawRecipeAsk[];
 }

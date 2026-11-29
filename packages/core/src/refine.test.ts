@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { refineChanges, type RawRefine, type RefineCurrent } from './refine.ts';
+import { applyRefineChanges, refineChanges, type RawRefine, type RefineCurrent } from './refine.ts';
 
 const CUR: RefineCurrent = {
   title: 'XO 醬炒飯',
   story: '很香',
   tips: '',
+  servings: 2,
   ingredients: ['飯 2 碗', '蒜頭 3 瓣', 'XO 醬 1 大匙'],
   steps: ['蒜頭爆香。', '加飯炒散。', '加 XO 醬拌炒。'],
 };
@@ -74,5 +75,33 @@ describe('refineChanges', () => {
     const many: RefineCurrent = { ...CUR, ingredients: Array.from({ length: 40 }, (_, i) => `食材${i}`) };
     const ops = Array.from({ length: 40 }, (_, i) => ({ op: 'replace', index: i + 1, text: `新${i}` }));
     expect(refineChanges(many, { ...NONE, ingredients: ops })).toHaveLength(30);
+  });
+
+  it('份量：1–99 的整數才採用，改成一樣的丟掉，不能清空', () => {
+    const set = (value: string, servings: number | null = 2) => refineChanges({ ...CUR, servings }, { ...NONE, fields: [{ field: 'servings', value }] });
+    expect(set(' 4 ')).toEqual([{ kind: 'field', field: 'servings', from: '2', to: '4' }]);
+    expect(set('99', null)).toEqual([{ kind: 'field', field: 'servings', from: '', to: '99' }]);
+    for (const bad of ['2', '02', '0', '100', '-1', '2.5', '兩', '', '4 人']) expect(set(bad)).toEqual([]);
+  });
+});
+
+describe('applyRefineChanges', () => {
+  it('套用欄位與清單；記下每一項原本是第幾項', () => {
+    const changes = refineChanges(CUR, {
+      fields: [{ field: 'servings', value: '4' }, { field: 'tips', value: '小火' }],
+      ingredients: [
+        { op: 'add', index: 0, text: '蔥 1 根' },
+        { op: 'remove', index: 2, text: '' },
+        { op: 'add', index: 2, text: '薑 2 片' },
+        { op: 'replace', index: 3, text: 'XO 醬 2 大匙' },
+      ],
+      steps: [],
+    });
+    const out = applyRefineChanges(CUR, changes);
+    expect(out.recipe).toMatchObject({ servings: 4, tips: '小火', title: 'XO 醬炒飯', steps: CUR.steps });
+    expect(out.recipe.ingredients).toEqual(['蔥 1 根', '飯 2 碗', '薑 2 片', 'XO 醬 2 大匙']);
+    expect(out.ingredientOrigins).toEqual([null, 0, null, 2]);
+    expect(out.stepOrigins).toEqual([0, 1, 2]);
+    expect(CUR.ingredients).toHaveLength(3);
   });
 });

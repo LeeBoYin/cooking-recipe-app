@@ -6,7 +6,7 @@ import { emptyForm, type EditorForm } from './model.ts';
 const photo = { id: 'p1', width: 1, height: 1 };
 const form = (over: Partial<EditorForm> = {}): EditorForm => ({ ...emptyForm(), ...over });
 const result = (over: Partial<DictationResult> = {}): DictationResult => ({
-  title: '', story: '', tips: '', ingredients: [], steps: [], highlights: [], difficulty: null, ...over,
+  title: '', story: '', tips: '', servings: null, ingredients: [], steps: [], highlights: [], difficulty: null, ...over,
 });
 
 describe('currentOf', () => {
@@ -17,7 +17,7 @@ describe('currentOf', () => {
       steps: [{ id: 's1', text: '炒' }, { id: 's2', text: '', photo }],
       difficulty: { values: { ingredients: 1, equipment: 1, time: 1, technique: 1, failure_risk: 1 }, source: 'author' },
     });
-    expect(currentOf(f, null)).toEqual({ title: '炒蛋', story: '', tips: '', ingredients: ['蛋 2 顆'], steps: ['炒'], highlights: [], difficultySource: 'author' });
+    expect(currentOf(f, null)).toEqual({ title: '炒蛋', story: '', tips: '', servings: 2, ingredients: ['蛋 2 顆'], steps: ['炒'], highlights: [], difficultySource: 'author' });
   });
   it('心得裡留著的原話不算作者寫的', () => {
     const f = withRawDictation(form({ story: '很累。' }), '培根先煎', null);

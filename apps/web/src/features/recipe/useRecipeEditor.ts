@@ -9,7 +9,7 @@ import type { Dictation, RecipeSource } from '@zhusha/shared-types';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { queryKeys } from '../../data/hooks.ts';
 import { currentUserId } from '../../data/account.ts';
-import { dictateRecipe, refineRecipe } from '../../data/ai.ts';
+import { chatRecipe, dictateRecipe } from '../../data/ai.ts';
 import { reportError } from '../../data/errors.ts';
 import { track } from '../../data/track.ts';
 import { trackErrorKind } from '../../data/trackError.ts';
@@ -399,11 +399,12 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   // 先問大廚要改哪些（不動表單）；作者在畫面上確認後才呼叫 applyRefine 套進還沒儲存的表單，按儲存才寫入
   const proposeRefine = useCallback(async (text: string): Promise<{ status: 'ok'; changes: RefineChange[] } | { status: 'unavailable' }> => {
     try {
-      const res = await refineRecipe({ text, lang: 'zh-TW', current: refineCurrentOf(formRef.current) });
-      track('recipe.refine_by_voice', { result: res.changes.length > 0 ? 'proposed' : 'empty', changeCount: res.changes.length });
+      // 目前的面板只說一句、只看要改的地方：不帶對話，也不要追問
+      const res = await chatRecipe({ turns: [{ role: 'user', text }], lang: 'zh-TW', current: refineCurrentOf(formRef.current), asked: [], askRemaining: 0 });
+      track('recipe.chat_turn', { result: res.changes.length > 0 ? 'changed' : 'no_change', changeCount: res.changes.length });
       return { status: 'ok', changes: res.changes };
     } catch {
-      track('recipe.refine_by_voice', { result: 'unavailable', changeCount: 0 });
+      track('recipe.chat_turn', { result: 'unavailable', changeCount: 0 });
       return { status: 'unavailable' };
     }
   }, []);
@@ -414,7 +415,6 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
       setForm(() => next);
       recordChefChanges(prev, next);
       aiFilledPending.current = 'ai_refine';
-      track('recipe.refine_by_voice', { result: 'applied', changeCount: Math.min(changes.length, 30) });
     },
     [recordChefChanges, setForm],
   );
