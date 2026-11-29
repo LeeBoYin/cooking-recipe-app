@@ -37,23 +37,14 @@ describe('stockZone', () => {
 });
 
 describe('stockBatches', () => {
-  it('取消勾選的只拿掉；新食材放進廚房', () => {
+  it('取消勾選的只拿掉；其他帶著放哪裡送出', () => {
     const [b] = stockBatches([shop('a', '豆腐', 'tofu'), shop('b', '衛生紙')], new Set(['a']), { a: 'freezer' }, [], {});
-    expect(b).toEqual({ updates: [], items: [{ id: 'a', zone: 'freezer' }], done: ['b'] });
+    expect(b).toEqual({ items: [{ id: 'a', zone: 'freezer' }], done: ['b'] });
   });
 
-  it('已經有的字典食材改了放哪裡，另外寫', () => {
-    const pantry = [have('p', '豆腐', 'tofu', 'fridge', true)];
-    const checked = [shop('a', '豆腐', 'tofu')];
-    expect(stockBatches(checked, new Set(['a']), { a: 'freezer' }, pantry, {})[0]).toEqual(
-      { updates: [{ id: 'p', zone: 'freezer' }], items: [{ id: 'a', zone: 'freezer' }], done: [] },
-    );
-    expect(stockBatches(checked, new Set(['a']), {}, pantry, {})[0]?.updates).toEqual([]);
-  });
-
-  it('已經有的自訂食材只取消快用完了，不多一筆', () => {
-    const [b] = stockBatches([shop('a', '阿嬤的辣醬')], new Set(['a']), {}, [have('p', '阿嬤的辣醬', null, 'seasoning', true)], {});
-    expect(b).toEqual({ updates: [{ id: 'p', zone: 'seasoning', running_low: false }], items: [], done: ['a'] });
+  it('沒改放哪裡就送廚房現在那一筆的', () => {
+    const pantry = [have('p', '阿嬤的辣醬', null, 'seasoning', true)];
+    expect(stockBatches([shop('a', '阿嬤的辣醬')], new Set(['a']), {}, pantry, {})[0]?.items).toEqual([{ id: 'a', zone: 'seasoning' }]);
   });
 
   it('超過 100 樣分批', () => {

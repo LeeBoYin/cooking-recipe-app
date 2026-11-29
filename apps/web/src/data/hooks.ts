@@ -32,7 +32,6 @@ import {
   type NewPantryItem,
   type PantryChanges,
   type PantryItemPatch,
-  type PantryItemUpdate,
   type StorageZone,
 } from './pantry.ts';
 import {
@@ -55,7 +54,7 @@ import {
 } from './equipment.ts';
 
 // 一次最多 100 樣（資料庫函式的上限）
-export type StockBatch = { updates: PantryItemUpdate[]; items: { id: string; zone: StorageZone }[]; done: string[] };
+export type StockBatch = { items: { id: string; zone: StorageZone }[]; done: string[] };
 
 export const queryKeys = {
   settings: ['me', 'settings'] as const,
@@ -235,14 +234,12 @@ export function useCheckShoppingItem(kitchenId: string | undefined) {
   });
 }
 
-// 買到的放進廚房。updates 是廚房已經有的那幾樣要改的設定（放哪裡、快用完了），要先寫：
-// 資料庫「加入」不會改已經有的食材放哪裡，自訂名稱重新加入則會多一筆
+// 買到的放進廚房
 export function useStockShoppingItems(kitchenId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (batches: StockBatch[]) => {
-      for (const { updates, items, done } of batches) {
-        if (updates.length > 0) await applyPantryChanges(kitchenId as string, { add: [], update: updates });
+      for (const { items, done } of batches) {
         await stockShoppingItems(kitchenId as string, items, done);
       }
     },
