@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DictationResult } from '@zhusha/core';
 import { applyResult, currentOf, hasRawDictation, withRawDictation } from './dictation.ts';
-import { edited, emptyForm, type EditorForm } from './model.ts';
+import { emptyForm, type EditorForm } from './model.ts';
 
 const photo = { id: 'p1', width: 1, height: 1 };
 const form = (over: Partial<EditorForm> = {}): EditorForm => ({ ...emptyForm(), ...over });
@@ -28,15 +28,15 @@ describe('currentOf', () => {
 });
 
 describe('applyResult', () => {
-  it('空白欄位直接填；新的食材與步驟標「新的」', () => {
+  it('空白欄位直接填；食材與步驟加進清單', () => {
     const { form: next, fieldCount } = applyResult(
       form(),
       result({ title: '培根高麗菜', story: '很下飯。', tips: '很鹹', ingredients: [{ text: '培根 4 片', from: null }], steps: [{ text: '煎', from: null }], highlights: ['make_again'], difficulty: { ingredients: 1, equipment: 1, time: 1, technique: 2, failure_risk: 1 } }),
       null,
     );
     expect([next.title, next.story, next.tips]).toEqual(['培根高麗菜', '很下飯。', '很鹹']);
-    expect(next.ingredients.map((i) => [i.text, i.isNew])).toEqual([['培根 4 片', true]]);
-    expect(next.steps.map((s) => [s.text, s.isNew])).toEqual([['煎', true]]);
+    expect(next.ingredients.map((i) => i.text)).toEqual(['培根 4 片']);
+    expect(next.steps.map((s) => s.text)).toEqual(['煎']);
     expect(next.highlights).toEqual(['make_again']);
     expect(next.difficulty).toEqual({ values: { ingredients: 1, equipment: 1, time: 1, technique: 2, failure_risk: 1 }, source: 'ai', estimatedFrom: 'recipe' });
     expect(fieldCount).toBe(7);
@@ -53,8 +53,8 @@ describe('applyResult', () => {
       null,
     );
     expect(next.title).toBe('我的菜');
-    expect(next.ingredients.map((i) => [i.id, i.text, i.isNew ?? false])).toEqual([['i1', '蛋', false], [expect.any(String), '蒜', true]]);
-    expect(next.steps.map((s) => [s.text, s.isNew ?? false, s.photo?.id])).toEqual([['洗', false, 'p1'], ['爆香', true, undefined], ['炒', false, undefined]]);
+    expect(next.ingredients.map((i) => [i.id, i.text])).toEqual([['i1', '蛋'], [expect.any(String), '蒜']]);
+    expect(next.steps.map((s) => [s.text, s.photo?.id])).toEqual([['洗', 'p1'], ['爆香', undefined], ['炒', undefined]]);
   });
   it('沒有文字但有照片的步驟留在原本的位置，空白的拿掉', () => {
     const f = form({ steps: [{ id: 's0', text: '', photo }, { id: 's1', text: '炒' }, { id: 's2', text: '' }] });
@@ -92,11 +92,5 @@ describe('withRawDictation', () => {
     const once = withRawDictation(form({ story: '心得' }), '第一段', null);
     const twice = withRawDictation(once, '第二段', '第一段');
     expect(twice.story).toBe('心得\n\n第二段');
-  });
-});
-
-describe('edited', () => {
-  it('編輯過「新的」標記就消失', () => {
-    expect(edited({ id: 'a', text: 'x', isNew: true }, { text: 'y' })).toEqual({ id: 'a', text: 'y' });
   });
 });

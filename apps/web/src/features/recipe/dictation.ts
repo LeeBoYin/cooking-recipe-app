@@ -30,7 +30,7 @@ export function withRawDictation(form: EditorForm, text: string, previous: strin
   return { ...form, story: storyWithDictation(own, text) };
 }
 
-// 把大廚整理好的結果填進表單。作者原本的食材與步驟（from 對應送出去的清單）原樣保留，新的標「新的」。
+// 把大廚整理好的結果填進表單。作者原本的食材與步驟（from 對應送出去的清單）原樣保留，新的用新的 id。
 // 沒有文字、也沒有照片的空白列直接拿掉；沒有文字但有照片的步驟留在原本的位置。
 // 回傳填了或補了幾個欄位（產品事件用，只有數量）。
 export function applyResult(form: EditorForm, result: DictationResult, dictation: string | null | undefined): { form: EditorForm; fieldCount: number } {
@@ -55,7 +55,7 @@ export function applyResult(form: EditorForm, result: DictationResult, dictation
   const sentIngredients = form.ingredients.filter((i) => filled(i.text));
   next.ingredients = result.ingredients.map((item): EditorIngredient => {
     const own = item.from === null ? undefined : sentIngredients[item.from];
-    return own ? { ...own } : { id: newId(), text: item.text, isNew: true };
+    return own ? { ...own } : { id: newId(), text: item.text };
   });
   if (result.ingredients.some((i) => i.from === null)) fieldCount++;
 
@@ -83,14 +83,17 @@ function mergeSteps(current: EditorStep[], items: DictationItem[]): EditorStep[]
     else if (s.photo) trailing.set(own.length - 1, [...(trailing.get(own.length - 1) ?? []), s]);
   }
   const out: EditorStep[] = [...(trailing.get(-1) ?? [])];
+  const added = new Set<string>(); // 這次大廚新加的步驟
   for (const item of items) {
     const mine = item.from === null ? undefined : own[item.from];
-    out.push(mine ? { ...mine } : { id: newId(), text: item.text, isNew: true });
+    const step = mine ? { ...mine } : { id: newId(), text: item.text };
+    if (!mine) added.add(step.id);
+    out.push(step);
     if (item.from !== null) out.push(...(trailing.get(item.from) ?? []));
   }
   // 只有照片的步驟讓總數超過上限時，從後面的新步驟開始拿掉
   while (out.length > recipeLimits.steps) {
-    const i = out.map((s) => s.isNew === true).lastIndexOf(true);
+    const i = out.map((s) => added.has(s.id)).lastIndexOf(true);
     if (i < 0) break;
     out.splice(i, 1);
   }

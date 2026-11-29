@@ -38,9 +38,8 @@ export type EditorPhoto = {
   thumbPath?: string;
   storagePath?: string;
 };
-// isNew：這次用說的新加的項目（旁邊顯示「新的」小標記）；作者編輯過那一項就拿掉。只存在編輯頁，不存進資料庫
-export type EditorStep = { id: string; text: string; photo?: EditorPhoto; isNew?: boolean };
-export type EditorIngredient = { id: string; text: string; isNew?: boolean };
+export type EditorStep = { id: string; text: string; photo?: EditorPhoto };
+export type EditorIngredient = { id: string; text: string };
 
 // 難易度：source 是 author（作者動過拉桿，AI 不再覆寫）或 ai（大廚估的）；estimatedFrom 只有 AI 估的才有
 export type EditorDifficulty = { values: DifficultyValues; source: 'author' | 'ai'; estimatedFrom?: 'recipe' | 'text' };
@@ -60,12 +59,6 @@ export type EditorForm = {
 };
 
 export const DEFAULT_SERVINGS = 2;
-
-// 作者編輯過這一項：「新的」標記就消失
-export function edited<T extends { isNew?: boolean }>(item: T, patch: Partial<T>): T {
-  const { isNew: _isNew, ...rest } = item;
-  return { ...rest, ...patch } as T;
-}
 
 // 新食譜預先帶入的內容（從收藏的點子「做了，記錄一篇」進來）：大廚展開好的食材與步驟，已經依偏好轉成編輯頁的文字
 export type EditorDraft = { servings: number; ingredients: EditorIngredient[]; steps: { id: string; text: string }[]; tips: string };

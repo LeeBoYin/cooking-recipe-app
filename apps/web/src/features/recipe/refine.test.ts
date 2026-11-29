@@ -22,7 +22,7 @@ describe('refineCurrentOf', () => {
 describe('applyChanges', () => {
   const run = (raw: RawRefine) => applyChanges(base, refineChanges(refineCurrentOf(base), raw));
 
-  it('改欄位；食材拿掉、改字（標「新的」）、新增（標「新的」），沒說到的列原樣', () => {
+  it('改欄位；食材拿掉、改字（沿用 id）、新增，沒說到的列原樣', () => {
     const r = run({
       fields: [{ field: 'title', value: '蒜香炒飯' }, { field: 'tips', value: '' }],
       ingredients: [{ op: 'remove', index: 2, text: '' }, { op: 'replace', index: 1, text: '蛋 3 顆' }, { op: 'add', index: 3, text: '白胡椒 適量' }],
@@ -31,10 +31,10 @@ describe('applyChanges', () => {
     expect(r.count).toBe(5);
     expect(r.form.title).toBe('蒜香炒飯');
     expect(r.form.tips).toBe('');
-    expect(r.form.ingredients.map((i) => [i.id, i.text, i.isNew ?? false])).toEqual([
-      ['i1', '蛋 3 顆', true],
-      ['i3', '蔥花', false],
-      [expect.any(String), '白胡椒 適量', true],
+    expect(r.form.ingredients.map((i) => [i.id, i.text])).toEqual([
+      ['i1', '蛋 3 顆'],
+      ['i3', '蔥花'],
+      [expect.any(String), '白胡椒 適量'],
     ]);
     expect(r.form.steps).toBe(base.steps);
   });
@@ -46,7 +46,6 @@ describe('applyChanges', () => {
     });
     expect(r.form.steps.map((s) => s.text)).toEqual(['先備料', '炒蛋', '盛起', '', '加蒜頭，炒香', '起鍋']);
     expect(r.form.steps.find((s) => s.id === 's2')?.photo).toEqual(photo);
-    expect(r.form.steps.filter((s) => s.isNew).map((s) => s.text)).toEqual(['先備料', '盛起', '加蒜頭，炒香']);
   });
 
   it('拿掉有照片的步驟：照片留成只有照片的步驟', () => {
