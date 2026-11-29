@@ -15,7 +15,6 @@ export function ShoppingRow({ item, onCheck, onRename, onNote, onDelete }: {
 }) {
   const intl = useIntl();
   const name = displayName(item);
-  const runningLow = item.source === 'running_low';
   const struck = item.checked ? 'text-ink-muted line-through' : '';
   return (
     <SortableItem
@@ -41,11 +40,10 @@ export function ShoppingRow({ item, onCheck, onRename, onNote, onDelete }: {
           onSave={onRename}
           className={`h-8 w-full text-[16px] ${struck || 'text-ink'}`}
         />
-        {/* 沒有備註、也沒有標籤時，點進名稱才出現備註那一行 */}
-        <div className={`-mt-1 items-center gap-1.5 text-small text-ink-muted ${item.note || runningLow ? 'flex' : 'hidden group-focus-within:flex'}`}>
-          {runningLow && <span className="flex-none px-1">{intl.formatMessage({ id: 'shopping.runningLow' })}</span>}
+        {/* 沒有備註時，點進名稱才出現備註那一行 */}
+        <div className={`-mt-1 items-center text-small text-ink-muted ${item.note ? 'flex' : 'hidden group-focus-within:flex'}`}>
           {/* iPhone 對焦小於 16px 的輸入框會放大整個畫面：字級維持 16px，整個縮成 13px */}
-          <div className={`h-[26px] min-w-0 flex-1 overflow-hidden ${item.note ? '' : 'hidden group-focus-within:block'}`}>
+          <div className="h-[26px] min-w-0 flex-1 overflow-hidden">
             <InlineField
               value={item.note ?? ''}
               label={intl.formatMessage({ id: 'shopping.note.label' }, { name })}

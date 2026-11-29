@@ -725,14 +725,14 @@ isOneToOne: false
                   ]
                 },"shopping_items": {
                   Row: {
-                    "checked": boolean,"created_at": string,"created_by": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"pantry_item_id": string | null,"raw_name": string,"sort_key": number,"source": string,"updated_at": string,"updated_by": string | null
+                    "checked": boolean,"created_at": string,"created_by": string | null,"id": string,"ingredient_id": string | null,"kitchen_id": string,"note": string | null,"pantry_item_id": string | null,"raw_name": string,"sort_key": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name": string,"sort_key": number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id": string,"ingredient_id"?: string | null,"kitchen_id": string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name": string,"sort_key": number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name"?: string,"sort_key"?: number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "checked"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string | null,"kitchen_id"?: string,"note"?: string | null,"pantry_item_id"?: string | null,"raw_name"?: string,"sort_key"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -892,7 +892,6 @@ isOneToOne: false
 "pantry_item_id": string | null,
 "raw_name": string,
 "sort_key": number,
-"source": string,
 "updated_at": string,
 "updated_by": string | null
             }[]
@@ -1306,6 +1305,37 @@ isOneToOne: false
         to: "pantry_items"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"restore_pantry_items":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "added_on": string,
+"alert_on": string | null,
+"alert_tier": string | null,
+"created_at": string,
+"created_by": string | null,
+"expires_at": string | null,
+"expiry_set_on": string | null,
+"id": string,
+"ingredient_id": string | null,
+"kitchen_id": string,
+"note": string | null,
+"raw_name": string,
+"removed_at": string | null,
+"removed_by": string | null,
+"removed_with_recipe_id": string | null,
+"running_low": boolean,
+"status": string,
+"still_there_asked_on": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"want_to_use_soon": boolean,
+"zone": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "pantry_items"
+        isOneToOne: false
+        isSetofReturn: true
       } },
 "restore_recipe":
 { Args: { "p_id": string }; Returns: {

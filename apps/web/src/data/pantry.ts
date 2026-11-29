@@ -76,6 +76,13 @@ export async function restorePantryItem(id: string): Promise<PantryItem> {
   return data;
 }
 
+// 一次復原好幾樣（最多 100 樣），全部成功或全部不做
+export async function restorePantryItems(ids: string[]): Promise<PantryItem[]> {
+  const { data, error } = await supabase().rpc('restore_pantry_items', { p_ids: ids });
+  if (error) throw error;
+  return data;
+}
+
 export async function updatePantryItem(id: string, patch: PantryItemPatch): Promise<PantryItem> {
   const { data, error } = await supabase().from('pantry_items').update(patch).eq('id', id).select('*').single();
   if (error) throw error;

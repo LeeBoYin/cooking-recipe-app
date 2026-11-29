@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PantryProposal } from '@zhusha/core';
 import type { PantryItem } from '../../../data/pantry.ts';
-import type { ShoppingItem } from '../../../data/shopping.ts';
-import { autoShopping, changeCount, dropAuto, editUpdate, pruneProposal, rowKey, stillThereCandidate, toChanges, toCurrent } from './card.ts';
+import { changeCount, editUpdate, pruneProposal, stillThereCandidate, toChanges, toCurrent } from './card.ts';
 
 const TODAY = '2026-11-29';
 const item = (id: string, ingredient_id: string | null, raw_name: string, patch: Partial<PantryItem> = {}): PantryItem =>
@@ -57,27 +56,6 @@ describe('整理卡', () => {
     expect(editUpdate(milk, rebought, { zone: 'freezer' })).toEqual({ ...rebought, zone: 'freezer' });
     expect(editUpdate({ ...milk, running_low: true }, rebought, { running_low: true })).toEqual({ ...rebought, running_low: true });
     expect(editUpdate(milk, { id: 'm', expires_at: '2026-12-01' }, { expires_at: null })).toEqual({ id: 'm' });
-  });
-
-  it('快用完了的列自動加購物清單；清單上有或整理卡已經列了就不重複', () => {
-    const p = proposal({ add: [add('豆腐', 'tofu', true)], update: [{ id: 'm', running_low: true }] });
-    expect(autoShopping(p, new Set(), [milk], []).map((a) => a.name)).toEqual(['牛奶', '豆腐']);
-    expect(autoShopping(p, new Set([rowKey.update({ id: 'm' })]), [milk], []).map((a) => a.name)).toEqual(['豆腐']);
-    const onList = [{ ingredient_id: 'milk', raw_name: '牛奶' } as ShoppingItem];
-    expect(autoShopping(p, new Set(), [milk], onList).map((a) => a.name)).toEqual(['豆腐']);
-    const explicit = { ...p, shopping: [{ name: '牛奶', ingredient_id: 'milk', note: '兩瓶' }] };
-    expect(autoShopping(explicit, new Set(), [milk], []).map((a) => a.name)).toEqual(['豆腐']);
-    expect(autoShopping(explicit, new Set([rowKey.shopping({ name: '牛奶' })]), [milk], []).map((a) => a.name)).toEqual(['牛奶', '豆腐']);
-  });
-
-  it('取消自動那一列：來源只有這件事就整列取消，否則只拿掉快用完了', () => {
-    const only = proposal({ update: [{ id: 'm', running_low: true }] });
-    expect([...dropAuto(only, new Set(), 'update:m').unchecked]).toEqual(['update:m']);
-    const more = proposal({ update: [{ id: 'm', running_low: true, zone: 'freezer' }], add: [add('豆腐', 'tofu', true)] });
-    expect(dropAuto(more, new Set(), 'update:m').proposal.update).toEqual([{ id: 'm', zone: 'freezer' }]);
-    expect(dropAuto(more, new Set(), 'add:豆腐').proposal.add[0]?.running_low).toBe(false);
-    const rebought = proposal({ update: [{ id: 'm', restock: true, running_low: true }] });
-    expect(dropAuto(rebought, new Set(), 'update:m').proposal.update).toEqual([{ id: 'm', restock: true, running_low: false }]);
   });
 
   it('套用：取消勾選與沒有要改的列不送；新增帶預設的放哪裡；同一列同一個 id', () => {

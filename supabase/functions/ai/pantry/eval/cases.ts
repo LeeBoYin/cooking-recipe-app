@@ -200,4 +200,16 @@ export const PANTRY_CASES: PantryCase[] = [
     ],
     fake: raw({ add: [{ name: '牛奶', zone: 'freezer' }], update: [{ item: 6, low: false }] }),
   },
+  {
+    id: '13-low-and-buy',
+    name: '快沒了又說要買',
+    input: input('牛奶快沒了，記得買'),
+    expectation: '牛奶標快用完了，同時放進購物清單。',
+    assert: ({ proposal: p }) => [
+      ...need(updateOf(p, ID.milk)?.running_low === true, '牛奶沒標快用完了'),
+      ...need(p.shopping.length === 1 && p.shopping[0]!.name.includes('牛奶'), '購物清單應該只加牛奶'),
+      ...empty(p, ['add', 'remove']),
+    ],
+    fake: raw({ update: [{ item: 1, low: true }], shopping: [{ name: '牛奶' }] }),
+  },
 ];

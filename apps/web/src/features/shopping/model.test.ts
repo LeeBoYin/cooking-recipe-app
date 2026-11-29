@@ -57,7 +57,7 @@ describe('stockBatches', () => {
 });
 
 const row = (id: string, sort_key: number, raw_name = id, ingredient_id: string | null = null) =>
-  ({ id, raw_name, ingredient_id, note: null, sort_key, checked: false, source: 'manual', pantry_item_id: null, created_at: '2026-11-29T00:00:00Z' }) as ShoppingItem;
+  ({ id, raw_name, ingredient_id, note: null, sort_key, checked: false, pantry_item_id: null, created_at: '2026-11-29T00:00:00Z' }) as ShoppingItem;
 
 describe('renameItem', () => {
   const list = [row('a', 1, '衛生紙'), row('b', 2, '雞蛋', 'egg')];
@@ -104,7 +104,7 @@ describe('加入與復原', () => {
   });
   it('復原帶著備註、位置與勾選', () => {
     expect(restoreItems([{ ...row('a', 1.5), note: '兩串', checked: true }])).toEqual([
-      { id: 'a', raw_name: 'a', ingredient_id: null, note: '兩串', sort_key: 1.5, checked: true, source: 'manual', pantry_item_id: null },
+      { id: 'a', raw_name: 'a', ingredient_id: null, note: '兩串', sort_key: 1.5, checked: true, pantry_item_id: null },
     ]);
   });
   it('分批', () => {

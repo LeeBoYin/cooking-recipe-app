@@ -1,5 +1,5 @@
 // 整理卡的純邏輯（M1c，02 C〈用說的管理食材〉）：送出去的食材、「還在嗎？」挑哪一樣、
-// 哪些列勾著、自動加進購物清單的列、使用者改過的列，以及「就這樣更新」要送什麼。不碰網路與畫面。
+// 哪些列勾著、使用者改過的列，以及「就這樣更新」要送什麼。不碰網路與畫面。
 import {
   PANTRY_NAME_MAX,
   PANTRY_VOICE_MAX_ITEMS,
@@ -8,9 +8,8 @@ import {
   type PantryProposal,
   type PantryUpdate,
 } from '@zhusha/core';
-import { getIngredient, sameItem, type ExistingItem, type StorageZone } from '@zhusha/ingredients';
+import { getIngredient, type StorageZone } from '@zhusha/ingredients';
 import type { PantryChanges, PantryItem } from '../../../data/pantry.ts';
-import type { ShoppingItem } from '../../../data/shopping.ts';
 import { zoneOf } from '../addDrafts.ts';
 import { daysBetween } from '../dates.ts';
 import { displayName } from '../labels.ts';
@@ -85,54 +84,6 @@ export function editUpdate(item: PantryItem, u: PantryUpdate, patch: Partial<Ret
   if (u.restock || next.running_low !== item.running_low) out.running_low = next.running_low;
   if (next.expires_at !== item.expires_at) out.expires_at = next.expires_at;
   return out;
-}
-
-export type AutoShopping = { key: string; name: string };
-
-const asItem = (a: Pick<PantryAdd, 'ingredient_id' | 'name'>): ExistingItem => ({ ingredient_id: a.ingredient_id, raw_name: a.name });
-
-// 標了快用完了的列，資料庫會自動加進購物清單。清單上已經有、或整理卡的購物清單已經勾了同一樣的不另外列。
-// key 是來源那一列
-export function autoShopping(
-  p: PantryProposal,
-  unchecked: ReadonlySet<string>,
-  items: readonly PantryItem[],
-  shopping: readonly ShoppingItem[],
-): AutoShopping[] {
-  const wanted: ExistingItem[] = [...shopping, ...p.shopping.filter((s) => !unchecked.has(rowKey.shopping(s))).map(asItem)];
-  const out: AutoShopping[] = [];
-  const push = (key: string, item: ExistingItem, name: string) => {
-    if (wanted.some((w) => sameItem(w, item))) return;
-    wanted.push(item);
-    out.push({ key, name });
-  };
-  for (const u of p.update) {
-    const item = items.find((i) => i.id === u.id);
-    if (!item || u.running_low !== true || item.running_low || unchecked.has(rowKey.update(u))) continue;
-    push(rowKey.update(u), item, displayName(item));
-  }
-  for (const a of p.add) {
-    if (!a.running_low || unchecked.has(rowKey.add(a))) continue;
-    push(rowKey.add(a), asItem(a), itemName(a));
-  }
-  return out;
-}
-
-// 取消自動那一列＝來源那一列不標快用完了；來源只有這一件事時，整列取消勾選
-export function dropAuto(p: PantryProposal, unchecked: ReadonlySet<string>, key: string): { proposal: PantryProposal; unchecked: Set<string> } {
-  const next = new Set(unchecked);
-  const update = p.update.map((u) => {
-    if (rowKey.update(u) !== key) return u;
-    if (u.restock) return { ...u, running_low: false };
-    if (Object.keys(fieldsOf(u)).length === 1) {
-      next.add(key);
-      return u;
-    }
-    const { running_low: _, ...rest } = u;
-    return rest;
-  });
-  const add = p.add.map((a) => (rowKey.add(a) === key ? { ...a, running_low: false } : a));
-  return { proposal: { ...p, add, update }, unchecked: next };
 }
 
 // 有對到字典就用字典的名稱（和新增食材頁一樣）

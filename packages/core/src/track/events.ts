@@ -89,12 +89,17 @@ export const TRACK_EVENTS = {
   'pantry.add': { method: e(['typed', 'voice', 'shopping']), count: n(100) },
   // 食材清單的篩選
   'pantry.filter': { filter: e(['expiring', 'running_low', 'use_soon']) },
+  // 食材一次選好幾樣的批次動作與樣數（復原不另外記）。不記名稱
+  'pantry.bulk': {
+    action: e(['shopping', 'use_soon', 'clear_use_soon', 'running_low', 'clear_running_low', 'remove']),
+    count: n(100),
+  },
   // 用說的管理食材：打開面板；套用整理卡時記幾輪、各幾樣。不記說的話與食材名稱
   'pantry.voice': {},
   'pantry.voice_apply': { turns: n(5), adds: n(100), updates: n(100), removes: n(100), shopping: n(100) },
   // 購物清單：怎麼加的與幾樣；放進廚房與只拿掉的樣數；改了哪一欄；移除（按 X 或清掉勾起來的）與復原幾樣；
   // 拖曳排序；分享（分享選單或複製）。不記名稱與備註
-  'shopping.add': { method: e(['typed', 'voice', 'running_low', 'recipe']), count: n(100) },
+  'shopping.add': { method: e(['typed', 'voice', 'recipe']), count: n(100) },
   'shopping.stock': { stocked: n(100), skipped: n(100) },
   'shopping.edit': { field: e(['name', 'note']) },
   'shopping.remove': { method: e(['row', 'checked']), count: n(1000) },

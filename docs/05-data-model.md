@@ -156,7 +156,7 @@ erDiagram
   Kitchen ||--o{ PantryItem : "食材"
   Kitchen ||--o{ KitchenEquipment : "廚具"
   Kitchen ||--o{ ShoppingItem : "購物清單"
-  PantryItem ||--o| ShoppingItem : "快用完了時自動加入"
+  PantryItem ||--o| ShoppingItem : "從食材加到清單"
   User ||--o{ ChefConversation : "和大廚聊聊"
   User ||--|| PreferenceProfile : "口味地圖"
   QuizItem }o--o{ PreferenceDimension : "對應維度"
@@ -388,7 +388,7 @@ interface PantryItem extends KitchenEntity {   // 屬於廚房，同廚房的成
   zone: StorageZone;
   addedOn: LocalDate;         // 加入的日期
   wantToUseSoon: boolean;     // 🔥 想先用掉（使用者手動）
-  runningLow: boolean;        // 🪫 快用完了（使用者手動）；再加入同一種食材時由資料庫清掉；設為 true 時自動加進購物清單
+  runningLow: boolean;        // 🪫 快用完了（使用者手動）；再加入同一種食材時由資料庫清掉
   expiresAt?: LocalDate;      // 選填：使用者自己設定的期限，以廚房時區解讀；有值才會提醒。只有一種期限，過了一律不推薦；不做系統估算
   expirySetOn?: LocalDate;    // 設定期限的那天，計算提醒比例用；由資料庫在期限變動時填
   status: 'active' | 'removed';   // removed 不區分用掉或丟掉、不問原因
@@ -411,16 +411,15 @@ interface ShoppingItem extends KitchenEntity {   // 屬於廚房，同廚房的�
   ingredientId?: string;      // 對應到字典；對應不到或不是食材（例：衛生紙）時為空
   rawName: string;            // 使用者原本輸入的名稱
   note?: string;              // 選填，例「兩盒」「要小罐的」；最多 100 字
-  source: 'manual' | 'running_low';   // 自己加的，或因為食材標了「快用完了」由資料庫自動加的
-  pantryItemId?: string;      // running_low 時連到那樣食材；食材移除後設為空，這一項留著
+  pantryItemId?: string;      // 從食材清單加進來的連到那樣食材；食材移除後設為空，這一項留著
   checked: boolean;           // 買到了（勾起來）
   sortKey: number;            // 清單上的順序，小的在前。新項目由資料庫設成這個廚房目前的最大值＋1；拖曳排序時只改拖的那一項（取前後兩項的中間值）
 }
 ```
 
 - 買到後「放進廚房」或使用者刪掉，這一項就直接刪除，不留紀錄。使用者刪掉的，手機在提示還在時可以用同一個 ID 原樣加回去（含備註、順序、勾選）。
-- 名稱可以直接改，手機重新比對字典；改成清單上已經有的同一種時由唯一索引擋下（自訂名稱不分大小寫、不計前後空白）。改成別樣東西時，資料庫把 `source` 改回 `manual`、清掉 `pantryItemId`。
-- 取消「快用完了」時，還沒勾的那一項由資料庫刪除；已經勾了的留著。
+- 名稱可以直接改，手機重新比對字典；改成清單上已經有的同一種時由唯一索引擋下（自訂名稱不分大小寫、不計前後空白）。改成別樣東西時，資料庫清掉 `pantryItemId`。
+- 標或取消「快用完了」不會動到購物清單。
 
 
 ### Recipe — 食譜
@@ -1170,7 +1169,7 @@ interface ConnectedAiClient {         // 外部 AI 連接器的授權紀錄（M4
 | 自己打的食材之後被 AI 對到字典 | 如果同一個廚房已經有那一種食材，兩筆合併成一筆（保留較早的加入日期與較早的期限），不讓唯一性限制擋下背景處理 |
 | 合併食材（加入別人的廚房時搬過去） | 和目標廚房已經有的同一種食材合併成一筆，保留較早的加入日期與較早的期限；廚具照樣搬過去 |
 | 兩人同時加同一種食材 | 新增一律用「已經有就更新日期、沒有才新增」（upsert）的寫法 |
-| 購物清單同一種東西只有一項 | `shopping_items (kitchen_id, ingredient_id) WHERE ingredient_id IS NOT NULL`；對不到字典的用 `(kitchen_id, lower(raw_name)) WHERE ingredient_id IS NULL`。再加一次就不重複加；快用完了自動加入時，已經有同一種的就連到那一項 |
+| 購物清單同一種東西只有一項 | `shopping_items (kitchen_id, ingredient_id) WHERE ingredient_id IS NOT NULL`；對不到字典的用 `(kitchen_id, lower(raw_name)) WHERE ingredient_id IS NULL`。再加一次就不重複加 |
 | 同一個人在同一個廚房同時只有一段成員關係 | `kitchen_members (kitchen_id, user_id) WHERE left_at IS NULL` |
 | 同一篇朋友的食譜只收藏一次 | `bookmarks (user_id, recipe_id) WHERE kind = 'friend_recipe' AND deleted_at IS NULL` |
 | 每人對每篇食譜，每種反應最多一個（不同反應可以同時按） | `reactions (user_id, recipe_id, kind)` |
