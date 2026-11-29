@@ -139,6 +139,7 @@
   "pantry.low.combined": "{marked}，{shopping}",
   "pantry.removed.empty": "最近沒有移除的食材。",
   "pantry.filter.aria": "篩選食材",
+  "pantry.filter.button": "篩選",
   "pantry.filter.clear": "取消篩選",
   "pantry.voice.open": "用說的整理食材",
   "pantry.voice.title": "請大廚幫我整理",

@@ -10,7 +10,7 @@ const OPTION: Record<PantryFilter, { label: string; icon: IconName }> = {
 };
 const ORDER: PantryFilter[] = ['expiring', 'use_soon', 'running_low'];
 
-// 動作列左邊的篩選（17〈食材的篩選〉）：沒篩選時是一顆漏斗圖示，點了下方跳出小選單；
+// 動作列左邊的篩選（17〈食材的篩選〉）：沒篩選時是「漏斗 篩選」按鈕，點了下方跳出小選單；
 // 選了之後變成「漏斗 快到期 ✕」膠囊，點膠囊換一項、點 ✕ 取消。一次一項，選單只列有東西符合的
 export function FilterMenu({ filters, active, onChange }: {
   filters: PantryFilter[];
@@ -78,9 +78,10 @@ export function FilterMenu({ filters, active, onChange }: {
           aria-expanded={open}
           aria-label={menuLabel}
           onClick={() => setOpen((v) => !v)}
-          className="flex size-11 items-center justify-center rounded-card border-0 bg-transparent text-ink-muted"
+          className="flex h-11 items-center gap-1 rounded-card border-0 bg-transparent px-2 font-[inherit] text-caption font-bold text-ink-muted"
         >
-          <Icon name="filter" size={20} />
+          <Icon name="filter" size={18} />
+          <FormattedMessage id="pantry.filter.button" />
         </button>
       )}
       {open && (
