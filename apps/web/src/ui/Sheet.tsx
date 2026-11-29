@@ -14,7 +14,7 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // locked：做事做到一半不能關（遮罩、Escape、拖曳都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
 // 內容放在可捲動的 body 裡，把手固定在上方。
 // size：固定高度的白底面板，高度跟著鍵盤上方的可見範圍，header、footer 固定不跟著捲。
-// tall 約 85%（整理面板）；half 約 60%（和大廚一起寫）：後面的頁面看得到，遮罩淡一點、點了不關，滑動不傳到整個網頁。
+// 這兩種面板的滑動都不傳到整個網頁。tall 約 85%（整理面板）；half 約 60%（和大廚一起寫）：後面的頁面看得到，遮罩淡一點、點了不關。
 // onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
@@ -46,7 +46,7 @@ export function Sheet({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const viewport = useVisualViewportFit(root, !!size);
-  useContainTouchScroll(root, size === 'half');
+  useContainTouchScroll(root, !!size);
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
