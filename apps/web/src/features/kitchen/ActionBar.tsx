@@ -13,7 +13,7 @@ export type SelectMode = {
   onToggleAll: () => void;
 };
 
-// 食材與廚具共用的動作列：右邊「選取」（食材）與「＋ 新增…」；左邊是食材的篩選（`left`）。
+// 食材與廚具共用的動作列：左邊「選取」（食材）接食材的篩選（`left`），右邊「＋ 新增…」。
 // 都是圖示加文字、沒有外框；只有「新增」有淡淡的底色。選取模式時「新增」藏起來。
 export function ActionBar({
   left, addTo, addId, addFocuses = false, select,
@@ -30,19 +30,19 @@ export function ActionBar({
   return (
     <div className="flex items-center justify-between">
       <div className="flex min-w-0 items-center gap-1">
-        {select && selecting && (
-          <button type="button" onClick={select.onToggleAll} className={quiet}>
+        {select && (selecting || select.canSelect) && (
+          <button type="button" onClick={selecting ? select.onToggleAll : select.onToggle} className={quiet}>
             <Icon name="select" size={18} />
-            <FormattedMessage id={select.allShown ? 'kitchen.list.selectNone' : 'kitchen.list.selectAll'} />
+            <FormattedMessage id={!selecting ? 'kitchen.list.select' : select.allShown ? 'kitchen.list.selectNone' : 'kitchen.list.selectAll'} />
           </button>
         )}
         {left}
       </div>
       <div className="ml-auto flex items-center gap-1">
-        {select && (selecting || select.canSelect) && (
+        {select && selecting && (
           <button type="button" onClick={select.onToggle} className={quiet}>
-            <Icon name={selecting ? 'close' : 'select'} size={18} />
-            <FormattedMessage id={selecting ? 'kitchen.list.selectCancel' : 'kitchen.list.select'} />
+            <Icon name="close" size={18} />
+            <FormattedMessage id="kitchen.list.selectCancel" />
           </button>
         )}
         {!selecting && (
