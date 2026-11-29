@@ -155,6 +155,8 @@ erDiagram
   Allergen ||--o{ DietaryProfile : "過敏原"
   Kitchen ||--o{ PantryItem : "食材"
   Kitchen ||--o{ KitchenEquipment : "廚具"
+  Kitchen ||--o{ ShoppingItem : "購物清單"
+  PantryItem ||--o| ShoppingItem : "快用完了時自動加入"
   User ||--o{ ChefConversation : "和大廚聊聊"
   User ||--|| PreferenceProfile : "口味地圖"
   QuizItem }o--o{ PreferenceDimension : "對應維度"
@@ -276,7 +278,6 @@ interface RegionProfile {
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 例：台灣 3–5 春
   usesSolarTerms: boolean;            // 是否使用 24 節氣（台灣之後開啟）
   holidays: Holiday[];
-  commonPantryIngredientIds: string[];   // 快速盤點的常見食材（約 40 樣，含葉菜、肉這類常變動的）
   stapleIngredientIds: string[];         // 新手引導 ⑦ 的常備食材（約 30–40 樣，放得久的：乾貨、罐頭、冷凍、蛋、根莖類）
   pantrySeasoningIds: string[];          // 新手引導 ⑦ 的醬料櫃（約 30 種當地常見的醬料與調味料）；地區沒有清單時用台灣的
   dataStatus: 'full' | 'partial';     // 資料完整度，partial 時只用有的部分
@@ -387,20 +388,37 @@ interface PantryItem extends KitchenEntity {   // 屬於廚房，同廚房的成
   zone: StorageZone;
   addedOn: LocalDate;         // 加入的日期
   wantToUseSoon: boolean;     // 🔥 想先用掉（使用者手動）
-  expiresAt?: LocalDate;      // 選填：使用者自己設定的期限，以廚房時區解讀；有值才會提醒
-  dateType?: 'use-by' | 'best-before';   // 有效日期／賞味期限；不做系統估算
+  runningLow: boolean;        // 🪫 快用完了（使用者手動）；再加入同一種食材時由資料庫清掉；設為 true 時自動加進購物清單
+  expiresAt?: LocalDate;      // 選填：使用者自己設定的期限，以廚房時區解讀；有值才會提醒。只有一種期限，過了一律不推薦；不做系統估算
   expirySetOn?: LocalDate;    // 設定期限的那天，計算提醒比例用；由資料庫在期限變動時填
   status: 'active' | 'removed';   // removed 不區分用掉或丟掉、不問原因
   removedAt?: Instant;        // 「我的 → 最近刪除」清單用，可復原（復原就改回 active）
   removedBy?: string;         // 哪位成員移除的
-  alertNotified?: { tier: 'soon' | 'expiring' | 'expired' | 'past_best'; on: LocalDate };   // 到期提醒已經通知到哪一級（🟡🟠🔴⚪）；存在廚房層級，一人處理（移除或改日期）後所有成員的提醒一起消失；改日期時清空
+  alertNotified?: { tier: 'soon' | 'expiring' | 'expired'; on: LocalDate };   // 到期提醒已經通知到哪一級（🟡🟠🔴）；存在廚房層級，一人處理（移除或改日期）後所有成員的提醒一起消失；改日期時清空
   stillThereAskedOn?: LocalDate;  // 上次問「還在嗎？」的日期，避免重複問；使用者回答「還在」也記在這裡
   note?: string;
 }
 ```
 
 - 誰加的看 `createdBy`、誰移除的看 `removedBy`。兩位家人同時操作同一樣食材時，後送到的為準（只會是「有」或「沒有」，影響很小）。
-- 不記數量、用量、丟棄原因，也沒有購物清單與廚具使用事件。
+- 不記數量、用量、丟棄原因，也沒有廚具使用事件。
+- 放哪裡的預設：新增時用這個廚房最近一筆同一種食材的 `zone`（含 30 天內移除、還沒清掉的），沒有就用字典的 `defaultStorage`。
+
+### ShoppingItem — 購物清單的一項
+
+```ts
+interface ShoppingItem extends KitchenEntity {   // 屬於廚房，同廚房的成員共用；不記數量、價格
+  ingredientId?: string;      // 對應到字典；對應不到或不是食材（例：衛生紙）時為空
+  rawName: string;            // 使用者原本輸入的名稱
+  note?: string;              // 選填，例「兩盒」「要小罐的」；最多 100 字
+  source: 'manual' | 'running_low';   // 自己加的，或因為食材標了「快用完了」由資料庫自動加的
+  pantryItemId?: string;      // running_low 時連到那樣食材；食材移除後設為空，這一項留著
+  checked: boolean;           // 買到了（勾起來）
+}
+```
+
+- 買到後「放進廚房」或使用者刪掉，這一項就直接刪除，不留紀錄、不能復原。
+- 取消「快用完了」時，還沒勾的那一項由資料庫刪除；已經勾了的留著。
 
 
 ### Recipe — 食譜
@@ -1150,6 +1168,7 @@ interface ConnectedAiClient {         // 外部 AI 連接器的授權紀錄（M4
 | 自己打的食材之後被 AI 對到字典 | 如果同一個廚房已經有那一種食材，兩筆合併成一筆（保留較早的加入日期與較早的期限），不讓唯一性限制擋下背景處理 |
 | 合併食材（加入別人的廚房時搬過去） | 和目標廚房已經有的同一種食材合併成一筆，保留較早的加入日期與較早的期限；廚具照樣搬過去 |
 | 兩人同時加同一種食材 | 新增一律用「已經有就更新日期、沒有才新增」（upsert）的寫法 |
+| 購物清單同一種東西只有一項 | `shopping_items (kitchen_id, ingredient_id) WHERE ingredient_id IS NOT NULL`；對不到字典的用 `(kitchen_id, lower(raw_name)) WHERE ingredient_id IS NULL`。再加一次就不重複加；快用完了自動加入時，已經有同一種的就連到那一項 |
 | 同一個人在同一個廚房同時只有一段成員關係 | `kitchen_members (kitchen_id, user_id) WHERE left_at IS NULL` |
 | 同一篇朋友的食譜只收藏一次 | `bookmarks (user_id, recipe_id) WHERE kind = 'friend_recipe' AND deleted_at IS NULL` |
 | 每人對每篇食譜，每種反應最多一個（不同反應可以同時按） | `reactions (user_id, recipe_id, kind)` |
@@ -1223,7 +1242,8 @@ interface ConnectedAiClient {         // 外部 AI 連接器的授權紀錄（M4
 | 食材有哪些 | `pantry_items (kitchen_id, status)` 取目前廚房、狀態為 active 的食材（通常只有幾十到幾百筆） |
 | 設了期限、快到期的 | 同上，篩有 `expires_at` 的，依比例計算提醒狀態；計算函式放在 `packages/core`，排程推播也用同一個 |
 | 最近刪除的食材（可復原） | `pantry_items (kitchen_id, removed_at)` |
-| 常買清單 | `pantry_items (kitchen_id, ingredient_id, added_on)`：過去 30 天加入過的食材依筆數排序（已移除的也算；再加入已有的食材只更新日期，所以一筆代表一段「有」的期間）；次數不顯示。新廚房用 `RegionProfile.commonPantryIngredientIds` |
+| 購物清單 | `shopping_items (kitchen_id)`（通常只有幾樣到幾十樣） |
+| 新增時放哪裡的預設 | `pantry_items (kitchen_id, ingredient_id, added_on)`：同一種食材最近一筆的 `zone` |
 | 食譜時間軸 | `recipes.cooked_dates`（GIN 索引）展開成「食譜＋日期」、依月分組，只取 published、未刪除；又做了一次的那天顯示那次的照片與一句話 |
 | 草稿匣 | `recipes (user_id, status)` 取 draft |
 | 依「值得記住的原因」瀏覽（第一次做的…） | `recipes.highlights`（GIN 索引） |

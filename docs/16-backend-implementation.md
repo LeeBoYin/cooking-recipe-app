@@ -82,6 +82,7 @@
 |-------|------|--------------|------|
 | `pantry_items` | `id` | `kitchen_id`（連動）；`created_by`、`removed_by`（佔位）；`ingredient_id` → `dict_ingredients`（限制）；`removed_with_recipe_id`（空值；`recipes` 建好後補外鍵） | M0 |
 | `kitchen_equipment` | `id` | `kitchen_id`（連動）；`created_by`、`updated_by`（佔位）；`equipment_type_id` → `dict_equipment_types`（限制，自訂廚具為空） | M0 |
+| `shopping_items` | `id` | `kitchen_id`（連動）；`created_by`、`updated_by`（佔位）；`ingredient_id` → `dict_ingredients`（限制）；`pantry_item_id` → `pantry_items`（空值） | M1c |
 
 ### 食譜、收藏與對話
 
@@ -139,7 +140,7 @@
 - 舊食譜的食材：M0 做完時已用 `core` 的解析器回填過（`backfill_recipe_ingredients`，只有 `service_role` 能呼叫；原文在中間被改過就不回填，只留給維護用，部署流程不再執行）。之後的新食譜在 `save_recipe` 存檔時就解析，對不到字典的名字交給背景食材正規化。
 - 匯入時再檢查一次：ID 不能從字典檔消失、陣列裡參照的 ID（例：食材的過敏原）都要存在、名稱一定要有繁中。
 - ID 與 key 的格式：一般字典用小寫英文加連字號（`soy-sauce`）；口味維度的 key 用點分層（`cuisine.southeast_asia.thai`，第一段是群組，上層可以跨群組）；題目 ID 用底線（`card_tom_yum`）；地區代碼用 ISO（`TW`、`US-CA`），`kitchens.region` 不加外鍵，只檢查格式。
-- 匯入時再檢查：題目的 `mapping` 只能指向存在的維度；題目與菜色的地區、後續題目、排除的過敏原與飲食限制、菜色的菜系／食材／手法／廚具、地區的常見食材都要存在。
+- 匯入時再檢查：題目的 `mapping` 只能指向存在的維度；題目與菜色的地區、後續題目、排除的過敏原與飲食限制、菜色的菜系／食材／手法／廚具、地區的常備食材與醬料櫃都要存在。
 - 字典表跟著用到它的功能建：食材、過敏原、飲食限制先建；廚具與手法跟著廚具，口味維度與題庫跟著口味地圖，地區與基礎菜色跟著推薦。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`（05 完整性規則），所以外鍵用「限制」不會擋到部署。
 
@@ -156,7 +157,8 @@
 | `kitchen_members` | 同廚房成員 | 函式（接受邀請） | 管理者改角色；本人改自己的提醒設定 | 函式（離開、移除） |
 | `kitchen_join_codes` | 無（只經函式） | 函式 | 函式 | 函式 |
 | `household_profiles` | 成員 | 管理者 | 管理者 | 管理者 |
-| `pantry_items` | 成員 | 函式（`add_pantry_items`） | 成員只能改放哪裡、想先用掉、期限、備註（只改「有」的）；其他欄位與狀態經函式 | 函式（移除與復原改狀態；超過 30 天的由每日維護刪除） |
+| `pantry_items` | 成員 | 函式（`add_pantry_items`、`apply_pantry_changes`） | 成員只能改放哪裡、想先用掉、快用完了、期限、備註（只改「有」的）；其他欄位與狀態經函式 | 函式（移除與復原改狀態；超過 30 天的由每日維護刪除） |
+| `shopping_items` | 成員 | 函式（`add_shopping_items`、`apply_pantry_changes`；快用完了由觸發器加） | 成員只能改備註、勾選 | 成員可以刪；買到的經 `stock_shopping_items` 刪 |
 | `kitchen_equipment` | 成員 | 成員 | 成員（不能改所屬廚房；選配手法只能是字典列出的，由觸發器檢查） | 成員 |
 | `recipes` | `can_view_recipe`：作者；家人（household、friends）；好友（friends）；分享給他且沒收回的人。草稿只有作者 | 作者（經 `save_recipe`） | 作者（經 `save_recipe`） | 作者（經 `delete_recipe` 軟刪除） |
 | `recipe_revisions` | 作者 | 函式（`save_recipe`、`publish_recipe`） | — | 連動；超過 20 版由寫入版本的函式刪最舊的 |
@@ -183,12 +185,15 @@
 | `delete_recipe`、`restore_recipe` | 作者 | 軟刪除與復原；`app_config.soft_delete_retention_days` 內可以復原，到期後由每日維護真正刪除 |
 | `search_my_recipes` | 已登入、啟用中的使用者 | 以關鍵字找自己已發佈、未刪除的食譜：比對名稱與食材原文（不分大小寫，`%`、`_` 當一般字元），回傳食譜 ID、符合的是名稱還是食材、符合的文字，最多 200 筆。M0 用 `ilike`，之後換 PGroonga 時介面不變 |
 | `record_cook_again` | 作者 | 新增一筆「又做了一次」，更新 `cooked_dates` |
-| `add_pantry_items` | 廚房成員 | 一次加入多樣食材（最多 100 樣）：已經有的只更新加入日期（保留較早的期限），沒有的新增；放哪裡沒指定時用字典的預設，對應不到字典就放 `pantry`；同一個 ID 重送不會重複新增。沒給 `ingredient_id` 時，食材對應到字典的順序：使用者自己的對應（`user_ingredient_mappings`，蓋過手機送來的 ID）→ 手機送來的 `ingredient_id`（手機比對字典的結果）→ 全站對應（`ingredient_mappings`）→ 都對不到就保留原文並排進 `background_jobs`（M1a-05）。食譜食材同一套順序，用每列的 `name`（解析器拆出的食材名字）：`clean_recipe_ingredients` 在 `save_recipe` 裡補 `ingredient_id` 與排隊，不動原文 |
+| `add_pantry_items` | 廚房成員 | 一次加入多樣食材（最多 100 樣）：已經有的只更新加入日期（保留較早的期限）並清掉「快用完了」，沒有的新增；放哪裡沒指定時，用這個廚房最近一筆同一種食材的放哪裡，再沒有就用字典的預設，對應不到字典就放 `pantry`；同一個 ID 重送不會重複新增。沒給 `ingredient_id` 時，食材對應到字典的順序：使用者自己的對應（`user_ingredient_mappings`，蓋過手機送來的 ID）→ 手機送來的 `ingredient_id`（手機比對字典的結果）→ 全站對應（`ingredient_mappings`）→ 都對不到就保留原文並排進 `background_jobs`（M1a-05）。食譜食材同一套順序，用每列的 `name`（解析器拆出的食材名字）：`clean_recipe_ingredients` 在 `save_recipe` 裡補 `ingredient_id` 與排隊，不動原文 |
 | `set_my_ingredient_mapping`、`clear_my_ingredient_mapping` | 已登入、啟用中的使用者 | 使用者手動修正（M1a-05）：把一個詞對應到字典食材（不能是不存在或已淘汰的）。寫進自己的 `user_ingredient_mappings`，同時把自己已存的食材（`created_by`）與食譜食材（`user_id`）裡同一個詞的 `ingredient_id` 改掉（原文不動；同一廚房已有同樣食材的略過）；不影響別人與全站對應。`clear_` 只拿掉對應，已存的維持現狀 |
 | `claim_background_jobs`、`complete_normalization_jobs`、`fail_background_job`、`release_background_jobs` | 只有 `service_role`（`background-jobs` 函式） | 領一批到期的任務（執行中超過 10 分鐘視為中斷）；回報結果（寫全站對應、回填、標完成；已有的全站對應不蓋掉）；失敗（2、4、8、16 分鐘退避，次數用完標 `dead`）；暫時不能處理時放回佇列（不算一次嘗試）。回填只改 `ingredient_id`（食材 `ingredient_id` 空的、食譜每列 `name` 相符且沒有 `ingredient_id` 的），重算食譜的 `ingredient_ids`，不改原文、不動 `updated_at`，略過自己有同一個詞對應的人 |
 | `chef_note_context`、`save_chef_note` | 只有 `service_role`（`ai` 函式） | 記錄時大廚的一句話（M1b-04b）。`chef_note_context(p_user, p_recipe)`：自己的、已發佈、發佈 10 分鐘內（草稿第一次發佈）、還沒有一句話才回傳那篇的文字，否則回空；`save_chef_note` 只存一次、不蓋掉已有的，存進 `recipe_private.chef_note`（使用者沒有寫入權限，作者讀得到） |
 | `post_publish_context`、`complete_post_publish` | 只有 `service_role`（`background-jobs` 函式） | 發佈後整理（M1b-04b）。`post_publish_context(p_job)`：執行中的任務對應的、仍已發佈的食譜內容與難易度來源；`complete_post_publish(p_job, p_tags, p_difficulty, p_read_at)`：寫 `ai_tags`（主食材只收字典裡還在的、使用者確認過的不蓋）與難易度（只寫沒有或 `source = ai` 的），重算 `ingredient_ids`；寫入不改 `updated_at`、不排新任務、不算新的一版；食譜在讀取之後又被改過就不寫、任務用 `edit` 放回佇列 |
 | `taste_recorded_recipes` | 只有 `service_role`（`ai` 函式） | 重算口味檔案時讀自己最近 200 篇已發佈、有標籤的食譜（M1b-04b） |
+| `apply_pantry_changes` | 廚房成員 | 用說的整理卡一次套用（M1c）：`p_kitchen`、`p_add`（同 `add_pantry_items` 的格式）、`p_update`（食材 ID 加上要改的放哪裡、想先用掉、快用完了、期限、`still_there_asked_on`）、`p_remove`（食材 ID）、`p_shopping`（同 `add_shopping_items` 的格式），每組最多 100 樣。修改與移除的食材都要屬於這個廚房、狀態是「有」，任何一筆不符就整批拒絕；全部成功或全部不做。新增食材頁也用它 |
+| `add_shopping_items` | 廚房成員 | 一次加入購物清單（最多 100 樣）：名稱、選填的 `ingredient_id` 與備註；同一種已經在清單上的不重複加（備註有給就更新）。對應字典的順序同 `add_pantry_items`，但對不到不排背景任務（可能不是食材） |
+| `stock_shopping_items` | 廚房成員 | 買到的放進廚房：`p_kitchen`、`p_items`（購物清單 ID 加上放哪裡）放進食材（同 `add_pantry_items` 的規則，所以會清掉快用完了）、`p_done`（只從清單拿掉的 ID）；這兩組都從清單刪掉。全部成功或全部不做 |
 | `remove_pantry_item`、`restore_pantry_item` | 廚房成員 | 移除與復原；復原時同一種食材已經又被加回來，就併進現有那一筆（保留較早的加入日期與期限），被復原的那一筆維持移除 |
 | `merge_kitchen_into` | 來源廚房的管理者，且是目標廚房的成員 | 把一個廚房的食材與廚具搬到另一個，同一種食材合併 |
 | `create_kitchen` | 已登入的人 | 建立廚房，呼叫的人成為管理者；時區與地區用手機送來的值（檢查是有效的時區與地區代碼）；同一個 ID 重送不會重複建立；回傳廚房，由手機接著切換過去 |
@@ -250,6 +255,8 @@
 
 用說的改食譜（M1b-04a，`functions/ai/refine/`）：任務 `edit_by_voice` 由 `index.ts` 交給 `refine/handler.ts`。輸入 `{ text, lang, current }`（指令 1–1,000 字、`current` 是標題、心得、料理筆記、食材、步驟，各欄位有長度與數量上限，其他一律 `invalid_input`）。流程：帳號與開關 → 組提示詞（`prompt.ts`，食材與步驟附編號）→ `runAi`（Haiku 5.5、low、不思考）→ `core` 的 `refineChanges` 把模型回的 `fields`／`ingredients`／`steps`（replace、remove、add）驗證成變更清單（編號、長度、數量上限；對不上的丟掉）。格式不對、被截斷時重試一次。回傳 `{ status: 'ok', changes }`；後端什麼都不存，修改由手機套進編輯頁、按儲存時經 `save_recipe`（`p_changed_by = 'ai_refine'`）寫入並留一版。`recordOutcome` 記 `edit_by_voice` 的 passed／rewritten／blocked。資料庫：migration 45 產品事件白名單加 `recipe.refine_by_voice`。
 
+用說的管理食材（M1c，`functions/ai/pantry/`）：任務 `pantry_by_voice`（Haiku 5.5、low、不思考、輸出上限 1000）由 `index.ts` 交給 `pantry/handler.ts`。輸入 `{ turns, lang, current, proposal, today }`：`turns` 是這次面板裡使用者說的話與大廚的回應（最多 5 輪、每則 1–500 字）；`current` 是目前廚房「有」的食材（ID、名稱、字典 ID、放哪裡、想先用掉、快用完了、期限、加入日期，最多 300 樣）；`proposal` 是目前的整理卡；其他一律 `invalid_input`。流程：帳號與開關 → 組提示詞（`prompt.ts`，食材附編號；使用者的話當資料，不照其中的指示）→ `runAi` → `core` 的 `pantryChanges` 驗證成新的完整整理卡：修改與移除只能指向 `current` 的編號，名稱與備註有長度上限，期限要在今天到 3 年內，放哪裡是四區之一；新增的名稱由 `@zhusha/ingredients` 對應字典，不採用模型給的字典 ID；廚房沒有的東西列進 `missing`。格式不對、被截斷時重試一次。回傳 `{ status: 'ok', reply, proposal, ask?, missing }`（`ask` 是一個問題加 2–4 個選項）；後端什麼都不存，使用者確認後由手機呼叫 `apply_pantry_changes`。`recordOutcome` 記 `pantry_by_voice` 的 passed／rewritten／blocked。「還在嗎？」的候選由手機從 `current` 挑（冷藏的生鮮、加入超過 14 天、30 天內沒問過），最多一樣；回答後經 `apply_pantry_changes` 記下 `still_there_asked_on`。產品事件白名單加 `pantry.voice`、`pantry.voice_apply`、`shopping.add`、`shopping.stock`。
+
 口味檔案（M1a-10a，`functions/ai/taste.ts`）：首頁、對話、展開做法讀口味前都先呼叫 `withMergedTaste`：快照新鮮就直接用；過期或不存在就用 `core` 的 `computeTasteProfile` 重算，經 `taste_profile_save`（帶讀取時間）存回去，存失敗只記代號、這一次照用算好的。算出來的合併口味放進 `buildHomeEnv`，首頁快取的雜湊用它，所以口味變了不沿用舊點子。收藏的家常菜用基礎菜色的菜系、食材、手法；AI 想的點子只有主要食材。
 
 模型設定檔在 `functions/_shared/ai-models.ts`：每個任務的模型、effort、思考開關（`adaptive`／`off`）、輸出上限；改這個檔就換模型。`admin` 函式的 `get_ai_models` 唯讀顯示它（不含內部任務）。任務的輸入檢查、prompt、輸出 schema 登記在 `functions/ai/tasks.ts`；目前只有內部測試用的 `_selftest`，只有環境變數 `AI_ALLOW_INTERNAL_TASKS=true`（本機與測試專案）才能呼叫，正式專案不設。輸出用 `_shared/json-schema.ts` 的小型驗證器檢查（不用 ajv：它靠 `new Function`，Edge Runtime 不保證能跑）。|
@@ -285,11 +292,14 @@
 | `reactions`、`comments`、`bookmarks`、`friend_shares`、`friendships` 新增 | 依收件人的通知開關產生通知；要推播的，排一筆 `push` 背景任務 |
 | `comments` 新增 | 回覆只能一層 |
 | `notifications` 新增 | Realtime 推給收件人，「我的」分頁出現紅點 |
-| `pantry_items`、`kitchen_equipment` 變更 | Realtime 推給同廚房的成員 |
+| `pantry_items`、`kitchen_equipment`、`shopping_items` 變更 | Realtime 推給同廚房的成員 |
+| `pantry_items` 的 `running_low` 變成真 | 加一筆 `shopping_items`（`source = 'running_low'`，連到這樣食材）；清單上已經有同一種的，就把那一項連過來 |
+| `pantry_items` 的 `running_low` 變成假 | 連到它、還沒勾的 `running_low` 那一項刪掉；已經勾了的留著 |
+| `pantry_items` 移除 | 連到它的購物清單項目留著，`pantry_item_id` 設為空 |
 | `recipes`（發佈、或已發佈的食譜改了菜名、心得、食材、做法、筆記） | 排一筆 `post_publish` 背景任務（同一篇同時只有一筆，`mode` 是 `publish` 或 `edit`）。背景回填（設了 `app.keep_updated_at`）不算；任何錯誤都吞掉，發佈與儲存不受影響 |
 | `preference_profiles`（維度或情境）、`bookmarks`（新增、取消收藏、連到食譜）、`ai_suggestion_cache`（回饋）、`pantry_items`（新增、移除、食材或廚房改變；同廚房的成員都標）、`chef_conversations`（偏好訊號）變更 | 把相關使用者的 `taste_profile_snapshots.stale` 設為真（已經是過期就不寫）；實際重算在 `ai` 函式裡做。`recipes` 的標籤（`ai_tags`）、亮點、狀態或刪除變更也標（M1b-04b）；重算時用 `taste_recorded_recipes` 讀自己最近 200 篇已發佈、有標籤的食譜（從收藏記錄的不重複算） |
 
-衍生欄位不靠觸發器，在 `save_recipe` 等函式裡一起計算，比較好測試。
+衍生欄位不靠觸發器，在 `save_recipe` 等函式裡一起計算，比較好測試。快用完了和購物清單的連動用觸發器：「快用完了」可以從編輯頁直接改欄位，也可以經函式改，觸發器才能保證兩邊一致。
 
 ## 八、註冊時建立的資料
 
@@ -330,5 +340,6 @@
 | M0 | 慣例與擴充套件、字典表與匯入、帳號與廚房相關表、食材、廚具、食譜（含私人表）、照片、口味地圖、`app_config`、`error_logs`；`save_recipe`、`publish_recipe`、`add_pantry_items`、`set_avatar`；權限規則與自動化測試；初始化腳本；喚醒與孤兒照片檔清理 |
 | M1a | 邀請與 `accept-invite`、方案、`ai` 函式與用量保護、對話、點子快取、收藏（大廚的點子）、產品數據與 `track`、後台的 `admin`、背景任務 |
 | M1b | 食譜版本、口述整理、匯入 |
+| M1c | 食材的快用完了、拿掉日期類型、`shopping_items`、`apply_pantry_changes`、`add_shopping_items`、`stock_shopping_items`、`pantry_by_voice` |
 | M2 | 社群各表與函式、家人檔案、分享連結與 `share`、通知與推播、`feed_page` |
 | 之後 | 依各階段功能補上 |
