@@ -13,6 +13,7 @@ import { IdeaCarousel } from './IdeaCarousel.tsx';
 import { IdeaSkeletons } from './IdeaSkeletons.tsx';
 import { IdeaSheet } from './IdeaSheet.tsx';
 import { useResumableChat } from '../chat/useChat.ts';
+import { primeKeyboard } from '../../ui/primeKeyboard.ts';
 import { trackIdea, trackIdeaShown, type IdeaSource } from './trackIdea.ts';
 
 // 登入後的首頁：大廚區塊＋大廚的點子。先顯示上次的點子，再問後端（後端決定用快取或重新想，見 03〈第二階段〉）。
@@ -106,7 +107,10 @@ export function HomePage() {
         {resumable && resumeLine && (
           <button
             type="button"
-            onClick={() => void navigate('/chat', { state: { resume: true } })}
+            onClick={() => {
+              primeKeyboard();
+              void navigate('/chat', { state: { resume: true } });
+            }}
             aria-label={intl.formatMessage({ id: 'home.chat.resumeLabel' }, { line: resumeLine })}
             className="flex h-11 items-center gap-2 rounded-card border-0 bg-surface px-3 text-left font-[inherit] text-[14px] text-ink"
           >
@@ -124,8 +128,9 @@ export function HomePage() {
           <input
             type="text"
             readOnly
-            onFocus={(e) => {
-              e.currentTarget.blur();
+            onFocus={() => {
+              // 對話頁一打開就對焦輸入框；先在點擊的當下叫出鍵盤（也讓這個框失去焦點）
+              primeKeyboard();
               void navigate('/chat');
             }}
             placeholder={intl.formatMessage({ id: resumable ? 'home.chatPlaceholderResume' : 'home.chatPlaceholder' })}
