@@ -24,8 +24,8 @@ export function describeChange(c: RefineChange): { kind: RefineChange['kind']; o
 }
 
 // 變更清單的編號對的是「送出去的清單」（略過空白列）。這裡把它對回表單上的列：
-// 改到的與新加的列標「新的」；沒說到的列（含只有照片的步驟）原樣留著。
-function applyList<T extends { id: string; text: string; isNew?: boolean }>(
+// 改到的列沿用原本的 id，新加的列用新的 id；沒說到的列（含只有照片的步驟）原樣留著。
+function applyList<T extends { id: string; text: string }>(
   rows: T[],
   kind: 'ingredient' | 'step',
   changes: RefineChange[],
@@ -49,7 +49,7 @@ function applyList<T extends { id: string; text: string; isNew?: boolean }>(
     if (change?.op === 'remove') {
       // 步驟拿掉時，步驟上的照片一起留不住：只拿掉文字，有照片的步驟留成只有照片的步驟
       if (kind === 'step' && (row as unknown as EditorStep).photo) out.push({ ...row, text: '' });
-    } else if (change?.op === 'replace') out.push({ ...row, text: change.to, isNew: true });
+    } else if (change?.op === 'replace') out.push({ ...row, text: change.to });
     else out.push(row);
     out.push(...(addAfter.get(sent) ?? []).map(make));
   });
@@ -59,7 +59,7 @@ function applyList<T extends { id: string; text: string; isNew?: boolean }>(
 export function applyChanges(form: EditorForm, changes: RefineChange[]): { form: EditorForm; count: number } {
   const next: EditorForm = { ...form };
   for (const c of changes) if (c.kind === 'field') next[c.field] = c.to;
-  next.ingredients = applyList<EditorIngredient>(form.ingredients, 'ingredient', changes, (text) => ({ id: newId(), text, isNew: true }), () => false);
-  next.steps = applyList<EditorStep>(form.steps, 'step', changes, (text) => ({ id: newId(), text, isNew: true }), (s) => !!s.photo);
+  next.ingredients = applyList<EditorIngredient>(form.ingredients, 'ingredient', changes, (text) => ({ id: newId(), text }), () => false);
+  next.steps = applyList<EditorStep>(form.steps, 'step', changes, (text) => ({ id: newId(), text }), (s) => !!s.photo);
   return { form: next, count: changes.length };
 }

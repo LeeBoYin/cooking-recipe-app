@@ -25,6 +25,8 @@ import {
   subscribeUploads,
 } from '../../photos/uploadQueue.ts';
 import { applyResult, currentOf, withRawDictation } from './dictation.ts';
+import { isMarkField } from './marks.ts';
+import { useChefMarks } from './useChefMarks.ts';
 import { applyChanges, refineCurrentOf } from './refine.ts';
 import {
   allPhotos,
@@ -82,6 +84,10 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   const [previews, setPreviews] = useState<ReadonlyMap<string, string>>(new Map());
   const previewUrls = useRef(new Map<string, string>());
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+
+  // 改過的地方：大廚新增或改過的地方與原本的內容
+  const chefMarks = useChefMarks();
+  const { record: recordChefChanges, remove: removeMarks } = chefMarks;
 
   const uploads = useSyncExternalStore(subscribeUploads, getUploadState);
   const uploaded = useSyncExternalStore(subscribeUploads, getUploadedPhotoIds);
@@ -279,7 +285,28 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   }, [removed]);
 
   // ---- 其他欄位 ----
-  const patchForm = useCallback((patch: Partial<EditorForm>) => setForm((f) => ({ ...f, ...patch })), [setForm]);
+  // 作者自己改的都走下面這幾個：改到的那一項拿掉大廚的標記
+  const patchForm = useCallback(
+    (patch: Partial<EditorForm>) => {
+      setForm((f) => ({ ...f, ...patch }));
+      removeMarks(...Object.keys(patch).filter(isMarkField));
+    },
+    [removeMarks, setForm],
+  );
+  const setIngredientText = useCallback(
+    (id: string, text: string) => {
+      setForm((f) => ({ ...f, ingredients: f.ingredients.map((i) => (i.id === id ? { ...i, text } : i)) }));
+      removeMarks(`ingredient:${id}`);
+    },
+    [removeMarks, setForm],
+  );
+  const setStepText = useCallback(
+    (id: string, text: string) => {
+      setForm((f) => ({ ...f, steps: f.steps.map((s) => (s.id === id ? { ...s, text } : s)) }));
+      removeMarks(`step:${id}`);
+    },
+    [removeMarks, setForm],
+  );
   // 新增的列回傳 ID，畫面用它把游標放進去
   const addStep = useCallback((): string | null => {
     if (!canAddStep(formRef.current)) return null;
@@ -330,7 +357,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
 
   // ---- 用說的 ----
   // entry：speak 是說了一段新的；organize 是 AI 不能用時原話放進了心得，之後按「讓大廚整理」用存著的原話再跑一次。
-  // 成功：把整理好的內容填進欄位（作者填的原樣保留，新的標「新的」）。
+  // 成功：把整理好的內容填進欄位（作者填的原樣保留，大廚填的地方做標記）。
   // 失敗：speak 把原話放進心得（照樣能發佈），organize 什麼都不動。回傳結果給畫面顯示。
   const runDictation = useCallback(
     async (text: string, entry: 'speak' | 'organize'): Promise<'ok' | 'unavailable'> => {
@@ -350,6 +377,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
         const res = await dictateRecipe({ text, lang, current: currentOf(cur, previous?.text) });
         const applied = applyResult(cur, res.result, previous?.text);
         setForm(() => applied.form);
+        recordChefChanges(cur, applied.form);
         remember(record());
         aiFilledPending.current = 'ai_dictation';
         track('record.dictation_used', { entry, result: 'ok' });
@@ -364,7 +392,7 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
         return 'unavailable';
       }
     },
-    [setForm],
+    [recordChefChanges, setForm],
   );
 
   // ---- 用說的改食譜 ----
@@ -381,11 +409,14 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
   }, []);
   const applyRefine = useCallback(
     (changes: RefineChange[]) => {
-      setForm((f) => applyChanges(f, changes).form);
+      const prev = formRef.current;
+      const next = applyChanges(prev, changes).form;
+      setForm(() => next);
+      recordChefChanges(prev, next);
       aiFilledPending.current = 'ai_refine';
       track('recipe.refine_by_voice', { result: 'applied', changeCount: Math.min(changes.length, 30) });
     },
-    [setForm],
+    [recordChefChanges, setForm],
   );
 
   // 發佈：先把最新的存好，再發佈
@@ -423,8 +454,10 @@ export function useRecipeEditor(recipeId: string, recipe: Recipe | null, photoRo
 
   return {
     form,
-    setForm,
     patchForm,
+    setIngredientText,
+    setStepText,
+    chefMarks,
     recipe: recipeState,
     isDraft,
     dirty,

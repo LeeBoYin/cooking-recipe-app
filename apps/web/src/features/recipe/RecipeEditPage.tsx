@@ -14,7 +14,6 @@ import { TopBar } from '../shell/SubPage.tsx';
 import {
   DEFAULT_SERVINGS,
   HIGHLIGHTS,
-  edited,
   canAddStep,
   hasContent,
   isBlank,
@@ -28,9 +27,11 @@ import {
   type EditorStep,
 } from './model.ts';
 
+import { ChefDot } from './ChefDot.tsx';
 import { DictationSheet } from './DictationSheet.tsx';
 import { RefineSheet } from './RefineSheet.tsx';
 import { hasRawDictation } from './dictation.ts';
+import type { ChefMark } from './marks.ts';
 import { PhotoStrip } from './PhotoStrip.tsx';
 import { SortableItem, SortableList } from './SortableList.tsx';
 import { useRecipeEditor } from './useRecipeEditor.ts';
@@ -49,15 +50,6 @@ function FieldError({ id, values }: { id: string; values: { limit: number; over:
     <p role="alert" className="m-0 text-small text-error">
       <FormattedMessage id={id} values={values} />
     </p>
-  );
-}
-
-// 這次用說的新加的項目旁邊的小標記；作者編輯過那一項就消失
-function NewBadge() {
-  return (
-    <span className="mt-2.5 mr-1 shrink-0 self-start rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold text-ink">
-      <FormattedMessage id="dictation.new" />
-    </span>
   );
 }
 
@@ -135,8 +127,9 @@ function DifficultySection({ difficulty, onChange }: { difficulty: EditorDifficu
   );
 }
 
-function StepRow({ step, index, thumb, onText, onPhoto, onRemovePhoto, onRemove, over, autoFocus }: {
+function StepRow({ step, mark, index, thumb, onText, onPhoto, onRemovePhoto, onRemove, over, autoFocus }: {
   step: EditorStep;
+  mark: ChefMark | undefined;
   index: number;
   thumb: string | undefined;
   onText: (text: string) => void;
@@ -161,17 +154,19 @@ function StepRow({ step, index, thumb, onText, onPhoto, onRemovePhoto, onRemove,
         </>
       }
     >
-      {step.isNew && <NewBadge />}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <textarea
-          rows={2}
-          autoFocus={autoFocus}
-          value={step.text}
-          aria-label={intl.formatMessage({ id: 'recipe.step.aria' }, { n: index + 1 })}
-          aria-invalid={over > 0}
-          onChange={(e) => onText(e.target.value)}
-          className={`${INPUT} resize-none leading-relaxed ${over > 0 ? 'border-error' : ''}`}
-        />
+        <div className="relative flex">
+          <textarea
+            rows={2}
+            autoFocus={autoFocus}
+            value={step.text}
+            aria-label={intl.formatMessage({ id: 'recipe.step.aria' }, { n: index + 1 })}
+            aria-invalid={over > 0}
+            onChange={(e) => onText(e.target.value)}
+            className={`${INPUT} resize-none leading-relaxed ${over > 0 ? 'border-error' : ''}`}
+          />
+          <ChefDot mark={mark} />
+        </div>
         {over > 0 && <FieldError id="recipe.error.stepOver" values={{ limit: textLimits.step, over }} />}
         <input
           ref={input}
@@ -231,7 +226,8 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
   const linkBookmark = useLinkBookmark();
   const ed = useRecipeEditor(recipeId, recipe, photoRows, initialTitle, defaultServings, fromState?.draft, fromState?.source ? { type: 'url', url: fromState.source.url, ...(fromState.source.name ? { name: fromState.source.name } : {}) } : null, savedDictation);
   const remove = useDeleteRecipe();
-  const { form, patchForm, setForm } = ed;
+  const { form, patchForm } = ed;
+  const { marks } = ed.chefMarks;
   const [methodOpen, setMethodOpen] = useState(
     form.ingredients.length > 0 || form.steps.length > 0 || form.tips !== '',
   );
@@ -336,7 +332,9 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
 
   async function saveAndClose() {
     const result = await ed.save();
-    if (result) void navigate(`/recipes/${recipeId}`, { replace: true });
+    if (!result) return;
+    ed.chefMarks.clear();
+    void navigate(`/recipes/${recipeId}`, { replace: true });
   }
 
   function back() {
@@ -439,30 +437,36 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
       )}
 
       <section className={`${CARD} flex flex-col gap-1.5`}>
-        <label className="flex flex-col">
-          <span className="sr-only"><FormattedMessage id="recipe.field.title" /></span>
-          <input
-            type="text"
-            value={form.title}
-            placeholder={intl.formatMessage({ id: 'recipe.field.title' })}
-            aria-invalid={titleOver > 0}
-            onChange={(e) => patchForm({ title: e.target.value })}
-            className={`border-0 bg-transparent py-1 font-round text-title font-bold text-ink outline-none placeholder:text-ink-muted ${titleOver > 0 ? 'rounded-card border border-error' : ''}`}
-          />
-        </label>
+        <div className="relative">
+          <label className="flex flex-col">
+            <span className="sr-only"><FormattedMessage id="recipe.field.title" /></span>
+            <input
+              type="text"
+              value={form.title}
+              placeholder={intl.formatMessage({ id: 'recipe.field.title' })}
+              aria-invalid={titleOver > 0}
+              onChange={(e) => patchForm({ title: e.target.value })}
+              className={`border-0 bg-transparent py-1 font-round text-title font-bold text-ink outline-none placeholder:text-ink-muted ${titleOver > 0 ? 'rounded-card border border-error' : ''}`}
+            />
+          </label>
+          <ChefDot mark={marks.get('title')} className="-top-2 right-0" />
+        </div>
         {titleOver > 0 && <FieldError id="recipe.error.titleOver" values={{ limit: textLimits.title, over: titleOver }} />}
         <div className="h-px bg-line-soft" />
-        <label className="flex flex-col">
-          <span className="sr-only"><FormattedMessage id="recipe.field.story" /></span>
-          <textarea
-            rows={3}
-            value={form.story}
-            placeholder={intl.formatMessage({ id: 'recipe.field.story' })}
-            aria-invalid={storyOver > 0}
-            onChange={(e) => patchForm({ story: e.target.value })}
-            className="resize-none border-0 bg-transparent py-1 text-body leading-[1.7] text-ink outline-none placeholder:text-ink-muted"
-          />
-        </label>
+        <div className="relative">
+          <label className="flex flex-col">
+            <span className="sr-only"><FormattedMessage id="recipe.field.story" /></span>
+            <textarea
+              rows={3}
+              value={form.story}
+              placeholder={intl.formatMessage({ id: 'recipe.field.story' })}
+              aria-invalid={storyOver > 0}
+              onChange={(e) => patchForm({ story: e.target.value })}
+              className="resize-none border-0 bg-transparent py-1 text-body leading-[1.7] text-ink outline-none placeholder:text-ink-muted"
+            />
+          </label>
+          <ChefDot mark={marks.get('story')} className="-top-2 right-0" />
+        </div>
         {storyOver > 0 && <FieldError id="recipe.error.storyOver" values={{ limit: textLimits.story, over: storyOver }} />}
       </section>
 
@@ -481,7 +485,10 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
 
       <Section title={intl.formatMessage({ id: 'recipe.method' })} hint={methodOpen ? intl.formatMessage({ id: 'recipe.method.hint' }) : methodSummary} open={methodOpen} onToggle={() => setMethodOpen((o) => !o)}>
         <div className="flex items-center justify-between">
-          <span className={LABEL}><FormattedMessage id="recipe.servings" /></span>
+          <span className="relative">
+            <span className={LABEL}><FormattedMessage id="recipe.servings" /></span>
+            <ChefDot mark={marks.get('servings')} servings align="left" className="-top-2 -right-2.5" />
+          </span>
           <div className="flex items-center gap-1">
             <button type="button" aria-label={intl.formatMessage({ id: 'recipe.servings.less' })} disabled={form.servings <= 1} onClick={() => patchForm({ servings: form.servings - 1 })} className="size-9 rounded-full border border-line bg-surface text-body text-ink disabled:opacity-40">−</button>
             <b className="min-w-6 text-center text-body">{form.servings}</b>
@@ -500,17 +507,17 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
                   handleLabel={intl.formatMessage({ id: 'recipe.ingredient.drag' }, { n: i + 1 })}
                   className="flex items-center border-b border-line-soft"
                 >
-                  {ing.isNew && <span className="shrink-0 rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold text-ink"><FormattedMessage id="dictation.new" /></span>}
-                  <input
-                    type="text"
-                    autoFocus={focusId === ing.id}
-                    value={ing.text}
-                    aria-label={intl.formatMessage({ id: 'recipe.ingredient.aria' }, { n: i + 1 })}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, ingredients: f.ingredients.map((x) => (x.id === ing.id ? edited(x, { text: e.target.value }) : x)) }))
-                    }
-                    className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-body text-ink outline-none"
-                  />
+                  <div className="relative flex min-w-0 flex-1">
+                    <input
+                      type="text"
+                      autoFocus={focusId === ing.id}
+                      value={ing.text}
+                      aria-label={intl.formatMessage({ id: 'recipe.ingredient.aria' }, { n: i + 1 })}
+                      onChange={(e) => ed.setIngredientText(ing.id, e.target.value)}
+                      className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-body text-ink outline-none"
+                    />
+                    <ChefDot mark={marks.get(`ingredient:${ing.id}`)} className="top-0 right-0" />
+                  </div>
                   <button
                     type="button"
                     onClick={() => ed.removeIngredient(ing.id)}
@@ -537,11 +544,12 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
             <StepRow
               key={s.id}
               step={s}
+              mark={marks.get(`step:${s.id}`)}
               index={i}
               thumb={s.photo ? urlFor(s.photo) : undefined}
               over={overBy(s.text, textLimits.step)}
               autoFocus={focusId === s.id}
-              onText={(text) => setForm((f) => ({ ...f, steps: f.steps.map((x) => (x.id === s.id ? edited(x, { text }) : x)) }))}
+              onText={(text) => ed.setStepText(s.id, text)}
               onPhoto={(file) => void ed.addPhotos([file], s.id)}
               onRemovePhoto={() => s.photo && ed.removePhoto(s.photo.id)}
               onRemove={() => ed.removeStep(s.id)}
@@ -562,17 +570,21 @@ function Editor({ recipeId, recipe, photoRows, defaultServings, savedDictation, 
           </button>
         </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className={LABEL}><FormattedMessage id="recipe.tips" /></span>
-          <textarea
-            rows={2}
-            value={form.tips}
-            aria-invalid={tipsOver > 0}
-            onChange={(e) => patchForm({ tips: e.target.value })}
-            className={`${INPUT} resize-none leading-relaxed ${tipsOver > 0 ? 'border-error' : ''}`}
-          />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="recipe-tips" className={LABEL}><FormattedMessage id="recipe.tips" /></label>
+          <div className="relative flex">
+            <textarea
+              id="recipe-tips"
+              rows={2}
+              value={form.tips}
+              aria-invalid={tipsOver > 0}
+              onChange={(e) => patchForm({ tips: e.target.value })}
+              className={`${INPUT} resize-none leading-relaxed ${tipsOver > 0 ? 'border-error' : ''}`}
+            />
+            <ChefDot mark={marks.get('tips')} />
+          </div>
           {tipsOver > 0 && <FieldError id="recipe.error.tipsOver" values={{ limit: textLimits.tips, over: tipsOver }} />}
-        </label>
+        </div>
       </Section>
 
       <section className="flex flex-col gap-2">
