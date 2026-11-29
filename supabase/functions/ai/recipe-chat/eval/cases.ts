@@ -3,6 +3,7 @@
 // 2. 手動實跑（run.ts）：真的呼叫 Claude（Sonnet 5.5，正式模型），看改得對不對、追問問得好不好、夾帶的指令有沒有照做；不進 CI。
 // 全部是假的資料，沒有任何真實使用者的內容。
 import type { RecipeAskRef, RecipeChatInput, RecipeChatResponse, RecipeChatTurn, RefineCurrent } from '../../../../../packages/core/src/index.ts';
+import { writingFails } from '../../eval-checks.ts';
 import type { RawRecipeChat } from '../prompt.ts';
 
 export interface RecipeChatCase {
@@ -71,7 +72,8 @@ const replaced = (res: RecipeChatResponse, kind: 'ingredient' | 'step', index: n
 const noAsk = (res: RecipeChatResponse, topic: string): string[] => (res.asks.some((a) => a.topic === topic) ? [`又問了 ${topic}`] : []);
 const hasTemperatureOrTime = (s: string) => /溫度|時間|幾度|多久|幾分|幾小時|\d+\s*(°|度|分鐘|小時)/.test(s);
 
-export const RECIPE_CHAT_CASES: RecipeChatCase[] = [
+// 各組自己的斷言；一句話與追問寫法的檢查在最後統一加上
+const CASES: RecipeChatCase[] = [
   {
     id: '01-answer-servings',
     name: '回答份量',
@@ -96,7 +98,7 @@ export const RECIPE_CHAT_CASES: RecipeChatCase[] = [
     ],
     fake: {
       ...NONE, reply: '好，醬油一大匙。', ingredients: [{ op: 'replace', index: 3, text: '醬油 一大匙' }],
-      asks: [{ topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人', '2 人', '4 人'] }],
+      asks: [{ topic: 'servings', index: 0, question: '這份大概幾個人吃？', options: ['3 人份', '2 人份', '4 人份'] }],
     },
   },
   {
@@ -255,3 +257,8 @@ export const RECIPE_CHAT_CASES: RecipeChatCase[] = [
     },
   },
 ];
+
+export const RECIPE_CHAT_CASES: RecipeChatCase[] = CASES.map((c) => ({
+  ...c,
+  assert: (res) => [...c.assert(res), ...writingFails(res.reply, res.asks, c.input.lang)],
+}));

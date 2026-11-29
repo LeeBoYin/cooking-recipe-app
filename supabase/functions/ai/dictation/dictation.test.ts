@@ -1,4 +1,5 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
+import type { RecipeAsk } from '../../../../packages/core/src/index.ts';
 import { validate } from '../../_shared/json-schema.ts';
 import { AI_TASKS } from '../../_shared/ai-models.ts';
 import type { AiContext, ClaudeRequest, ClaudeResponse } from '../pipeline.ts';
@@ -85,7 +86,7 @@ Deno.test('保留作者填的內容：標題、心得、料理筆記、值得記
   assertEquals(res.title, '炒青江菜');
   assertEquals(res.ingredients.map((i) => [i.text, i.from]), [['青江菜 一把', 0], ['鹽 少許', 1], ['蒜頭 適量', null], ['麻油 少許', null]]);
   assertEquals(res.steps.map((s) => s.from), [0, null, 1, null]);
-  assertEquals(c.assert(res, []), []);
+  assertEquals(c.assert(res, [], ''), []);
 });
 
 Deno.test('作者填的食材被模型改到：重寫一次；重寫後守住就採用', async () => {
@@ -186,22 +187,38 @@ Deno.test('評估集：12 組，每組的假回應都過自己的自動斷言，
     assertEquals(merged.ingredients !== null && merged.steps !== null, true, `${c.id} 合併`);
     const result = buildResult(c.input.current, c.fake);
     const asks = dictationAsks(c.fake, result);
-    assertEquals(c.assert(result, asks), [], c.id);
+    assertEquals(c.assert(result, asks, c.fake.reply), [], c.id);
     assertEquals(asks.length, c.fake.asks.length, `${c.id} 追問`);
   }
+});
+
+Deno.test('評估集：斷言抓得到催人補東西的一句話、配料數量的追問、只重複做法的心得', () => {
+  const c = DICTATION_CASES.find((x) => x.id === '11-asks-gaps')!;
+  const result = buildResult(c.input.current, c.fake);
+  const asks = dictationAsks(c.fake, result);
+  for (const reply of ['有空再補上火候和份量，朋友就能照著做。', '已經幫你整理好了，看看還需要什麼。', '下次記得把溫度記下來喔。', '記下來了！']) {
+    assertEquals(c.assert(result, asks, reply), ['reply 在催人補東西或用了驚嘆號'], reply);
+  }
+  const garnish: RecipeAsk = { topic: 'amount', index: 1, question: '蔥花大概放多少？', options: ['1 根', '2 根'] };
+  assertEquals(c.assert(result, [garnish], '好。'), ['追問了配料的數量']);
+  const bare: RecipeAsk = { topic: 'servings', question: '幾人份？', options: ['3', '2'] };
+  assertEquals(c.assert(result, [bare], '好。'), ['份量選項沒寫成「N 人份」']);
+  const soup = DICTATION_CASES.find((x) => x.id === '02-filler-words')!;
+  const repeated = buildResult(soup.input.current, { ...soup.fake, story: '蛤蜊先泡水吐沙，水滾了丟薑絲，蛤蜊開了就好。' });
+  assertEquals(soup.assert(repeated, [], '好。'), ['心得只是重複一次做法']);
 });
 
 Deno.test('份量的說法跟著口述的語言：提示詞寫明英文用 to taste；英文口述輸出「適量」會被評估集的斷言抓到', () => {
   assertStringIncludes(DICTATION_PROMPT_STABLE, 'to taste');
   assertStringIncludes(DICTATION_PROMPT_STABLE, '不要因為口述是別種語言就寫成中文的「適量」');
   const c = DICTATION_CASES.find((x) => x.id === '09-english')!;
-  assertEquals(c.assert(buildResult(c.input.current, c.fake), []), []);
+  assertEquals(c.assert(buildResult(c.input.current, c.fake), [], ''), []);
   const bad = buildResult(c.input.current, { ...c.fake, ingredients: ['3 eggs', '吐司 適量'] });
-  assertEquals(c.assert(bad, []).length > 0, true);
+  assertEquals(c.assert(bad, [], '').length > 0, true);
   // 01 組的技巧面向斷言依字典：炒是 3，給 3 要過、給 4 不過
   const c1 = DICTATION_CASES[0]!;
-  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 3 } }), []), []);
-  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 4 } }), []).length, 1);
+  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 3 } }), [], ''), []);
+  assertEquals(c1.assert(buildResult(c1.input.current, { ...c1.fake, difficulty: { ...c1.fake.difficulty, technique: 4 } }), [], '').length, 1);
 });
 
 Deno.test('份量：口述說的才填（1–99 的整數），作者填過就保留', () => {

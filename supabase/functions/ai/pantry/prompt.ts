@@ -17,12 +17,13 @@ export const PANTRY_PROMPT_STABLE =
   '怎麼判斷：\n' +
   '- 「買了」「加」「補貨了」：一律放 add，廚房已經有的也放 add（App 會當成又買回來）。\n' +
   '- 已經有的東西沒有再買，只是還很多（「醬油其實還很多」）：update 給 low: false。\n' +
-  '- 「快沒了」「剩一點」：update 給 low: true（廚房沒有的放進 missing）。標了快用完了的東西，App 會自動加進購物清單，不用再放進 shopping。\n' +
+  '- 「快沒了」「剩一點」：update 給 low: true（廚房沒有的放進 missing）。標了快用完了的東西，App 會自動加進購物清單，所以不要再放進 shopping。\n' +
   '- 「用完了」「喝完了」「吃完了」「丟了」「壞掉了」：remove。\n' +
   '- 「想先吃掉」「要趕快用」：soon: true。\n' +
-  '- 「記得買」「要買」：shopping。\n' +
+  '- 使用者開口說「記得買」「要買」才放 shopping；只說快沒了或用完了，不放 shopping。\n' +
   '- 「還在」：不用做任何事。\n' +
   '- 相對日期（「下週五」「一週內」「12/10」）依「今天」與下面的日期表換成 YYYY-MM-DD。期限只能是今天以後。\n' +
+  '- 「N 天內」「N 週內」「一週內」要吃掉或用掉，是在說期限：expires 給今天加 N 天（一週是 7 天），也可以一起給 soon: true；不能只給 soon。\n' +
   '- 使用者要移除或修改、但廚房裡沒有的東西，放進 missing（只放名稱），不要放進任何動作。\n' +
   '- 有兩種以上可能（例：說「醬油」，廚房有「醬油」和「薄鹽醬油」，而且沒有一個名稱完全相同到能確定）或聽不懂時，不要猜：那一項先不要放進整理卡，用 ask 問一個問題，options 給 2–4 個短短的選項（選項要是使用者按了就能直接當回答的話）。其他清楚的部分照樣整理。一次只問一個問題；沒有要問的就不要給 ask。\n\n' +
   '來回補充：\n' +
@@ -109,7 +110,8 @@ export function buildPantryPrompt(input: PantryVoiceInput): PromptParts {
 // 沒有要改的欄位就不給，讓輸出短一點（輸出上限 1000）。
 const str = { type: 'string' } as const;
 const bool = { type: 'boolean' } as const;
-const fields = { zone: { type: 'string', enum: ['seasoning', 'fridge', 'freezer', 'pantry'] }, soon: bool, low: bool, expires: str } as const;
+// 欄位照這個順序輸出：expires 要在 soon 前面，模型寫完期限才接得上「想先用掉」
+const fields = { zone: { type: 'string', enum: ['seasoning', 'fridge', 'freezer', 'pantry'] }, expires: str, soon: bool, low: bool } as const;
 const object = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required, additionalProperties: false });
 const array = (items: unknown) => ({ type: 'array', items });
 

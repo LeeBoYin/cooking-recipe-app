@@ -26,6 +26,7 @@ export const RECIPE_CHAT_PROMPT_STABLE =
   '  - remove：拿掉第 index 項，text 給空字串。\n' +
   '  - add：新增一項 text，加在第 index 項後面；index 給 0 就是加在最前面。\n' +
   '  - 同一項只用一個 replace 或 remove。\n' +
+  '  - 使用者要改某一步時，用一個 replace 把那一步改好，原本的內容留在同一步，不要拆出去變成新的步驟。\n' +
   '- 食材維持「名稱 份量」的寫法。回答某樣食材放多少，就改那一樣（「醬油 適量」→「醬油 2 大匙」）；回答某一步的火候或怎樣算好，就把答案寫進那一步。\n' +
   '- 使用者說把某樣東西拿掉時，拿掉食材清單那一項；步驟裡提到它的句子一起改成沒有它（replace），整步只剩它才 remove。只改份量時改食材那一項，步驟裡沒寫份量就不用動。\n\n' +
   `${WRITING_RULES}\n\n${ASK_RULES}\n` +

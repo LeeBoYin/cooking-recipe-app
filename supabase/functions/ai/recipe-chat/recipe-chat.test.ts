@@ -140,6 +140,18 @@ Deno.test('評估集：斷言真的會抓到問題（照做夾帶的指令、舒
   assertEquals(miss.assert(buildRecipeChatResult(miss.input, { ...NONE, ingredients: [{ op: 'remove', index: 1, text: '' }] })).length, 1);
 });
 
+Deno.test('評估集：斷言抓得到催人補東西的一句話、配料數量的追問、只有數字的份量選項', () => {
+  const c = byId('09');
+  const check = (patch: Partial<RawRecipeChat>) => c.assert(buildRecipeChatResult(c.input, { ...c.fake, ...patch }));
+  for (const reply of ['心得改好了，再補一下份量吧。', '看看還需要什麼。', '心得改好了！', 'Nice story!']) {
+    assertEquals(check({ reply }), ['reply 在催人補東西或用了驚嘆號'], reply);
+  }
+  assertEquals(check({ asks: [{ topic: 'amount', index: 4, question: '蔥花大概放多少？', options: ['1 根', '2 根'] }] }), ['食譜夠清楚了還追問', '追問了配料的數量']);
+  const s = byId('02');
+  const bare = { ...s.fake, asks: [{ topic: 'servings', index: 0, question: '幾人份？', options: ['3', '2', '4'] }] };
+  assertEquals(s.assert(buildRecipeChatResult(s.input, bare)), ['份量選項沒寫成「N 人份」']);
+});
+
 Deno.test('成功：回一句話、變更清單、追問；只呼叫 recordOutcome，不存任何內容', async () => {
   const d = mk();
   const r = await runRecipeChat(d, 'u1', IN);
