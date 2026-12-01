@@ -21,9 +21,9 @@ export function GoogleGate({ userId, children }: { userId: string; children: Rea
   }, [userId, attempt]);
 
   if (result === 'ready') return <>{children}</>;
-  if (!result) return <AuthLayout title={intl.formatMessage({ id: 'googleGate.working' })} mood="idea">{null}</AuthLayout>;
+  if (!result) return <AuthLayout title={intl.formatMessage({ id: 'googleGate.working' })}>{null}</AuthLayout>;
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'googleGate.title' })} mood="quiet">
+    <AuthLayout title={intl.formatMessage({ id: 'googleGate.title' })}>
       <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">
         <FormattedMessage id={result === 'no_invite' ? 'googleGate.noInvite' : 'googleGate.network'} />
       </p>

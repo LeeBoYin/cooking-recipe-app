@@ -43,7 +43,7 @@ export function InvitePage() {
   const { invite } = state;
   if (showInstall) {
     return (
-      <AuthLayout title={intl.formatMessage({ id: 'invite.install.title' })} mood="idea">
+      <AuthLayout title={intl.formatMessage({ id: 'invite.install.title' })}>
         <p className="m-0 text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="invite.install.body" /></p>
         <InstallGuide />
         <section className="flex flex-col items-center gap-1 rounded-card bg-surface p-4 text-center" aria-labelledby="invite-code-label">

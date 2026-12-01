@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useContainTouchScroll } from './chef-chat/useContainTouchScroll.ts';
+import { useContainTouchScroll } from './useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
-// 底部抽屜的共用外框（點子抽屜、單選、列出要買的、安裝教學都用它）。
+// 底部抽屜的共用外框。
 // 可拖曳關閉：
 // - 把手永遠能拖；內容在最上面（scrollTop 為 0）時，往下拉也是拖抽屜，否則是捲內容。
 // - 跟手：抽屜位移等於手指位移，背景遮罩跟著變淡。
@@ -14,7 +14,7 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // locked：做事做到一半不能關（遮罩、Escape、拖曳都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
 // 內容放在可捲動的 body 裡，把手固定在上方。
 // size：固定高度的白底面板，高度跟著鍵盤上方的可見範圍，header、footer 固定不跟著捲。
-// 這兩種面板的滑動都不傳到整個網頁。tall 約 85%（整理面板）；half 約 60%（和大廚一起寫）：後面的頁面看得到，遮罩淡一點、點了不關。
+// 這兩種面板的滑動都不傳到整個網頁。tall 約 85%；half 約 60%：後面的頁面看得到，遮罩淡一點、點了不關。
 // onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms

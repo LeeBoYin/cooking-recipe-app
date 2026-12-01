@@ -2,7 +2,7 @@
 
 親友之間一起把菜越做越好的地方：記下自己做的每一次，接著朋友的版本做出自己的版本；AI 只在背後整理。只做台灣人。可安裝到手機的 PWA，資料只存在雲端。
 
-目前狀態：**規格已照新方向改寫完（第零步），程式還是舊方向的版本**（食材、廚具、購物清單、廚房、食譜、大廚的點子與對話、口味地圖）。下一段是 18 的 **1-01 清理前端**；1-01～1-03 拿掉舊功能、多語系與多地區，之後照 18 階段一的順序做。留下來用的基礎（受邀制註冊、管理後台、照片處理、AI 用量保護與背景任務、產品事件與錯誤紀錄）見 18 第二節。還沒驗證與沒做的事記在 08。
+目前狀態：**規格已照新方向改寫完（第零步），前端的舊功能已清掉（1-01）**：App 只剩登入、新手引導外框（歡迎、安裝、收尾）、空的「動態」、「我的」與管理後台。後端還是舊方向的版本（食材、廚具、購物清單、廚房、食譜、點子的資料表與函式）。下一段是 18 的 **1-02 清理後端**（動手前先告訴使用者）；1-02、1-03 拿掉舊的後端、多語系與多地區，之後照 18 階段一的順序做。留下來用的基礎（受邀制註冊、管理後台、照片處理、AI 用量保護與背景任務、產品事件與錯誤紀錄）見 18 第二節。還沒驗證與沒做的事記在 08。
 
 ## 溝通與文件
 
@@ -102,7 +102,6 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 本機資料庫：啟動／停止／重建 | `pnpm db:start`、`pnpm db:stop`、`pnpm db:reset`（重建時匯入字典，並套用 `supabase/seed.sql` 建一個本機開發帳號） |
 | 改了字典檔後重新匯入本機 | `pnpm db:dict` 產生 SQL，再 `pnpm db:reset` |
 | 資料庫的權限測試（pgTAP） | `pnpm db:test`；測試放在 `supabase/tests/` |
-| 改了大廚的造型後重產啟動畫面與 App icon／檢查啟動畫面有沒有跟上 | `pnpm chef:assets`／`pnpm check:chef` |
 | 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
 
 **部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置，以及資料庫的權限測試與型別是否過期（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。

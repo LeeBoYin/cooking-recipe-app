@@ -13,7 +13,6 @@
   --color-photo-empty: #efe4d2;
   --color-bulb: #f2b705;
   --color-bulb-soft: #fff1c2;
-  --color-chef-soft: #fff8e1;
   --color-tomato: #e0533d;
   --color-green: #2f6b3a;
   --color-green-soft: #e3f1e2;
@@ -31,31 +30,9 @@
   --text-small: 13px;
   --text-tab: 12px;
 
-  /* 食材與廚具 icon 的淡色圓底，7 個顏色群組（17 第七節） */
-  --color-icon-veg: #dcefdc;
-  --color-icon-fruit: #fbe3cb;
-  --color-icon-meat: #f0e0d4;
-  --color-icon-dairy: #fbecc4;
-  --color-icon-staple: #ece3cf;
-  --color-icon-seasoning: #e6e0ea;
-  --color-icon-equipment: #dfe7ef;
-
   --radius-card: 10px;
   --radius-chef: 14px;
   --radius-tag: 6px;
-}
-
-/* 深色模式的 icon 色票：App 還沒有深色模式，先備好；之後在 <html> 加 data-theme="dark" 即生效 */
-:root[data-theme='dark'],
-[data-icon-theme='dark'] {
-  --color-icon-veg: #2e4a33;
-  --color-icon-fruit: #5b3d26;
-  --color-icon-meat: #543a2f;
-  --color-icon-dairy: #5a4a22;
-  --color-icon-staple: #4a4333;
-  --color-icon-seasoning: #433a50;
-  --color-icon-equipment: #334150;
-  --icon-ink: #f1e9dc;
 }
 
 @layer base {
@@ -81,25 +58,6 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
-  }
-}
-
-/* 思考中的大廚：燈泡一明一滅；減少動態時不閃 */
-@keyframes chef-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-.chef-bulb-blink {
-  animation: chef-blink 1.2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .chef-bulb-blink {
-    animation: none !important;
   }
 }
 
@@ -176,53 +134,5 @@ html[data-vt='back']::view-transition-new(root) {
 @keyframes vt-fade-in {
   from {
     opacity: 0;
-  }
-}
-
-/* 骨架卡：大廚的點子還沒到時的佔位，淡淡的光掃過；減少動態時不動 */
-@keyframes skeleton-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-.skeleton-shimmer {
-  background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.7) 50%, transparent 70%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer {
-    animation: none !important;
-    background-image: none;
-  }
-}
-
-/* 和大廚一起寫套用後，編輯頁上第一個改到的地方閃一下，回到原本的底色（17〈食譜編輯頁〉） */
-@keyframes chef-flash {
-  0%, 60% { background-color: var(--color-bulb-soft); }
-}
-.chef-flash {
-  animation: chef-flash 600ms ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .chef-flash {
-    animation: none;
-  }
-}
-
-/* 用說的整理套用後，改到的食材卡閃一下（17〈大廚的整理面板〉） */
-@keyframes card-flash {
-  0%, 60% { background-color: var(--color-bulb-soft); }
-  100% { background-color: var(--color-surface); }
-}
-.card-flash {
-  animation: card-flash 600ms ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .card-flash {
-    animation: none;
   }
 }

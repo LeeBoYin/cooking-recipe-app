@@ -5,26 +5,9 @@ import type { Row } from './types.ts';
 export type UserSettings = Row<'user_settings'>;
 export type UserIdentity = Row<'user_identities'>;
 
-// App 可以直接改的設定欄位（目前所在的廚房經 setCurrentKitchen 切換）
+// App 可以直接改的設定欄位
 export type UserSettingsPatch = Partial<
-  Pick<
-    UserSettings,
-    | 'locale'
-    | 'chef_persona'
-    | 'household_size'
-    | 'temperature_unit'
-    | 'measure_unit'
-    | 'expiring_alert'
-    | 'alert_time'
-    | 'weekend_inspiration'
-    | 'sound'
-    | 'haptics'
-    | 'running_low_to_shopping'
-    | 'analytics_opt_out'
-    | 'onboarding_completed_steps'
-    | 'onboarding_completed_at'
-    | 'seen_hints'
-  >
+  Pick<UserSettings, 'analytics_opt_out' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
 >;
 
 export async function currentUserId(): Promise<string> {
@@ -68,14 +51,6 @@ export async function updateDisplayName(displayName: string): Promise<UserIdenti
     .eq('user_id', userId)
     .select('*')
     .single();
-  if (error) throw error;
-  return data;
-}
-
-// 看得到的人的暱稱（自己、同廚房的人）
-export async function getIdentities(userIds: string[]): Promise<UserIdentity[]> {
-  if (userIds.length === 0) return [];
-  const { data, error } = await supabase().from('user_identities').select('*').in('user_id', userIds);
   if (error) throw error;
   return data;
 }

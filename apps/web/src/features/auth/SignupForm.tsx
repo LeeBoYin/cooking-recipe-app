@@ -49,7 +49,7 @@ export function SignupForm({ email, credential, inviterName = null }: { email: s
   }
 
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'signup.title' })} mood="happy">
+    <AuthLayout title={intl.formatMessage({ id: 'signup.title' })}>
       {inviterName && (
         <p className="m-0 text-center text-body font-bold">
           <FormattedMessage id="signup.invitedBy" values={{ name: inviterName }} />

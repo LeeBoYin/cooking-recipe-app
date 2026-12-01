@@ -33,7 +33,7 @@ export function ResetPage() {
 
   if (done) {
     return (
-      <AuthLayout title={intl.formatMessage({ id: 'reset.done.title' })} mood="happy">
+      <AuthLayout title={intl.formatMessage({ id: 'reset.done.title' })}>
         <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="reset.done.body" /></p>
         <a href="/" className={`${primaryButton} mt-2 grid place-items-center no-underline`}><FormattedMessage id="reset.done.button" /></a>
       </AuthLayout>
@@ -42,7 +42,7 @@ export function ResetPage() {
 
   const dead = error === 'invalid_link';
   return (
-    <AuthLayout title={intl.formatMessage({ id: dead ? 'reset.dead.title' : 'reset.title' })} mood={dead ? 'quiet' : 'normal'}>
+    <AuthLayout title={intl.formatMessage({ id: dead ? 'reset.dead.title' : 'reset.title' })}>
       {dead ? (
         <>
           <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="reset.dead.body" /></p>
