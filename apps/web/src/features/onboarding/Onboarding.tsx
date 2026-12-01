@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
 import { useNavigate } from 'react-router';
 import { useMySettings, useUpdateSettings } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
+import { t } from '../../i18n/index.ts';
 import { DoneStep } from './DoneStep.tsx';
 import { InstallStep } from './InstallStep.tsx';
 import { isLastStep, nextStepId, type StepId } from './steps.ts';
@@ -14,7 +14,7 @@ export function Onboarding() {
   const settings = useMySettings();
   if (settings.isPending) return null;
   if (settings.isError || !settings.data) {
-    return <p role="alert" className="m-0 px-5 pt-16 text-center text-caption text-error"><FormattedMessage id="onboarding.loadError" /></p>;
+    return <p role="alert" className="m-0 px-5 pt-16 text-center text-caption text-error">{t('onboarding.loadError')}</p>;
   }
   return <Steps completed={settings.data.onboarding_completed_steps} />;
 }

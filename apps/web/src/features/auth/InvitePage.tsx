@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { useParams } from 'react-router';
 import { openInvite, type InviteError, type OpenedInvite } from '../../data/invite.ts';
+import { t } from '../../i18n/index.ts';
 import { InstallGuide } from '../../pwa/InstallGuide.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { AuthLayout, Notice, primaryButton } from './AuthLayout.tsx';
 import { SignupForm } from './SignupForm.tsx';
 
-const NOTICE: Partial<Record<InviteError, string>> = {
+const NOTICE: Partial<Record<InviteError, 'invite.used' | 'invite.expired' | 'invite.network'>> = {
   invite_used: 'invite.used',
   invite_expired: 'invite.expired',
   network: 'invite.network',
@@ -20,7 +20,6 @@ export function formatCode(code: string): string {
 
 // 打開邀請連結（02 K、12 ②③）。iPhone 的 Safari：先教安裝並顯示邀請碼，再建立帳號。
 export function InvitePage() {
-  const intl = useIntl();
   const { token = '' } = useParams();
   const [state, setState] = useState<{ invite: OpenedInvite } | { error: InviteError } | null>(null);
   // iPhone 的 Safari（還沒從主畫面打開）才需要接續用的邀請碼
@@ -34,30 +33,30 @@ export function InvitePage() {
     };
   }, [token]);
 
-  if (!state) return <AuthLayout title={intl.formatMessage({ id: 'common.loading' })}>{null}</AuthLayout>;
+  if (!state) return <AuthLayout title={t('common.loading')}>{null}</AuthLayout>;
   if ('error' in state) {
     const id = NOTICE[state.error] ?? 'invite.invalid';
-    return <Notice title={intl.formatMessage({ id: `${id}.title` })} body={intl.formatMessage({ id: `${id}.body` })} />;
+    return <Notice title={t(`${id}.title`)} body={t(`${id}.body`)} />;
   }
 
   const { invite } = state;
   if (showInstall) {
     return (
-      <AuthLayout title={intl.formatMessage({ id: 'invite.install.title' })}>
-        <p className="m-0 text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="invite.install.body" /></p>
+      <AuthLayout title={t('invite.install.title')}>
+        <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t('invite.install.body')}</p>
         <InstallGuide />
         <section className="flex flex-col items-center gap-1 rounded-card bg-surface p-4 text-center" aria-labelledby="invite-code-label">
-          <span id="invite-code-label" className="text-caption font-bold"><FormattedMessage id="invite.code.label" /></span>
+          <span id="invite-code-label" className="text-caption font-bold">{t('invite.code.label')}</span>
           <span className="font-round text-[32px] leading-tight font-bold tracking-[0.12em]" aria-label={invite.code.split('').join(' ')}>
             {formatCode(invite.code)}
           </span>
-          <span className="text-small text-ink-muted"><FormattedMessage id="invite.code.usage" /></span>
+          <span className="text-small text-ink-muted">{t('invite.code.usage')}</span>
         </section>
         <div className="mt-auto flex flex-col gap-1 pt-2">
           <button type="button" onClick={() => setShowInstall(false)} className={primaryButton}>
-            <FormattedMessage id="invite.install.continue" />
+            {t('invite.install.continue')}
           </button>
-          <p className="m-0 text-center text-small text-ink-muted"><FormattedMessage id="invite.install.laterNote" /></p>
+          <p className="m-0 text-center text-small text-ink-muted">{t('invite.install.laterNote')}</p>
         </div>
       </AuthLayout>
     );

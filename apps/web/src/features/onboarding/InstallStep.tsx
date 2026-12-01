@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { t } from '../../i18n/index.ts';
 import { InstallGuide } from '../../pwa/InstallGuide.tsx';
 import { installMode, promptInstall, type InstallMode } from '../../pwa/install.ts';
 
@@ -26,8 +26,8 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <h1 className="m-0 pt-4 font-round text-display leading-[1.4]"><FormattedMessage id="onboarding.install.title" /></h1>
-      <p className="m-0 text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="onboarding.install.body" /></p>
+      <h1 className="m-0 pt-4 font-round text-display leading-[1.4]">{t('onboarding.install.title')}</h1>
+      <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
       {mode === 'ios' && <InstallGuide />}
       <div className="mt-auto flex flex-col gap-1">
         <button
@@ -36,10 +36,10 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
           onClick={() => (mode === 'ios' ? onDone() : void install())}
           className="h-12 rounded-card border-2 border-ink bg-bulb font-[inherit] text-body font-bold text-ink disabled:opacity-50"
         >
-          <FormattedMessage id={mode === 'ios' ? 'onboarding.install.added' : 'onboarding.install.button'} />
+          {t(mode === 'ios' ? 'onboarding.install.added' : 'onboarding.install.button')}
         </button>
         <button type="button" disabled={busy} onClick={onDone} className="h-11 border-0 bg-transparent font-[inherit] text-[15px] text-ink-muted">
-          <FormattedMessage id="onboarding.install.later" />
+          {t('onboarding.install.later')}
         </button>
       </div>
     </div>

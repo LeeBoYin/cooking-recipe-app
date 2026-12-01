@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { t, type PlainTextKey } from '../../i18n/index.ts';
 
 // 登入、註冊、重設密碼共用的版面：標題、內容
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
@@ -11,7 +11,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
   );
 }
 
-export function ErrorLine({ id }: { id: string }) {
+export function ErrorLine({ id }: { id: PlainTextKey }) {
   return (
     <p role="alert" className="m-0 flex items-start gap-2 text-caption text-error">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="mt-0.5 shrink-0">
@@ -19,7 +19,7 @@ export function ErrorLine({ id }: { id: string }) {
         <path d="M12 7.5v5.5M12 16.5v.01" />
       </svg>
       <span>
-        <FormattedMessage id={id} />
+        {t(id)}
       </span>
     </p>
   );
@@ -36,7 +36,7 @@ export function Notice({ title, body }: { title: string; body: string }) {
     <AuthLayout title={title}>
       <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{body}</p>
       <a href="/" className="mt-2 grid h-12 place-items-center rounded-card border-2 border-ink text-body font-bold text-ink no-underline">
-        <FormattedMessage id="auth.backToSignIn" />
+        {t('auth.backToSignIn')}
       </a>
     </AuthLayout>
   );

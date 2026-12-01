@@ -48,22 +48,22 @@
 |------|------|------|-----|
 | [x] 1-01 | **清理前端**：拿掉首頁的大廚點子與對話、和大廚一起寫、靈感彩蛋、食譜與收藏、食材與廚具、購物清單、廚房與家人、口味地圖與新手的口味探索、飲食限制；對應的資料存取層、語系字串、大廚的造型與 `chef:assets` 指令一起拿掉。剩下登入、新手引導外框、「我的」、後台能跑。`CLAUDE.md` 的常用指令一起更新 | Sonnet・medium | 08 清理；04 ADR-11 |
 | [x] 1-02 | **清理後端**：用新的 migration 拿掉舊的表、函式、觸發器、排程（食材、廚具、購物清單、廚房與成員、食譜與收藏、點子、口味與飲食限制、食材正規化），`ai` Edge Function 的使用者任務整個拿掉，AI 的共用程式搬到 `supabase/functions/_shared/ai/`；舊的字典表（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、地區）與對應的字典檔一起拿掉，`packages/taste` 只留基礎菜色給 1-03 搬。已經套用的 migration 不改寫。正式與測試專案的內容清掉（Storage 裡的舊照片檔在部署後到 Supabase 後台手動刪，只留各人的 `avatar/`），**帳號保留**（`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄），測試者不用重新註冊；**動手前先告訴使用者** | Sonnet・high | 16 第十一節；08 清理 |
-| [ ] 1-03 | **拿掉多語系與多地區、字典瘦身**：字典的 `LocalizedText` 改成一般字串；拿掉語言與地區的設定（含廚具字典裡依地區的欄位）、ICU MessageFormat（FormatJS）；介面文字仍集中在一個檔案。新增 `packages/dishes`：一道菜的字典檔（現有的 73 道搬過來，改成 07 的格式）與台灣的日曆（節日要新整理）；拿掉 `packages/taste`；食材、手法、廚具只留 07 第三節的欄位。字典的匯入與檢查（`scripts/dictionaries-sql.ts`、`private.import_dictionaries`）跟著改 | Sonnet・medium | 07；05 字典；04 ADR-08、ADR-11；16 第三節〈字典〉 |
+| [x] 1-03 | **拿掉多語系與多地區、字典瘦身**：字典的名稱與別名改成一般字串；拿掉語言與單位的設定（含廚具字典裡依地區的欄位）、ICU MessageFormat（FormatJS）；介面文字集中在一個檔案，key 與代入的值由型別檢查。`packages/dishes` 放一道菜的字典檔（07 的格式）；食材、手法、廚具只留 07 第三節的欄位。建 `dishes` 表（含 `match_terms`、唯讀 RLS）；字典的匯入與檢查（`scripts/dictionaries-sql.ts`、`private.import_dictionaries`）包含同一個別名不能指到兩個項目。台灣的日曆留到階段四 | Sonnet・medium | 07；05 字典；04 ADR-08、ADR-11；16 第三節〈字典〉 |
 | [ ] 1-04 | **視覺基礎與外殼**：17 的色票（淺色、深色）、字級、圓角、間距寫進 Tailwind；按鈕、標籤、分頁切換、列表、底部面板、提示等共用元件；深色模式跟著手機、也可以手動切換；底部分頁列「動態、＋、我的」、內頁的頂端列與底部動作列；字標「煮啥」先用 SVG 佔位。階段一的「動態」分頁先放一個空畫面 | Sonnet・medium | 17 第一～六節；02 資訊架構 |
 
 ### 字典
 
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
-| [ ] 1-05 | **一道菜的字典擴充**：從 73 道擴充到 800～1,000 道台灣人的家常菜（含日式、義式、韓式、東南亞），補名稱、別名、近親；照類別分批產生，腳本檢查（ID 格式、重複的菜、同一個別名在兩道菜、近親指向不存在的 ID），列出「要你決定」的清單；使用者審別名衝突與每類抽 10 道。可以和 1-06 之後的段落平行做；量大時一類一個 PR | Opus・medium | 07 第二節 |
+| [ ] 1-05 | **一道菜的字典擴充**：從 66 道擴充到 800～1,000 道台灣人的家常菜（含日式、義式、韓式、東南亞），補名稱、別名、近親，食材、手法、廚具的別名一起補；照類別分批產生，腳本檢查（ID 格式、重複的菜、同一個別名在兩道菜、近親指向不存在的 ID），列出「要你決定」的清單；使用者審別名衝突與每類抽 10 道。可以和 1-06 之後的段落平行做；量大時一類一個 PR | Opus・medium | 07 第二節 |
 
 ### 發紀錄與我的菜
 
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
 | [ ] 1-06 | **技術驗證**：網址正規化與卡片（各平台的網址變體、短網址轉址、TikTok 的 oEmbed、抓不到時的退路）；手機分享選單（Android 的 Web Share Target、iPhone 複製貼上的流程）；系統的照片選擇器（回傳順序是不是勾選的順序、超過 10 張、HEIC 與拍攝時間）。結果寫進 `spikes/README.md`，和規格不一致的先停下來問 | Sonnet・medium | 06 技術驗證；02 D、H；04 ADR-09、ADR-22 |
-| [ ] 1-07 | **階段一的資料表與 RLS**：`dishes`（字典匯入與 `match_terms`）、`versions`、`cooks`、`cook_sources`（只有 `ancestor`）、`ancestors`、`wishes`、`photos`（擁有者改成 `cook`、`avatar`）、`cook_diffs`、`user_settings` 的新欄位、照片的 Storage 規則；權限測試（只有本人、草稿、只有自己、軟刪除） | Sonnet・high | 05 Dish～Wish、Photo、UserSettings；16 第三、四節 |
-| [ ] 1-08 | **發紀錄與版本的函式**：`save_cook`（含 `p_photos`、`p_version`、`p_sources`）、`publish_cook`（`private.match_dish` 比對字典）、`update_cook`、`star_cook`、`set_version_label`、`delete_cook`、`restore_cook`、`my_dishes`、`version_history`、`set_avatar`；`add_wish`、`delete_wish`、`restore_wish`（不含分享）；每日維護加上紀錄與想做的到期刪除與墓碑；前端資料存取層 | Sonnet・high | 16 第五節〈發紀錄與版本〉〈想做與下次試試〉、第九節；05 完整性與穩定性規則 |
+| [ ] 1-07 | **階段一的資料表與 RLS**：`versions`（`dishes` 補上 `emerged_from_version_id`）、`cooks`、`cook_sources`（只有 `ancestor`）、`ancestors`、`wishes`、`photos`（擁有者改成 `cook`、`avatar`）、`cook_diffs`、`user_settings` 的新欄位、照片的 Storage 規則；權限測試（只有本人、草稿、只有自己、軟刪除） | Sonnet・high | 05 Dish～Wish、Photo、UserSettings；16 第三、四節 |
+| [ ] 1-08 | **發紀錄與版本的函式**：`save_cook`（含 `p_photos`、`p_version`、`p_sources`）、`publish_cook`（`private.match_dish` 比對字典，含 `pg_trgm` 索引；字典版本改變時重新比對還沒有 `dish_id` 的版本）、`update_cook`、`star_cook`、`set_version_label`、`delete_cook`、`restore_cook`、`my_dishes`、`version_history`、`set_avatar`；`add_wish`、`delete_wish`、`restore_wish`（不含分享）；每日維護加上紀錄與想做的到期刪除與墓碑；前端資料存取層 | Sonnet・high | 16 第五節〈發紀錄與版本〉〈想做與下次試試〉、第九節；05 完整性與穩定性規則 |
 | [ ] 1-09 | **參考連結**：`packages/core` 的 `links` 模組（統一鍵值、洗掉追蹤參數、判斷影片／文章／貼文／一般連結）與完整的單元測試；`link` Edge Function（`rate_check`、短網址轉址、oEmbed 與 OpenGraph、`upsert_ancestor`）；祖先卡片元件（YouTube 點縮圖才載入播放器） | Sonnet・high | 02 D；04 ADR-22；05 Ancestor；16 第六節；17 祖先卡片 |
 | [ ] 1-10 | **發一筆紀錄的畫面**：按「發一筆紀錄」直接開系統的照片選擇器；5a-0 還沒選照片、5a 整理照片（大圖、拖曳排序縮圖、✕ 與復原、＋再加、超過 10 張的提示）、5b 寫內容（菜名必填、做法和心得、用說的用鍵盤聽寫、「參考了」區塊只有連結、誰看得到）；草稿自動存、沒傳完的照片暫存在手機；選要接在哪個版本、另開版本；發佈的慶祝動畫 | Sonnet・medium | 02 A、H；09 第 3 節；17 第四節（5a-0、5a、5b）、第五節〈「參考了」區塊〉、第七節 |
 | [ ] 1-11 | **我的菜、成長紀錄、一筆紀錄**：「我的」頁的頭像與名字、「我的菜」兩欄方格；成長紀錄（標星那次、時間軸、底部「又做了一次」）；自己的一筆紀錄頁（照片輪播、完整內容、祖先卡片）；標星、版本改名、補寫、刪除 | Sonnet・medium | 02 資訊架構、B；17 第四節（2、7、8） |
@@ -112,7 +112,7 @@
 
 第一到三階段上線、朋友用過一陣子之後，再依當時的狀況決定順序、要不要做，到時候再切成段落：
 
-- 季節卡、我的食曆、朋友圈的食曆、一道菜的年輪（節氣與節日資料、時令的 `seasonMonths`）
+- 季節卡、我的食曆、朋友圈的食曆、一道菜的年輪（台灣的日曆字典檔與 `dict_calendar`、節氣與節日資料、時令的 `seasonMonths`）
 - 家人圈與家傳菜
 - 推播通知（`push_subscriptions`、`push`）
 - 公開分享頁（`share_links`、`share`、OG 預覽圖）、紀錄圖卡

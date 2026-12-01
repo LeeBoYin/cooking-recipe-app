@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router';
+import { t } from '../../i18n/index.ts';
 import { Icon } from './Icon.tsx';
 
 // 內頁的頂端列：返回（沒有背景色）→ 標題（靠左、單行截斷）→ 右邊的按鈕。
@@ -18,13 +18,12 @@ export function TopBar({
   onBack?: () => void;
   className?: string;
 }) {
-  const intl = useIntl();
   const navigate = useNavigate();
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <button
         type="button"
-        aria-label={intl.formatMessage({ id: 'common.back' })}
+        aria-label={t('common.back')}
         onClick={onBack ?? (() => void navigate(-1))}
         className="flex size-11 shrink-0 items-center justify-center rounded-card border-0 bg-transparent text-ink"
       >

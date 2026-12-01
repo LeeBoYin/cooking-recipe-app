@@ -1,12 +1,11 @@
 // 兩步驟驗證（TOTP）：第一次進後台時綁定驗證器 App，之後每次登入都要輸入驗證碼（02 L「安全」、04 ADR-15）。
 import { useEffect, useState, type FormEvent } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { enrollTotp, verifyTotp, type MfaError, type TotpEnrollment } from '../../data/admin.ts';
+import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { AuthLayout, ErrorLine, inputClass, primaryButton } from '../auth/AuthLayout.tsx';
 import { useCopy } from './ui.tsx';
 
-function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: string; onDone: () => void }) {
-  const intl = useIntl();
+function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: PlainTextKey; onDone: () => void }) {
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<MfaError | null>(null);
@@ -27,7 +26,7 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-card bg-surface p-4" noValidate>
       <label className="flex flex-col gap-1">
-        <span className="text-caption font-bold"><FormattedMessage id="admin.mfa.code" /></span>
+        <span className="text-caption font-bold">{t('admin.mfa.code')}</span>
         <input
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -35,13 +34,13 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           className={`${inputClass} text-center font-round text-title tracking-[0.3em]`}
-          aria-label={intl.formatMessage({ id: 'admin.mfa.code' })}
+          aria-label={t('admin.mfa.code')}
           autoFocus
         />
       </label>
       {error && <ErrorLine id={error === 'invalid_code' ? 'admin.mfa.invalidCode' : 'admin.error.network'} />}
       <button type="submit" disabled={pending || code.length !== 6} className={primaryButton}>
-        <FormattedMessage id={submitId} />
+        {t(submitId)}
       </button>
     </form>
   );
@@ -49,10 +48,9 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
 
 // 之後每次登入：輸入驗證碼
 export function MfaVerify({ factorId, onDone }: { factorId: string; onDone: () => void }) {
-  const intl = useIntl();
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.verify.title' })}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="admin.mfa.verify.body" /></p>
+    <AuthLayout title={t('admin.mfa.verify.title')}>
+      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('admin.mfa.verify.body')}</p>
       <CodeForm factorId={factorId} submitId="admin.mfa.verify.submit" onDone={onDone} />
     </AuthLayout>
   );
@@ -60,7 +58,6 @@ export function MfaVerify({ factorId, onDone }: { factorId: string; onDone: () =
 
 // 第一次：掃 QR Code（或手動輸入密鑰）綁定驗證器 App，再輸入第一組驗證碼確認
 export function MfaEnroll({ onDone }: { onDone: () => void }) {
-  const intl = useIntl();
   const [enrollment, setEnrollment] = useState<TotpEnrollment | null>(null);
   const [failed, setFailed] = useState(false);
   const { copied, copy } = useCopy();
@@ -77,16 +74,16 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.enroll.title' })}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="admin.mfa.enroll.body" /></p>
+    <AuthLayout title={t('admin.mfa.enroll.title')}>
+      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('admin.mfa.enroll.body')}</p>
       {failed && <ErrorLine id="admin.error.network" />}
       {enrollment && (
         <>
           <div className="flex flex-col items-center gap-2 rounded-card bg-surface p-4">
-            <img src={enrollment.qrCode} alt={intl.formatMessage({ id: 'admin.mfa.enroll.qr' })} width={176} height={176} />
-            <span className="text-small text-ink-muted"><FormattedMessage id="admin.mfa.enroll.manual" /></span>
+            <img src={enrollment.qrCode} alt={t('admin.mfa.enroll.qr')} width={176} height={176} />
+            <span className="text-small text-ink-muted">{t('admin.mfa.enroll.manual')}</span>
             <button type="button" onClick={() => copy('secret', enrollment.secret)} className="max-w-full border-0 bg-transparent p-1 font-mono text-small break-all text-ink underline underline-offset-4">
-              {copied === 'secret' ? intl.formatMessage({ id: 'admin.copied' }) : enrollment.secret}
+              {copied === 'secret' ? t('admin.copied') : enrollment.secret}
             </button>
           </div>
           <CodeForm factorId={enrollment.factorId} submitId="admin.mfa.enroll.submit" onDone={onDone} />

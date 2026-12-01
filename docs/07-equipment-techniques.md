@@ -11,7 +11,7 @@
 
 | 字典 | 檔案 | 資料庫 | 規模 | 階段 |
 |---|---|---|---|---|
-| 一道菜 | `packages/dishes/data/dishes.json` | `dishes`（`origin = 'dictionary'` 的資料列） | 從現有的 73 道擴充到 800～1,000 道 | 一 |
+| 一道菜 | `packages/dishes/data/dishes.json` | `dishes`（`origin = 'dictionary'` 的資料列） | 從現有的 66 道擴充到 800～1,000 道 | 一 |
 | 食材 | `packages/ingredients/data/ingredients.json` | `dict_ingredients` | 約 300 種，跟著一道菜的字典補 | 一 |
 | 手法 | `packages/equipment/data/techniques.json` | `dict_techniques` | 32 種 | 一 |
 | 廚具 | `packages/equipment/data/equipment-types.json` | `dict_equipment_types` | 70 種 | 一 |
@@ -94,6 +94,8 @@
 4. 不爬食譜網站的內容；菜名與別名是一般的說法，不抄任何人的食譜。
 
 ## 三、食材、手法、廚具
+
+**同一份字典裡，一個名稱或別名只能指到一個項目**（和一道菜一樣，匯入時擋下），比對時才不會有兩個答案。
 
 **只留整理差異用得到的欄位**：`id`、`name`、`aliases`、分類（食材的 `family` 與 `category`、手法的 `group`、廚具的 `category`）；食材多一個階段四用的 `seasonMonths`。
 

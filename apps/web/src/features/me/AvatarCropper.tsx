@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { t } from '../../i18n/index.ts';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -24,7 +24,6 @@ export function AvatarCropper({
   onCancel: () => void;
   onDone: (blob: Blob) => void;
 }) {
-  const intl = useIntl();
   // 網址要在 effect 裡建立與撤銷（StrictMode 會重跑 effect，不能用 useMemo 建）
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -112,19 +111,19 @@ export function AvatarCropper({
   const scale = size ? frame / Math.min(size.w, size.h) * state.zoom : 1;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={intl.formatMessage({ id: 'me.avatar.crop.title' })} className="fixed inset-0 z-50 flex flex-col bg-[#14100e] text-surface">
+    <div role="dialog" aria-modal="true" aria-label={t('me.avatar.crop.title')} className="fixed inset-0 z-50 flex flex-col bg-[#14100e] text-surface">
       <div className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),16px)]">
         <button type="button" onClick={onCancel} className="h-11 border-0 bg-transparent text-body text-surface">
-          <FormattedMessage id="common.cancel" />
+          {t('common.cancel')}
         </button>
-        <b className="text-body"><FormattedMessage id="me.avatar.crop.title" /></b>
+        <b className="text-body">{t('me.avatar.crop.title')}</b>
         <button
           type="button"
           disabled={!size || busy}
           onClick={() => void confirm()}
           className="h-11 border-0 bg-transparent text-body font-bold text-bulb disabled:opacity-50"
         >
-          <FormattedMessage id="me.avatar.crop.use" />
+          {t('me.avatar.crop.use')}
         </button>
       </div>
 
@@ -172,14 +171,14 @@ export function AvatarCropper({
           step={0.01}
           value={state.zoom}
           disabled={!size}
-          aria-label={intl.formatMessage({ id: 'me.avatar.crop.zoom' })}
+          aria-label={t('me.avatar.crop.zoom')}
           onChange={(e) => apply((s, w, h) => clampState(w, h, zoomAt(w, h, s, frame, Number(e.target.value))))}
           className="w-full max-w-xs accent-[#f2b705]"
         />
         {failed ? (
-          <p role="alert" className="m-0 text-caption text-[#ffb4a8]"><FormattedMessage id="me.avatar.crop.error" /></p>
+          <p role="alert" className="m-0 text-caption text-[#ffb4a8]">{t('me.avatar.crop.error')}</p>
         ) : (
-          <p className="m-0 text-center text-caption text-line"><FormattedMessage id="me.avatar.crop.hint" /></p>
+          <p className="m-0 text-center text-caption text-line">{t('me.avatar.crop.hint')}</p>
         )}
       </div>
     </div>

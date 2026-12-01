@@ -121,11 +121,11 @@
 
 ### 字典（唯讀）
 
-`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
+`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列，階段四），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
 
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
-- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds` 參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一個別名不能出現在兩道菜。
+- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`（階段四）參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
 - 字典版本改變時，同一個交易裡對 `dish_id` 還是空的版本重新跑 `private.match_dish`（不用叫 AI）。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`，所以外鍵用「限制」不會擋到部署。
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FormattedMessage } from 'react-intl';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { t } from '../i18n/index.ts';
 import { hasUnsavedEdits } from './unsaved.ts';
 
 const CHECK_MS = 60 * 60 * 1000;
@@ -43,7 +43,7 @@ export function UpdatePrompt() {
     >
       <div className="flex items-center gap-3">
         <p className="m-0 flex-1 text-caption">
-          <FormattedMessage id={warn ? 'pwa.updateUnsaved' : 'pwa.updateReady'} />
+          {t(warn ? 'pwa.updateUnsaved' : 'pwa.updateReady')}
         </p>
         <button
           type="button"
@@ -53,10 +53,10 @@ export function UpdatePrompt() {
             setNeedRefresh(false);
           }}
         >
-          <FormattedMessage id={warn ? 'pwa.saveFirst' : 'pwa.later'} />
+          {t(warn ? 'pwa.saveFirst' : 'pwa.later')}
         </button>
         <button type="button" className="h-11 rounded-card border-0 bg-bulb px-4 text-caption font-bold text-ink" onClick={reload}>
-          <FormattedMessage id={warn ? 'pwa.reloadAnyway' : 'pwa.reload'} />
+          {t(warn ? 'pwa.reloadAnyway' : 'pwa.reload')}
         </button>
       </div>
     </div>

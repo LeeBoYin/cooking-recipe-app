@@ -1,21 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { signIn, type SignInError } from '../../data/auth.ts';
 import { takeGoogleReturnError } from '../../data/invite.ts';
+import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { CodePage } from './CodePage.tsx';
 import { ErrorLine, linkButton } from './AuthLayout.tsx';
 
 // Google 登入被擋下後會帶著錯誤回到網址；只在 App 開啟時讀一次
 const googleReturnError = takeGoogleReturnError();
 
-const ERROR_MESSAGE: Record<SignInError, string> = {
+const ERROR_MESSAGE: Record<SignInError, PlainTextKey> = {
   invalid_credentials: 'signIn.error.invalidCredentials',
   network: 'signIn.error.network',
   unknown: 'signIn.error.unknown',
 };
 
 export function SignInPage() {
-  const intl = useIntl();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<SignInError | null>(null);
@@ -40,16 +39,16 @@ export function SignInPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
       <h1 className="m-0 font-round text-display leading-tight font-bold">
-        <FormattedMessage id="app.name" />
+        {t('app.name')}
       </h1>
       <p className="mt-2 mb-0 text-center text-caption text-ink-muted">
-        <FormattedMessage id="signIn.tagline" />
+        {t('signIn.tagline')}
       </p>
 
       <form onSubmit={(e) => void onSubmit(e)} className="mt-6 flex w-full flex-col gap-3 rounded-card bg-surface p-4" noValidate>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-bold">
-            <FormattedMessage id="signIn.email" />
+            {t('signIn.email')}
           </span>
           <input
             type="email"
@@ -64,7 +63,7 @@ export function SignInPage() {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-bold">
-            <FormattedMessage id="signIn.password" />
+            {t('signIn.password')}
           </span>
           <input
             type="password"
@@ -87,7 +86,7 @@ export function SignInPage() {
           disabled={pending || email.trim() === '' || password === ''}
           className="mt-1 h-12 rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-60"
         >
-          {intl.formatMessage({ id: pending ? 'signIn.submitting' : 'signIn.submit' })}
+          {t(pending ? 'signIn.submitting' : 'signIn.submit')}
         </button>
       </form>
 
@@ -97,18 +96,18 @@ export function SignInPage() {
         aria-expanded={showForgot}
         className="mt-4 min-h-11 border-0 bg-transparent px-2 text-caption font-bold text-ink underline underline-offset-4"
       >
-        <FormattedMessage id="signIn.forgot" />
+        {t('signIn.forgot')}
       </button>
       {showForgot && (
         <p className="m-0 text-center text-caption text-ink-muted">
-          <FormattedMessage id="signIn.forgotHelp" />
+          {t('signIn.forgotHelp')}
         </p>
       )}
       <button type="button" onClick={() => setShowCode(true)} className={`mt-1 ${linkButton}`}>
-        <FormattedMessage id="signIn.haveCode" />
+        {t('signIn.haveCode')}
       </button>
       <p className="mt-auto mb-0 max-w-[320px] pt-8 text-center text-small text-ink-muted">
-        <FormattedMessage id="signIn.inviteOnly" />
+        {t('signIn.inviteOnly')}
       </p>
     </main>
   );

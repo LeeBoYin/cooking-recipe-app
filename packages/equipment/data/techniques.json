@@ -1,258 +1,194 @@
 [
   {
     "id": "pan-fry",
-    "name": {
-      "zh-TW": "煎"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "煎",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "stir-fry",
-    "name": {
-      "zh-TW": "炒"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "炒",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "deep-fry",
-    "name": {
-      "zh-TW": "炸"
-    },
-    "group": "heat",
-    "skillLevel": 4
+    "name": "炸",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "boil",
-    "name": {
-      "zh-TW": "煮"
-    },
-    "group": "heat",
-    "skillLevel": 1
+    "name": "煮",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "blanch",
-    "name": {
-      "zh-TW": "汆燙"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "汆燙",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "steam",
-    "name": {
-      "zh-TW": "蒸"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "蒸",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "braise",
-    "name": {
-      "zh-TW": "燉"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "燉",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "soy-braise",
-    "name": {
-      "zh-TW": "滷"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "滷",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "red-braise",
-    "name": {
-      "zh-TW": "燒"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "燒",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "roast",
-    "name": {
-      "zh-TW": "烤"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "烤",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "grill",
-    "name": {
-      "zh-TW": "燒烤"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "燒烤",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "gratin",
-    "name": {
-      "zh-TW": "焗"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "焗",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "bake",
-    "name": {
-      "zh-TW": "烘焙"
-    },
-    "group": "heat",
-    "skillLevel": 4
+    "name": "烘焙",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "air-fry",
-    "name": {
-      "zh-TW": "氣炸"
-    },
-    "group": "heat",
-    "skillLevel": 2
+    "name": "氣炸",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "microwave",
-    "name": {
-      "zh-TW": "微波"
-    },
-    "group": "heat",
-    "skillLevel": 1
+    "name": "微波",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "pressure-cook",
-    "name": {
-      "zh-TW": "壓力烹調"
-    },
-    "group": "heat",
-    "skillLevel": 3
+    "name": "壓力烹調",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "sous-vide",
-    "name": {
-      "zh-TW": "舒肥"
-    },
-    "group": "heat",
-    "skillLevel": 4
+    "name": "舒肥",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "torch-sear",
-    "name": {
-      "zh-TW": "炙燒"
-    },
-    "group": "heat",
-    "skillLevel": 4
+    "name": "炙燒",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "smoke",
-    "name": {
-      "zh-TW": "煙燻"
-    },
-    "group": "heat",
-    "skillLevel": 4
+    "name": "煙燻",
+    "aliases": [],
+    "group": "heat"
   },
   {
     "id": "toss",
-    "name": {
-      "zh-TW": "拌"
-    },
-    "group": "no-heat",
-    "skillLevel": 1
+    "name": "拌",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "blend",
-    "name": {
-      "zh-TW": "打碎／打泥"
-    },
-    "group": "no-heat",
-    "skillLevel": 1
+    "name": "打碎／打泥",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "grind",
-    "name": {
-      "zh-TW": "研磨"
-    },
-    "group": "no-heat",
-    "skillLevel": 2
+    "name": "研磨",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "whip",
-    "name": {
-      "zh-TW": "打發"
-    },
-    "group": "no-heat",
-    "skillLevel": 4
+    "name": "打發",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "emulsify",
-    "name": {
-      "zh-TW": "乳化"
-    },
-    "group": "no-heat",
-    "skillLevel": 4
+    "name": "乳化",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "knead",
-    "name": {
-      "zh-TW": "揉麵"
-    },
-    "group": "no-heat",
-    "skillLevel": 5
+    "name": "揉麵",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "shred-slice",
-    "name": {
-      "zh-TW": "刨絲切片"
-    },
-    "group": "no-heat",
-    "skillLevel": 2
+    "name": "刨絲切片",
+    "aliases": [],
+    "group": "no-heat"
   },
   {
     "id": "freeze",
-    "name": {
-      "zh-TW": "冷凍"
-    },
-    "group": "time-temp",
-    "skillLevel": 1
+    "name": "冷凍",
+    "aliases": [],
+    "group": "time-temp"
   },
   {
     "id": "chill-set",
-    "name": {
-      "zh-TW": "冷藏定型"
-    },
-    "group": "time-temp",
-    "skillLevel": 1
+    "name": "冷藏定型",
+    "aliases": [],
+    "group": "time-temp"
   },
   {
     "id": "marinate",
-    "name": {
-      "zh-TW": "醃漬"
-    },
-    "group": "time-temp",
-    "skillLevel": 1
+    "name": "醃漬",
+    "aliases": [],
+    "group": "time-temp"
   },
   {
     "id": "ferment",
-    "name": {
-      "zh-TW": "發酵"
-    },
-    "group": "time-temp",
-    "skillLevel": 4
+    "name": "發酵",
+    "aliases": [],
+    "group": "time-temp"
   },
   {
     "id": "vacuum-seal",
-    "name": {
-      "zh-TW": "真空保存"
-    },
-    "group": "time-temp",
-    "skillLevel": 2
+    "name": "真空保存",
+    "aliases": [],
+    "group": "time-temp"
   },
   {
     "id": "dehydrate",
-    "name": {
-      "zh-TW": "烘乾"
-    },
-    "group": "time-temp",
-    "skillLevel": 2
+    "name": "烘乾",
+    "aliases": [],
+    "group": "time-temp"
   }
 ]

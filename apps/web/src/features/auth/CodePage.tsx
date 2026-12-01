@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { redeemInviteCode, type InviteError } from '../../data/invite.ts';
+import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { AuthLayout, ErrorLine, inputClass, linkButton, primaryButton } from './AuthLayout.tsx';
 import { SignupForm } from './SignupForm.tsx';
 
-const ERROR_MESSAGE: Partial<Record<InviteError, string>> = {
+const ERROR_MESSAGE: Partial<Record<InviteError, PlainTextKey>> = {
   invalid_code: 'invite.error.invalidCode',
   code_locked: 'invite.error.codeLocked',
   network: 'signIn.error.network',
@@ -12,7 +12,6 @@ const ERROR_MESSAGE: Partial<Record<InviteError, string>> = {
 
 // 從主畫面打開 App 後輸入邀請碼（12 ②）：兌換後接著建立帳號
 export function CodePage({ onBack }: { onBack: () => void }) {
-  const intl = useIntl();
   const [code, setCode] = useState('');
   const [error, setError] = useState<InviteError | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,11 +31,11 @@ export function CodePage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'invite.enter.title' })}>
-      <p className="m-0 text-center text-caption text-ink-muted"><FormattedMessage id="invite.enter.body" /></p>
+    <AuthLayout title={t('invite.enter.title')}>
+      <p className="m-0 text-center text-caption text-ink-muted">{t('invite.enter.body')}</p>
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-card bg-surface p-4" noValidate>
         <label className="flex flex-col gap-1">
-          <span className="text-caption font-bold"><FormattedMessage id="invite.enter.label" /></span>
+          <span className="text-caption font-bold">{t('invite.enter.label')}</span>
           <input
             name="code"
             autoComplete="off"
@@ -51,10 +50,10 @@ export function CodePage({ onBack }: { onBack: () => void }) {
         </label>
         {error && <ErrorLine id={ERROR_MESSAGE[error] ?? 'invite.error.unknown'} />}
         <button type="submit" disabled={pending || code.replace(/[\s-]/g, '').length < 6} className={primaryButton}>
-          {intl.formatMessage({ id: pending ? 'invite.enter.submitting' : 'invite.enter.submit' })}
+          {t(pending ? 'invite.enter.submitting' : 'invite.enter.submit')}
         </button>
       </form>
-      <button type="button" onClick={onBack} className={`mx-auto ${linkButton}`}><FormattedMessage id="auth.backToSignIn" /></button>
+      <button type="button" onClick={onBack} className={`mx-auto ${linkButton}`}>{t('auth.backToSignIn')}</button>
     </AuthLayout>
   );
 }
