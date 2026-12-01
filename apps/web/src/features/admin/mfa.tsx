@@ -51,7 +51,7 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
 export function MfaVerify({ factorId, onDone }: { factorId: string; onDone: () => void }) {
   const intl = useIntl();
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.verify.title' })} mood="quiet">
+    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.verify.title' })}>
       <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="admin.mfa.verify.body" /></p>
       <CodeForm factorId={factorId} submitId="admin.mfa.verify.submit" onDone={onDone} />
     </AuthLayout>
@@ -77,7 +77,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.enroll.title' })} mood="idea">
+    <AuthLayout title={intl.formatMessage({ id: 'admin.mfa.enroll.title' })}>
       <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted"><FormattedMessage id="admin.mfa.enroll.body" /></p>
       {failed && <ErrorLine id="admin.error.network" />}
       {enrollment && (

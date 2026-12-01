@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
-import { Chef } from '../../chef/Chef.tsx';
 import { adminApi, adminErrorOf, verifiedTotpFactorId } from '../../data/admin.ts';
 import { supabase } from '../../data/supabase.ts';
 import { AuthLayout, ErrorLine, linkButton } from '../auth/AuthLayout.tsx';
@@ -75,7 +74,6 @@ function Layout() {
         className="flex flex-col gap-2 border-b border-line bg-surface px-4 py-3 md:w-56 md:shrink-0 md:border-r md:border-b-0 md:py-6"
       >
         <div className="flex items-center gap-2">
-          <Chef size={40} mood="quiet" />
           <span className="font-round text-card-title font-bold"><FormattedMessage id="admin.title" /></span>
         </div>
         <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:mt-3 md:flex-col">
@@ -120,7 +118,7 @@ export function AdminApp() {
       return <MfaVerify factorId={gate.factorId} onDone={recheck} />;
     case 'error':
       return (
-        <AuthLayout title={intl.formatMessage({ id: 'admin.title' })} mood="quiet">
+        <AuthLayout title={intl.formatMessage({ id: 'admin.title' })}>
           <ErrorLine id="admin.error.network" />
           <div className="flex justify-center gap-2">
             <button type="button" className={linkButton} onClick={recheck}><FormattedMessage id="admin.retry" /></button>

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Chef } from '../../chef/Chef.tsx';
 import { signIn, type SignInError } from '../../data/auth.ts';
 import { takeGoogleReturnError } from '../../data/invite.ts';
 import { CodePage } from './CodePage.tsx';
@@ -40,8 +39,7 @@ export function SignInPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
-      <Chef size={96} />
-      <h1 className="mt-3 mb-0 font-round text-display leading-tight font-bold">
+      <h1 className="m-0 font-round text-display leading-tight font-bold">
         <FormattedMessage id="app.name" />
       </h1>
       <p className="mt-2 mb-0 text-center text-caption text-ink-muted">

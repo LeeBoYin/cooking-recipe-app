@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // 有新版時由使用者決定何時重新整理，避免煮到一半畫面重載（04 ADR-09）
+      // 有新版時由使用者決定何時重新整理，避免用到一半畫面重載（04 ADR-09）
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {

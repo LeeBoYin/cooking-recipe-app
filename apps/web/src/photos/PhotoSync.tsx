@@ -1,7 +1,10 @@
-import { usePhotoSync } from '../data/hooks.ts';
+import { useEffect } from 'react';
+import { flushPendingPhotos } from './uploadQueue.ts';
 
-// 登入後放一個：打開 App 時續傳沒傳完的照片，傳完後更新畫面
+// 登入後放一個：打開 App 時續傳沒傳完的照片
 export function PhotoSync() {
-  usePhotoSync();
+  useEffect(() => {
+    void flushPendingPhotos();
+  }, []);
   return null;
 }

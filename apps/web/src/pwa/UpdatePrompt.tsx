@@ -6,7 +6,7 @@ import { hasUnsavedEdits } from './unsaved.ts';
 const CHECK_MS = 60 * 60 * 1000;
 
 // 偵測到新版時由使用者決定何時更新（04 ADR-09）。放在畫面上方，不會蓋到底部的分頁列與動作列。
-// 已發佈的食譜改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載。
+// 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載。
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
