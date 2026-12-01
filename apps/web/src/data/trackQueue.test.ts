@@ -15,7 +15,7 @@ function setup(sendImpl?: (e: TrackWireEvent[]) => Promise<unknown>) {
 describe('批次', () => {
   it('一批最多 50 個，剩下的留到下一批', async () => {
     const { state, tracker } = setup();
-    for (let i = 0; i < 120; i++) tracker.track('chat.start');
+    for (let i = 0; i < 120; i++) tracker.track('error', { kind: 'network' });
     await tracker.flush();
     expect(state.sent.map((b) => b.length)).toEqual([50]);
     expect(tracker.pending()).toBe(70);
@@ -36,7 +36,7 @@ describe('批次', () => {
       calls++;
       return Promise.reject(new Error('offline'));
     });
-    tracker.track('chat.start');
+    tracker.track('error', { kind: 'network' });
     await tracker.flush();
     expect(tracker.pending()).toBe(0);
     await tracker.flush();
@@ -45,18 +45,18 @@ describe('批次', () => {
 
   it('記憶體裡的佇列有上限，丟最舊的', () => {
     const { tracker } = setup();
-    for (let i = 0; i < QUEUE_LIMIT + 30; i++) tracker.track('chat.start');
+    for (let i = 0; i < QUEUE_LIMIT + 30; i++) tracker.track('error', { kind: 'network' });
     expect(tracker.pending()).toBe(QUEUE_LIMIT);
   });
 
   it('事件帶屬性與目前的畫面；沒屬性就不帶', async () => {
     const { state, tracker } = setup();
     tracker.setScreen('home');
-    tracker.track('suggestion.opened', { source: 'home', slot: 'familiar' });
+    tracker.track('onboarding.step', { step: 'vision', action: 'start' });
     await tracker.flush();
     expect(state.sent[0]?.map((e) => [e.name, e.screen, e.props])).toEqual([
       ['screen.view', 'home', undefined],
-      ['suggestion.opened', 'home', { source: 'home', slot: 'familiar' }],
+      ['onboarding.step', 'home', { step: 'vision', action: 'start' }],
     ]);
   });
 });
@@ -77,13 +77,13 @@ describe('換頁', () => {
 describe('session', () => {
   it('30 分鐘內同一個，超過就換新的', async () => {
     const { state, tracker } = setup();
-    tracker.track('chat.start');
+    tracker.track('error', { kind: 'network' });
     state.now += SESSION_IDLE_MS - 1;
-    tracker.track('chat.start');
+    tracker.track('error', { kind: 'network' });
     state.now += SESSION_IDLE_MS - 1; // 距離上一次動作還沒超過 30 分鐘
-    tracker.track('chat.start');
+    tracker.track('error', { kind: 'network' });
     state.now += SESSION_IDLE_MS + 1;
-    tracker.track('chat.start');
+    tracker.track('error', { kind: 'network' });
     await tracker.flush();
     expect(state.sent[0]?.map((e) => e.sessionId)).toEqual(['s1', 's1', 's1', 's2']);
   });

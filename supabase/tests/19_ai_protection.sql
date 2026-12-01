@@ -31,7 +31,7 @@ create function pg_temp.degraded(p_user uuid, p_now timestamptz) returns boolean
 language sql as $$ select (public.ai_guard_check(p_user, true, p_now) ->> 'degraded')::boolean $$;
 create function pg_temp.rec(p_user uuid, p_cost numeric, p_now timestamptz, p_hash text default null, p_ratio integer default null, p_session text default null)
 returns void language sql as $$
-  select public.ai_record_usage(p_user, 'chat', 'claude-sonnet-5-5', 100, 50, 0, 0, p_cost, true, 20, p_hash, p_ratio, p_session, p_now)
+  select public.ai_record_usage(p_user, 'organize_cook', 'claude-sonnet-5-5', 100, 50, 0, 0, p_cost, true, 20, p_hash, p_ratio, p_session, p_now)
 $$;
 create function pg_temp.alerts(p_user uuid, p_kind text) returns integer
 language sql as $$ select count(*)::int from public.ai_usage_alerts where user_id is not distinct from p_user and kind = p_kind $$;
@@ -57,7 +57,7 @@ select tests.login_as((select a from u));
 select throws_ok($$select * from public.ai_rate_counters$$, '42501', null, '使用者不能讀速率計數');
 select throws_ok($$select * from public.ai_spend_monthly$$, '42501', null, '使用者不能讀每月累計');
 select throws_ok($$select public.ai_guard_check((select a from u))$$, '42501', null, '使用者不能呼叫檢查');
-select throws_ok($$select public.ai_record_usage((select a from u), 'chat', 'm', 1, 1, 0, 0, 0.1, true)$$, '42501', null, '使用者不能寫用量');
+select throws_ok($$select public.ai_record_usage((select a from u), 'organize_cook', 'm', 1, 1, 0, 0, 0.1, true)$$, '42501', null, '使用者不能寫用量');
 select tests.logout();
 
 ---------------------------------------------------------------------------
@@ -242,21 +242,21 @@ select is((public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00
 select is(public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00+00') ->> 'state', 'exhausted', '五月預算用完');
 select is((public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00+00') #>> '{console,spent_vs_cap_ratio}')::numeric, 0.905::numeric, '對照 Console 硬上限 20 的比例');
 select is((public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00+00') -> 'top_users' -> 0 ->> 'display_name'), 'whale', '本月用量排行');
-select is((public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00+00') -> 'by_task' -> 0 ->> 'task'), 'chat', '依任務與模型拆分');
+select is((public.admin_get_ai_usage((select admin from u), '2026-05-15 00:00:00+00') -> 'by_task' -> 0 ->> 'task'), 'organize_cook', '依任務與模型拆分');
 
 ---------------------------------------------------------------------------
 -- 輸出檢查的結果（M1a-10b）：只記代號，補在最近一筆還沒有結果的紀錄上
 ---------------------------------------------------------------------------
 select pg_temp.rec((select a from u), 0.01, now());
-select public.ai_record_outcome((select a from u), 'chat', 'rewritten');
+select public.ai_record_outcome((select a from u), 'organize_cook', 'rewritten');
 select is((select count(*)::int from public.ai_usage_records where user_id = (select a from u) and outcome = 'rewritten'), 1, '結果補在最近一筆');
 select pg_temp.rec((select a from u), 0.01, now());
-select public.ai_record_outcome((select a from u), 'chat', 'blocked');
+select public.ai_record_outcome((select a from u), 'organize_cook', 'blocked');
 select is((select count(*)::int from public.ai_usage_records where user_id = (select a from u) and outcome = 'blocked'), 1, '下一筆記成被擋下，前一筆不被蓋掉');
 select is((select count(*)::int from public.ai_usage_records where user_id = (select a from u) and outcome = 'rewritten'), 1, '已經有結果的不會被改');
-select throws_ok($$select public.ai_record_outcome((select a from u), 'chat', 'whatever')$$, '22023', null, '結果代號只能是清單內的');
+select throws_ok($$select public.ai_record_outcome((select a from u), 'organize_cook', 'whatever')$$, '22023', null, '結果代號只能是清單內的');
 set local role authenticated;
-select throws_ok($$select public.ai_record_outcome(gen_random_uuid(), 'chat', 'passed')$$, '42501', null, '使用者不能寫結果');
+select throws_ok($$select public.ai_record_outcome(gen_random_uuid(), 'organize_cook', 'passed')$$, '42501', null, '使用者不能寫結果');
 reset role;
 
 ---------------------------------------------------------------------------
@@ -268,7 +268,7 @@ select private.purge_old_ai_usage();
 -- 用量頁（M1a-13）：輸出檢查的結果依任務拆分、使用者清單帶出暫停與個人上限
 ---------------------------------------------------------------------------
 create function pg_temp.chat_row(p_usage jsonb) returns jsonb
-language sql as $$ select e from jsonb_array_elements(p_usage -> 'by_task') e where e ->> 'task' = 'chat' limit 1 $$;
+language sql as $$ select e from jsonb_array_elements(p_usage -> 'by_task') e where e ->> 'task' = 'organize_cook' limit 1 $$;
 select is((pg_temp.chat_row(public.admin_get_ai_usage((select admin from u))) ->> 'blocked')::int, 1, '本月 chat 被擋下 1 次');
 select is((pg_temp.chat_row(public.admin_get_ai_usage((select admin from u))) ->> 'rewritten')::int, 1, '本月 chat 重寫後通過 1 次');
 select is((pg_temp.chat_row(public.admin_get_ai_usage((select admin from u))) ->> 'passed')::int, 0, '本月 chat 沒有第一次就通過的');

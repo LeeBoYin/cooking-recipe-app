@@ -48,7 +48,7 @@ async function inviterName(client: Db, inviteId: string): Promise<string | null>
 async function lookupByToken(client: Db, token: string) {
   return await client
     .from('invites')
-    .select('id, email, status, type, expires_at')
+    .select('id, email, status, expires_at')
     .eq('token_hash', await hashToken(token))
     .maybeSingle<InviteRow>();
 }
@@ -120,7 +120,6 @@ async function signup(client: Db, req: Request, raw: unknown): Promise<Response>
     p_user_id: userId,
     p_display_name: input.displayName,
     p_timezone: input.timezone,
-    p_region: input.region,
   });
   if (completeError) {
     // 交易已整個還原；把剛建的使用者也刪掉（相關資料表都是連動刪除）

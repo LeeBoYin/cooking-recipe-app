@@ -4,8 +4,11 @@ create extension if not exists pgtap with schema extensions;
 create schema if not exists tests;
 grant usage on schema tests to authenticated;
 
+drop function if exists tests.create_user(text, boolean);
+drop function if exists tests.kitchen_of(uuid);
+
 -- 建立一個使用者並跑註冊流程，回傳 user_id
-create or replace function tests.create_user(p_email text, p_create_kitchen boolean default true)
+create or replace function tests.create_user(p_email text)
 returns uuid
 language plpgsql
 as $$
@@ -14,7 +17,7 @@ declare
 begin
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email, '{}', '{}', now(), now());
-  perform public.setup_new_user(v_id, split_part(p_email, '@', 1), p_create_kitchen);
+  perform public.setup_new_user(v_id, split_part(p_email, '@', 1));
   return v_id;
 end;
 $$;
@@ -38,18 +41,6 @@ begin
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
 end;
-$$;
-
--- 使用者自己的廚房（他是管理者的那一個）。同一個交易裡 joined_at 都一樣，不能只靠時間排序
-create or replace function tests.kitchen_of(p_user_id uuid)
-returns uuid
-language sql
-security definer
-as $$
-  select kitchen_id from public.kitchen_members
-  where user_id = p_user_id and left_at is null
-  order by (role = 'admin') desc, joined_at, id
-  limit 1;
 $$;
 
 grant execute on all functions in schema tests to authenticated;

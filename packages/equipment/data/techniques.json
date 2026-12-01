@@ -21,7 +21,6 @@
       "zh-TW": "炸"
     },
     "group": "heat",
-    "safetyRuleId": "SR-deep-fry",
     "skillLevel": 4
   },
   {
@@ -118,7 +117,6 @@
       "zh-TW": "微波"
     },
     "group": "heat",
-    "safetyRuleId": "SR-microwave",
     "skillLevel": 1
   },
   {
@@ -127,7 +125,6 @@
       "zh-TW": "壓力烹調"
     },
     "group": "heat",
-    "safetyRuleId": "SR-pressure",
     "skillLevel": 3
   },
   {
@@ -136,7 +133,6 @@
       "zh-TW": "舒肥"
     },
     "group": "heat",
-    "safetyRuleId": "SR-sous-vide",
     "skillLevel": 4
   },
   {
@@ -145,7 +141,6 @@
       "zh-TW": "炙燒"
     },
     "group": "heat",
-    "safetyRuleId": "SR-torch",
     "skillLevel": 4
   },
   {
@@ -154,7 +149,6 @@
       "zh-TW": "煙燻"
     },
     "group": "heat",
-    "safetyRuleId": "SR-smoke",
     "skillLevel": 4
   },
   {
@@ -171,7 +165,6 @@
       "zh-TW": "打碎／打泥"
     },
     "group": "no-heat",
-    "safetyRuleId": "SR-blend-hot",
     "skillLevel": 1
   },
   {
@@ -220,7 +213,6 @@
       "zh-TW": "冷凍"
     },
     "group": "time-temp",
-    "safetyRuleId": "SR-thaw",
     "skillLevel": 1
   },
   {
@@ -229,7 +221,6 @@
       "zh-TW": "冷藏定型"
     },
     "group": "time-temp",
-    "safetyRuleId": "SR-cooling",
     "skillLevel": 1
   },
   {

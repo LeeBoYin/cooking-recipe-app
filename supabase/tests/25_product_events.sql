@@ -46,7 +46,7 @@ set local role service_role;
 select is(
   public.track_events(:'alice', '0.1.0', 'ios', true,
     format('[{"name":"app.open","sessionId":"%s","at":"2026-11-22T01:00:00Z"},
-             {"name":"record.start","sessionId":"%s","screen":"record","props":{"entry":"plus"},"at":"2026-11-22T01:00:05Z"}]', :'s1', :'s1')::jsonb),
+             {"name":"error","sessionId":"%s","screen":"me","props":{"kind":"network"},"at":"2026-11-22T01:00:05Z"}]', :'s1', :'s1')::jsonb),
   2, '寫進兩筆');
 select throws_ok(
   format($$select public.track_events(%L, '0.1.0', 'ios', true,
@@ -63,9 +63,9 @@ select throws_ok(
 reset role;
 
 select is((select count(*)::int from public.product_events), 2, '被拒絕的整批都沒寫進去');
-select is((select props from public.product_events where name = 'record.start'), '{"schemaVersion":1,"entry":"plus"}'::jsonb, '屬性帶 schemaVersion');
+select is((select props from public.product_events where name = 'error'), '{"schemaVersion":1,"kind":"network"}'::jsonb, '屬性帶 schemaVersion');
 select is((select count(*)::int from public.product_events e join public.analytics_identities a using (analytics_id) where a.user_id = :'alice'), 2, '事件記的是分析 ID，對得回對照');
-select ok(not exists (select 1 from information_schema.columns where table_name = 'product_events' and column_name in ('user_id', 'suggestion_id')), '事件表沒有使用者 ID 與點子 ID');
+select ok(not exists (select 1 from information_schema.columns where table_name = 'product_events' and column_name = 'user_id'), '事件表沒有使用者 ID');
 
 -- 丟掉的事件：記進錯誤紀錄，只有代號與數量
 set local role service_role;

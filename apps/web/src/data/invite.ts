@@ -6,7 +6,6 @@ export type InviteError =
   | 'invalid_invite' // 找不到或已撤銷
   | 'invite_used'
   | 'invite_expired'
-  | 'invite_type_unsupported'
   | 'invalid_code'
   | 'code_locked'
   | 'email_mismatch'
@@ -20,7 +19,6 @@ const KNOWN: ReadonlySet<string> = new Set<InviteError>([
   'invalid_invite',
   'invite_used',
   'invite_expired',
-  'invite_type_unsupported',
   'invalid_code',
   'code_locked',
   'email_mismatch',

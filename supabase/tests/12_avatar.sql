@@ -17,11 +17,7 @@ $$;
 grant execute on function tests.row_count(text) to authenticated;
 
 select tests.create_user('owner@zhusha.test') as owner \gset
-select tests.create_user('mate@zhusha.test') as mate \gset
 select tests.create_user('stranger@zhusha.test') as stranger \gset
-select tests.kitchen_of(:'owner') as k1 \gset
-insert into public.kitchen_members (id, kitchen_id, user_id, role)
-  values (private.uuid_v7(), :'k1', :'mate', 'member');
 
 select private.uuid_v7() as a1 \gset
 select private.uuid_v7() as a2 \gset
@@ -73,16 +69,16 @@ select throws_ok(format($$select public.set_avatar('%s')$$, :'a2'),
 select tests.logout();
 
 ---------------------------------------------------------------------------
--- 讀：本人與同廚房成員；外人不行
+-- 讀：只有本人（好友的規則在 2-01 加）
 ---------------------------------------------------------------------------
-select tests.login_as(:'mate');
-select is((select count(*)::int from public.photos where owner_type = 'avatar'), 1, '同廚房的成員讀得到資料列');
-select is((select count(*)::int from storage.objects where bucket_id = 'photos' and name like 'users/%/avatar/%'), 2, '同廚房的成員讀得到檔案（舊檔還在，等孤兒掃描）');
+select tests.login_as(:'owner');
+select is((select count(*)::int from public.photos where owner_type = 'avatar'), 1, '本人讀得到資料列');
+select is((select count(*)::int from storage.objects where bucket_id = 'photos' and name like 'users/%/avatar/%'), 2, '本人讀得到檔案（舊檔還在，等孤兒掃描）');
 select tests.logout();
 
 select tests.login_as(:'stranger');
-select is((select count(*)::int from public.photos where owner_type = 'avatar'), 0, '外人讀不到資料列');
-select is((select count(*)::int from storage.objects where bucket_id = 'photos' and name like 'users/%/avatar/%'), 0, '外人讀不到檔案');
+select is((select count(*)::int from public.photos where owner_type = 'avatar'), 0, '別人讀不到資料列');
+select is((select count(*)::int from storage.objects where bucket_id = 'photos' and name like 'users/%/avatar/%'), 0, '別人讀不到檔案');
 select tests.logout();
 
 -- 傳 null 拿掉大頭貼

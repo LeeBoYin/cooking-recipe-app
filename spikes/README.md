@@ -100,6 +100,8 @@
 - 本機實跑（`supabase functions serve`）：打開連結產生邀請碼、重新產生後舊碼作廢、同一個來源錯 5 次暫停（暫停中連對的碼也不收、別的來源不受影響）、用邀請碼註冊並密碼登入、重設密碼（太弱的密碼不會用掉連結、用過一次就失效、舊密碼不能登入）都通過。本機的 Kong 會改寫 `x-real-ip`，所以測試時用 `cf-connecting-ip` 模擬不同來源；雲端是否真的帶 `cf-connecting-ip` 沒有驗證（見 PR 說明）。
 
 
+> 06～12 是舊方向功能的驗證。程式（`supabase/functions/ai/` 與相關的共用套件模組）已經拿掉，要看或重跑從 git 歷史取回。
+
 ## 06 首頁大廚點子（M1a-06，2026-11-21，本機）
 
 資料夾：`supabase/functions/ai/home/`（提示詞 `prompt.ts`、檢查 `check.ts`、評估集 `eval/cases.ts`、實跑 `eval/run.ts`）

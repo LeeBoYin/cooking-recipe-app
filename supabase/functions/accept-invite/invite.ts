@@ -10,7 +10,6 @@ export interface SignupInput {
   password: string;
   displayName: string;
   timezone: string;
-  region: string;
 }
 
 export type ParseResult = { ok: true; value: SignupInput } | { ok: false; error: string };
@@ -19,9 +18,6 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 72; // bcrypt 只看前 72 bytes，超過的部分不會被驗證
 
 const DEFAULT_TIMEZONE = 'Asia/Taipei';
-const DEFAULT_REGION = 'TW';
-// 和資料庫的 private.is_region_code 一致：兩個大寫字母的國碼，或加上子區（US-CA）
-const REGION_CODE = /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/;
 
 function validTimezone(tz: string): boolean {
   try {
@@ -42,7 +38,7 @@ function parseCredential(b: Record<string, unknown>): { token: string } | { code
   return code ? { code } : null;
 }
 
-// 手機送來的時區與地區只是預設值，不合格就用預設，不讓註冊失敗
+// 手機送來的時區只是預設值，不合格就用預設，不讓註冊失敗
 export function parseSignupBody(body: unknown): ParseResult {
   if (typeof body !== 'object' || body === null) return { ok: false, error: 'invalid_request' };
   const b = body as Record<string, unknown>;
@@ -58,7 +54,6 @@ export function parseSignupBody(body: unknown): ParseResult {
 
   const name = typeof b.displayName === 'string' ? b.displayName.trim() : '';
   const timezone = typeof b.timezone === 'string' && validTimezone(b.timezone) ? b.timezone : DEFAULT_TIMEZONE;
-  const region = typeof b.region === 'string' && REGION_CODE.test(b.region) ? b.region : DEFAULT_REGION;
   return {
     ok: true,
     value: {
@@ -67,7 +62,6 @@ export function parseSignupBody(body: unknown): ParseResult {
       password: b.password,
       displayName: [...name].length >= 1 && [...name].length <= 20 ? name : '我',
       timezone,
-      region,
     },
   };
 }
@@ -82,11 +76,10 @@ export interface InviteRow {
   id: string;
   email: string;
   status: string;
-  type: string;
   expires_at: string;
 }
 
-// 驗證邀請：存在、沒撤銷、還沒接受、沒過期、email 相符、是一般邀請。
+// 驗證邀請：存在、沒撤銷、還沒接受、沒過期、email 相符。
 // 回傳錯誤代碼（給畫面決定說明文字），沒有問題回傳 null。
 export function checkInvite(invite: InviteRow | null, email: string, now: Date): string | null {
   const state = checkInviteState(invite, now);
@@ -176,6 +169,5 @@ export function checkInviteState(invite: InviteRow | null, now: Date): string | 
   if (invite.status === 'revoked') return 'invalid_invite';
   if (invite.status === 'accepted') return 'invite_used';
   if (new Date(invite.expires_at).getTime() <= now.getTime()) return 'invite_expired';
-  if (invite.type !== 'account') return 'invite_type_unsupported';
   return null;
 }

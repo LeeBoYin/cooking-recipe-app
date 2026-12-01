@@ -1,6 +1,6 @@
 -- 邀請碼、Google 登入 hook 與 complete_google_signup、重設密碼連結
 begin;
-select plan(58);
+select plan(59);
 
 select tests.create_user('admin@zhusha.test');
 select tests.create_user('someone@zhusha.test');
@@ -130,16 +130,15 @@ select tests.logout();
 
 -- 有邀請：整批成功
 select tests.login_as('019a9f00-0000-7000-8000-0000000000bb');
-create temp table g as select public.complete_google_signup('小美', 'Asia/Tokyo', 'JP') as kitchen_id;
-grant select on g to public;
-select is((select public.complete_google_signup('另一個名字')), (select kitchen_id from g), '重複呼叫回傳同一個廚房');
+select lives_ok($$select public.complete_google_signup('小美', 'Asia/Tokyo')$$, '有邀請就能完成註冊');
+select lives_ok($$select public.complete_google_signup('另一個名字')$$, '重複呼叫不出錯');
 select tests.logout();
 select is((select status from public.invites where id = (select invite_id from made)), 'accepted', '邀請變成已接受');
 select is((select accepted_via from public.invites where id = (select invite_id from made)), 'google', 'accepted_via 是 google');
 select is((select accepted_user_id from public.invites where id = (select invite_id from made)), '019a9f00-0000-7000-8000-0000000000bb'::uuid, '記下接受的使用者');
-select is((select timezone from public.kitchens where id = (select kitchen_id from g)), 'Asia/Tokyo', '用手機送來的時區建立廚房');
+select is((select timezone from public.user_settings where user_id = '019a9f00-0000-7000-8000-0000000000bb'), 'Asia/Tokyo', '時區用手機送來的值');
 select is((select invite_id from public.user_profiles where user_id = '019a9f00-0000-7000-8000-0000000000bb'), (select invite_id from made), '帳號記下是哪一筆邀請');
-select is((select count(*)::int from public.kitchens k join public.kitchen_members m on m.kitchen_id = k.id where m.user_id = '019a9f00-0000-7000-8000-0000000000bb'), 1, '只建一個廚房');
+select is((select display_name from public.user_identities where user_id = '019a9f00-0000-7000-8000-0000000000bb'), '小美', '重複呼叫不改暱稱');
 
 ---------------------------------------------------------------------------
 -- 重設密碼連結
