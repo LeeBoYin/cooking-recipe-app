@@ -50,7 +50,7 @@
 |------|------|-----------|---------|
 | **記錄** | 每月有發紀錄的人數；同一道菜做第二次以上的比例；草稿變成發佈的比例；開始發紀錄後完成的比例；有寫做法和心得的比例、用說的比例；有參考連結的比例；從選照片到發佈花多久；平均照片數 | 一個人用是不是就有價值、發紀錄順不順 | 資料表＋事件 |
 | **想做** | 收進想做的次數與來源（朋友的紀錄、一道菜的頁面、分享進來的網址）；分享到動態的比例（預設打勾，看多少人取消）；想做變成「做出來了」的比例 | 想做是不是靈感的入口 | 資料表＋事件 |
-| **傳下去** | 接著做、下次試試、收下的次數；族譜的平均深度與最深；同一個祖先配在一起的次數 | 菜有沒有在朋友之間長大 | 資料表 |
+| **傳下去** | 接著做、下次試試、收下的次數；從比較的差異標籤按下次試試、之後真的收下的次數；族譜的平均深度與最深；同一個祖先配在一起的次數 | 菜有沒有在朋友之間長大、比較版本有沒有讓人學到新做法 | 資料表＋事件 |
 | **互動** | 每則動態平均收到的反應與留言；紀錄和想做各自的互動；留言裡有回覆的比例；作者刪別人留言的次數 | 動態有沒有讓人想說話 | 資料表 |
 | **動態** | 看到「你已經看完朋友最近的分享了」的比例；點「有新的分享」的次數 | 動態夠不夠、會不會太多 | 事件 |
 | **好友** | 每人平均好友數；從邀請連結、好友連結、QR Code 加好友的比例；不看動態、移除、封鎖的次數 | 圈子有沒有長起來、有沒有不舒服 | 資料表＋事件 |
@@ -92,7 +92,8 @@
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
 | 想做 | `wish.add`、`wish.cooked`、`wish.deleted` | `entry`（`friend_cook`、`dish_page`、`share_in`、`link`）；`shared`（有沒有分享到動態） | 一 |
-| 下次試試 | `try_later.add`、`try_later.asked`、`try_later.adopted`、`try_later.dismissed` | `try_later.asked` 是發紀錄時問了「有用上嗎？」，帶 `count` | 三 |
+| 下次試試 | `try_later.add`、`try_later.asked`、`try_later.adopted`、`try_later.dismissed` | `try_later.add` 帶 `from`（`cook`＝整筆、`compare`＝比較的差異標籤）；`try_later.asked` 是發紀錄時問了「有用上嗎？」，帶 `count` | 三 |
+| 比較版本 | `compare.shown`、`compare.full_opened` | `compare.shown` 帶 `kind`（`friend`、`own`）與 `changeCount`；`compare.full_opened` 是按了「看兩份完整做法」 | 三 |
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
 | 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 二／三 |

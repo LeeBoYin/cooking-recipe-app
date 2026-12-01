@@ -37,7 +37,7 @@ flowchart LR
 
 ## 架構決策紀錄（ADR）
 
-編號 ADR-03、ADR-12、ADR-13、ADR-17 已停用。
+編號 ADR-03、ADR-12、ADR-13、ADR-17、ADR-20 已停用。
 
 ### ADR-01：PWA 單頁應用，使用 Vite + React + TypeScript
 
@@ -137,7 +137,7 @@ flowchart LR
 | 路由 | React Router | 每個畫面有自己的網址：返回鍵與重新整理正常，邀請連結、通知、分享進來的網址可以直接開到某一頁 |
 | 非同步狀態 | TanStack Query | 伺服器請求的快取、重試 |
 | UI 狀態 | Zustand | 輕量 |
-| 多語系 | 只做繁體中文，但文字一開始就抽到語系檔；字典資料用 `LocalizedText` 分語系存（見 [15](15-regions-i18n.md)） | 之後擴充不用大改；產品名也從語系檔讀 |
+| 介面文字 | 只有台灣繁中，不做語言切換；介面文字集中在一個檔案，不寫死在元件裡 | 改用詞、統一說法、檢查有沒有催促的字眼都在同一個地方；產品名也從這裡讀 |
 
 ### ADR-09：PWA 設定
 
@@ -171,8 +171,8 @@ cooking-recipe-app/
 │       └── public/
 ├── packages/
 │   ├── core/                # 純 TypeScript 領域邏輯：網址正規化、菜名比對、事件白名單、ID
-│   ├── dishes/              # 一道菜的字典（JSON 資料＋查詢函式）
-│   ├── ingredients/         # 食材字典與地區設定
+│   ├── dishes/              # 一道菜的字典與台灣的日曆（JSON 資料＋查詢函式）
+│   ├── ingredients/         # 食材字典
 │   ├── equipment/           # 廚具與手法字典
 │   └── shared-types/        # 前後端共用的型別與 JSON Schema（含 AI 輸出格式）
 ├── supabase/
@@ -263,14 +263,6 @@ cooking-recipe-app/
   - 原始事件保留 13 個月，匯總後刪除。
   - 報表工具（例：Metabase）用唯讀資料庫角色，只能讀匯總表與只含分析 ID 的事件，讀不到紀錄、留言等內容表。
 - **理由**：資料不離開自己的資料庫；30 人規模用 Postgres 就夠，不需要另外的分析服務。
-
-### ADR-20：地區與語系分開，資料一開始就支援多語系
-
-- **決策**：地區（`UserSettings.region`）決定季節、節日與時令；語系（`UserSettings.locale`）決定介面文字。目前只有 `zh-TW`，但資料一開始就用多語系的格式。資料怎麼存、怎麼新增地區與語言，見 [15 地區與語系](15-regions-i18n.md)。
-- **技術選擇**：
-  - 文案用 ICU MessageFormat，以 FormatJS（`react-intl`）讀取；日期與數字用 `Intl`。
-  - `<html lang>` 跟著介面語言，使用者的內容依它的 `lang` 加上 `lang` 屬性。
-- **理由**：現在多一層結構的成本很小；等有了真實資料再改，就要搬遷全部字典與使用者資料。
 
 ### ADR-21：錯誤紀錄自建在 Supabase
 

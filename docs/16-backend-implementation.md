@@ -76,16 +76,17 @@
 
 | 資料表 | 主鍵 | 外鍵（刪除時） | 階段 |
 |-------|------|--------------|------|
-| `dishes` | `id`（`text`） | `emerged_from_version_id` → `versions`（空值） | 一。字典匯入只新增或更新 `origin = 'dictionary'` 的列；`emerged` 只由 `private.emerge_dish` 建立（階段三）。`name`、`aliases` 用 `jsonb`；比對用的 `match_terms`（所有語言的名稱與別名，正規化後的 `text[]`）由匯入計算，建 GIN 與 `pg_trgm` 索引 |
+| `dishes` | `id`（`text`） | `emerged_from_version_id` → `versions`（空值） | 一。字典匯入只新增或更新 `origin = 'dictionary'` 的列；`emerged` 只由 `private.emerge_dish` 建立（階段三）。`name` 是 `text`、`aliases` 是 `text[]`；比對用的 `match_terms`（名稱與別名正規化後的 `text[]`：全形轉半形、去空白、英文轉小寫）由匯入計算，建 GIN 與 `pg_trgm` 索引 |
 | `versions` | `id` | `user_id`（空值，刪帳號時）；`dish_id` → `dishes`（限制）；`branched_from_version_id` → `versions`（空值）；`starred_cook_id` → `cooks`（空值，延遲檢查）；`continued_from_cook_id` → `cooks`（空值）；`venue_user_id`（空值） | 一 |
 | `cooks` | `id` | `user_id`（空值，刪帳號時留墓碑）；`version_id` → `versions`（限制：版本只在最後一筆刪除時才刪） | 一 |
 | `cook_sources` | `id` | `cook_id`（連動）；`source_cook_id` → `cooks`（限制：有人參考的紀錄只能變墓碑，不能刪）；`ancestor_id` → `ancestors`（限制）；`try_later_id` → `try_laters`（空值） | 一（`ancestor`）／二（`continue`）／三（`adopt`） |
 | `ancestors` | `id` | — | 一。`key` 唯一；只由 `link` 函式經 `upsert_ancestor` 寫 |
 | `wishes` | `id` | `user_id`（連動）；`dish_id`（空值）；`source_cook_id` → `cooks`（限制，同 `cook_sources`）；`ancestor_id`（限制）；`cooked_cook_id` → `cooks`（空值） | 一 |
-| `try_laters` | `id` | `user_id`（連動）；`source_cook_id` → `cooks`（限制）；`version_id`（空值）；`adopted_cook_id`（空值） | 三 |
+| `try_laters` | `id` | `user_id`（連動）；`source_cook_id` → `cooks`（限制）；`version_id`（空值）；`adopted_cook_id`（空值） | 三。`change_key`、`label` 從版本比較的差異標籤按的才有 |
 | `photos` | `id` | `user_id`（連動） | 一。`owner_type` 只有 `cook`、`avatar`；`owner_id` 不設外鍵，依 `owner_type` 由觸發器檢查 |
 | `cook_diffs` | `cook_id` | `cooks`（連動） | 一。只由 `complete_organize_cook` 寫 |
 | `dish_change_stats` | `(dish_id, change_key)` | `dishes`（連動） | 三。只由每日排程寫 |
+| `version_comparisons` | `id` | `version_a_id`、`version_b_id` → `versions`（連動）；`cook_a_id`、`cook_b_id` → `cooks`（連動） | 三。`(version_a_id, version_b_id)` 唯一、`version_a_id < version_b_id`；只由 `private.queue_comparisons` 建立、`complete_compare_versions` 寫結果 |
 | `share_links` | `id` | `cook_id`（連動） | 四 |
 
 ### 社群
@@ -106,7 +107,7 @@
 |-------|------|------|
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
-| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
+| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
 | `ai_usage_records`、`ai_spend_monthly`、`rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`trimmed`（部分項目被丟掉）／`blocked` |
 | `unmatched_dish_names` | 二 | 後台字典審查用；只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
@@ -120,11 +121,11 @@
 
 ### 字典（唯讀）
 
-`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_regions`，以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
+`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
 
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
-- 匯入時檢查：ID 不能從字典檔消失、`relativeIds` 與 `replacedBy` 參照的 ID 都要存在、名稱一定要有繁中、`dishes` 的字典 ID 不能和 `emerged` 的撞到。
+- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds` 參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一個別名不能出現在兩道菜。
 - 字典版本改變時，同一個交易裡對 `dish_id` 還是空的版本重新跑 `private.match_dish`（不用叫 AI）。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`，所以外鍵用「限制」不會擋到部署。
 
@@ -154,6 +155,7 @@
 | `ancestors` | 自己的紀錄或想做用到的；看得到的紀錄或想做用到的 | 函式（`upsert_ancestor`，只給 `service_role`） | 同新增 | — |
 | `wishes` | 本人；分享出去的另外給 `can_view_post` | 本人（經 `add_wish`） | 本人（只能改 `note`；分享經 `set_wish_shared`） | 函式（軟刪除） |
 | `try_laters` | 本人 | 函式（`add_try_later`，來源要看得到） | 函式 | 本人 |
+| `version_comparisons` | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 | 函式 | 函式 | 函式 |
 | `photos` | 紀錄的照片跟著 `can_view_cook`；大頭貼跟著 `user_identities` | 函式（`save_cook` 的 `p_photos`、`set_avatar`） | 函式 | 函式 |
 | `cook_diffs` | 看得到那筆紀錄的人 | 函式（只給 `service_role`） | 同新增 | 連動 |
 | `dish_change_stats` | 所有已登入的人 | 排程 | 排程 | 排程 |
@@ -193,7 +195,8 @@
 | `add_wish` | 本人 | 收進想做：菜名、`note`、來源（朋友的紀錄要看得到；祖先 ID；一道菜 ID）、`p_shared`；`dish_id` 從來源的版本帶。分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
 | `set_wish_shared` | 本人 | 之後才分享或取消分享：建立 `posts` 或把它改成 `private`；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原 | 一 |
-| `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
+| `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`p_change_key` 選填（從比較的差異標籤按的，要在那組比較的改動裡，`label` 由函式從比較抄過來）；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
+| `comparison_for_cook` | 已登入的人 | 看一筆紀錄時：如果看的人有同一道菜的版本、而且有算好的比較，回傳差異標籤（方向已經換成「比你…」）與兩筆紀錄的 ID；沒有就回空 | 三 |
 | `pending_try_laters` | 本人 | 發紀錄時該問的：同一個版本或同一個 `dish_id`、進行中的 | 三 |
 
 ### 社群（階段二）
@@ -216,6 +219,7 @@
 |------|---------|-------|
 | `dish_page` | 已登入的人 | 一道菜的照片牆：看得到內容的版本回傳代表照；其他有做過的人回傳人數與 `identity_level` 為 `named` 的頭像；大家常改的地方（`dish_change_stats`，達到人數門檻的） |
 | `lineage` | 已登入的人 | 從一筆紀錄往上往下的族譜（遞迴查詢 `cook_sources` 的 `continue`）：每個節點回傳 `identity_level`、看得到內容時的代表照與菜名、墓碑與刪除帳號的節點標記；不回傳看不到的人的 ID |
+| `private.queue_comparisons` | 只有 `publish_cook`、`star_cook`、`complete_organize_cook`、好友關係成立時 | 找出要比的組合（同一道菜或自己同一組、主人是好友或同一個人），沒有的建立、有的標成 `stale`，排 `compare_versions`（`run_after` 現在＋10 分鐘）；任一邊用來比的那一筆沒寫做法時直接標 `not_enough_text`，不排隊 |
 | `private.emerge_dish` | 只有 `publish_cook` | 自立門戶：魔改、菜名和原本那道不一樣、有別人接著做時，建立 `emerged` 的 `dishes`，把那條支線上的版本改指向它 |
 
 ### AI 與背景工作
@@ -223,8 +227,9 @@
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
 | `claim_background_jobs`、`fail_background_job`、`release_background_jobs` | 只有 `service_role`（`background-jobs`） | 領一批到期的任務（執行中超過 10 分鐘視為中斷）；失敗（2、4、8、16 分鐘退避，次數用完標 `dead`）；暫時不能處理時放回佇列（不算一次嘗試） |
-| `organize_cook_context` | 只有 `service_role` | 讀執行中的任務對應的紀錄：菜名、文字、`body_lang`、祖先的標題、比較對象（照 03〈跟誰比〉選，排除刪除與只有自己的）的菜名與文字、版本是否已有 `dish_id`；字典候選由函式用 `match_terms` 挑出來。紀錄已刪除或變回草稿就回空，任務直接完成 |
+| `organize_cook_context` | 只有 `service_role` | 讀執行中的任務對應的紀錄：菜名、文字、祖先的標題、比較對象（照 03〈跟誰比〉選，排除刪除與只有自己的）的菜名與文字、版本是否已有 `dish_id`；字典候選由函式用 `match_terms` 挑出來。紀錄已刪除或變回草稿就回空，任務直接完成 |
 | `complete_organize_cook` | 只有 `service_role` | 寫 `cook_diffs`（程式檢查過的結果，記 `compared_to_cook_ids`、`model`）；版本的 `dish_id` 還是空的才寫（`dish_matched_by = 'ai'`），同一組另開的版本一起更新，`posts.dish_id` 同步；AI 回 `null` 時把菜名記進待匯總的清單。紀錄在讀取之後又改過就不寫，任務放回佇列 |
+| `compare_versions_context`、`complete_compare_versions` | 只有 `service_role`（階段三） | 讀兩筆紀錄的菜名與文字、字典候選；寫回改動（程式檢查過的）。讀取之後任一邊又改過就不寫，任務放回佇列 |
 | `ai_guard_check`、`ai_record_usage`、`ai_budget_state` | 只有 `service_role` | 呼叫前檢查全站預算、個人的每日／每月上限；呼叫後寫用量紀錄、累加每月累計、80%／100% 提醒、異常偵測 |
 | `rate_check` | 只有 `service_role` | 條件式原子遞增 `rate_counters`；`ai_jobs` 用在排隊時，`link` 用在解析連結時 |
 
@@ -235,7 +240,7 @@
 | `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 檢查人數上限（已註冊加上還沒過期的待接受邀請）後建立邀請，回傳原始 token（只此一次，資料庫只存 SHA-256 雜湊）；email 存小寫；14 天有效；同一個 email 有沒過期的待接受邀請時拒絕（`invite_pending_exists`）；已註冊的拒絕（`already_registered`）；額滿回 `invite_capacity` |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
 | `complete_invite_signup` | 只有後端（`accept-invite`） | 同一個交易裡認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）並通知邀請者（`invitee_joined`） |
-| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 用登入者自己的 `auth.users` 資料找對應的邀請，同一個交易認領並呼叫 `setup_new_user`，其餘同上；時區、地區、暱稱用手機送來的值 |
+| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 用登入者自己的 `auth.users` 資料找對應的邀請，同一個交易認領並呼叫 `setup_new_user`，其餘同上；時區、暱稱用手機送來的值 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘 |
 | `create_password_reset_link`、`claim_password_reset_link`、`release_password_reset_link` | 系統管理員；只有後端 | 重設密碼連結：24 小時、只能用一次；改密碼失敗時還回去 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
@@ -282,7 +287,7 @@
 
 | 情況 | 建立的資料 |
 |------|-----------|
-| 所有人 | `user_profiles`（啟用中）、`user_identities`（暱稱）、`user_settings`（介面語言、地區、時區用手機送來的值，其他用預設值）、`entitlements`（依邀請的方案）、`analytics_identities` |
+| 所有人 | `user_profiles`（啟用中）、`user_identities`（暱稱）、`user_settings`（時區用手機送來的值，其他用預設值）、`entitlements`（依邀請的方案）、`analytics_identities` |
 | 邀請者是使用者、`befriend_inviter` 為真（階段二起） | 和邀請者的好友關係（已接受），並通知邀請者 |
 
 全部在同一個資料庫函式 `setup_new_user`（與呼叫它的 `complete_*_signup`）裡完成。
@@ -294,7 +299,7 @@
 | 排程 | 頻率 | 做什麼 |
 |------|------|-------|
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
-| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（照 05〈刪除〉整筆刪或留墓碑）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；AI 費用對帳 |
+| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（照 05〈刪除〉整筆刪或留墓碑）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日 | 產生上個月的 `product_metrics_monthly`（階段二） |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
 
@@ -313,8 +318,8 @@
 
 | 階段 | 先建 |
 |------|------|
-| 階段一開始 | **清理**：拿掉食材、廚具、購物清單、廚房與家人、食譜與收藏、大廚的點子與對話、口味地圖、食材正規化相關的表、函式、Edge Functions（`ai` 的使用者任務一起拿掉）、語系檔與字典（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表）；正式與測試專案的資料清掉重建（動手前先告訴使用者） |
+| 階段一開始 | **清理**：拿掉食材、廚具、購物清單、廚房與家人、食譜與收藏、大廚的點子與對話、口味地圖、食材正規化相關的表、函式、Edge Functions（`ai` 的使用者任務一起拿掉）、字典（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、美國加州與日本的地區資料）、多語系的結構（字典的 `LocalizedText` 改成一般字串、語言與地區的設定、ICU MessageFormat；介面文字仍集中在一個檔案，不做語言切換）；正式與測試專案的資料清掉重建（動手前先告訴使用者） |
 | 階段一 | `dishes` 與字典匯入（含 `match_terms`）、`versions`、`cooks`、`cook_sources`（`ancestor`）、`ancestors` 與 `link`、`wishes`、`photos`（新的擁有者）、`cook_diffs` 與 `organize_cook`（AI 共用程式搬到 `_shared/ai/`）、`rate_counters`、`user_settings` 的新欄位；`save_cook`、`publish_cook`、`update_cook`、`star_cook`、`delete_cook`、`add_wish`、`my_dishes`、`version_history`；權限的自動化測試（只有本人的部分） |
 | 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、`search`、好友連結、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
-| 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`dish_page`、`lineage`、`emerge_dish`、公告 |
+| 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`lineage`、`emerge_dish`、公告 |
 | 階段四 | `share_links` 與 `share`、`push_subscriptions` 與 `push`、季節卡與食曆 |

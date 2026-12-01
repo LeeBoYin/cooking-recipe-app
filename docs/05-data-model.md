@@ -13,13 +13,6 @@
 type Instant = string;     // 時間點，ISO 8601 含時區，例 '2026-11-18T18:30:00+08:00'
 type LocalDate = string;   // 某一天，'YYYY-MM-DD'，以使用者設定的時區解讀（做菜的日期）
 
-// ── 語系與地區（見 15）──
-type LanguageTag = string; // 任何語言代碼（BCP 47），例 'zh-TW'、'zh-CN'、'ja'、'en-US'
-type UiLocale = 'zh-TW';   // App 介面實際支援的語言；加介面語言時擴充
-type RegionCode = string;  // 地區代碼：ISO 3166-1 alpha-2，需要時加子區（ISO 3166-2），例 'TW'、'JP'、'US-CA'；找不到子區的資料時退回上層
-type LocalizedText = { 'zh-TW': string } & Record<LanguageTag, string>;     // 字典的顯示文字：繁中必填，其他語言選填
-type LocalizedTerms = { 'zh-TW': string[] } & Record<LanguageTag, string[]>; // 別名與搜尋詞，可以放介面還不支援的語言；搜尋時比對所有語言
-
 type Visibility = 'friends' | 'private';   // 照場地規則給看得到的人看／只有自己（見〈可見範圍〉）
 type Distance = 'same' | 'tweak' | 'major' | 'remix';   // 跟原版差多少，由小到大：照著做／小改（調味、份量）／大改（換食材、換手法）／魔改（變成另一種料理）
 
@@ -33,7 +26,8 @@ interface UserEntity {
 ```
 
 - **時間點**（`Instant`）用在「什麼時候發生」：建立、發佈、修改、事件。
-- **日期**（`LocalDate`）用在「哪一天」：做菜的日期。季節、「去年的這時候」都用它和使用者的地區在查詢時算，不另外存。
+- **日期**（`LocalDate`）用在「哪一天」：做菜的日期。季節、「去年的這時候」都用它和台灣的日曆在查詢時算，不另外存。
+- **只有台灣繁中**：目標使用者是台灣人（包括住在國外的），介面、字典、使用者的內容都當成台灣繁中，不存語言與地區（見〈設計備註〉）。
 
 ## 關聯圖
 
@@ -60,6 +54,7 @@ erDiagram
   Post ||--o{ Comment : "留言"
   Post ||--o{ Reaction : "料理反應"
   Dish ||--o{ DishChangeStat : "大家常改的地方"
+  Version ||--o{ VersionComparison : "版本之間的比較"
   User ||--|| UserIdentity : "暱稱、頭像、自我介紹"
   User ||--|| UserSettings : "設定"
   User ||--o{ Friendship : "好友（雙向）"
@@ -85,10 +80,10 @@ erDiagram
 interface Dish {
   id: string;                         // 字典：英文代碼，例 'tomato-egg'；新長出來的：'e-' 加 UUID
   origin: 'dictionary' | 'emerged';   // 匯入字典時只新增或更新 dictionary 的資料列，不動 emerged
-  name: LocalizedText;                // { 'zh-TW': '番茄炒蛋' }；emerged 的用那個版本的菜名
-  aliases: LocalizedTerms;            // { 'zh-TW': ['蕃茄炒蛋', '番茄炒雞蛋'], 'zh-CN': ['西红柿炒鸡蛋'] }
+  name: string;                       // 台灣的叫法，例 '番茄炒蛋'；emerged 的用那個版本的菜名
+  aliases: string[];                  // 台灣人實際會寫的其他說法，例 ['蕃茄炒蛋', '番茄炒雞蛋', '西红柿炒鸡蛋']；簡體、英文、日文的寫法也放這裡，比對時都看
   relativeIds: string[];              // 近親，例：紅燒牛肉麵 ↔ 清燉牛肉麵；雙向寫在字典裡
-  seasonMonths?: Partial<Record<RegionCode, number[]>>;   // 時令，例 { TW: [12, 1, 2] }（階段四的季節卡、食曆用）
+  seasonMonths?: number[];            // 台灣的時令，例 [12, 1, 2]（階段四的季節卡、食曆用）
   emergedFromVersionId?: string;      // emerged：從哪個版本長出來（記得祖先）
   deprecated?: boolean;               // 字典的 ID 不刪除，見〈字典 ID 永遠不刪、不改名〉
   replacedBy?: string;
@@ -132,7 +127,6 @@ interface Cook extends UserEntity {
   versionId?: string;                 // 接在哪個版本後面；草稿可以還沒決定，發佈時一定要有
   title: string;                      // 菜名，必填，1–40 字，一行
   body?: string;                      // 做法和心得，自由寫，最多 3,000 字；用說的也存在這裡（保留原話，不改寫）
-  bodyLang?: LanguageTag;             // 撰寫時的語言（見 15），使用者寫的內容不翻譯
   cookedOn: LocalDate;                // 做菜的日期；預設是第一張照片的拍攝日期，沒有就是發佈那天；可以改
   status: 'draft' | 'published';
   visibility: Visibility;             // 預設讀 UserSettings.defaultVisibility
@@ -207,7 +201,6 @@ interface Ancestor {
 interface Wish extends UserEntity {
   title: string;                      // 菜名，必填，1–40 字；從朋友的紀錄或祖先來時自動帶入，抓不到時請使用者填
   note?: string;                      // 想做的原因、心情、疑問，最多 500 字，選填
-  noteLang?: LanguageTag;
   dishId?: string;                    // 從一道菜的頁面收進來時直接有；其他由來源的版本帶入
   sourceCookId?: string;              // 從朋友的哪一筆紀錄收進來（階段二）
   ancestorId?: string;                // 從哪個網址收進來
@@ -225,6 +218,8 @@ interface Wish extends UserEntity {
 ```ts
 interface TryLater extends UserEntity {
   sourceCookId: string;               // 想試哪一筆紀錄的改法
+  changeKey?: string;                 // 想試的是哪一個改動，例 'less:sugar'；從版本比較的差異標籤按的才有，空的代表整筆
+  label?: string;                     // 那個改動的短說法，例「少糖」；按下去當下抄過來，之後比較重算也不變
   versionId?: string;                 // 記在自己哪個版本旁邊；還沒做過這道菜時為空
   dishId?: string;                    // 衍生：來源版本的一道菜，下次發紀錄時用來找出該問的下次試試
   status: 'open' | 'adopted' | 'dismissed';
@@ -233,7 +228,8 @@ interface TryLater extends UserEntity {
 ```
 
 - 下次發同一道菜的紀錄時（同一個版本，或同一個 `dishId`），App 依序問「有用上嗎？」。確認了就建立 `CookSource`（`adopt`），這一筆改成 `adopted`。
-- 顯示「你上次想試小明的少糖」的「少糖」，來自來源紀錄的 `CookDiff`；還沒整理出來時只顯示對方的名字和菜名。
+- 顯示「你上次想試小明的少糖」的「少糖」：從差異標籤按的用 `label`；按整筆的用來源紀錄的 `CookDiff`，還沒整理出來時只顯示對方的名字和菜名。
+- 同一筆紀錄可以有好幾個下次試試（不同的改動），同一個改動只有一筆進行中。
 
 ### Post — 動態（階段二）
 
@@ -281,7 +277,7 @@ interface Change {
   replacesIngredientId?: string;      // replace：換掉哪一樣
   techniqueId?: string;               // 對應手法字典
   equipmentTypeId?: string;           // 對應廚具字典，例「用氣炸鍋」
-  label: string;                      // 短的說法，例「少糖」「加蛋」；用這筆紀錄的語言
+  label: string;                      // 短的說法，例「少糖」「加蛋」
 }
 ```
 
@@ -303,6 +299,33 @@ interface DishChangeStat {
 - 少於 `AppConfig.commonChangeMinUsers`（預設 3）個人的改動不產生，避免從一個圈外人的改法反推是誰。
 - 登入的人都能讀；不存任何人的 ID、名字或內容。
 
+### VersionComparison — 版本之間的比較（階段三）
+
+同一道菜的兩個版本差在哪。看朋友的紀錄時，如果你也有這道菜，顯示「比你少糖」「多加了蛋」；自己的兩個版本（例：平常版和快速版）也能比。AI 在背景事先算好（見 [03](03-ai-design.md#比較兩個版本compare_versions)），使用者不用等。
+
+```ts
+interface VersionComparison {
+  id: string;
+  versionAId: string;                 // 兩個版本的 ID 排序後存（A < B），一組只有一筆
+  versionBId: string;
+  cookAId: string;                    // 各自用哪一筆比：標星的那一筆，沒有星就用最近一筆
+  cookBId: string;
+  status: 'ok' | 'not_enough_text' | 'pending';   // not_enough_text：任一邊只有照片、沒寫做法，不硬比
+  data?: {                            // jsonb，pg_jsonschema 檢查
+    schemaVersion: 1;
+    changes: Change[];                // 從 A 到 B 改了什麼；B 的主人看時由程式把方向反過來（加↔拿掉、多↔少）
+  };
+  model?: string;
+  computedAt?: Instant;
+  stale: boolean;                     // 任一邊換了標星、發了新的一筆、補寫了比較用的那一筆時標記，背景重算
+}
+```
+
+- **哪些版本會比**：同一道菜（`dishId` 相同，或是自己同一組的版本）而且兩個版本的主人是好友，或是同一個人。
+- **誰看得到**：兩個版本的主人；兩人不再是好友、或封鎖了彼此時就看不到，每日排程把這些資料列刪掉。
+- 畫面只顯示差異標籤，加上「看兩份完整做法」（直接讀兩筆紀錄，並排顯示）。圈外或匿名的版本不比，只會進「大家常改的地方」。
+- 一道菜的頁面上任選兩個版本比較，組合太多、沒辦法事先算，之後再設計（見〈之後可以擴充與檢討〉）。
+
 ### Comment — 留言（階段二）
 
 ```ts
@@ -312,7 +335,6 @@ interface Comment {
   userId?: string;                    // 刪除帳號後為空，顯示「一位使用者」
   parentCommentId?: string;           // 回覆哪一則留言；只有一層
   text: string;                       // 最多 500 字
-  lang?: LanguageTag;
   createdAt: Instant;
   deletedAt?: Instant;
   deletedBy?: 'commenter' | 'post_author' | 'admin';   // 留言的人刪自己的；動態的作者刪自己動態底下任何人的
@@ -378,9 +400,7 @@ interface UserIdentity {
 
 ```ts
 interface UserSettings extends UserEntity {
-  locale: UiLocale;                   // 介面語言，預設 'zh-TW'
-  region: RegionCode;                 // 地區，決定季節分法與節日；註冊時依手機推測，可以改
-  timezone: string;                   // IANA 時區，例 'Asia/Taipei'；做菜的日期、「今天」都以它判斷
+  timezone: string;                   // IANA 時區，例 'Asia/Taipei'；註冊時取手機的時區，可以改。做菜的日期、「今天」都以它判斷，所以住國外的人照當地的日期
   theme: 'system' | 'light' | 'dark'; // 預設跟著手機
   defaultVisibility: Visibility;      // 發紀錄的預設，預設 'friends'
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true
@@ -475,24 +495,24 @@ interface ShareLink extends UserEntity {
 
 隨 App 版本發佈的靜態檔，部署時也匯入資料庫的唯讀表（`dict_*`）。內容與格式見 [07](07-equipment-techniques.md)。一道菜的字典匯入 `dishes`（見上方 `Dish`）。
 
-食材、手法、廚具字典現在只有一個用途：讓 AI 整理差異時有固定的詞彙可以對（`Change.ingredientId` 等），「大家常改的地方」才能跨人匯總。
+食材、手法、廚具字典只有一個用途：讓 AI 整理差異、比較版本時有固定的詞彙可以對（`Change.ingredientId` 等），「大家常改的地方」才能跨人匯總。台灣的日曆（`TaiwanCalendar`）也是隨 App 發佈的字典檔。
 
 ```ts
 interface Ingredient {
   id: string;                         // 'soy-sauce'
-  name: LocalizedText;
-  aliases: LocalizedTerms;            // { 'zh-TW': ['生抽', '薄鹽醬油'] }
+  name: string;
+  aliases: string[];                  // ['生抽', '薄鹽醬油']
   family: string;                     // 'soy-sauce-family'，匯總時可以往上歸類
   category: IngredientCategory;       // vegetable | meat | seafood | seasoning | ...
-  seasonMonths?: Partial<Record<RegionCode, number[]>>;   // 當季月份（階段四的食曆用）
+  seasonMonths?: number[];            // 台灣的當季月份（階段四的食曆用）
   deprecated?: boolean;
   replacedBy?: string;
 }
 
 interface Technique {
   id: string;                         // 'pan-fry'、'steam'、'air-fry'
-  name: LocalizedText;
-  aliases: LocalizedTerms;
+  name: string;
+  aliases: string[];
   group: 'heat' | 'no-heat' | 'time-temp';
   deprecated?: boolean;
   replacedBy?: string;
@@ -500,34 +520,26 @@ interface Technique {
 
 interface EquipmentType {
   id: string;                         // 'rice-cooker'、'air-fryer'
-  name: LocalizedText;
-  aliases: LocalizedTerms;            // { 'zh-TW': ['大同電鍋'] }
+  name: string;
+  aliases: string[];                  // ['大同電鍋']
   category: 'heat-source' | 'cookware' | 'appliance' | 'blending' | 'knife-prep' | 'special' | 'measuring' | 'baking';
   deprecated?: boolean;
   replacedBy?: string;
 }
 
-interface RegionProfile {             // 地區（見 15）
-  code: RegionCode;
-  name: LocalizedText;
-  hemisphere: 'north' | 'south';
-  defaultTimezone: string;
-  defaultLocale: UiLocale;
-  seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];
-  usesSolarTerms: boolean;            // 是否使用 24 節氣
-  holidays: Holiday[];                // 季節卡用（階段四）；dishIds 對應 Dish
-  dataStatus: 'full' | 'partial';
+interface TaiwanCalendar {            // 台灣的日曆，只有一份（季節卡、食曆用，階段四）
+  seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 台灣 3–5 月是春
+  holidays: Holiday[];                // 節氣與節日
 }
 
 interface Holiday {
-  id: string;                         // 'dongzhi'、'thanksgiving'
-  name: LocalizedText;
+  id: string;                         // 'dongzhi'、'mid-autumn'、'lunar-new-year'
+  name: string;                       // '冬至'
   date:
-    | { type: 'fixed'; month: number; day: number }
-    | { type: 'lunar'; month: number; day: number }
-    | { type: 'solar_term'; term: string }
-    | { type: 'rule'; rule: string };   // 例 'nth-weekday:11:4:4'（11 月第 4 個星期四）
-  dishIds: string[];                  // 湯圓、粽子、火雞
+    | { type: 'fixed'; month: number; day: number }       // 跨年
+    | { type: 'lunar'; month: number; day: number }       // 端午、中秋（依農曆換算）
+    | { type: 'solar_term'; term: string };               // 冬至、清明
+  dishIds: string[];                  // 湯圓、粽子、月餅、烤肉
   leadDays: number;                   // 節日前幾天開始出現季節卡
 }
 ```
@@ -639,8 +651,8 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
 ```ts
 interface BackgroundJob {             // 背景任務佇列
   id: string;
-  kind: 'organize_cook' | 'storage_cleanup' | 'push';   // organize_cook：認出一道菜＋整理差異（見 03）；push 在階段四
-  dedupeKey: string;                  // 同一種任務、同一個鍵，排隊或執行中只有一筆（organize_cook 用紀錄的 ID）
+  kind: 'organize_cook' | 'compare_versions' | 'storage_cleanup' | 'push';   // organize_cook：認出一道菜＋整理差異；compare_versions：比較兩個版本（階段三）；見 03。push 在階段四
+  dedupeKey: string;                  // 同一種任務、同一個鍵，排隊或執行中只有一筆（organize_cook 用紀錄的 ID；compare_versions 用比較的 ID）
   payload: unknown;                   // 例 { cookId }；不放內容
   requestedBy?: string;               // AI 用量算在誰身上；帳號刪除後為空
   status: 'pending' | 'running' | 'done' | 'dead';
@@ -666,7 +678,7 @@ interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;
   userId: string;
-  task: string;                       // 'organize_cook'（見 03）
+  task: string;                       // 'organize_cook' | 'compare_versions'（見 03）
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -736,7 +748,7 @@ interface Feedback {                  // 回報問題／給建議（階段二）
 
 interface Announcement {              // 全站公告（階段三）
   id: string;
-  message: LocalizedText;
+  message: string;
   startsAt: Instant;
   endsAt: Instant;
 }
@@ -825,6 +837,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 分享出去的想做 | 作者與作者的朋友 |
 | 留言、反應 | 看得到那則 `Post` 的人 |
 | 族譜的節點 | 「有誰」對所有參與的人都看得到；名字與頭像只給二層內（朋友、朋友的朋友），更遠的是匿名節點；內容照上面第一列 |
+| 版本之間的比較 | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 |
 | 草稿、沒分享的想做、下次試試、設定、通知 | 只有本人 |
 
 - **封鎖優先於所有規則**：看的人和作者（或留言的人）之間有任何一方封鎖，就當作對方不存在：看不到紀錄、留言、反應，族譜裡顯示成匿名節點。
@@ -846,7 +859,8 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 一則動態對一個本體 | `posts.id` 等於紀錄或想做的 ID；只由資料庫函式建立 |
 | 每人對每則動態，每種反應最多一個 | `reactions (user_id, post_id, kind)` |
 | 留言的回覆只有一層 | 觸發器：`parent_comment_id` 指向的留言本身沒有上層，且屬於同一則動態 |
-| 同一筆紀錄的下次試試只有一筆進行中 | `try_laters (user_id, source_cook_id) WHERE status = 'open' AND deleted_at IS NULL` |
+| 同一個改動的下次試試只有一筆進行中 | `try_laters (user_id, source_cook_id, coalesce(change_key, '')) WHERE status = 'open' AND deleted_at IS NULL` |
+| 兩個版本的比較只有一筆 | `version_comparisons (version_a_id, version_b_id)`，並檢查 `version_a_id < version_b_id` |
 | 一組好友只有一筆 | `friendships (user_low_id, user_high_id)`，並檢查 `user_low_id < user_high_id` |
 | 封鎖只有一筆 | `blocks (user_id, blocked_user_id)` |
 | 同一個 email 同時只有一筆待接受的邀請 | `invites (email) WHERE status = 'pending'` |
@@ -920,6 +934,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 看了同一支影片的人 | `cook_sources (ancestor_id)`、`wishes (ancestor_id)` |
 | 一道菜的頁面 | `versions (dish_id)`、`posts (dish_id, published_at DESC)` |
 | 下次發紀錄時該問的下次試試 | `try_laters (user_id, status)` |
+| 看朋友的紀錄時找比較 | `version_comparisons (version_a_id)`、`version_comparisons (version_b_id)` |
 | 一則動態的反應與留言 | `reactions (post_id)`、`comments (post_id, created_at) WHERE deleted_at IS NULL` |
 | 通知（「我的」的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
 | 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；PGroonga 全文索引，不能用時退回 `pg_trgm` |
@@ -938,17 +953,18 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | `Wish.dishId`、`TryLater.dishId` | 來源紀錄的版本的 `dishId` | 建立時；來源版本的 `dishId` 改變時 |
 | `CookDiff` | 這筆紀錄與比較對象的菜名和文字 | 發佈時排隊；補寫文字或比較對象改變時標成 `stale` 再排隊 |
 | `DishChangeStat` | 所有 `CookDiff` 的 `changes` | 每日排程 |
+| `VersionComparison` | 兩個版本用來比的那兩筆紀錄的菜名和文字 | 新的版本有了 `dishId`、或和朋友有了同一道菜時建立並排隊；任一邊換了標星、發了新的一筆、補寫了比較用的那一筆時標成 `stale` 再排隊 |
 | `UnmatchedDishName` | AI 也對不到字典的菜名 | 每日排程 |
 | `AiSpendMonthly` | `AiUsageRecord` 的加總 | 每次 AI 呼叫時累加；每月對帳一次，不一致時以明細為準 |
 
-不存、改成查詢時計算的：季節與「去年的這時候」（由 `cookedOn` 與使用者的地區）、版本的第一筆、族譜（由 `CookSource` 遞迴查詢）、一起做出這道菜的人（由 `adopt` 來源的作者）、邀請是否過期（由 `expiresAt`）。
+不存、改成查詢時計算的：季節與「去年的這時候」（由 `cookedOn` 與台灣的日曆）、版本的第一筆、族譜（由 `CookSource` 遞迴查詢）、一起做出這道菜的人（由 `adopt` 來源的作者）、邀請是否過期（由 `expiresAt`）。
 
 ## 設計備註
 
 - **一筆資訊只放一個地方**：暱稱只在 `UserIdentity`、照片的歸屬只記在 `Photo`、血緣只記在 `CookSource`、星星只記在 `Version`。`Post` 與版本上的場地是為了查詢速度算好存起來的，規則見〈衍生欄位〉。
 - **不計次數**：沒有下廚次數、連續天數之類的欄位；`DishChangeStat.userCount` 只用來決定要不要顯示，不顯示數字給使用者。
 - **AI 不看照片**：送給 AI 的只有菜名、文字與祖先的標題（見 03）。
-- **語系、地區與文字的存法**：見 [15](15-regions-i18n.md)。
+- **只有台灣繁中、一份台灣的日曆**：目標使用者是台灣人，所以字典的名稱是一般字串、使用者的內容不記語言、季節與節日一律用台灣的日曆（住國外的人也是）。只有時區跟著人走。以後要支援其他語言或地區時：字典的名稱改成分語言存、加回語言與地區的設定；使用者的資料存的是字典代碼、季節是查詢時才算，所以舊資料不用搬。
 - **資料庫結構的演進**：只用 Supabase migration 一套，TypeScript 型別由資料庫自動產生（見 [16](16-backend-implementation.md)）。正式邀請前結構改動不用和舊資料相容。
 
 ---
@@ -965,4 +981,6 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 「大家常改的地方」的人數門檻 | 檢討 | 階段三上線後 | 3 人會不會太高（顯示不出東西）或太低（能反推是誰） |
 | 字典審查的人數門檻 | 檢討 | 階段二上線後 | 只有一個人寫過的菜名不給管理員看，會不會漏掉該加進字典的菜 |
 | 動態的排序分數 | 擴充 | 階段二決定排序方式時 | 需要 AI 的分數時在 `Post` 加欄位，或另開一張表 |
+| 一道菜的頁面上任選兩個版本比較 | 擴充 | 階段三上線後 | 先看「我的 vs 朋友的」比較有沒有人看；要做時改成使用者按了才算（要等），或只事先算朋友圈內的組合 |
+| 其他語言或地區 | 擴充 | 目標使用者不只台灣人時 | 字典的名稱改成分語言存、加回語言與地區的設定、日曆改成依地區；舊資料不用搬（見〈設計備註〉） |
 | `FeatureFlag.enabledUserIds` | 優化 | 開放註冊後 | 目前是陣列，人多了改成關聯表 |
