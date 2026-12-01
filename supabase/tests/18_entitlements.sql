@@ -42,7 +42,7 @@ reset role;
 insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', '019a9f00-0000-7000-8000-0000000000bb', 'authenticated', 'authenticated', 'plus@zhusha.test', '{}', '{}', now(), now());
 set local role service_role;
-select isnt(public.complete_invite_signup((select invite_id from inv), '019a9f00-0000-7000-8000-0000000000bb', '小加'), null, '用 plus 邀請註冊');
+select lives_ok($$select public.complete_invite_signup((select invite_id from inv), '019a9f00-0000-7000-8000-0000000000bb', '小加')$$, '用 plus 邀請註冊');
 reset role;
 select is((select plan from public.entitlements where user_id = '019a9f00-0000-7000-8000-0000000000bb'), 'plus', '方案跟著邀請走');
 

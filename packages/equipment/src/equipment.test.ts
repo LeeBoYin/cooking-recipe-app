@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DISHWASHER_SAFE, EQUIPMENT_CATEGORIES, canDo, equipmentAvailableIn, doableTechniques, equipmentTypes, onboardingModeFor, techniques, techniquesOf,
+  DISHWASHER_SAFE, EQUIPMENT_CATEGORIES, equipmentAvailableIn, equipmentTypes, onboardingModeFor, techniques,
 } from './index.ts';
 
 const DICT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -99,34 +99,5 @@ describe('廚具', () => {
     expect(equipmentAvailableIn(fish, 'TW')).toBe(false);
     expect(equipmentAvailableIn({ ...fish, regions: ['US'] }, 'US-CA')).toBe(true);
     expect(equipmentAvailableIn(equipmentTypes.find((e) => e.id === 'wok')!, 'US-CA')).toBe(true);
-  });
-});
-
-describe('canDo', () => {
-  it('有對應的廚具就做得到', () => {
-    expect(canDo('sous-vide', [{ equipmentTypeId: 'sous-vide-circulator' }])).toBe(true);
-    expect(canDo('sous-vide', [{ equipmentTypeId: 'oven' }])).toBe(false);
-  });
-
-  it('鍋具要有爐具才算', () => {
-    expect(canDo('stir-fry', [{ equipmentTypeId: 'wok' }])).toBe(false);
-    expect(canDo('stir-fry', [{ equipmentTypeId: 'wok' }, { equipmentTypeId: 'gas-stove' }])).toBe(true);
-  });
-
-  it('選配功能要使用者說有才算，而且只算字典列出的', () => {
-    expect(canDo('air-fry', [{ equipmentTypeId: 'oven' }])).toBe(false);
-    expect(canDo('air-fry', [{ equipmentTypeId: 'oven', enabledOptionalTechniques: ['air-fry'] }])).toBe(true);
-    expect(canDo('sous-vide', [{ equipmentTypeId: 'oven', enabledOptionalTechniques: ['sous-vide'] }])).toBe(false);
-  });
-
-  it('自訂廚具不參與', () => {
-    expect(canDo('bake', [{ equipmentTypeId: null }])).toBe(false);
-    expect(techniquesOf({ equipmentTypeId: undefined })).toEqual([]);
-  });
-
-  it('列出做得到的手法', () => {
-    const owned = [{ equipmentTypeId: 'wok' }, { equipmentTypeId: 'cleaver' }];
-    expect(doableTechniques(owned)).toEqual(['shred-slice']);
-    expect(doableTechniques([...owned, { equipmentTypeId: 'gas-stove' }])).toContain('stir-fry');
   });
 });

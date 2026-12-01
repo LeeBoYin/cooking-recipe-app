@@ -47,8 +47,8 @@
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
 | [x] 1-01 | **清理前端**：拿掉首頁的大廚點子與對話、和大廚一起寫、靈感彩蛋、食譜與收藏、食材與廚具、購物清單、廚房與家人、口味地圖與新手的口味探索、飲食限制；對應的資料存取層、語系字串、大廚的造型與 `chef:assets` 指令一起拿掉。剩下登入、新手引導外框、「我的」、後台能跑。`CLAUDE.md` 的常用指令一起更新 | Sonnet・medium | 08 清理；04 ADR-11 |
-| [ ] 1-02 | **清理後端**：用新的 migration 拿掉舊的表、函式、觸發器、排程（食材、廚具、購物清單、廚房與成員、食譜與收藏、點子、口味與飲食限制、食材正規化），`ai` Edge Function 的使用者任務整個拿掉，AI 的共用程式搬到 `supabase/functions/_shared/ai/`；舊的字典表（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、地區）一起拿掉。已經套用的 migration 不改寫。正式與測試專案的內容清掉（含 Storage 裡的照片檔），**帳號保留**（`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄），測試者不用重新註冊；**動手前先告訴使用者** | Sonnet・high | 16 第十一節；08 清理 |
-| [ ] 1-03 | **拿掉多語系與多地區、字典瘦身**：字典的 `LocalizedText` 改成一般字串；拿掉語言與地區的設定、ICU MessageFormat（FormatJS）、美國加州與日本的地區資料；介面文字仍集中在一個檔案。新增 `packages/dishes`：一道菜的字典檔（現有的 73 道搬過來，改成 07 的格式）與台灣的日曆（節日從現在的地區資料搬過來）；拿掉 `packages/taste`；食材、手法、廚具只留 07 第三節的欄位。字典的匯入與檢查（`scripts/dictionaries-sql.ts`、`private.import_dictionaries`）跟著改 | Sonnet・medium | 07；05 字典；04 ADR-08、ADR-11；16 第三節〈字典〉 |
+| [x] 1-02 | **清理後端**：用新的 migration 拿掉舊的表、函式、觸發器、排程（食材、廚具、購物清單、廚房與成員、食譜與收藏、點子、口味與飲食限制、食材正規化），`ai` Edge Function 的使用者任務整個拿掉，AI 的共用程式搬到 `supabase/functions/_shared/ai/`；舊的字典表（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、地區）與對應的字典檔一起拿掉，`packages/taste` 只留基礎菜色給 1-03 搬。已經套用的 migration 不改寫。正式與測試專案的內容清掉（Storage 裡的舊照片檔在部署後到 Supabase 後台手動刪，只留各人的 `avatar/`），**帳號保留**（`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄），測試者不用重新註冊；**動手前先告訴使用者** | Sonnet・high | 16 第十一節；08 清理 |
+| [ ] 1-03 | **拿掉多語系與多地區、字典瘦身**：字典的 `LocalizedText` 改成一般字串；拿掉語言與地區的設定（含廚具字典裡依地區的欄位）、ICU MessageFormat（FormatJS）；介面文字仍集中在一個檔案。新增 `packages/dishes`：一道菜的字典檔（現有的 73 道搬過來，改成 07 的格式）與台灣的日曆（節日要新整理）；拿掉 `packages/taste`；食材、手法、廚具只留 07 第三節的欄位。字典的匯入與檢查（`scripts/dictionaries-sql.ts`、`private.import_dictionaries`）跟著改 | Sonnet・medium | 07；05 字典；04 ADR-08、ADR-11；16 第三節〈字典〉 |
 | [ ] 1-04 | **視覺基礎與外殼**：17 的色票（淺色、深色）、字級、圓角、間距寫進 Tailwind；按鈕、標籤、分頁切換、列表、底部面板、提示等共用元件；深色模式跟著手機、也可以手動切換；底部分頁列「動態、＋、我的」、內頁的頂端列與底部動作列；字標「煮啥」先用 SVG 佔位。階段一的「動態」分頁先放一個空畫面 | Sonnet・medium | 17 第一～六節；02 資訊架構 |
 
 ### 字典

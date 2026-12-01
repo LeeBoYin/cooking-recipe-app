@@ -17,8 +17,8 @@ Deno.test('合格的事件寫入，不合格的丟掉並回報數量', async () 
   const d = deps();
   const r = await handleTrack(d.deps, body([
     ev('app.open'),
-    ev('record.start', { props: { entry: 'plus' } }),
-    ev('record.start', { props: { entry: '自由文字' } }),
+    ev('error', { props: { kind: 'network' } }),
+    ev('error', { props: { kind: '自由文字' } }),
     ev('hack.attempt'),
     ev('app.open', { props: { note: 'x' } }),
   ]));

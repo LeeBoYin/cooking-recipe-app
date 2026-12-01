@@ -25,10 +25,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -95,9 +91,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -124,9 +117,6 @@
     "isPerishable": false,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "sesame"
     ]
   },
   {
@@ -623,10 +613,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "egg",
@@ -653,10 +640,7 @@
     ],
     "category": "egg",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "egg"
-    ]
+    "isPerishable": true
   },
   {
     "id": "milk",
@@ -683,10 +667,7 @@
     ],
     "category": "dairy",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "milk"
-    ]
+    "isPerishable": true
   },
   {
     "id": "pork-belly",
@@ -822,9 +803,6 @@
     "flavorTags": [
       "sweet",
       "umami"
-    ],
-    "allergenIds": [
-      "shrimp"
     ]
   },
   {
@@ -853,9 +831,6 @@
     "category": "seafood",
     "defaultStorage": "fridge",
     "isPerishable": true,
-    "allergenIds": [
-      "fish"
-    ],
     "seasonMonths": {
       "JP": [
         9,
@@ -905,10 +880,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "flour",
@@ -931,10 +903,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "peanut",
@@ -958,10 +927,7 @@
     "traits": [],
     "category": "nut-seed",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "peanut"
-    ]
+    "isPerishable": false
   },
   {
     "id": "cooking-oil",
@@ -1051,9 +1017,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "mollusc"
     ]
   },
   {
@@ -1076,10 +1039,6 @@
       "salty",
       "sweet",
       "umami"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -1101,10 +1060,6 @@
       "salty",
       "spicy",
       "umami"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -1162,9 +1117,6 @@
     "flavorTags": [
       "sour",
       "umami"
-    ],
-    "allergenIds": [
-      "egg"
     ]
   },
   {
@@ -1209,12 +1161,6 @@
     "flavorTags": [
       "umami",
       "aromatic"
-    ],
-    "allergenIds": [
-      "fish",
-      "shrimp",
-      "peanut",
-      "sesame"
     ]
   },
   {
@@ -1234,9 +1180,6 @@
     "isPerishable": false,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "sesame"
     ]
   },
   {
@@ -1261,9 +1204,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "soy"
     ]
   },
   {
@@ -1579,10 +1519,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "instant-noodles",
@@ -1603,10 +1540,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "oats",
@@ -1626,10 +1560,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "gluten-grain"
-    ]
+    "isPerishable": false
   },
   {
     "id": "dried-shiitake",
@@ -1692,9 +1623,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "shrimp"
     ]
   },
   {
@@ -1834,9 +1762,6 @@
     "isPerishable": false,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "sesame"
     ]
   },
   {
@@ -1865,9 +1790,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -1944,10 +1866,7 @@
     ],
     "category": "processed",
     "defaultStorage": "freezer",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "frozen-edamame",
@@ -1968,10 +1887,7 @@
     "traits": [],
     "category": "vegetable",
     "defaultStorage": "freezer",
-    "isPerishable": false,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": false
   },
   {
     "id": "frozen-mixed-veg",
@@ -2213,10 +2129,7 @@
     "traits": [],
     "category": "nut-seed",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "almond"
-    ]
+    "isPerishable": false
   },
   {
     "id": "walnut",
@@ -2239,10 +2152,7 @@
     "traits": [],
     "category": "nut-seed",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "walnut"
-    ]
+    "isPerishable": false
   },
   {
     "id": "olive-oil",
@@ -2295,9 +2205,6 @@
     "isPerishable": true,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -2328,9 +2235,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -2359,9 +2263,6 @@
     "isPerishable": true,
     "flavorTags": [
       "sour"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -2389,10 +2290,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": true,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "tortilla",
@@ -2413,10 +2311,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": true,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "macaroni",
@@ -2437,10 +2332,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "ground-beef",
@@ -2939,9 +2831,6 @@
     "flavorTags": [
       "sweet",
       "salty"
-    ],
-    "allergenIds": [
-      "soy"
     ]
   },
   {
@@ -3086,9 +2975,6 @@
     "isPerishable": false,
     "flavorTags": [
       "sweet"
-    ],
-    "allergenIds": [
-      "peanut"
     ]
   },
   {
@@ -3186,11 +3072,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish",
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -3219,9 +3100,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -3253,9 +3131,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -3342,9 +3217,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "soy"
     ]
   },
   {
@@ -3366,10 +3238,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "konnyaku",
@@ -3761,9 +3630,6 @@
     "flavorTags": [
       "umami"
     ],
-    "allergenIds": [
-      "fish"
-    ],
     "seasonMonths": {
       "JP": [
         9,
@@ -3799,9 +3665,6 @@
     "flavorTags": [
       "sweet",
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -3843,10 +3706,7 @@
     "traits": [],
     "category": "dried-goods",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "curry-roux",
@@ -3871,11 +3731,6 @@
     "flavorTags": [
       "umami",
       "spicy"
-    ],
-    "allergenIds": [
-      "wheat",
-      "milk",
-      "soy"
     ]
   },
   {
@@ -3897,10 +3752,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "soba",
@@ -3921,11 +3773,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "buckwheat",
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "somen",
@@ -3946,10 +3794,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "ponzu",
@@ -3974,10 +3819,6 @@
     "flavorTags": [
       "sour",
       "salty"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -4004,10 +3845,6 @@
     "flavorTags": [
       "sweet",
       "sour"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -5044,9 +4881,6 @@
     "isPerishable": true,
     "flavorTags": [
       "sweet"
-    ],
-    "allergenIds": [
-      "mango"
     ]
   },
   {
@@ -5651,10 +5485,7 @@
     ],
     "category": "seafood",
     "defaultStorage": "freezer",
-    "isPerishable": true,
-    "allergenIds": [
-      "fish"
-    ]
+    "isPerishable": true
   },
   {
     "id": "tilapia",
@@ -5680,10 +5511,7 @@
     ],
     "category": "seafood",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "fish"
-    ]
+    "isPerishable": true
   },
   {
     "id": "sea-bass",
@@ -5708,10 +5536,7 @@
     ],
     "category": "seafood",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "fish"
-    ]
+    "isPerishable": true
   },
   {
     "id": "squid",
@@ -5737,10 +5562,7 @@
     ],
     "category": "seafood",
     "defaultStorage": "freezer",
-    "isPerishable": true,
-    "allergenIds": [
-      "mollusc"
-    ]
+    "isPerishable": true
   },
   {
     "id": "clam",
@@ -5769,9 +5591,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "mollusc"
     ]
   },
   {
@@ -5801,9 +5620,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "mollusc"
     ]
   },
   {
@@ -5833,9 +5649,6 @@
     "flavorTags": [
       "sweet",
       "umami"
-    ],
-    "allergenIds": [
-      "mollusc"
     ]
   },
   {
@@ -5866,9 +5679,6 @@
     "isPerishable": true,
     "flavorTags": [
       "sweet"
-    ],
-    "allergenIds": [
-      "crab"
     ]
   },
   {
@@ -5894,10 +5704,7 @@
     ],
     "category": "seafood",
     "defaultStorage": "freezer",
-    "isPerishable": true,
-    "allergenIds": [
-      "mollusc"
-    ]
+    "isPerishable": true
   },
   {
     "id": "fish-ball",
@@ -5922,10 +5729,7 @@
     ],
     "category": "processed",
     "defaultStorage": "freezer",
-    "isPerishable": false,
-    "allergenIds": [
-      "fish"
-    ]
+    "isPerishable": false
   },
   {
     "id": "kamaboko",
@@ -5951,10 +5755,7 @@
     ],
     "category": "processed",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "fish"
-    ]
+    "isPerishable": true
   },
   {
     "id": "dried-anchovy",
@@ -5983,9 +5784,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -6014,9 +5812,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -6045,9 +5840,6 @@
     "isPerishable": false,
     "flavorTags": [
       "salty"
-    ],
-    "allergenIds": [
-      "egg"
     ]
   },
   {
@@ -6076,9 +5868,6 @@
     "isPerishable": false,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "egg"
     ]
   },
   {
@@ -6107,9 +5896,6 @@
     "isPerishable": true,
     "flavorTags": [
       "sweet"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6139,9 +5925,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6171,9 +5954,6 @@
     "isPerishable": true,
     "flavorTags": [
       "umami"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6202,9 +5982,6 @@
     "isPerishable": true,
     "flavorTags": [
       "sour"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6233,9 +6010,6 @@
     "isPerishable": true,
     "flavorTags": [
       "salty"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6262,9 +6036,6 @@
     "isPerishable": false,
     "flavorTags": [
       "sweet"
-    ],
-    "allergenIds": [
-      "milk"
     ]
   },
   {
@@ -6288,10 +6059,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "tofu-skin",
@@ -6314,10 +6082,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "fried-tofu",
@@ -6340,10 +6105,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "soy-milk",
@@ -6363,10 +6125,7 @@
     "traits": [],
     "category": "tofu-bean",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "soy"
-    ]
+    "isPerishable": true
   },
   {
     "id": "brown-rice",
@@ -6473,10 +6232,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "cake-flour",
@@ -6498,10 +6254,7 @@
     "traits": [],
     "category": "grain",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "cornstarch",
@@ -6633,10 +6386,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "flat-rice-noodles",
@@ -6684,11 +6434,7 @@
     ],
     "category": "noodle",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "egg",
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "mee-sua",
@@ -6708,10 +6454,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": false
   },
   {
     "id": "dumpling-wrappers",
@@ -6733,10 +6476,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "wonton-wrappers",
@@ -6759,10 +6499,7 @@
     "traits": [],
     "category": "noodle",
     "defaultStorage": "fridge",
-    "isPerishable": true,
-    "allergenIds": [
-      "wheat"
-    ]
+    "isPerishable": true
   },
   {
     "id": "brown-sugar",
@@ -6864,10 +6601,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "wheat",
-      "soy"
     ]
   },
   {
@@ -6894,10 +6627,6 @@
     "flavorTags": [
       "sweet",
       "salty"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -6922,10 +6651,6 @@
     "flavorTags": [
       "spicy",
       "sweet"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -6952,9 +6677,6 @@
     "flavorTags": [
       "spicy",
       "sour"
-    ],
-    "allergenIds": [
-      "fish"
     ]
   },
   {
@@ -7010,11 +6732,6 @@
     "flavorTags": [
       "sour",
       "umami"
-    ],
-    "allergenIds": [
-      "fish",
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -7039,10 +6756,6 @@
     "flavorTags": [
       "sweet",
       "salty"
-    ],
-    "allergenIds": [
-      "soy",
-      "wheat"
     ]
   },
   {
@@ -7070,9 +6783,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "soy"
     ]
   },
   {
@@ -7099,9 +6809,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "soy"
     ]
   },
   {
@@ -7302,10 +7009,7 @@
     "traits": [],
     "category": "oil",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "peanut"
-    ]
+    "isPerishable": false
   },
   {
     "id": "red-wine",
@@ -7332,9 +7036,6 @@
     "isPerishable": false,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "sulfite"
     ]
   },
   {
@@ -7360,9 +7061,6 @@
     "isPerishable": false,
     "flavorTags": [
       "bitter"
-    ],
-    "allergenIds": [
-      "gluten-grain"
     ]
   },
   {
@@ -7590,10 +7288,6 @@
     "flavorTags": [
       "salty",
       "umami"
-    ],
-    "allergenIds": [
-      "sesame",
-      "fish"
     ]
   },
   {
@@ -7619,9 +7313,6 @@
     "isPerishable": false,
     "flavorTags": [
       "spicy"
-    ],
-    "allergenIds": [
-      "sesame"
     ]
   },
   {
@@ -7642,11 +7333,7 @@
     "traits": [],
     "category": "nut-seed",
     "defaultStorage": "pantry",
-    "isPerishable": false,
-    "allergenIds": [
-      "cashew",
-      "tree-nut"
-    ]
+    "isPerishable": false
   },
   {
     "id": "white-fungus",
@@ -7954,9 +7641,6 @@
     "isPerishable": false,
     "flavorTags": [
       "aromatic"
-    ],
-    "allergenIds": [
-      "sulfite"
     ]
   }
 ]
