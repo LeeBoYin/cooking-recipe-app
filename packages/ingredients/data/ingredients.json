@@ -1,7646 +1,3422 @@
 [
   {
     "id": "soy-sauce",
-    "name": {
-      "zh-TW": "醬油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "生抽",
-        "薄鹽醬油"
-      ],
-      "ja": [
-        "しょうゆ",
-        "醤油"
-      ],
-      "en": [
-        "soy sauce"
-      ]
-    },
+    "name": "醬油",
+    "aliases": [
+      "生抽",
+      "薄鹽醬油",
+      "しょうゆ",
+      "醤油",
+      "soy sauce"
+    ],
     "family": "soy-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "rice-wine",
-    "name": {
-      "zh-TW": "米酒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "料理米酒"
-      ]
-    },
-    "family": "cooking-wine-family",
-    "traits": [
-      "alcohol"
+    "name": "米酒",
+    "aliases": [
+      "料理米酒"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "cooking-wine-family",
+    "category": "sauce"
   },
   {
     "id": "mirin",
-    "name": {
-      "zh-TW": "味醂"
-    },
-    "aliases": {
-      "zh-TW": [
-        "味霖"
-      ],
-      "ja": [
-        "みりん"
-      ]
-    },
-    "family": "cooking-wine-family",
-    "traits": [
-      "alcohol"
+    "name": "味醂",
+    "aliases": [
+      "味霖",
+      "みりん"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "cooking-wine-family",
+    "category": "sauce"
   },
   {
     "id": "fish-sauce",
-    "name": {
-      "zh-TW": "魚露"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
+    "name": "魚露",
+    "aliases": [],
     "family": "fish-sauce-family",
-    "traits": [
-      "animal",
-      "seafood"
-    ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "sesame-oil",
-    "name": {
-      "zh-TW": "麻油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑麻油",
-        "香油"
-      ],
-      "ja": [
-        "ごま油"
-      ],
-      "en": [
-        "sesame oil"
-      ]
-    },
+    "name": "麻油",
+    "aliases": [
+      "黑麻油",
+      "香油",
+      "ごま油",
+      "sesame oil"
+    ],
     "family": "sesame-oil-family",
-    "traits": [],
-    "category": "oil",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "oil"
   },
   {
     "id": "salt",
-    "name": {
-      "zh-TW": "鹽"
-    },
-    "aliases": {
-      "zh-TW": [
-        "食鹽",
-        "海鹽"
-      ],
-      "ja": [
-        "塩"
-      ],
-      "en": [
-        "salt"
-      ]
-    },
+    "name": "鹽",
+    "aliases": [
+      "食鹽",
+      "海鹽",
+      "塩",
+      "salt"
+    ],
     "family": "salt-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "sugar",
-    "name": {
-      "zh-TW": "糖"
-    },
-    "aliases": {
-      "zh-TW": [
-        "砂糖",
-        "白糖"
-      ],
-      "ja": [
-        "砂糖"
-      ],
-      "en": [
-        "sugar"
-      ]
-    },
+    "name": "糖",
+    "aliases": [
+      "砂糖",
+      "白糖",
+      "sugar"
+    ],
     "family": "sugar-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "rock-sugar",
-    "name": {
-      "zh-TW": "冰糖"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
+    "name": "冰糖",
+    "aliases": [],
     "family": "sugar-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "black-pepper",
-    "name": {
-      "zh-TW": "黑胡椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑胡椒粒"
-      ],
-      "en": [
-        "black pepper",
-        "pepper"
-      ]
-    },
+    "name": "黑胡椒",
+    "aliases": [
+      "黑胡椒粒",
+      "black pepper",
+      "pepper"
+    ],
     "family": "pepper-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "honey",
-    "name": {
-      "zh-TW": "蜂蜜"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "はちみつ",
-        "蜂蜜"
-      ],
-      "en": [
-        "honey"
-      ]
-    },
-    "family": "honey-family",
-    "traits": [
-      "animal",
+    "name": "蜂蜜",
+    "aliases": [
+      "はちみつ",
       "honey"
     ],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "honey-family",
+    "category": "seasoning"
   },
   {
     "id": "garlic",
-    "name": {
-      "zh-TW": "大蒜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒜頭",
-        "蒜",
-        "蒜泥",
-        "蒜末",
-        "蒜蓉",
-        "蒜碎"
-      ],
-      "ja": [
-        "にんにく"
-      ],
-      "en": [
-        "garlic"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "大蒜",
+    "aliases": [
+      "蒜頭",
+      "蒜",
+      "蒜泥",
+      "蒜末",
+      "蒜蓉",
+      "蒜碎",
+      "にんにく",
+      "garlic"
     ],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic",
-      "spicy"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "scallion",
-    "name": {
-      "zh-TW": "青蔥"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蔥",
-        "蔥花",
-        "蔥末",
-        "蔥段",
-        "蔥絲"
-      ],
-      "ja": [
-        "長ねぎ",
-        "ねぎ",
-        "青ねぎ"
-      ],
-      "en": [
-        "green onion",
-        "scallion"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "青蔥",
+    "aliases": [
+      "蔥",
+      "蔥花",
+      "蔥末",
+      "蔥段",
+      "蔥絲",
+      "長ねぎ",
+      "ねぎ",
+      "青ねぎ",
+      "green onion",
+      "scallion"
     ],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "onion",
-    "name": {
-      "zh-TW": "洋蔥"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "玉ねぎ",
-        "たまねぎ"
-      ],
-      "en": [
-        "onion"
-      ]
-    },
+    "name": "洋蔥",
+    "aliases": [
+      "玉ねぎ",
+      "たまねぎ",
+      "onion"
+    ],
     "family": "allium-family",
-    "traits": [
-      "allium"
-    ],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "aromatic"
-    ],
-    "seasonMonths": {
-      "JP": [
-        3,
-        4,
-        5
-      ]
-    }
+    "category": "vegetable"
   },
   {
     "id": "ginger",
-    "name": {
-      "zh-TW": "薑"
-    },
-    "aliases": {
-      "zh-TW": [
-        "老薑",
-        "嫩薑",
-        "生薑",
-        "薑末",
-        "薑絲",
-        "薑片",
-        "薑泥"
-      ],
-      "ja": [
-        "しょうが",
-        "生姜"
-      ],
-      "en": [
-        "ginger"
-      ]
-    },
+    "name": "薑",
+    "aliases": [
+      "老薑",
+      "嫩薑",
+      "生薑",
+      "薑末",
+      "薑絲",
+      "薑片",
+      "薑泥",
+      "しょうが",
+      "生姜",
+      "ginger"
+    ],
     "family": "ginger-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "spicy",
-      "aromatic"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "chili-pepper",
-    "name": {
-      "zh-TW": "辣椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紅辣椒",
-        "朝天椒"
-      ],
-      "ja": [
-        "唐辛子",
-        "とうがらし"
-      ]
-    },
+    "name": "辣椒",
+    "aliases": [
+      "紅辣椒",
+      "朝天椒",
+      "唐辛子",
+      "とうがらし"
+    ],
     "family": "chili-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "thai-basil",
-    "name": {
-      "zh-TW": "九層塔"
-    },
-    "aliases": {
-      "zh-TW": [
-        "羅勒"
-      ]
-    },
+    "name": "九層塔",
+    "aliases": [
+      "羅勒"
+    ],
     "family": "basil-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "cabbage",
-    "name": {
-      "zh-TW": "高麗菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "甘藍",
-        "包心菜"
-      ],
-      "ja": [
-        "キャベツ"
-      ],
-      "en": [
-        "cabbage"
-      ]
-    },
-    "family": "cabbage-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "高麗菜",
+    "aliases": [
+      "甘藍",
+      "包心菜",
+      "キャベツ",
+      "cabbage"
     ],
-    "seasonMonths": {
-      "TW": [
-        11,
-        12,
-        1,
-        2,
-        3
-      ],
-      "JP": [
-        3,
-        4,
-        5,
-        11,
-        12
-      ],
-      "US-CA": [
-        1,
-        2,
-        3,
-        4,
-        10,
-        11,
-        12
-      ]
-    }
+    "family": "cabbage-family",
+    "category": "vegetable",
+    "seasonMonths": [
+      11,
+      12,
+      1,
+      2,
+      3
+    ]
   },
   {
     "id": "tomato",
-    "name": {
-      "zh-TW": "番茄"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛番茄",
-        "大番茄"
-      ],
-      "ja": [
-        "トマト"
-      ],
-      "en": [
-        "tomato"
-      ]
-    },
-    "family": "tomato-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour",
-      "sweet",
-      "umami"
+    "name": "番茄",
+    "aliases": [
+      "牛番茄",
+      "大番茄",
+      "トマト",
+      "tomato"
     ],
-    "seasonMonths": {
-      "TW": [
-        12,
-        1,
-        2,
-        3,
-        4
-      ],
-      "JP": [
-        7,
-        8,
-        9
-      ],
-      "US-CA": [
-        6,
-        7,
-        8,
-        9,
-        10
-      ]
-    }
+    "family": "tomato-family",
+    "category": "vegetable",
+    "seasonMonths": [
+      12,
+      1,
+      2,
+      3,
+      4
+    ]
   },
   {
     "id": "eggplant",
-    "name": {
-      "zh-TW": "茄子"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "なす",
-        "茄子"
-      ],
-      "en": [
-        "eggplant"
-      ]
-    },
+    "name": "茄子",
+    "aliases": [
+      "なす",
+      "eggplant"
+    ],
     "family": "eggplant-family",
-    "traits": [],
     "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "seasonMonths": {
-      "TW": [
-        5,
-        6,
-        7,
-        8,
-        9
-      ],
-      "JP": [
-        6,
-        7,
-        8,
-        9
-      ],
-      "US-CA": [
-        7,
-        8,
-        9,
-        10
-      ]
-    }
+    "seasonMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
   },
   {
     "id": "shiitake",
-    "name": {
-      "zh-TW": "香菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鮮香菇"
-      ],
-      "ja": [
-        "しいたけ",
-        "椎茸"
-      ]
-    },
-    "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
+    "name": "香菇",
+    "aliases": [
+      "鮮香菇",
+      "しいたけ",
+      "椎茸"
     ],
-    "seasonMonths": {
-      "JP": [
-        3,
-        4,
-        5,
-        9,
-        10,
-        11
-      ]
-    }
+    "family": "mushroom-family",
+    "category": "mushroom"
   },
   {
     "id": "tofu",
-    "name": {
-      "zh-TW": "豆腐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "板豆腐",
-        "嫩豆腐"
-      ],
-      "ja": [
-        "豆腐",
-        "とうふ"
-      ],
-      "en": [
-        "tofu"
-      ]
-    },
+    "name": "豆腐",
+    "aliases": [
+      "板豆腐",
+      "嫩豆腐",
+      "とうふ",
+      "tofu"
+    ],
     "family": "tofu-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "egg",
-    "name": {
-      "zh-TW": "雞蛋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蛋"
-      ],
-      "ja": [
-        "卵",
-        "たまご"
-      ],
-      "en": [
-        "egg",
-        "eggs"
-      ]
-    },
-    "family": "egg-family",
-    "traits": [
-      "animal",
-      "egg"
+    "name": "雞蛋",
+    "aliases": [
+      "蛋",
+      "卵",
+      "たまご",
+      "egg",
+      "eggs"
     ],
-    "category": "egg",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "egg-family",
+    "category": "egg"
   },
   {
     "id": "milk",
-    "name": {
-      "zh-TW": "牛奶"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鮮奶",
-        "鮮乳"
-      ],
-      "ja": [
-        "牛乳",
-        "ぎゅうにゅう"
-      ],
-      "en": [
-        "milk"
-      ]
-    },
-    "family": "milk-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "牛奶",
+    "aliases": [
+      "鮮奶",
+      "鮮乳",
+      "牛乳",
+      "ぎゅうにゅう",
+      "milk"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "milk-family",
+    "category": "dairy"
   },
   {
     "id": "pork-belly",
-    "name": {
-      "zh-TW": "五花肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬五花",
-        "三層肉"
-      ],
-      "ja": [
-        "豚バラ肉",
-        "豚バラ"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "五花肉",
+    "aliases": [
+      "豬五花",
+      "三層肉",
+      "豚バラ肉",
+      "豚バラ"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "ground-pork",
-    "name": {
-      "zh-TW": "豬絞肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "絞肉"
-      ],
-      "ja": [
-        "豚ひき肉"
-      ],
-      "en": [
-        "ground pork"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬絞肉",
+    "aliases": [
+      "絞肉",
+      "豚ひき肉",
+      "ground pork"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "chicken-thigh",
-    "name": {
-      "zh-TW": "雞腿肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "去骨雞腿",
-        "雞腿"
-      ],
-      "ja": [
-        "鶏もも肉",
-        "もも肉"
-      ],
-      "en": [
-        "chicken thigh"
-      ]
-    },
-    "family": "chicken-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "雞腿肉",
+    "aliases": [
+      "去骨雞腿",
+      "雞腿",
+      "鶏もも肉",
+      "もも肉",
+      "chicken thigh"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "chicken-family",
+    "category": "poultry"
   },
   {
     "id": "beef-slices",
-    "name": {
-      "zh-TW": "牛肉片"
-    },
-    "aliases": {
-      "zh-TW": [
-        "火鍋牛肉片"
-      ],
-      "ja": [
-        "牛薄切り肉",
-        "牛こま"
-      ]
-    },
-    "family": "beef-family",
-    "traits": [
-      "animal",
-      "meat",
-      "beef"
+    "name": "牛肉片",
+    "aliases": [
+      "火鍋牛肉片",
+      "牛薄切り肉",
+      "牛こま"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "beef-family",
+    "category": "meat"
   },
   {
     "id": "shrimp",
-    "name": {
-      "zh-TW": "蝦仁"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蝦",
-        "白蝦"
-      ],
-      "ja": [
-        "えび",
-        "海老"
-      ],
-      "en": [
-        "shrimp",
-        "prawn"
-      ]
-    },
-    "family": "shrimp-family",
-    "traits": [
-      "animal",
-      "seafood",
-      "shellfish"
+    "name": "蝦仁",
+    "aliases": [
+      "蝦",
+      "白蝦",
+      "えび",
+      "海老",
+      "shrimp",
+      "prawn"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "umami"
-    ]
+    "family": "shrimp-family",
+    "category": "seafood"
   },
   {
     "id": "salmon",
-    "name": {
-      "zh-TW": "鮭魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鮭魚排"
-      ],
-      "ja": [
-        "鮭",
-        "さけ",
-        "サーモン"
-      ],
-      "en": [
-        "salmon"
-      ]
-    },
-    "family": "salmon-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鮭魚",
+    "aliases": [
+      "鮭魚排",
+      "鮭",
+      "さけ",
+      "サーモン",
+      "salmon"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "seasonMonths": {
-      "JP": [
-        9,
-        10,
-        11
-      ]
-    }
+    "family": "salmon-family",
+    "category": "seafood"
   },
   {
     "id": "rice",
-    "name": {
-      "zh-TW": "白米"
-    },
-    "aliases": {
-      "zh-TW": [
-        "米",
-        "白米飯",
-        "白飯"
-      ],
-      "ja": [
-        "米",
-        "お米",
-        "コメ"
-      ],
-      "en": [
-        "rice"
-      ]
-    },
+    "name": "白米",
+    "aliases": [
+      "米",
+      "白米飯",
+      "白飯",
+      "お米",
+      "コメ",
+      "rice"
+    ],
     "family": "rice-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "noodles",
-    "name": {
-      "zh-TW": "麵條"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乾麵條",
-        "陽春麵"
-      ]
-    },
+    "name": "麵條",
+    "aliases": [
+      "乾麵條",
+      "陽春麵"
+    ],
     "family": "wheat-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "flour",
-    "name": {
-      "zh-TW": "麵粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "中筋麵粉"
-      ],
-      "ja": [
-        "小麦粉"
-      ],
-      "en": [
-        "flour",
-        "all-purpose flour"
-      ]
-    },
+    "name": "麵粉",
+    "aliases": [
+      "中筋麵粉",
+      "小麦粉",
+      "flour",
+      "all-purpose flour"
+    ],
     "family": "wheat-flour-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "peanut",
-    "name": {
-      "zh-TW": "花生"
-    },
-    "aliases": {
-      "zh-TW": [
-        "花生米",
-        "土豆"
-      ],
-      "ja": [
-        "落花生",
-        "ピーナッツ"
-      ],
-      "en": [
-        "peanut"
-      ]
-    },
+    "name": "花生",
+    "aliases": [
+      "花生米",
+      "土豆",
+      "落花生",
+      "ピーナッツ",
+      "peanut"
+    ],
     "family": "peanut-family",
-    "traits": [],
-    "category": "nut-seed",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "nut-seed"
   },
   {
     "id": "cooking-oil",
-    "name": {
-      "zh-TW": "食用油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "沙拉油",
-        "植物油"
-      ],
-      "ja": [
-        "サラダ油"
-      ],
-      "en": [
-        "vegetable oil",
-        "canola oil"
-      ]
-    },
+    "name": "食用油",
+    "aliases": [
+      "沙拉油",
+      "植物油",
+      "サラダ油",
+      "vegetable oil",
+      "canola oil"
+    ],
     "family": "cooking-oil-family",
-    "traits": [],
-    "category": "oil",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "oil"
   },
   {
     "id": "white-vinegar",
-    "name": {
-      "zh-TW": "白醋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "醋",
-        "穀物醋"
-      ],
-      "ja": [
-        "酢"
-      ]
-    },
+    "name": "白醋",
+    "aliases": [
+      "醋",
+      "穀物醋",
+      "酢"
+    ],
     "family": "vinegar-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "black-vinegar",
-    "name": {
-      "zh-TW": "烏醋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鎮江醋",
-        "陳醋"
-      ]
-    },
+    "name": "烏醋",
+    "aliases": [
+      "鎮江醋",
+      "陳醋"
+    ],
     "family": "vinegar-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "oyster-sauce",
-    "name": {
-      "zh-TW": "蠔油"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
+    "name": "蠔油",
+    "aliases": [],
     "family": "oyster-sauce-family",
-    "traits": [
-      "animal",
-      "seafood",
-      "shellfish"
-    ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "dark-soy-sauce",
-    "name": {
-      "zh-TW": "醬油膏"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蔭油膏",
-        "老抽"
-      ]
-    },
+    "name": "醬油膏",
+    "aliases": [
+      "蔭油膏",
+      "老抽"
+    ],
     "family": "soy-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "sweet",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "doubanjiang",
-    "name": {
-      "zh-TW": "豆瓣醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "辣豆瓣醬"
-      ]
-    },
+    "name": "豆瓣醬",
+    "aliases": [
+      "辣豆瓣醬"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "spicy",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "ketchup",
-    "name": {
-      "zh-TW": "番茄醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蕃茄醬"
-      ],
-      "ja": [
-        "ケチャップ"
-      ],
-      "en": [
-        "ketchup"
-      ]
-    },
+    "name": "番茄醬",
+    "aliases": [
+      "蕃茄醬",
+      "ケチャップ",
+      "ketchup"
+    ],
     "family": "tomato-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "mayonnaise",
-    "name": {
-      "zh-TW": "美乃滋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "沙拉醬",
-        "蛋黃醬"
-      ],
-      "ja": [
-        "マヨネーズ"
-      ],
-      "en": [
-        "mayonnaise",
-        "mayo"
-      ]
-    },
-    "family": "mayonnaise-family",
-    "traits": [
-      "animal",
-      "egg"
+    "name": "美乃滋",
+    "aliases": [
+      "沙拉醬",
+      "蛋黃醬",
+      "マヨネーズ",
+      "mayonnaise",
+      "mayo"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "umami"
-    ]
+    "family": "mayonnaise-family",
+    "category": "sauce"
   },
   {
     "id": "chili-sauce",
-    "name": {
-      "zh-TW": "辣椒醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "辣醬",
-        "辣油"
-      ]
-    },
+    "name": "辣椒醬",
+    "aliases": [
+      "辣醬",
+      "辣油"
+    ],
     "family": "chili-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "sauce"
   },
   {
     "id": "sha-cha-sauce",
-    "name": {
-      "zh-TW": "沙茶醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "沙嗲醬"
-      ]
-    },
-    "family": "sha-cha-family",
-    "traits": [
-      "animal",
-      "seafood",
-      "shellfish"
+    "name": "沙茶醬",
+    "aliases": [
+      "沙嗲醬"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami",
-      "aromatic"
-    ]
+    "family": "sha-cha-family",
+    "category": "sauce"
   },
   {
     "id": "sesame-paste",
-    "name": {
-      "zh-TW": "芝麻醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "麻醬"
-      ]
-    },
+    "name": "芝麻醬",
+    "aliases": [
+      "麻醬"
+    ],
     "family": "sesame-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "sauce"
   },
   {
     "id": "miso",
-    "name": {
-      "zh-TW": "味噌"
-    },
-    "aliases": {
-      "zh-TW": [
-        "味增"
-      ],
-      "ja": [
-        "みそ",
-        "味噌"
-      ]
-    },
+    "name": "味噌",
+    "aliases": [
+      "味增",
+      "みそ"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "chicken-powder",
-    "name": {
-      "zh-TW": "雞粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "雞湯粉",
-        "雞精"
-      ]
-    },
-    "family": "bouillon-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "雞粉",
+    "aliases": [
+      "雞湯粉",
+      "雞精"
     ],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami",
-      "salty"
-    ]
+    "family": "bouillon-family",
+    "category": "seasoning"
   },
   {
     "id": "tapioca-starch",
-    "name": {
-      "zh-TW": "太白粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "澱粉"
-      ]
-    },
+    "name": "太白粉",
+    "aliases": [
+      "澱粉"
+    ],
     "family": "starch-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false
+    "category": "seasoning"
   },
   {
     "id": "white-pepper",
-    "name": {
-      "zh-TW": "白胡椒粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "白胡椒"
-      ]
-    },
+    "name": "白胡椒粉",
+    "aliases": [
+      "白胡椒"
+    ],
     "family": "pepper-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "five-spice",
-    "name": {
-      "zh-TW": "五香粉"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
+    "name": "五香粉",
+    "aliases": [],
     "family": "spice-blend-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "cumin",
-    "name": {
-      "zh-TW": "孜然粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "孜然"
-      ]
-    },
+    "name": "孜然粉",
+    "aliases": [
+      "孜然"
+    ],
     "family": "cumin-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "sichuan-pepper",
-    "name": {
-      "zh-TW": "花椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "花椒粒"
-      ]
-    },
+    "name": "花椒",
+    "aliases": [
+      "花椒粒"
+    ],
     "family": "sichuan-pepper-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "star-anise",
-    "name": {
-      "zh-TW": "八角"
-    },
-    "aliases": {
-      "zh-TW": [
-        "大茴香"
-      ]
-    },
+    "name": "八角",
+    "aliases": [
+      "大茴香"
+    ],
     "family": "star-anise-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic",
-      "sweet"
-    ]
+    "category": "spice"
   },
   {
     "id": "curry-powder",
-    "name": {
-      "zh-TW": "咖哩粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "咖哩塊"
-      ]
-    },
+    "name": "咖哩粉",
+    "aliases": [],
     "family": "spice-blend-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic",
-      "spicy"
-    ]
+    "category": "spice"
   },
   {
     "id": "potato",
-    "name": {
-      "zh-TW": "馬鈴薯"
-    },
-    "aliases": {
-      "zh-TW": [
-        "洋芋",
-        "土豆"
-      ],
-      "ja": [
-        "じゃがいも",
-        "ジャガイモ"
-      ],
-      "en": [
-        "potato"
-      ]
-    },
+    "name": "馬鈴薯",
+    "aliases": [
+      "洋芋",
+      "じゃがいも",
+      "ジャガイモ",
+      "potato"
+    ],
     "family": "potato-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "carrot",
-    "name": {
-      "zh-TW": "紅蘿蔔"
-    },
-    "aliases": {
-      "zh-TW": [
-        "胡蘿蔔",
-        "紅菜頭"
-      ],
-      "ja": [
-        "にんじん"
-      ],
-      "en": [
-        "carrot"
-      ]
-    },
-    "family": "carrot-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "紅蘿蔔",
+    "aliases": [
+      "胡蘿蔔",
+      "紅菜頭",
+      "にんじん",
+      "carrot"
     ],
-    "seasonMonths": {
-      "JP": [
-        10,
-        11,
-        12
-      ],
-      "US-CA": [
-        1,
-        2,
-        3,
-        10,
-        11,
-        12
-      ]
-    }
+    "family": "carrot-family",
+    "category": "vegetable"
   },
   {
     "id": "sweet-potato",
-    "name": {
-      "zh-TW": "地瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "番薯",
-        "蕃薯"
-      ],
-      "ja": [
-        "さつまいも"
-      ],
-      "en": [
-        "sweet potato",
-        "yam"
-      ]
-    },
-    "family": "sweet-potato-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "地瓜",
+    "aliases": [
+      "番薯",
+      "蕃薯",
+      "さつまいも",
+      "sweet potato",
+      "yam"
     ],
-    "seasonMonths": {
-      "JP": [
-        10,
-        11,
-        12,
-        1
-      ]
-    }
+    "family": "sweet-potato-family",
+    "category": "vegetable"
   },
   {
     "id": "glass-noodles",
-    "name": {
-      "zh-TW": "冬粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "粉絲",
-        "寬粉"
-      ]
-    },
+    "name": "冬粉",
+    "aliases": [
+      "粉絲",
+      "寬粉"
+    ],
     "family": "starch-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "rice-noodles",
-    "name": {
-      "zh-TW": "米粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "炒米粉"
-      ]
-    },
+    "name": "米粉",
+    "aliases": [
+      "炒米粉"
+    ],
     "family": "rice-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "spaghetti",
-    "name": {
-      "zh-TW": "義大利麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "意麵",
-        "直麵"
-      ],
-      "ja": [
-        "スパゲッティ",
-        "パスタ"
-      ],
-      "en": [
-        "spaghetti",
-        "pasta"
-      ]
-    },
+    "name": "義大利麵",
+    "aliases": [
+      "意麵",
+      "直麵",
+      "スパゲッティ",
+      "パスタ",
+      "spaghetti",
+      "pasta"
+    ],
     "family": "pasta-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "instant-noodles",
-    "name": {
-      "zh-TW": "泡麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "速食麵",
-        "杯麵"
-      ],
-      "ja": [
-        "インスタントラーメン",
-        "カップ麺"
-      ]
-    },
+    "name": "泡麵",
+    "aliases": [
+      "速食麵",
+      "杯麵",
+      "インスタントラーメン",
+      "カップ麺"
+    ],
     "family": "instant-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "oats",
-    "name": {
-      "zh-TW": "燕麥"
-    },
-    "aliases": {
-      "zh-TW": [
-        "燕麥片"
-      ],
-      "en": [
-        "oats",
-        "oatmeal"
-      ]
-    },
+    "name": "燕麥",
+    "aliases": [
+      "燕麥片",
+      "oats",
+      "oatmeal"
+    ],
     "family": "oat-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "dried-shiitake",
-    "name": {
-      "zh-TW": "乾香菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "香菇乾",
-        "冬菇"
-      ],
-      "ja": [
-        "干ししいたけ"
-      ]
-    },
+    "name": "乾香菇",
+    "aliases": [
+      "香菇乾",
+      "冬菇",
+      "干ししいたけ"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "wood-ear",
-    "name": {
-      "zh-TW": "乾木耳"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑木耳"
-      ]
-    },
+    "name": "乾木耳",
+    "aliases": [
+      "黑木耳"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "dried-shrimp",
-    "name": {
-      "zh-TW": "蝦米"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乾蝦米",
-        "蝦皮"
-      ]
-    },
-    "family": "shrimp-family",
-    "traits": [
-      "animal",
-      "seafood",
-      "shellfish"
+    "name": "蝦米",
+    "aliases": [
+      "乾蝦米",
+      "蝦皮"
     ],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "shrimp-family",
+    "category": "dried-goods"
   },
   {
     "id": "seaweed",
-    "name": {
-      "zh-TW": "海苔"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紫菜",
-        "海苔片"
-      ],
-      "ja": [
-        "のり",
-        "海苔"
-      ]
-    },
+    "name": "海苔",
+    "aliases": [
+      "紫菜",
+      "海苔片",
+      "のり"
+    ],
     "family": "seaweed-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "red-dates",
-    "name": {
-      "zh-TW": "紅棗"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乾紅棗"
-      ]
-    },
+    "name": "紅棗",
+    "aliases": [
+      "乾紅棗"
+    ],
     "family": "jujube-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "goji",
-    "name": {
-      "zh-TW": "枸杞"
-    },
-    "aliases": {
-      "zh-TW": [
-        "枸杞子"
-      ]
-    },
+    "name": "枸杞",
+    "aliases": [
+      "枸杞子"
+    ],
     "family": "goji-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "dried-chili",
-    "name": {
-      "zh-TW": "乾辣椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "辣椒乾"
-      ]
-    },
+    "name": "乾辣椒",
+    "aliases": [
+      "辣椒乾"
+    ],
     "family": "chili-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "red-bean",
-    "name": {
-      "zh-TW": "紅豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "赤小豆"
-      ],
-      "ja": [
-        "あずき",
-        "小豆"
-      ]
-    },
+    "name": "紅豆",
+    "aliases": [
+      "赤小豆",
+      "あずき",
+      "小豆"
+    ],
     "family": "bean-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "mung-bean",
-    "name": {
-      "zh-TW": "綠豆"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
+    "name": "綠豆",
+    "aliases": [],
     "family": "bean-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "sesame-seed",
-    "name": {
-      "zh-TW": "白芝麻"
-    },
-    "aliases": {
-      "zh-TW": [
-        "芝麻",
-        "黑芝麻"
-      ],
-      "ja": [
-        "ごま",
-        "胡麻"
-      ]
-    },
+    "name": "白芝麻",
+    "aliases": [
+      "芝麻",
+      "黑芝麻",
+      "ごま",
+      "胡麻"
+    ],
     "family": "sesame-family",
-    "traits": [],
-    "category": "nut-seed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "nut-seed"
   },
   {
     "id": "tuna-can",
-    "name": {
-      "zh-TW": "鮪魚罐頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鮪魚罐"
-      ],
-      "ja": [
-        "ツナ缶"
-      ],
-      "en": [
-        "canned tuna"
-      ]
-    },
-    "family": "tuna-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鮪魚罐頭",
+    "aliases": [
+      "鮪魚罐",
+      "ツナ缶",
+      "canned tuna"
     ],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "tuna-family",
+    "category": "processed"
   },
   {
     "id": "corn-can",
-    "name": {
-      "zh-TW": "玉米罐頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "玉米粒罐頭"
-      ],
-      "ja": [
-        "コーン缶"
-      ],
-      "en": [
-        "canned corn"
-      ]
-    },
+    "name": "玉米罐頭",
+    "aliases": [
+      "玉米粒罐頭",
+      "コーン缶",
+      "canned corn"
+    ],
     "family": "corn-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "processed"
   },
   {
     "id": "canned-tomato",
-    "name": {
-      "zh-TW": "番茄罐頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "整粒番茄罐頭",
-        "茄汁"
-      ],
-      "en": [
-        "canned tomatoes",
-        "diced tomatoes"
-      ]
-    },
+    "name": "番茄罐頭",
+    "aliases": [
+      "整粒番茄罐頭",
+      "茄汁",
+      "canned tomatoes",
+      "diced tomatoes"
+    ],
     "family": "tomato-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "sweet"
-    ]
+    "category": "processed"
   },
   {
     "id": "frozen-dumplings",
-    "name": {
-      "zh-TW": "冷凍水餃"
-    },
-    "aliases": {
-      "zh-TW": [
-        "水餃",
-        "餃子",
-        "鍋貼"
-      ],
-      "ja": [
-        "冷凍餃子",
-        "ぎょうざ"
-      ]
-    },
-    "family": "dumpling-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "冷凍水餃",
+    "aliases": [
+      "水餃",
+      "餃子",
+      "鍋貼",
+      "冷凍餃子",
+      "ぎょうざ"
     ],
-    "category": "processed",
-    "defaultStorage": "freezer",
-    "isPerishable": false
+    "family": "dumpling-family",
+    "category": "processed"
   },
   {
     "id": "frozen-edamame",
-    "name": {
-      "zh-TW": "冷凍毛豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "毛豆",
-        "毛豆仁"
-      ],
-      "ja": [
-        "枝豆",
-        "えだまめ"
-      ]
-    },
+    "name": "冷凍毛豆",
+    "aliases": [
+      "毛豆",
+      "毛豆仁",
+      "枝豆",
+      "えだまめ"
+    ],
     "family": "bean-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "freezer",
-    "isPerishable": false
+    "category": "vegetable"
   },
   {
     "id": "frozen-mixed-veg",
-    "name": {
-      "zh-TW": "冷凍蔬菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冷凍三色豆",
-        "三色豆"
-      ],
-      "en": [
-        "frozen mixed vegetables"
-      ]
-    },
+    "name": "冷凍蔬菜",
+    "aliases": [
+      "冷凍三色豆",
+      "三色豆",
+      "frozen mixed vegetables"
+    ],
     "family": "mixed-vegetable-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "freezer",
-    "isPerishable": false
+    "category": "vegetable"
   },
   {
     "id": "chicken-breast",
-    "name": {
-      "zh-TW": "雞胸肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "雞胸"
-      ],
-      "en": [
-        "chicken breast"
-      ],
-      "ja": [
-        "鶏むね肉",
-        "むね肉"
-      ]
-    },
-    "family": "chicken-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "雞胸肉",
+    "aliases": [
+      "雞胸",
+      "鶏むね肉",
+      "むね肉",
+      "chicken breast"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "chicken-family",
+    "category": "poultry"
   },
   {
     "id": "spinach",
-    "name": {
-      "zh-TW": "菠菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "菠薐菜"
-      ],
-      "en": [
-        "spinach"
-      ],
-      "ja": [
-        "ほうれん草",
-        "ホウレンソウ"
-      ]
-    },
-    "family": "spinach-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "bitter"
+    "name": "菠菜",
+    "aliases": [
+      "菠薐菜",
+      "ほうれん草",
+      "ホウレンソウ",
+      "spinach"
     ],
-    "seasonMonths": {
-      "JP": [
-        11,
-        12,
-        1,
-        2
-      ],
-      "US-CA": [
-        3,
-        4,
-        5,
-        10,
-        11
-      ]
-    }
+    "family": "spinach-family",
+    "category": "vegetable"
   },
   {
     "id": "lettuce",
-    "name": {
-      "zh-TW": "萵苣"
-    },
-    "aliases": {
-      "zh-TW": [
-        "生菜",
-        "美生菜",
-        "羅蔓生菜"
-      ],
-      "en": [
-        "lettuce",
-        "romaine"
-      ],
-      "ja": [
-        "レタス"
-      ]
-    },
+    "name": "萵苣",
+    "aliases": [
+      "生菜",
+      "美生菜",
+      "羅蔓生菜",
+      "レタス",
+      "lettuce",
+      "romaine"
+    ],
     "family": "lettuce-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "cucumber",
-    "name": {
-      "zh-TW": "小黃瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黃瓜",
-        "胡瓜"
-      ],
-      "en": [
-        "cucumber"
-      ],
-      "ja": [
-        "きゅうり"
-      ]
-    },
+    "name": "小黃瓜",
+    "aliases": [
+      "黃瓜",
+      "胡瓜",
+      "きゅうり",
+      "cucumber"
+    ],
     "family": "cucumber-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "seasonMonths": {
-      "JP": [
-        6,
-        7,
-        8
-      ],
-      "US-CA": [
-        6,
-        7,
-        8,
-        9
-      ]
-    }
+    "category": "vegetable"
   },
   {
     "id": "pumpkin",
-    "name": {
-      "zh-TW": "南瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "栗子南瓜",
-        "日本南瓜"
-      ],
-      "en": [
-        "pumpkin",
-        "kabocha",
-        "squash"
-      ],
-      "ja": [
-        "かぼちゃ",
-        "南瓜"
-      ]
-    },
-    "family": "pumpkin-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "南瓜",
+    "aliases": [
+      "栗子南瓜",
+      "日本南瓜",
+      "かぼちゃ",
+      "pumpkin",
+      "kabocha",
+      "squash"
     ],
-    "seasonMonths": {
-      "JP": [
-        7,
-        8,
-        9,
-        12
-      ],
-      "US-CA": [
-        9,
-        10,
-        11
-      ]
-    }
+    "family": "pumpkin-family",
+    "category": "vegetable"
   },
   {
     "id": "cilantro",
-    "name": {
-      "zh-TW": "香菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "芫荽",
-        "胡荽"
-      ],
-      "en": [
-        "cilantro",
-        "coriander"
-      ],
-      "ja": [
-        "パクチー"
-      ]
-    },
+    "name": "香菜",
+    "aliases": [
+      "芫荽",
+      "胡荽",
+      "パクチー",
+      "cilantro",
+      "coriander"
+    ],
     "family": "cilantro-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "almond",
-    "name": {
-      "zh-TW": "杏仁"
-    },
-    "aliases": {
-      "zh-TW": [
-        "杏仁果",
-        "甜杏仁",
-        "大杏仁"
-      ],
-      "en": [
-        "almond"
-      ],
-      "ja": [
-        "アーモンド"
-      ]
-    },
+    "name": "杏仁",
+    "aliases": [
+      "杏仁果",
+      "甜杏仁",
+      "大杏仁",
+      "アーモンド",
+      "almond"
+    ],
     "family": "almond-family",
-    "traits": [],
-    "category": "nut-seed",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "nut-seed"
   },
   {
     "id": "walnut",
-    "name": {
-      "zh-TW": "核桃"
-    },
-    "aliases": {
-      "zh-TW": [
-        "胡桃"
-      ],
-      "en": [
-        "walnut"
-      ],
-      "ja": [
-        "くるみ",
-        "クルミ"
-      ]
-    },
+    "name": "核桃",
+    "aliases": [
+      "胡桃",
+      "くるみ",
+      "クルミ",
+      "walnut"
+    ],
     "family": "walnut-family",
-    "traits": [],
-    "category": "nut-seed",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "nut-seed"
   },
   {
     "id": "olive-oil",
-    "name": {
-      "zh-TW": "橄欖油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "初榨橄欖油",
-        "橄欖油"
-      ],
-      "en": [
-        "olive oil"
-      ],
-      "ja": [
-        "オリーブオイル"
-      ]
-    },
+    "name": "橄欖油",
+    "aliases": [
+      "初榨橄欖油",
+      "オリーブオイル",
+      "olive oil"
+    ],
     "family": "olive-oil-family",
-    "traits": [],
-    "category": "oil",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "oil"
   },
   {
     "id": "butter",
-    "name": {
-      "zh-TW": "奶油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "無鹽奶油",
-        "有鹽奶油",
-        "牛油"
-      ],
-      "en": [
-        "butter"
-      ]
-    },
-    "family": "butter-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "奶油",
+    "aliases": [
+      "無鹽奶油",
+      "有鹽奶油",
+      "牛油",
+      "butter"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "butter-family",
+    "category": "dairy"
   },
   {
     "id": "cheddar-cheese",
-    "name": {
-      "zh-TW": "切達起司"
-    },
-    "aliases": {
-      "zh-TW": [
-        "起司",
-        "乳酪",
-        "cheese"
-      ],
-      "en": [
-        "cheddar",
-        "cheese",
-        "shredded cheese"
-      ]
-    },
-    "family": "cheese-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "切達起司",
+    "aliases": [
+      "起司",
+      "乳酪",
+      "cheese",
+      "cheddar",
+      "shredded cheese"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "family": "cheese-family",
+    "category": "dairy"
   },
   {
     "id": "yogurt",
-    "name": {
-      "zh-TW": "優格"
-    },
-    "aliases": {
-      "zh-TW": [
-        "原味優格",
-        "優酪乳",
-        "希臘優格"
-      ],
-      "en": [
-        "yogurt",
-        "greek yogurt"
-      ]
-    },
-    "family": "yogurt-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "優格",
+    "aliases": [
+      "原味優格",
+      "優酪乳",
+      "希臘優格",
+      "yogurt",
+      "greek yogurt"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour"
-    ]
+    "family": "yogurt-family",
+    "category": "dairy"
   },
   {
     "id": "bread",
-    "name": {
-      "zh-TW": "吐司麵包"
-    },
-    "aliases": {
-      "zh-TW": [
-        "吐司",
-        "麵包",
-        "白吐司",
-        "土司"
-      ],
-      "en": [
-        "bread",
-        "sandwich bread",
-        "toast"
-      ],
-      "ja": [
-        "食パン"
-      ]
-    },
+    "name": "吐司麵包",
+    "aliases": [
+      "吐司",
+      "麵包",
+      "白吐司",
+      "土司",
+      "食パン",
+      "bread",
+      "sandwich bread",
+      "toast"
+    ],
     "family": "bread-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": true
+    "category": "grain"
   },
   {
     "id": "tortilla",
-    "name": {
-      "zh-TW": "墨西哥薄餅"
-    },
-    "aliases": {
-      "zh-TW": [
-        "玉米薄餅",
-        "麵粉薄餅",
-        "塔可餅皮"
-      ],
-      "en": [
-        "tortilla"
-      ]
-    },
+    "name": "墨西哥薄餅",
+    "aliases": [
+      "玉米薄餅",
+      "麵粉薄餅",
+      "塔可餅皮",
+      "tortilla"
+    ],
     "family": "tortilla-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": true
+    "category": "grain"
   },
   {
     "id": "macaroni",
-    "name": {
-      "zh-TW": "通心粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "彎管麵",
-        "短麵"
-      ],
-      "en": [
-        "macaroni",
-        "elbow pasta"
-      ]
-    },
+    "name": "通心粉",
+    "aliases": [
+      "彎管麵",
+      "短麵",
+      "macaroni",
+      "elbow pasta"
+    ],
     "family": "pasta-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "ground-beef",
-    "name": {
-      "zh-TW": "牛絞肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛肉末",
-        "漢堡肉"
-      ],
-      "en": [
-        "ground beef",
-        "hamburger meat"
-      ]
-    },
-    "family": "beef-family",
-    "traits": [
-      "animal",
-      "meat",
-      "beef"
+    "name": "牛絞肉",
+    "aliases": [
+      "牛肉末",
+      "漢堡肉",
+      "ground beef",
+      "hamburger meat"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "beef-family",
+    "category": "meat"
   },
   {
     "id": "steak",
-    "name": {
-      "zh-TW": "牛排"
-    },
-    "aliases": {
-      "zh-TW": [
-        "菲力",
-        "肋眼",
-        "沙朗"
-      ],
-      "en": [
-        "steak",
-        "beef steak",
-        "ribeye",
-        "sirloin"
-      ]
-    },
-    "family": "beef-family",
-    "traits": [
-      "animal",
-      "meat",
-      "beef"
+    "name": "牛排",
+    "aliases": [
+      "菲力",
+      "肋眼",
+      "沙朗",
+      "steak",
+      "beef steak",
+      "ribeye",
+      "sirloin"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "beef-family",
+    "category": "meat"
   },
   {
     "id": "bacon",
-    "name": {
-      "zh-TW": "培根"
-    },
-    "aliases": {
-      "zh-TW": [
-        "煙燻培根"
-      ],
-      "en": [
-        "bacon"
-      ]
-    },
-    "family": "bacon-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "培根",
+    "aliases": [
+      "煙燻培根",
+      "bacon"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "family": "bacon-family",
+    "category": "meat"
   },
   {
     "id": "pork-chop",
-    "name": {
-      "zh-TW": "豬排肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬里肌排",
-        "帶骨豬排",
-        "豬肉排"
-      ],
-      "en": [
-        "pork chop"
-      ],
-      "ja": [
-        "とんかつ用豚肉",
-        "豚ロース"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬排肉",
+    "aliases": [
+      "豬里肌排",
+      "帶骨豬排",
+      "豬肉排",
+      "とんかつ用豚肉",
+      "豚ロース",
+      "pork chop"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "pork-ribs",
-    "name": {
-      "zh-TW": "豬肋排"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬排骨",
-        "肋排",
-        "小排"
-      ],
-      "en": [
-        "pork ribs",
-        "baby back ribs"
-      ],
-      "ja": [
-        "スペアリブ"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬肋排",
+    "aliases": [
+      "豬排骨",
+      "肋排",
+      "小排",
+      "スペアリブ",
+      "pork ribs",
+      "baby back ribs"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "turkey-breast",
-    "name": {
-      "zh-TW": "火雞胸肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "火雞肉"
-      ],
-      "en": [
-        "turkey breast",
-        "turkey"
-      ]
-    },
-    "family": "turkey-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "火雞胸肉",
+    "aliases": [
+      "火雞肉",
+      "turkey breast",
+      "turkey"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "turkey-family",
+    "category": "poultry"
   },
   {
     "id": "broccoli",
-    "name": {
-      "zh-TW": "青花菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "綠花椰菜",
-        "花椰菜",
-        "西蘭花"
-      ],
-      "en": [
-        "broccoli"
-      ],
-      "ja": [
-        "ブロッコリー"
-      ]
-    },
+    "name": "青花菜",
+    "aliases": [
+      "綠花椰菜",
+      "花椰菜",
+      "西蘭花",
+      "ブロッコリー",
+      "broccoli"
+    ],
     "family": "broccoli-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "bell-pepper",
-    "name": {
-      "zh-TW": "甜椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "彩椒",
-        "紅甜椒",
-        "黃甜椒"
-      ],
-      "en": [
-        "bell pepper",
-        "capsicum"
-      ],
-      "ja": [
-        "パプリカ"
-      ]
-    },
-    "family": "bell-pepper-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "甜椒",
+    "aliases": [
+      "彩椒",
+      "紅甜椒",
+      "黃甜椒",
+      "パプリカ",
+      "bell pepper",
+      "capsicum"
     ],
-    "seasonMonths": {
-      "US-CA": [
-        7,
-        8,
-        9,
-        10
-      ]
-    }
+    "family": "bell-pepper-family",
+    "category": "vegetable"
   },
   {
     "id": "avocado",
-    "name": {
-      "zh-TW": "酪梨"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛油果"
-      ],
-      "en": [
-        "avocado"
-      ],
-      "ja": [
-        "アボカド"
-      ]
-    },
+    "name": "酪梨",
+    "aliases": [
+      "牛油果",
+      "アボカド",
+      "avocado"
+    ],
     "family": "avocado-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "seasonMonths": {
-      "US-CA": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9
-      ]
-    }
+    "category": "fruit"
   },
   {
     "id": "lemon",
-    "name": {
-      "zh-TW": "檸檬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黃檸檬"
-      ],
-      "en": [
-        "lemon"
-      ],
-      "ja": [
-        "レモン"
-      ]
-    },
-    "family": "lemon-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour",
-      "aromatic"
+    "name": "檸檬",
+    "aliases": [
+      "黃檸檬",
+      "レモン",
+      "lemon"
     ],
-    "seasonMonths": {
-      "US-CA": [
-        11,
-        12,
-        1,
-        2,
-        3,
-        4
-      ]
-    }
+    "family": "lemon-family",
+    "category": "fruit"
   },
   {
     "id": "lime",
-    "name": {
-      "zh-TW": "萊姆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青檸",
-        "綠檸檬"
-      ],
-      "en": [
-        "lime"
-      ]
-    },
+    "name": "萊姆",
+    "aliases": [
+      "青檸",
+      "綠檸檬",
+      "lime"
+    ],
     "family": "lemon-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour",
-      "aromatic"
-    ]
+    "category": "fruit"
   },
   {
     "id": "corn",
-    "name": {
-      "zh-TW": "玉米"
-    },
-    "aliases": {
-      "zh-TW": [
-        "甜玉米"
-      ],
-      "en": [
-        "corn",
-        "sweet corn"
-      ],
-      "ja": [
-        "とうもろこし"
-      ]
-    },
-    "family": "corn-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "玉米",
+    "aliases": [
+      "甜玉米",
+      "とうもろこし",
+      "corn",
+      "sweet corn"
     ],
-    "seasonMonths": {
-      "JP": [
-        6,
-        7,
-        8
-      ],
-      "US-CA": [
-        6,
-        7,
-        8,
-        9
-      ]
-    }
+    "family": "corn-family",
+    "category": "vegetable"
   },
   {
     "id": "button-mushroom",
-    "name": {
-      "zh-TW": "蘑菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "洋菇",
-        "白蘑菇",
-        "口蘑"
-      ],
-      "en": [
-        "mushroom",
-        "button mushroom"
-      ],
-      "ja": [
-        "マッシュルーム"
-      ]
-    },
+    "name": "蘑菇",
+    "aliases": [
+      "洋菇",
+      "白蘑菇",
+      "口蘑",
+      "マッシュルーム",
+      "mushroom",
+      "button mushroom"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "mushroom"
   },
   {
     "id": "apple",
-    "name": {
-      "zh-TW": "蘋果"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青蘋果",
-        "富士蘋果"
-      ],
-      "en": [
-        "apple"
-      ],
-      "ja": [
-        "りんご"
-      ]
-    },
-    "family": "apple-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "蘋果",
+    "aliases": [
+      "青蘋果",
+      "富士蘋果",
+      "りんご",
+      "apple"
     ],
-    "seasonMonths": {
-      "JP": [
-        10,
-        11,
-        12
-      ],
-      "US-CA": [
-        9,
-        10,
-        11,
-        12
-      ]
-    }
+    "family": "apple-family",
+    "category": "fruit"
   },
   {
     "id": "banana",
-    "name": {
-      "zh-TW": "香蕉"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "en": [
-        "banana"
-      ],
-      "ja": [
-        "バナナ"
-      ]
-    },
+    "name": "香蕉",
+    "aliases": [
+      "バナナ",
+      "banana"
+    ],
     "family": "banana-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "mustard",
-    "name": {
-      "zh-TW": "黃芥末醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "美式黃芥末",
-        "芥末醬",
-        "第戎芥末"
-      ],
-      "en": [
-        "mustard"
-      ]
-    },
+    "name": "黃芥末醬",
+    "aliases": [
+      "美式黃芥末",
+      "芥末醬",
+      "第戎芥末",
+      "mustard"
+    ],
     "family": "mustard-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "bbq-sauce",
-    "name": {
-      "zh-TW": "BBQ 烤肉醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "燒烤醬",
-        "美式烤肉醬"
-      ],
-      "en": [
-        "bbq sauce",
-        "barbecue sauce"
-      ]
-    },
+    "name": "BBQ 烤肉醬",
+    "aliases": [
+      "燒烤醬",
+      "美式烤肉醬",
+      "bbq sauce",
+      "barbecue sauce"
+    ],
     "family": "bbq-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "salty"
-    ]
+    "category": "sauce"
   },
   {
     "id": "hot-sauce",
-    "name": {
-      "zh-TW": "辣椒醬（塔巴斯科）"
-    },
-    "aliases": {
-      "zh-TW": [
-        "Tabasco",
-        "美式辣醬",
-        "Sriracha"
-      ],
-      "en": [
-        "hot sauce",
-        "tabasco",
-        "sriracha"
-      ]
-    },
+    "name": "辣椒醬（塔巴斯科）",
+    "aliases": [
+      "Tabasco",
+      "美式辣醬",
+      "hot sauce"
+    ],
     "family": "hot-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "pasta-sauce",
-    "name": {
-      "zh-TW": "義大利麵醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "番茄麵醬",
-        "紅醬",
-        "罐裝麵醬"
-      ],
-      "en": [
-        "pasta sauce",
-        "marinara"
-      ]
-    },
+    "name": "義大利麵醬",
+    "aliases": [
+      "番茄麵醬",
+      "紅醬",
+      "罐裝麵醬",
+      "pasta sauce",
+      "marinara"
+    ],
     "family": "pasta-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami",
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "chicken-broth",
-    "name": {
-      "zh-TW": "雞高湯"
-    },
-    "aliases": {
-      "zh-TW": [
-        "高湯",
-        "雞湯塊",
-        "盒裝高湯"
-      ],
-      "en": [
-        "chicken broth",
-        "chicken stock",
-        "stock"
-      ]
-    },
+    "name": "雞高湯",
+    "aliases": [
+      "高湯",
+      "雞湯塊",
+      "盒裝高湯",
+      "chicken broth",
+      "chicken stock",
+      "stock"
+    ],
     "family": "broth-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "black-beans-can",
-    "name": {
-      "zh-TW": "黑豆罐頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑豆",
-        "黑腰豆罐頭"
-      ],
-      "en": [
-        "black beans",
-        "canned beans"
-      ]
-    },
+    "name": "黑豆罐頭",
+    "aliases": [
+      "黑豆",
+      "黑腰豆罐頭",
+      "black beans",
+      "canned beans"
+    ],
     "family": "bean-can-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "chickpea-can",
-    "name": {
-      "zh-TW": "鷹嘴豆罐頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鷹嘴豆",
-        "雪蓮子"
-      ],
-      "en": [
-        "chickpeas",
-        "garbanzo"
-      ]
-    },
+    "name": "鷹嘴豆罐頭",
+    "aliases": [
+      "鷹嘴豆",
+      "雪蓮子",
+      "chickpeas",
+      "garbanzo"
+    ],
     "family": "bean-can-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "peanut-butter",
-    "name": {
-      "zh-TW": "花生醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "顆粒花生醬",
-        "滑順花生醬"
-      ],
-      "en": [
-        "peanut butter"
-      ]
-    },
+    "name": "花生醬",
+    "aliases": [
+      "顆粒花生醬",
+      "滑順花生醬",
+      "peanut butter"
+    ],
     "family": "peanut-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "sauce"
   },
   {
     "id": "raisins",
-    "name": {
-      "zh-TW": "葡萄乾"
-    },
-    "aliases": {
-      "zh-TW": [
-        "提子乾"
-      ],
-      "en": [
-        "raisins"
-      ]
-    },
+    "name": "葡萄乾",
+    "aliases": [
+      "提子乾",
+      "raisins"
+    ],
     "family": "raisin-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "frozen-peas",
-    "name": {
-      "zh-TW": "冷凍青豆仁"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青豆仁",
-        "冷凍豌豆"
-      ],
-      "en": [
-        "frozen peas",
-        "peas"
-      ]
-    },
+    "name": "冷凍青豆仁",
+    "aliases": [
+      "青豆仁",
+      "冷凍豌豆",
+      "frozen peas",
+      "peas"
+    ],
     "family": "pea-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "freezer",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "frozen-berries",
-    "name": {
-      "zh-TW": "冷凍莓果"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冷凍藍莓",
-        "冷凍綜合莓果"
-      ],
-      "en": [
-        "frozen berries",
-        "blueberries"
-      ]
-    },
+    "name": "冷凍莓果",
+    "aliases": [
+      "冷凍藍莓",
+      "冷凍綜合莓果",
+      "frozen berries",
+      "blueberries"
+    ],
     "family": "berry-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "freezer",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "fruit"
   },
   {
     "id": "dashi-powder",
-    "name": {
-      "zh-TW": "和風高湯粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "柴魚高湯粉",
-        "鰹魚粉",
-        "日式高湯粉"
-      ],
-      "ja": [
-        "だしの素",
-        "ほんだし",
-        "顆粒だし"
-      ]
-    },
+    "name": "和風高湯粉",
+    "aliases": [
+      "柴魚高湯粉",
+      "鰹魚粉",
+      "日式高湯粉",
+      "だしの素",
+      "ほんだし",
+      "顆粒だし"
+    ],
     "family": "bouillon-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "katsuobushi",
-    "name": {
-      "zh-TW": "柴魚片"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鰹節",
-        "木魚花"
-      ],
-      "ja": [
-        "かつおぶし",
-        "鰹節",
-        "花かつお"
-      ]
-    },
-    "family": "katsuobushi-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "柴魚片",
+    "aliases": [
+      "鰹節",
+      "木魚花",
+      "かつおぶし",
+      "花かつお"
     ],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "katsuobushi-family",
+    "category": "dried-goods"
   },
   {
     "id": "dashi-stock",
-    "name": {
-      "zh-TW": "柴魚高湯"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日式高湯",
-        "鰹魚高湯",
-        "昆布柴魚高湯"
-      ],
-      "ja": [
-        "だし",
-        "出汁"
-      ],
-      "en": [
-        "dashi"
-      ]
-    },
-    "family": "katsuobushi-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "柴魚高湯",
+    "aliases": [
+      "日式高湯",
+      "鰹魚高湯",
+      "昆布柴魚高湯",
+      "だし",
+      "出汁",
+      "dashi"
     ],
-    "category": "sauce",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "katsuobushi-family",
+    "category": "sauce"
   },
   {
     "id": "kombu",
-    "name": {
-      "zh-TW": "昆布"
-    },
-    "aliases": {
-      "zh-TW": [
-        "海帶",
-        "高湯昆布"
-      ],
-      "ja": [
-        "こんぶ",
-        "昆布",
-        "だし昆布"
-      ]
-    },
+    "name": "昆布",
+    "aliases": [
+      "海帶",
+      "高湯昆布",
+      "こんぶ",
+      "だし昆布"
+    ],
     "family": "kombu-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "wakame",
-    "name": {
-      "zh-TW": "海帶芽"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乾燥海帶芽",
-        "裙帶菜"
-      ],
-      "ja": [
-        "わかめ",
-        "ワカメ"
-      ]
-    },
+    "name": "海帶芽",
+    "aliases": [
+      "乾燥海帶芽",
+      "裙帶菜",
+      "わかめ",
+      "ワカメ"
+    ],
     "family": "wakame-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "hijiki",
-    "name": {
-      "zh-TW": "羊栖菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鹿尾菜"
-      ],
-      "ja": [
-        "ひじき"
-      ]
-    },
+    "name": "羊栖菜",
+    "aliases": [
+      "鹿尾菜",
+      "ひじき"
+    ],
     "family": "hijiki-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "natto",
-    "name": {
-      "zh-TW": "納豆"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "なっとう",
-        "納豆"
-      ]
-    },
+    "name": "納豆",
+    "aliases": [
+      "なっとう"
+    ],
     "family": "natto-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "tofu-bean"
   },
   {
     "id": "aburaage",
-    "name": {
-      "zh-TW": "油豆腐皮"
-    },
-    "aliases": {
-      "zh-TW": [
-        "油揚",
-        "稻荷豆皮"
-      ],
-      "ja": [
-        "油揚げ",
-        "あぶらあげ"
-      ]
-    },
+    "name": "油豆腐皮",
+    "aliases": [
+      "油揚",
+      "稻荷豆皮",
+      "油揚げ",
+      "あぶらあげ"
+    ],
     "family": "tofu-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "konnyaku",
-    "name": {
-      "zh-TW": "蒟蒻"
-    },
-    "aliases": {
-      "zh-TW": [
-        "魔芋",
-        "蒟蒻絲",
-        "白滝"
-      ],
-      "ja": [
-        "こんにゃく",
-        "しらたき"
-      ]
-    },
+    "name": "蒟蒻",
+    "aliases": [
+      "魔芋",
+      "蒟蒻絲",
+      "白滝",
+      "こんにゃく",
+      "しらたき"
+    ],
     "family": "konnyaku-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "processed"
   },
   {
     "id": "daikon",
-    "name": {
-      "zh-TW": "白蘿蔔"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蘿蔔",
-        "大根"
-      ],
-      "ja": [
-        "大根",
-        "だいこん"
-      ]
-    },
-    "family": "radish-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "白蘿蔔",
+    "aliases": [
+      "蘿蔔",
+      "大根",
+      "だいこん"
     ],
-    "seasonMonths": {
-      "JP": [
-        10,
-        11,
-        12,
-        1,
-        2
-      ]
-    }
+    "family": "radish-family",
+    "category": "vegetable"
   },
   {
     "id": "napa-cabbage",
-    "name": {
-      "zh-TW": "大白菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "白菜",
-        "結球白菜"
-      ],
-      "ja": [
-        "白菜",
-        "はくさい"
-      ]
-    },
-    "family": "napa-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
+    "name": "大白菜",
+    "aliases": [
+      "白菜",
+      "結球白菜",
+      "はくさい"
     ],
-    "seasonMonths": {
-      "JP": [
-        11,
-        12,
-        1,
-        2
-      ],
-      "US-CA": [
-        10,
-        11,
-        12,
-        1,
-        2,
-        3
-      ]
-    }
+    "family": "napa-family",
+    "category": "vegetable"
   },
   {
     "id": "enoki",
-    "name": {
-      "zh-TW": "金針菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "金菇"
-      ],
-      "ja": [
-        "えのき",
-        "えのきだけ"
-      ]
-    },
+    "name": "金針菇",
+    "aliases": [
+      "金菇",
+      "えのき",
+      "えのきだけ"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "mushroom"
   },
   {
     "id": "shimeji",
-    "name": {
-      "zh-TW": "鴻喜菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "玉米菇",
-        "滑菇"
-      ],
-      "ja": [
-        "しめじ",
-        "ぶなしめじ"
-      ]
-    },
-    "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
+    "name": "鴻喜菇",
+    "aliases": [
+      "玉米菇",
+      "滑菇",
+      "しめじ",
+      "ぶなしめじ"
     ],
-    "seasonMonths": {
-      "JP": [
-        9,
-        10,
-        11
-      ]
-    }
+    "family": "mushroom-family",
+    "category": "mushroom"
   },
   {
     "id": "burdock",
-    "name": {
-      "zh-TW": "牛蒡"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ごぼう",
-        "牛蒡"
-      ]
-    },
+    "name": "牛蒡",
+    "aliases": [
+      "ごぼう"
+    ],
     "family": "burdock-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true,
-    "seasonMonths": {
-      "JP": [
-        11,
-        12,
-        1,
-        2
-      ]
-    }
+    "category": "vegetable"
   },
   {
     "id": "shiso",
-    "name": {
-      "zh-TW": "紫蘇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青紫蘇",
-        "日本紫蘇"
-      ],
-      "ja": [
-        "大葉",
-        "しそ",
-        "青じそ"
-      ]
-    },
+    "name": "紫蘇",
+    "aliases": [
+      "青紫蘇",
+      "日本紫蘇",
+      "大葉",
+      "しそ",
+      "青じそ"
+    ],
     "family": "shiso-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "myoga",
-    "name": {
-      "zh-TW": "茗荷"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蘘荷"
-      ],
-      "ja": [
-        "みょうが",
-        "茗荷"
-      ]
-    },
-    "family": "myoga-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
+    "name": "茗荷",
+    "aliases": [
+      "蘘荷",
+      "みょうが"
     ],
-    "seasonMonths": {
-      "JP": [
-        7,
-        8,
-        9
-      ]
-    }
+    "family": "myoga-family",
+    "category": "vegetable"
   },
   {
     "id": "wasabi",
-    "name": {
-      "zh-TW": "山葵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日式芥末",
-        "哇沙米",
-        "綠芥末"
-      ],
-      "ja": [
-        "わさび",
-        "ワサビ"
-      ]
-    },
+    "name": "山葵",
+    "aliases": [
+      "日式芥末",
+      "哇沙米",
+      "綠芥末",
+      "わさび",
+      "ワサビ"
+    ],
     "family": "wasabi-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "spice"
   },
   {
     "id": "yuzu",
-    "name": {
-      "zh-TW": "柚子"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日本柚子"
-      ],
-      "ja": [
-        "ゆず",
-        "柚子"
-      ]
-    },
-    "family": "yuzu-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour",
-      "aromatic"
+    "name": "柚子",
+    "aliases": [
+      "日本柚子",
+      "ゆず"
     ],
-    "seasonMonths": {
-      "JP": [
-        10,
-        11,
-        12
-      ]
-    }
+    "family": "yuzu-family",
+    "category": "fruit"
   },
   {
     "id": "green-pepper",
-    "name": {
-      "zh-TW": "青椒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青辣椒（不辣）",
-        "綠甜椒"
-      ],
-      "ja": [
-        "ピーマン"
-      ]
-    },
-    "family": "bell-pepper-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "bitter"
+    "name": "青椒",
+    "aliases": [
+      "青辣椒（不辣）",
+      "綠甜椒",
+      "ピーマン"
     ],
-    "seasonMonths": {
-      "JP": [
-        6,
-        7,
-        8,
-        9
-      ]
-    }
+    "family": "bell-pepper-family",
+    "category": "vegetable"
   },
   {
     "id": "bean-sprouts",
-    "name": {
-      "zh-TW": "豆芽菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "綠豆芽",
-        "黃豆芽"
-      ],
-      "ja": [
-        "もやし"
-      ]
-    },
+    "name": "豆芽菜",
+    "aliases": [
+      "綠豆芽",
+      "黃豆芽",
+      "もやし"
+    ],
     "family": "sprout-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "pork-slices",
-    "name": {
-      "zh-TW": "豬肉片"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬梅花肉片",
-        "豬肉薄片",
-        "火鍋豬肉片"
-      ],
-      "ja": [
-        "豚こま",
-        "豚薄切り肉",
-        "豚バラ薄切り"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬肉片",
+    "aliases": [
+      "豬梅花肉片",
+      "豬肉薄片",
+      "火鍋豬肉片",
+      "豚こま",
+      "豚薄切り肉",
+      "豚バラ薄切り"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "mackerel",
-    "name": {
-      "zh-TW": "鯖魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "青花魚",
-        "挪威鯖魚"
-      ],
-      "ja": [
-        "さば",
-        "鯖"
-      ]
-    },
+    "name": "鯖魚",
+    "aliases": [
+      "青花魚",
+      "挪威鯖魚",
+      "さば",
+      "鯖"
+    ],
     "family": "mackerel-family",
-    "traits": [
-      "animal",
-      "seafood"
-    ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ],
-    "seasonMonths": {
-      "JP": [
-        9,
-        10,
-        11,
-        12
-      ]
-    }
+    "category": "seafood"
   },
   {
     "id": "unagi",
-    "name": {
-      "zh-TW": "鰻魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒲燒鰻",
-        "鰻魚蒲燒"
-      ],
-      "ja": [
-        "うなぎ",
-        "鰻"
-      ]
-    },
-    "family": "eel-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鰻魚",
+    "aliases": [
+      "蒲燒鰻",
+      "鰻魚蒲燒",
+      "うなぎ",
+      "鰻"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "umami"
-    ]
+    "family": "eel-family",
+    "category": "seafood"
   },
   {
     "id": "potato-starch",
-    "name": {
-      "zh-TW": "太白粉（馬鈴薯澱粉）"
-    },
-    "aliases": {
-      "zh-TW": [
-        "片栗粉",
-        "馬鈴薯太白粉"
-      ],
-      "ja": [
-        "片栗粉",
-        "かたくりこ"
-      ]
-    },
+    "name": "太白粉（馬鈴薯澱粉）",
+    "aliases": [
+      "片栗粉",
+      "馬鈴薯太白粉",
+      "かたくりこ"
+    ],
     "family": "starch-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "panko",
-    "name": {
-      "zh-TW": "日式麵包粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "麵包粉",
-        "炸豬排粉"
-      ],
-      "ja": [
-        "パン粉"
-      ]
-    },
+    "name": "日式麵包粉",
+    "aliases": [
+      "麵包粉",
+      "炸豬排粉",
+      "パン粉"
+    ],
     "family": "bread-crumb-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "curry-roux",
-    "name": {
-      "zh-TW": "咖哩塊"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日式咖哩塊",
-        "咖哩磚"
-      ],
-      "ja": [
-        "カレールウ",
-        "カレールー"
-      ]
-    },
+    "name": "咖哩塊",
+    "aliases": [
+      "日式咖哩塊",
+      "咖哩磚",
+      "カレールウ",
+      "カレールー"
+    ],
     "family": "curry-roux-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami",
-      "spicy"
-    ]
+    "category": "processed"
   },
   {
     "id": "udon",
-    "name": {
-      "zh-TW": "烏龍麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冷凍烏龍麵",
-        "烏冬"
-      ],
-      "ja": [
-        "うどん",
-        "饂飩"
-      ]
-    },
+    "name": "烏龍麵",
+    "aliases": [
+      "冷凍烏龍麵",
+      "烏冬",
+      "うどん",
+      "饂飩"
+    ],
     "family": "wheat-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "soba",
-    "name": {
-      "zh-TW": "蕎麥麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蕎麥冷麵",
-        "日式蕎麥麵"
-      ],
-      "ja": [
-        "そば",
-        "蕎麦"
-      ]
-    },
+    "name": "蕎麥麵",
+    "aliases": [
+      "蕎麥冷麵",
+      "日式蕎麥麵",
+      "そば",
+      "蕎麦"
+    ],
     "family": "soba-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "somen",
-    "name": {
-      "zh-TW": "素麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "細麵線",
-        "日式素麵"
-      ],
-      "ja": [
-        "そうめん",
-        "素麺"
-      ]
-    },
+    "name": "素麵",
+    "aliases": [
+      "細麵線",
+      "日式素麵",
+      "そうめん",
+      "素麺"
+    ],
     "family": "wheat-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "ponzu",
-    "name": {
-      "zh-TW": "柑橘醋醬油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "柚子醋",
-        "橙醋"
-      ],
-      "ja": [
-        "ポン酢",
-        "ぽん酢"
-      ]
-    },
+    "name": "柑橘醋醬油",
+    "aliases": [
+      "柚子醋",
+      "橙醋",
+      "ポン酢",
+      "ぽん酢"
+    ],
     "family": "ponzu-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "salty"
-    ]
+    "category": "sauce"
   },
   {
     "id": "tonkatsu-sauce",
-    "name": {
-      "zh-TW": "豬排醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日式豬排醬",
-        "中濃醬"
-      ],
-      "ja": [
-        "とんかつソース",
-        "中濃ソース",
-        "ウスターソース"
-      ]
-    },
+    "name": "豬排醬",
+    "aliases": [
+      "日式豬排醬",
+      "中濃醬",
+      "とんかつソース",
+      "中濃ソース"
+    ],
     "family": "tonkatsu-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "sake",
-    "name": {
-      "zh-TW": "清酒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "日本酒",
-        "料理清酒"
-      ],
-      "ja": [
-        "酒",
-        "日本酒",
-        "料理酒"
-      ]
-    },
-    "family": "cooking-wine-family",
-    "traits": [
-      "alcohol"
+    "name": "清酒",
+    "aliases": [
+      "日本酒",
+      "料理清酒",
+      "酒",
+      "料理酒"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "cooking-wine-family",
+    "category": "sauce"
   },
   {
     "id": "umeboshi",
-    "name": {
-      "zh-TW": "梅乾"
-    },
-    "aliases": {
-      "zh-TW": [
-        "醃梅",
-        "日式梅干"
-      ],
-      "ja": [
-        "梅干し",
-        "うめぼし"
-      ]
-    },
+    "name": "梅乾",
+    "aliases": [
+      "醃梅",
+      "日式梅干",
+      "梅干し",
+      "うめぼし"
+    ],
     "family": "umeboshi-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "salty"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "mochi",
-    "name": {
-      "zh-TW": "年糕（麻糬）"
-    },
-    "aliases": {
-      "zh-TW": [
-        "麻糬",
-        "切餅",
-        "日式年糕"
-      ],
-      "ja": [
-        "餅",
-        "もち",
-        "切り餅"
-      ]
-    },
+    "name": "年糕（麻糬）",
+    "aliases": [
+      "麻糬",
+      "切餅",
+      "日式年糕",
+      "餅",
+      "もち",
+      "切り餅"
+    ],
     "family": "rice-cake-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "bok-choy",
-    "name": {
-      "zh-TW": "青江菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "小白菜",
-        "上海青"
-      ],
-      "ja": [
-        "チンゲンサイ"
-      ],
-      "en": [
-        "bok choy"
-      ]
-    },
+    "name": "青江菜",
+    "aliases": [
+      "小白菜",
+      "上海青",
+      "チンゲンサイ",
+      "bok choy"
+    ],
     "family": "bok-choy-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "water-spinach",
-    "name": {
-      "zh-TW": "空心菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蕹菜"
-      ],
-      "ja": [
-        "空芯菜"
-      ],
-      "en": [
-        "water spinach"
-      ]
-    },
+    "name": "空心菜",
+    "aliases": [
+      "蕹菜",
+      "空芯菜",
+      "water spinach"
+    ],
     "family": "water-spinach-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "kale",
-    "name": {
-      "zh-TW": "羽衣甘藍"
-    },
-    "aliases": {
-      "zh-TW": [
-        "甘藍菜"
-      ],
-      "ja": [
-        "ケール"
-      ],
-      "en": [
-        "kale"
-      ]
-    },
+    "name": "羽衣甘藍",
+    "aliases": [
+      "甘藍菜",
+      "ケール",
+      "kale"
+    ],
     "family": "cabbage-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "celery",
-    "name": {
-      "zh-TW": "芹菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "西洋芹"
-      ],
-      "ja": [
-        "セロリ"
-      ],
-      "en": [
-        "celery"
-      ]
-    },
+    "name": "芹菜",
+    "aliases": [
+      "西洋芹",
+      "セロリ",
+      "celery"
+    ],
     "family": "celery-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "chinese-chives",
-    "name": {
-      "zh-TW": "韭菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "韭黃"
-      ],
-      "ja": [
-        "ニラ"
-      ],
-      "en": [
-        "chinese chives"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "韭菜",
+    "aliases": [
+      "韭黃",
+      "ニラ",
+      "chinese chives"
     ],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "leek",
-    "name": {
-      "zh-TW": "大蒜苗"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒜苗",
-        "青蒜"
-      ],
-      "ja": [
-        "ねぎ"
-      ],
-      "en": [
-        "leek"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "大蒜苗",
+    "aliases": [
+      "蒜苗",
+      "青蒜",
+      "leek"
     ],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "asparagus",
-    "name": {
-      "zh-TW": "蘆筍"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "アスパラガス"
-      ],
-      "en": [
-        "asparagus"
-      ]
-    },
+    "name": "蘆筍",
+    "aliases": [
+      "アスパラガス",
+      "asparagus"
+    ],
     "family": "asparagus-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "zucchini",
-    "name": {
-      "zh-TW": "櫛瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "夏南瓜"
-      ],
-      "ja": [
-        "ズッキーニ"
-      ],
-      "en": [
-        "zucchini"
-      ]
-    },
+    "name": "櫛瓜",
+    "aliases": [
+      "夏南瓜",
+      "ズッキーニ",
+      "zucchini"
+    ],
     "family": "pumpkin-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "bitter-melon",
-    "name": {
-      "zh-TW": "苦瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "山苦瓜"
-      ],
-      "ja": [
-        "ゴーヤ",
-        "にがうり"
-      ],
-      "en": [
-        "bitter melon"
-      ]
-    },
+    "name": "苦瓜",
+    "aliases": [
+      "山苦瓜",
+      "ゴーヤ",
+      "にがうり",
+      "bitter melon"
+    ],
     "family": "bitter-melon-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "loofah",
-    "name": {
-      "zh-TW": "絲瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "菜瓜"
-      ],
-      "ja": [
-        "ヘチマ"
-      ],
-      "en": [
-        "loofah"
-      ]
-    },
+    "name": "絲瓜",
+    "aliases": [
+      "菜瓜",
+      "ヘチマ",
+      "loofah"
+    ],
     "family": "loofah-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "winter-melon",
-    "name": {
-      "zh-TW": "冬瓜"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "とうがん"
-      ],
-      "en": [
-        "winter melon"
-      ]
-    },
+    "name": "冬瓜",
+    "aliases": [
+      "とうがん",
+      "winter melon"
+    ],
     "family": "winter-melon-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "green-beans",
-    "name": {
-      "zh-TW": "四季豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "敏豆",
-        "菜豆"
-      ],
-      "ja": [
-        "いんげん"
-      ],
-      "en": [
-        "green beans"
-      ]
-    },
+    "name": "四季豆",
+    "aliases": [
+      "敏豆",
+      "菜豆",
+      "いんげん",
+      "green beans"
+    ],
     "family": "bean-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "long-beans",
-    "name": {
-      "zh-TW": "長豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豇豆",
-        "長條豆"
-      ],
-      "ja": [
-        "ささげ"
-      ],
-      "en": [
-        "yardlong beans"
-      ]
-    },
+    "name": "長豆",
+    "aliases": [
+      "豇豆",
+      "長條豆",
+      "ささげ",
+      "yardlong beans"
+    ],
     "family": "bean-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "okra",
-    "name": {
-      "zh-TW": "秋葵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黃秋葵"
-      ],
-      "ja": [
-        "オクラ"
-      ],
-      "en": [
-        "okra"
-      ]
-    },
+    "name": "秋葵",
+    "aliases": [
+      "黃秋葵",
+      "オクラ",
+      "okra"
+    ],
     "family": "okra-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "cauliflower",
-    "name": {
-      "zh-TW": "白花椰菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "白花菜"
-      ],
-      "ja": [
-        "カリフラワー"
-      ],
-      "en": [
-        "cauliflower"
-      ]
-    },
+    "name": "白花椰菜",
+    "aliases": [
+      "白花菜",
+      "カリフラワー",
+      "cauliflower"
+    ],
     "family": "broccoli-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "purple-cabbage",
-    "name": {
-      "zh-TW": "紫高麗菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紫甘藍"
-      ],
-      "ja": [
-        "紫キャベツ"
-      ],
-      "en": [
-        "red cabbage"
-      ]
-    },
+    "name": "紫高麗菜",
+    "aliases": [
+      "紫甘藍",
+      "紫キャベツ",
+      "red cabbage"
+    ],
     "family": "cabbage-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "bamboo-shoot",
-    "name": {
-      "zh-TW": "竹筍"
-    },
-    "aliases": {
-      "zh-TW": [
-        "綠竹筍",
-        "麻竹筍",
-        "筍子",
-        "冬筍",
-        "桂竹筍"
-      ],
-      "ja": [
-        "たけのこ"
-      ],
-      "en": [
-        "bamboo shoot"
-      ]
-    },
+    "name": "竹筍",
+    "aliases": [
+      "綠竹筍",
+      "麻竹筍",
+      "筍子",
+      "冬筍",
+      "桂竹筍",
+      "たけのこ",
+      "bamboo shoot"
+    ],
     "family": "bamboo-shoot-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "lotus-root",
-    "name": {
-      "zh-TW": "蓮藕"
-    },
-    "aliases": {
-      "zh-TW": [
-        "藕"
-      ],
-      "ja": [
-        "れんこん"
-      ],
-      "en": [
-        "lotus root"
-      ]
-    },
+    "name": "蓮藕",
+    "aliases": [
+      "藕",
+      "れんこん",
+      "lotus root"
+    ],
     "family": "lotus-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "taro",
-    "name": {
-      "zh-TW": "芋頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "芋仔"
-      ],
-      "ja": [
-        "さといも"
-      ],
-      "en": [
-        "taro"
-      ]
-    },
+    "name": "芋頭",
+    "aliases": [
+      "芋仔",
+      "さといも",
+      "taro"
+    ],
     "family": "taro-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "chinese-yam",
-    "name": {
-      "zh-TW": "山藥"
-    },
-    "aliases": {
-      "zh-TW": [
-        "淮山"
-      ],
-      "ja": [
-        "やまいも",
-        "長いも"
-      ],
-      "en": [
-        "chinese yam"
-      ]
-    },
+    "name": "山藥",
+    "aliases": [
+      "淮山",
+      "やまいも",
+      "長いも",
+      "chinese yam"
+    ],
     "family": "yam-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "vegetable"
   },
   {
     "id": "baby-corn",
-    "name": {
-      "zh-TW": "玉米筍"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ヤングコーン"
-      ],
-      "en": [
-        "baby corn"
-      ]
-    },
+    "name": "玉米筍",
+    "aliases": [
+      "ヤングコーン",
+      "baby corn"
+    ],
     "family": "corn-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "snow-peas",
-    "name": {
-      "zh-TW": "豌豆莢"
-    },
-    "aliases": {
-      "zh-TW": [
-        "荷蘭豆",
-        "甜豆"
-      ],
-      "ja": [
-        "さやえんどう"
-      ],
-      "en": [
-        "snow peas"
-      ]
-    },
+    "name": "豌豆莢",
+    "aliases": [
+      "荷蘭豆",
+      "甜豆",
+      "さやえんどう",
+      "snow peas"
+    ],
     "family": "pea-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "mustard-greens",
-    "name": {
-      "zh-TW": "芥菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "刈菜",
-        "長年菜"
-      ],
-      "ja": [
-        "からし菜"
-      ],
-      "en": [
-        "mustard greens"
-      ]
-    },
+    "name": "芥菜",
+    "aliases": [
+      "刈菜",
+      "長年菜",
+      "からし菜",
+      "mustard greens"
+    ],
     "family": "mustard-greens-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "cherry-tomato",
-    "name": {
-      "zh-TW": "小番茄"
-    },
-    "aliases": {
-      "zh-TW": [
-        "聖女小番茄"
-      ],
-      "ja": [
-        "ミニトマト"
-      ],
-      "en": [
-        "cherry tomato"
-      ]
-    },
+    "name": "小番茄",
+    "aliases": [
+      "聖女小番茄",
+      "ミニトマト",
+      "cherry tomato"
+    ],
     "family": "tomato-family",
-    "traits": [],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "vegetable"
   },
   {
     "id": "shallot",
-    "name": {
-      "zh-TW": "紅蔥頭"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蔥頭"
-      ],
-      "ja": [
-        "エシャロット"
-      ],
-      "en": [
-        "shallot"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "紅蔥頭",
+    "aliases": [
+      "蔥頭",
+      "エシャロット",
+      "shallot"
     ],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "red-onion",
-    "name": {
-      "zh-TW": "紫洋蔥"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紅洋蔥"
-      ],
-      "ja": [
-        "赤玉ねぎ"
-      ],
-      "en": [
-        "red onion"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "紫洋蔥",
+    "aliases": [
+      "紅洋蔥",
+      "赤玉ねぎ",
+      "red onion"
     ],
-    "category": "vegetable",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "garlic-sprout",
-    "name": {
-      "zh-TW": "蒜苔"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒜薹"
-      ],
-      "ja": [
-        "にんにくの芽"
-      ],
-      "en": [
-        "garlic scapes"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "蒜苔",
+    "aliases": [
+      "蒜薹",
+      "にんにくの芽",
+      "garlic scapes"
     ],
-    "category": "vegetable",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "vegetable"
   },
   {
     "id": "king-oyster-mushroom",
-    "name": {
-      "zh-TW": "杏鮑菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "刺芹側耳菇"
-      ],
-      "ja": [
-        "エリンギ"
-      ],
-      "en": [
-        "king oyster mushroom"
-      ]
-    },
+    "name": "杏鮑菇",
+    "aliases": [
+      "刺芹側耳菇",
+      "エリンギ",
+      "king oyster mushroom"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "mushroom"
   },
   {
     "id": "oyster-mushroom",
-    "name": {
-      "zh-TW": "秀珍菇"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蠔菇",
-        "平菇"
-      ],
-      "ja": [
-        "ひらたけ"
-      ],
-      "en": [
-        "oyster mushroom"
-      ]
-    },
+    "name": "秀珍菇",
+    "aliases": [
+      "蠔菇",
+      "平菇",
+      "ひらたけ",
+      "oyster mushroom"
+    ],
     "family": "mushroom-family",
-    "traits": [],
-    "category": "mushroom",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "mushroom"
   },
   {
     "id": "parsley",
-    "name": {
-      "zh-TW": "巴西里"
-    },
-    "aliases": {
-      "zh-TW": [
-        "洋香菜",
-        "荷蘭芹"
-      ],
-      "ja": [
-        "パセリ"
-      ],
-      "en": [
-        "parsley"
-      ]
-    },
+    "name": "巴西里",
+    "aliases": [
+      "洋香菜",
+      "荷蘭芹",
+      "パセリ",
+      "parsley"
+    ],
     "family": "parsley-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "sweet-basil",
-    "name": {
-      "zh-TW": "甜羅勒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "羅勒葉",
-        "義大利羅勒"
-      ],
-      "ja": [
-        "バジル"
-      ],
-      "en": [
-        "basil"
-      ]
-    },
+    "name": "甜羅勒",
+    "aliases": [
+      "羅勒葉",
+      "義大利羅勒",
+      "バジル",
+      "basil"
+    ],
     "family": "basil-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "mint",
-    "name": {
-      "zh-TW": "薄荷"
-    },
-    "aliases": {
-      "zh-TW": [
-        "薄荷葉"
-      ],
-      "ja": [
-        "ミント"
-      ],
-      "en": [
-        "mint"
-      ]
-    },
+    "name": "薄荷",
+    "aliases": [
+      "薄荷葉",
+      "ミント",
+      "mint"
+    ],
     "family": "mint-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "rosemary",
-    "name": {
-      "zh-TW": "迷迭香"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ローズマリー"
-      ],
-      "en": [
-        "rosemary"
-      ]
-    },
+    "name": "迷迭香",
+    "aliases": [
+      "ローズマリー",
+      "rosemary"
+    ],
     "family": "rosemary-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "thyme",
-    "name": {
-      "zh-TW": "百里香"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "タイム"
-      ],
-      "en": [
-        "thyme"
-      ]
-    },
+    "name": "百里香",
+    "aliases": [
+      "タイム",
+      "thyme"
+    ],
     "family": "thyme-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "bay-leaf",
-    "name": {
-      "zh-TW": "月桂葉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "月桂"
-      ],
-      "ja": [
-        "ローリエ"
-      ],
-      "en": [
-        "bay leaf"
-      ]
-    },
+    "name": "月桂葉",
+    "aliases": [
+      "月桂",
+      "ローリエ",
+      "bay leaf"
+    ],
     "family": "bay-leaf-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "lemongrass",
-    "name": {
-      "zh-TW": "香茅"
-    },
-    "aliases": {
-      "zh-TW": [
-        "檸檬香茅"
-      ],
-      "ja": [
-        "レモングラス"
-      ],
-      "en": [
-        "lemongrass"
-      ]
-    },
+    "name": "香茅",
+    "aliases": [
+      "檸檬香茅",
+      "レモングラス",
+      "lemongrass"
+    ],
     "family": "lemongrass-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "orange",
-    "name": {
-      "zh-TW": "柳橙"
-    },
-    "aliases": {
-      "zh-TW": [
-        "橙子",
-        "柳丁"
-      ],
-      "ja": [
-        "オレンジ"
-      ],
-      "en": [
-        "orange"
-      ]
-    },
+    "name": "柳橙",
+    "aliases": [
+      "橙子",
+      "柳丁",
+      "オレンジ",
+      "orange"
+    ],
     "family": "citrus-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "fruit"
   },
   {
     "id": "pineapple",
-    "name": {
-      "zh-TW": "鳳梨"
-    },
-    "aliases": {
-      "zh-TW": [
-        "旺來"
-      ],
-      "ja": [
-        "パイナップル"
-      ],
-      "en": [
-        "pineapple"
-      ]
-    },
+    "name": "鳳梨",
+    "aliases": [
+      "旺來",
+      "パイナップル",
+      "pineapple"
+    ],
     "family": "pineapple-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "fruit"
   },
   {
     "id": "mango",
-    "name": {
-      "zh-TW": "芒果"
-    },
-    "aliases": {
-      "zh-TW": [
-        "愛文芒果"
-      ],
-      "ja": [
-        "マンゴー"
-      ],
-      "en": [
-        "mango"
-      ]
-    },
+    "name": "芒果",
+    "aliases": [
+      "愛文芒果",
+      "マンゴー",
+      "mango"
+    ],
     "family": "mango-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "strawberry",
-    "name": {
-      "zh-TW": "草莓"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "いちご"
-      ],
-      "en": [
-        "strawberry"
-      ]
-    },
+    "name": "草莓",
+    "aliases": [
+      "いちご",
+      "strawberry"
+    ],
     "family": "berry-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "blueberry",
-    "name": {
-      "zh-TW": "藍莓"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ブルーベリー"
-      ],
-      "en": [
-        "blueberry"
-      ]
-    },
+    "name": "藍莓",
+    "aliases": [
+      "ブルーベリー",
+      "blueberry"
+    ],
     "family": "berry-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "grape",
-    "name": {
-      "zh-TW": "葡萄"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ぶどう"
-      ],
-      "en": [
-        "grape"
-      ]
-    },
+    "name": "葡萄",
+    "aliases": [
+      "ぶどう",
+      "grape"
+    ],
     "family": "grape-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "watermelon",
-    "name": {
-      "zh-TW": "西瓜"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "すいか"
-      ],
-      "en": [
-        "watermelon"
-      ]
-    },
+    "name": "西瓜",
+    "aliases": [
+      "すいか",
+      "watermelon"
+    ],
     "family": "melon-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "papaya",
-    "name": {
-      "zh-TW": "木瓜"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "パパイヤ"
-      ],
-      "en": [
-        "papaya"
-      ]
-    },
+    "name": "木瓜",
+    "aliases": [
+      "パパイヤ",
+      "papaya"
+    ],
     "family": "papaya-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "pear",
-    "name": {
-      "zh-TW": "梨子"
-    },
-    "aliases": {
-      "zh-TW": [
-        "水梨"
-      ],
-      "ja": [
-        "なし"
-      ],
-      "en": [
-        "pear"
-      ]
-    },
+    "name": "梨子",
+    "aliases": [
+      "水梨",
+      "なし",
+      "pear"
+    ],
     "family": "pear-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "peach",
-    "name": {
-      "zh-TW": "水蜜桃"
-    },
-    "aliases": {
-      "zh-TW": [
-        "桃子"
-      ],
-      "ja": [
-        "もも"
-      ],
-      "en": [
-        "peach"
-      ]
-    },
+    "name": "水蜜桃",
+    "aliases": [
+      "桃子",
+      "もも",
+      "peach"
+    ],
     "family": "peach-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "kiwi",
-    "name": {
-      "zh-TW": "奇異果"
-    },
-    "aliases": {
-      "zh-TW": [
-        "獼猴桃"
-      ],
-      "ja": [
-        "キウイ"
-      ],
-      "en": [
-        "kiwi"
-      ]
-    },
+    "name": "奇異果",
+    "aliases": [
+      "獼猴桃",
+      "キウイ",
+      "kiwi"
+    ],
     "family": "kiwi-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "sour"
-    ]
+    "category": "fruit"
   },
   {
     "id": "guava",
-    "name": {
-      "zh-TW": "芭樂"
-    },
-    "aliases": {
-      "zh-TW": [
-        "番石榴"
-      ],
-      "ja": [
-        "グアバ"
-      ],
-      "en": [
-        "guava"
-      ]
-    },
+    "name": "芭樂",
+    "aliases": [
+      "番石榴",
+      "グアバ",
+      "guava"
+    ],
     "family": "guava-family",
-    "traits": [],
-    "category": "fruit",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "fruit"
   },
   {
     "id": "coconut-milk",
-    "name": {
-      "zh-TW": "椰奶"
-    },
-    "aliases": {
-      "zh-TW": [
-        "椰漿"
-      ],
-      "ja": [
-        "ココナッツミルク"
-      ],
-      "en": [
-        "coconut milk"
-      ]
-    },
+    "name": "椰奶",
+    "aliases": [
+      "椰漿",
+      "ココナッツミルク",
+      "coconut milk"
+    ],
     "family": "coconut-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "processed"
   },
   {
     "id": "lamb",
-    "name": {
-      "zh-TW": "羊肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "羊肉片",
-        "羊排"
-      ],
-      "ja": [
-        "ラム肉"
-      ],
-      "en": [
-        "lamb"
-      ]
-    },
-    "family": "lamb-family",
-    "traits": [
-      "animal",
-      "meat",
+    "name": "羊肉",
+    "aliases": [
+      "羊肉片",
+      "羊排",
+      "ラム肉",
       "lamb"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "lamb-family",
+    "category": "meat"
   },
   {
     "id": "pork-tenderloin",
-    "name": {
-      "zh-TW": "豬里肌"
-    },
-    "aliases": {
-      "zh-TW": [
-        "里肌肉"
-      ],
-      "ja": [
-        "豚ヒレ肉"
-      ],
-      "en": [
-        "pork tenderloin"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬里肌",
+    "aliases": [
+      "里肌肉",
+      "豚ヒレ肉",
+      "pork tenderloin"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "pork-bone",
-    "name": {
-      "zh-TW": "豬大骨"
-    },
-    "aliases": {
-      "zh-TW": [
-        "排骨湯骨"
-      ],
-      "ja": [
-        "豚骨"
-      ],
-      "en": [
-        "pork bones"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬大骨",
+    "aliases": [
+      "排骨湯骨",
+      "豚骨",
+      "pork bones"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "pork-family",
+    "category": "meat"
   },
   {
     "id": "chicken-wings",
-    "name": {
-      "zh-TW": "雞翅"
-    },
-    "aliases": {
-      "zh-TW": [
-        "雞翅膀",
-        "二節翅"
-      ],
-      "ja": [
-        "手羽先"
-      ],
-      "en": [
-        "chicken wings"
-      ]
-    },
-    "family": "chicken-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "雞翅",
+    "aliases": [
+      "雞翅膀",
+      "二節翅",
+      "手羽先",
+      "chicken wings"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "chicken-family",
+    "category": "poultry"
   },
   {
     "id": "chicken-drumstick",
-    "name": {
-      "zh-TW": "棒棒腿"
-    },
-    "aliases": {
-      "zh-TW": [
-        "雞腿棒"
-      ],
-      "ja": [
-        "手羽元"
-      ],
-      "en": [
-        "chicken drumstick"
-      ]
-    },
-    "family": "chicken-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "棒棒腿",
+    "aliases": [
+      "雞腿棒",
+      "手羽元",
+      "chicken drumstick"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "chicken-family",
+    "category": "poultry"
   },
   {
     "id": "whole-chicken",
-    "name": {
-      "zh-TW": "全雞"
-    },
-    "aliases": {
-      "zh-TW": [
-        "土雞",
-        "仿土雞"
-      ],
-      "ja": [
-        "丸鶏"
-      ],
-      "en": [
-        "whole chicken"
-      ]
-    },
-    "family": "chicken-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "全雞",
+    "aliases": [
+      "土雞",
+      "仿土雞",
+      "丸鶏",
+      "whole chicken"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "chicken-family",
+    "category": "poultry"
   },
   {
     "id": "duck",
-    "name": {
-      "zh-TW": "鴨肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鴨腿"
-      ],
-      "ja": [
-        "鴨肉"
-      ],
-      "en": [
-        "duck"
-      ]
-    },
-    "family": "duck-family",
-    "traits": [
-      "animal",
-      "meat",
-      "poultry"
+    "name": "鴨肉",
+    "aliases": [
+      "鴨腿",
+      "duck"
     ],
-    "category": "poultry",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "duck-family",
+    "category": "poultry"
   },
   {
     "id": "beef-brisket",
-    "name": {
-      "zh-TW": "牛腩"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛肋條"
-      ],
-      "ja": [
-        "牛すじ"
-      ],
-      "en": [
-        "beef brisket"
-      ]
-    },
-    "family": "beef-family",
-    "traits": [
-      "animal",
-      "meat",
-      "beef"
+    "name": "牛腩",
+    "aliases": [
+      "牛肋條",
+      "牛すじ",
+      "beef brisket"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "beef-family",
+    "category": "meat"
   },
   {
     "id": "beef-short-rib",
-    "name": {
-      "zh-TW": "牛小排"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛排骨"
-      ],
-      "ja": [
-        "カルビ"
-      ],
-      "en": [
-        "beef short rib"
-      ]
-    },
-    "family": "beef-family",
-    "traits": [
-      "animal",
-      "meat",
-      "beef"
+    "name": "牛小排",
+    "aliases": [
+      "牛排骨",
+      "カルビ",
+      "beef short rib"
     ],
-    "category": "meat",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "beef-family",
+    "category": "meat"
   },
   {
     "id": "sausage",
-    "name": {
-      "zh-TW": "香腸"
-    },
-    "aliases": {
-      "zh-TW": [
-        "德國香腸"
-      ],
-      "ja": [
-        "ソーセージ"
-      ],
-      "en": [
-        "sausage"
-      ]
-    },
-    "family": "sausage-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "香腸",
+    "aliases": [
+      "德國香腸",
+      "ソーセージ",
+      "sausage"
     ],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "family": "sausage-family",
+    "category": "processed"
   },
   {
     "id": "ham",
-    "name": {
-      "zh-TW": "火腿"
-    },
-    "aliases": {
-      "zh-TW": [
-        "火腿片"
-      ],
-      "ja": [
-        "ハム"
-      ],
-      "en": [
-        "ham"
-      ]
-    },
-    "family": "ham-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "火腿",
+    "aliases": [
+      "火腿片",
+      "ハム",
+      "ham"
     ],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty"
-    ]
+    "family": "ham-family",
+    "category": "processed"
   },
   {
     "id": "luncheon-meat",
-    "name": {
-      "zh-TW": "午餐肉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬肉罐頭"
-      ],
-      "ja": [
-        "スパム"
-      ],
-      "en": [
-        "spam",
-        "luncheon meat"
-      ]
-    },
-    "family": "ham-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "午餐肉",
+    "aliases": [
+      "豬肉罐頭",
+      "スパム",
+      "spam",
+      "luncheon meat"
     ],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty"
-    ]
+    "family": "ham-family",
+    "category": "processed"
   },
   {
     "id": "cod",
-    "name": {
-      "zh-TW": "鱈魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鱈魚片"
-      ],
-      "ja": [
-        "たら"
-      ],
-      "en": [
-        "cod"
-      ]
-    },
-    "family": "cod-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鱈魚",
+    "aliases": [
+      "鱈魚片",
+      "たら",
+      "cod"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true
+    "family": "cod-family",
+    "category": "seafood"
   },
   {
     "id": "tilapia",
-    "name": {
-      "zh-TW": "鯛魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "吳郭魚",
-        "台灣鯛"
-      ],
-      "ja": [
-        "ティラピア"
-      ],
-      "en": [
-        "tilapia"
-      ]
-    },
-    "family": "tilapia-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鯛魚",
+    "aliases": [
+      "吳郭魚",
+      "台灣鯛",
+      "ティラピア",
+      "tilapia"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "tilapia-family",
+    "category": "seafood"
   },
   {
     "id": "sea-bass",
-    "name": {
-      "zh-TW": "鱸魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "海鱸"
-      ],
-      "ja": [
-        "すずき"
-      ],
-      "en": [
-        "sea bass"
-      ]
-    },
-    "family": "bass-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "鱸魚",
+    "aliases": [
+      "海鱸",
+      "すずき",
+      "sea bass"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "bass-family",
+    "category": "seafood"
   },
   {
     "id": "squid",
-    "name": {
-      "zh-TW": "花枝"
-    },
-    "aliases": {
-      "zh-TW": [
-        "魷魚",
-        "小卷"
-      ],
-      "ja": [
-        "いか"
-      ],
-      "en": [
-        "squid"
-      ]
-    },
-    "family": "squid-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "花枝",
+    "aliases": [
+      "魷魚",
+      "小卷",
+      "いか",
+      "squid"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true
+    "family": "squid-family",
+    "category": "seafood"
   },
   {
     "id": "clam",
-    "name": {
-      "zh-TW": "蛤蜊"
-    },
-    "aliases": {
-      "zh-TW": [
-        "文蛤"
-      ],
-      "ja": [
-        "あさり",
-        "はまぐり"
-      ],
-      "en": [
-        "clam"
-      ]
-    },
-    "family": "clam-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "蛤蜊",
+    "aliases": [
+      "文蛤",
+      "あさり",
+      "はまぐり",
+      "clam"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "clam-family",
+    "category": "seafood"
   },
   {
     "id": "oyster",
-    "name": {
-      "zh-TW": "牡蠣"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蚵仔",
-        "蚵"
-      ],
-      "ja": [
-        "かき"
-      ],
-      "en": [
-        "oyster"
-      ]
-    },
-    "family": "oyster-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "牡蠣",
+    "aliases": [
+      "蚵仔",
+      "蚵",
+      "かき",
+      "oyster"
     ],
-    "category": "seafood",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "oyster-family",
+    "category": "seafood"
   },
   {
     "id": "scallop",
-    "name": {
-      "zh-TW": "干貝"
-    },
-    "aliases": {
-      "zh-TW": [
-        "扇貝"
-      ],
-      "ja": [
-        "ほたて"
-      ],
-      "en": [
-        "scallop"
-      ]
-    },
-    "family": "scallop-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "干貝",
+    "aliases": [
+      "扇貝",
+      "ほたて",
+      "scallop"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet",
-      "umami"
-    ]
+    "family": "scallop-family",
+    "category": "seafood"
   },
   {
     "id": "crab",
-    "name": {
-      "zh-TW": "螃蟹"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蟹肉",
-        "花蟹"
-      ],
-      "ja": [
-        "かに"
-      ],
-      "en": [
-        "crab"
-      ]
-    },
-    "family": "crab-family",
-    "traits": [
-      "animal",
-      "seafood",
-      "shellfish"
+    "name": "螃蟹",
+    "aliases": [
+      "蟹肉",
+      "花蟹",
+      "かに",
+      "crab"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "crab-family",
+    "category": "seafood"
   },
   {
     "id": "octopus",
-    "name": {
-      "zh-TW": "章魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "八爪魚"
-      ],
-      "ja": [
-        "たこ"
-      ],
-      "en": [
-        "octopus"
-      ]
-    },
-    "family": "octopus-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "章魚",
+    "aliases": [
+      "八爪魚",
+      "たこ",
+      "octopus"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true
+    "family": "octopus-family",
+    "category": "seafood"
   },
   {
     "id": "fish-ball",
-    "name": {
-      "zh-TW": "魚丸"
-    },
-    "aliases": {
-      "zh-TW": [
-        "貢丸"
-      ],
-      "ja": [
-        "魚のつみれ"
-      ],
-      "en": [
-        "fish ball"
-      ]
-    },
-    "family": "fish-paste-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "魚丸",
+    "aliases": [
+      "貢丸",
+      "魚のつみれ",
+      "fish ball"
     ],
-    "category": "processed",
-    "defaultStorage": "freezer",
-    "isPerishable": false
+    "family": "fish-paste-family",
+    "category": "processed"
   },
   {
     "id": "kamaboko",
-    "name": {
-      "zh-TW": "魚板"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒲鉾",
-        "甜不辣"
-      ],
-      "ja": [
-        "かまぼこ"
-      ],
-      "en": [
-        "kamaboko"
-      ]
-    },
-    "family": "fish-paste-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "魚板",
+    "aliases": [
+      "蒲鉾",
+      "甜不辣",
+      "かまぼこ",
+      "kamaboko"
     ],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "fish-paste-family",
+    "category": "processed"
   },
   {
     "id": "dried-anchovy",
-    "name": {
-      "zh-TW": "小魚乾"
-    },
-    "aliases": {
-      "zh-TW": [
-        "丁香魚",
-        "江魚仔"
-      ],
-      "ja": [
-        "煮干し"
-      ],
-      "en": [
-        "dried anchovy"
-      ]
-    },
-    "family": "anchovy-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "小魚乾",
+    "aliases": [
+      "丁香魚",
+      "江魚仔",
+      "煮干し",
+      "dried anchovy"
     ],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "anchovy-family",
+    "category": "dried-goods"
   },
   {
     "id": "shirasu",
-    "name": {
-      "zh-TW": "吻仔魚"
-    },
-    "aliases": {
-      "zh-TW": [
-        "魩仔魚"
-      ],
-      "ja": [
-        "しらす"
-      ],
-      "en": [
-        "whitebait"
-      ]
-    },
-    "family": "anchovy-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "吻仔魚",
+    "aliases": [
+      "魩仔魚",
+      "しらす",
+      "whitebait"
     ],
-    "category": "seafood",
-    "defaultStorage": "freezer",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "anchovy-family",
+    "category": "seafood"
   },
   {
     "id": "salted-egg",
-    "name": {
-      "zh-TW": "鹹蛋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鹹鴨蛋"
-      ],
-      "ja": [
-        "塩漬け卵"
-      ],
-      "en": [
-        "salted egg"
-      ]
-    },
-    "family": "egg-family",
-    "traits": [
-      "animal",
-      "egg"
+    "name": "鹹蛋",
+    "aliases": [
+      "鹹鴨蛋",
+      "塩漬け卵",
+      "salted egg"
     ],
-    "category": "egg",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty"
-    ]
+    "family": "egg-family",
+    "category": "egg"
   },
   {
     "id": "century-egg",
-    "name": {
-      "zh-TW": "皮蛋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "松花蛋"
-      ],
-      "ja": [
-        "ピータン"
-      ],
-      "en": [
-        "century egg"
-      ]
-    },
-    "family": "egg-family",
-    "traits": [
-      "animal",
-      "egg"
+    "name": "皮蛋",
+    "aliases": [
+      "松花蛋",
+      "ピータン",
+      "century egg"
     ],
-    "category": "egg",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "egg-family",
+    "category": "egg"
   },
   {
     "id": "cream",
-    "name": {
-      "zh-TW": "鮮奶油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "動物性鮮奶油"
-      ],
-      "ja": [
-        "生クリーム"
-      ],
-      "en": [
-        "heavy cream"
-      ]
-    },
-    "family": "cream-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "鮮奶油",
+    "aliases": [
+      "動物性鮮奶油",
+      "生クリーム",
+      "heavy cream"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "cream-family",
+    "category": "dairy"
   },
   {
     "id": "parmesan",
-    "name": {
-      "zh-TW": "帕瑪森起司"
-    },
-    "aliases": {
-      "zh-TW": [
-        "帕馬森"
-      ],
-      "ja": [
-        "パルメザン"
-      ],
-      "en": [
-        "parmesan"
-      ]
-    },
-    "family": "cheese-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "帕瑪森起司",
+    "aliases": [
+      "帕馬森",
+      "パルメザン",
+      "parmesan"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "family": "cheese-family",
+    "category": "dairy"
   },
   {
     "id": "mozzarella",
-    "name": {
-      "zh-TW": "莫札瑞拉起司"
-    },
-    "aliases": {
-      "zh-TW": [
-        "披薩起司",
-        "馬芝瑞拉"
-      ],
-      "ja": [
-        "モッツァレラ"
-      ],
-      "en": [
-        "mozzarella"
-      ]
-    },
-    "family": "cheese-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "莫札瑞拉起司",
+    "aliases": [
+      "披薩起司",
+      "馬芝瑞拉",
+      "モッツァレラ",
+      "mozzarella"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "umami"
-    ]
+    "family": "cheese-family",
+    "category": "dairy"
   },
   {
     "id": "cream-cheese",
-    "name": {
-      "zh-TW": "奶油乳酪"
-    },
-    "aliases": {
-      "zh-TW": [
-        "cream cheese"
-      ],
-      "ja": [
-        "クリームチーズ"
-      ],
-      "en": [
-        "cream cheese"
-      ]
-    },
-    "family": "cheese-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "奶油乳酪",
+    "aliases": [
+      "cream cheese",
+      "クリームチーズ"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "sour"
-    ]
+    "family": "cheese-family",
+    "category": "dairy"
   },
   {
     "id": "sliced-cheese",
-    "name": {
-      "zh-TW": "起司片"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乳酪片"
-      ],
-      "ja": [
-        "スライスチーズ"
-      ],
-      "en": [
-        "sliced cheese"
-      ]
-    },
-    "family": "cheese-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "起司片",
+    "aliases": [
+      "乳酪片",
+      "スライスチーズ",
+      "sliced cheese"
     ],
-    "category": "dairy",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "salty"
-    ]
+    "family": "cheese-family",
+    "category": "dairy"
   },
   {
     "id": "condensed-milk",
-    "name": {
-      "zh-TW": "煉乳"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "練乳"
-      ],
-      "en": [
-        "condensed milk"
-      ]
-    },
-    "family": "milk-family",
-    "traits": [
-      "animal",
-      "dairy"
+    "name": "煉乳",
+    "aliases": [
+      "練乳",
+      "condensed milk"
     ],
-    "category": "dairy",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "family": "milk-family",
+    "category": "dairy"
   },
   {
     "id": "dried-tofu",
-    "name": {
-      "zh-TW": "豆乾"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豆干",
-        "五香豆乾"
-      ],
-      "ja": [
-        "厚揚げ"
-      ],
-      "en": [
-        "dried tofu"
-      ]
-    },
+    "name": "豆乾",
+    "aliases": [
+      "豆干",
+      "五香豆乾",
+      "厚揚げ",
+      "dried tofu"
+    ],
     "family": "tofu-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "tofu-skin",
-    "name": {
-      "zh-TW": "豆皮"
-    },
-    "aliases": {
-      "zh-TW": [
-        "腐皮",
-        "油皮"
-      ],
-      "ja": [
-        "湯葉"
-      ],
-      "en": [
-        "yuba"
-      ]
-    },
+    "name": "豆皮",
+    "aliases": [
+      "腐皮",
+      "油皮",
+      "湯葉",
+      "yuba"
+    ],
     "family": "tofu-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "fried-tofu",
-    "name": {
-      "zh-TW": "油豆腐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豆腐泡",
-        "豆泡"
-      ],
-      "ja": [
-        "油揚げ"
-      ],
-      "en": [
-        "fried tofu"
-      ]
-    },
+    "name": "油豆腐",
+    "aliases": [
+      "豆腐泡",
+      "豆泡",
+      "fried tofu"
+    ],
     "family": "tofu-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "soy-milk",
-    "name": {
-      "zh-TW": "豆漿"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "豆乳"
-      ],
-      "en": [
-        "soy milk"
-      ]
-    },
+    "name": "豆漿",
+    "aliases": [
+      "豆乳",
+      "soy milk"
+    ],
     "family": "soy-milk-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "tofu-bean"
   },
   {
     "id": "brown-rice",
-    "name": {
-      "zh-TW": "糙米"
-    },
-    "aliases": {
-      "zh-TW": [
-        "玄米"
-      ],
-      "ja": [
-        "玄米"
-      ],
-      "en": [
-        "brown rice"
-      ]
-    },
+    "name": "糙米",
+    "aliases": [
+      "玄米",
+      "brown rice"
+    ],
     "family": "rice-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "glutinous-rice",
-    "name": {
-      "zh-TW": "糯米"
-    },
-    "aliases": {
-      "zh-TW": [
-        "圓糯米",
-        "長糯米"
-      ],
-      "ja": [
-        "もち米"
-      ],
-      "en": [
-        "glutinous rice"
-      ]
-    },
+    "name": "糯米",
+    "aliases": [
+      "圓糯米",
+      "長糯米",
+      "もち米",
+      "glutinous rice"
+    ],
     "family": "rice-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "quinoa",
-    "name": {
-      "zh-TW": "藜麥"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "キヌア"
-      ],
-      "en": [
-        "quinoa"
-      ]
-    },
+    "name": "藜麥",
+    "aliases": [
+      "キヌア",
+      "quinoa"
+    ],
     "family": "quinoa-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "rice-flour",
-    "name": {
-      "zh-TW": "在來米粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "米穀粉"
-      ],
-      "ja": [
-        "米粉"
-      ],
-      "en": [
-        "rice flour"
-      ]
-    },
+    "name": "在來米粉",
+    "aliases": [
+      "米穀粉",
+      "rice flour"
+    ],
     "family": "rice-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "bread-flour",
-    "name": {
-      "zh-TW": "高筋麵粉"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "強力粉"
-      ],
-      "en": [
-        "bread flour"
-      ]
-    },
+    "name": "高筋麵粉",
+    "aliases": [
+      "強力粉",
+      "bread flour"
+    ],
     "family": "wheat-flour-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "cake-flour",
-    "name": {
-      "zh-TW": "低筋麵粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蛋糕粉"
-      ],
-      "ja": [
-        "薄力粉"
-      ],
-      "en": [
-        "cake flour"
-      ]
-    },
+    "name": "低筋麵粉",
+    "aliases": [
+      "蛋糕粉",
+      "薄力粉",
+      "cake flour"
+    ],
     "family": "wheat-flour-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "cornstarch",
-    "name": {
-      "zh-TW": "玉米粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "玉米澱粉"
-      ],
-      "ja": [
-        "コーンスターチ"
-      ],
-      "en": [
-        "cornstarch"
-      ]
-    },
+    "name": "玉米粉",
+    "aliases": [
+      "玉米澱粉",
+      "コーンスターチ",
+      "cornstarch"
+    ],
     "family": "starch-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "sweet-potato-starch",
-    "name": {
-      "zh-TW": "地瓜粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "番薯粉"
-      ],
-      "ja": [
-        "さつまいもでん粉"
-      ],
-      "en": [
-        "sweet potato starch"
-      ]
-    },
+    "name": "地瓜粉",
+    "aliases": [
+      "番薯粉",
+      "さつまいもでん粉",
+      "sweet potato starch"
+    ],
     "family": "starch-family",
-    "traits": [],
-    "category": "grain",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "grain"
   },
   {
     "id": "baking-powder",
-    "name": {
-      "zh-TW": "泡打粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "發粉"
-      ],
-      "ja": [
-        "ベーキングパウダー"
-      ],
-      "en": [
-        "baking powder"
-      ]
-    },
+    "name": "泡打粉",
+    "aliases": [
+      "發粉",
+      "ベーキングパウダー",
+      "baking powder"
+    ],
     "family": "leavening-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "seasoning"
   },
   {
     "id": "baking-soda",
-    "name": {
-      "zh-TW": "小蘇打"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蘇打粉"
-      ],
-      "ja": [
-        "重曹"
-      ],
-      "en": [
-        "baking soda"
-      ]
-    },
+    "name": "小蘇打",
+    "aliases": [
+      "蘇打粉",
+      "重曹",
+      "baking soda"
+    ],
     "family": "leavening-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "seasoning"
   },
   {
     "id": "yeast",
-    "name": {
-      "zh-TW": "酵母"
-    },
-    "aliases": {
-      "zh-TW": [
-        "乾酵母"
-      ],
-      "ja": [
-        "イースト"
-      ],
-      "en": [
-        "yeast"
-      ]
-    },
+    "name": "酵母",
+    "aliases": [
+      "乾酵母",
+      "イースト",
+      "yeast"
+    ],
     "family": "leavening-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "seasoning"
   },
   {
     "id": "ramen",
-    "name": {
-      "zh-TW": "拉麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "生拉麵"
-      ],
-      "ja": [
-        "ラーメン"
-      ],
-      "en": [
-        "ramen"
-      ]
-    },
+    "name": "拉麵",
+    "aliases": [
+      "生拉麵",
+      "ラーメン",
+      "ramen"
+    ],
     "family": "wheat-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "noodle"
   },
   {
     "id": "flat-rice-noodles",
-    "name": {
-      "zh-TW": "河粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "粿條",
-        "寬米粉"
-      ],
-      "ja": [
-        "フォー"
-      ],
-      "en": [
-        "flat rice noodles"
-      ]
-    },
+    "name": "河粉",
+    "aliases": [
+      "粿條",
+      "寬米粉",
+      "フォー",
+      "flat rice noodles"
+    ],
     "family": "rice-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "egg-noodles",
-    "name": {
-      "zh-TW": "雞蛋麵"
-    },
-    "aliases": {
-      "zh-TW": [
-        "油麵"
-      ],
-      "ja": [
-        "卵麺"
-      ],
-      "en": [
-        "egg noodles"
-      ]
-    },
-    "family": "wheat-noodle-family",
-    "traits": [
-      "animal",
-      "egg"
+    "name": "雞蛋麵",
+    "aliases": [
+      "油麵",
+      "卵麺",
+      "egg noodles"
     ],
-    "category": "noodle",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "family": "wheat-noodle-family",
+    "category": "noodle"
   },
   {
     "id": "mee-sua",
-    "name": {
-      "zh-TW": "麵線"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "そうめん"
-      ],
-      "en": [
-        "thin wheat vermicelli"
-      ]
-    },
+    "name": "麵線",
+    "aliases": [
+      "thin wheat vermicelli"
+    ],
     "family": "wheat-noodle-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "noodle"
   },
   {
     "id": "dumpling-wrappers",
-    "name": {
-      "zh-TW": "餃子皮"
-    },
-    "aliases": {
-      "zh-TW": [
-        "水餃皮"
-      ],
-      "ja": [
-        "餃子の皮"
-      ],
-      "en": [
-        "dumpling wrappers"
-      ]
-    },
+    "name": "餃子皮",
+    "aliases": [
+      "水餃皮",
+      "餃子の皮",
+      "dumpling wrappers"
+    ],
     "family": "dumpling-wrapper-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "noodle"
   },
   {
     "id": "wonton-wrappers",
-    "name": {
-      "zh-TW": "餛飩皮"
-    },
-    "aliases": {
-      "zh-TW": [
-        "扁食皮",
-        "雲吞皮"
-      ],
-      "ja": [
-        "ワンタンの皮"
-      ],
-      "en": [
-        "wonton wrappers"
-      ]
-    },
+    "name": "餛飩皮",
+    "aliases": [
+      "扁食皮",
+      "雲吞皮",
+      "ワンタンの皮",
+      "wonton wrappers"
+    ],
     "family": "dumpling-wrapper-family",
-    "traits": [],
-    "category": "noodle",
-    "defaultStorage": "fridge",
-    "isPerishable": true
+    "category": "noodle"
   },
   {
     "id": "brown-sugar",
-    "name": {
-      "zh-TW": "黑糖"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紅糖",
-        "二砂"
-      ],
-      "ja": [
-        "黒糖"
-      ],
-      "en": [
-        "brown sugar"
-      ]
-    },
+    "name": "黑糖",
+    "aliases": [
+      "紅糖",
+      "二砂",
+      "黒糖",
+      "brown sugar"
+    ],
     "family": "sugar-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "maple-syrup",
-    "name": {
-      "zh-TW": "楓糖漿"
-    },
-    "aliases": {
-      "zh-TW": [
-        "楓糖"
-      ],
-      "ja": [
-        "メープルシロップ"
-      ],
-      "en": [
-        "maple syrup"
-      ]
-    },
+    "name": "楓糖漿",
+    "aliases": [
+      "楓糖",
+      "メープルシロップ",
+      "maple syrup"
+    ],
     "family": "syrup-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "msg",
-    "name": {
-      "zh-TW": "味精"
-    },
-    "aliases": {
-      "zh-TW": [
-        "味之素"
-      ],
-      "ja": [
-        "味の素"
-      ],
-      "en": [
-        "msg"
-      ]
-    },
+    "name": "味精",
+    "aliases": [
+      "味之素",
+      "味の素",
+      "msg"
+    ],
     "family": "bouillon-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "bouillon-cube",
-    "name": {
-      "zh-TW": "高湯塊"
-    },
-    "aliases": {
-      "zh-TW": [
-        "湯塊"
-      ],
-      "ja": [
-        "コンソメ"
-      ],
-      "en": [
-        "bouillon cube"
-      ]
-    },
+    "name": "高湯塊",
+    "aliases": [
+      "湯塊",
+      "コンソメ",
+      "bouillon cube"
+    ],
     "family": "bouillon-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "hoisin-sauce",
-    "name": {
-      "zh-TW": "海鮮醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "甜麵醬"
-      ],
-      "ja": [
-        "ホイジャン"
-      ],
-      "en": [
-        "hoisin sauce"
-      ]
-    },
+    "name": "海鮮醬",
+    "aliases": [
+      "甜麵醬",
+      "ホイジャン",
+      "hoisin sauce"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "salty"
-    ]
+    "category": "sauce"
   },
   {
     "id": "gochujang",
-    "name": {
-      "zh-TW": "韓式辣醬"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "コチュジャン"
-      ],
-      "en": [
-        "gochujang"
-      ]
-    },
+    "name": "韓式辣醬",
+    "aliases": [
+      "コチュジャン",
+      "gochujang"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "sweet"
-    ]
+    "category": "sauce"
   },
   {
     "id": "kimchi",
-    "name": {
-      "zh-TW": "韓式泡菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "辛奇"
-      ],
-      "ja": [
-        "キムチ"
-      ],
-      "en": [
-        "kimchi"
-      ]
-    },
+    "name": "韓式泡菜",
+    "aliases": [
+      "辛奇",
+      "キムチ",
+      "kimchi"
+    ],
     "family": "pickle-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "spicy",
-      "sour"
-    ]
+    "category": "processed"
   },
   {
     "id": "sriracha",
-    "name": {
-      "zh-TW": "是拉差辣醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "泰式甜辣醬"
-      ],
-      "ja": [
-        "シラチャーソース"
-      ],
-      "en": [
-        "sriracha"
-      ]
-    },
+    "name": "是拉差辣醬",
+    "aliases": [
+      "泰式甜辣醬",
+      "シラチャーソース",
+      "sriracha"
+    ],
     "family": "chili-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy",
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "worcestershire",
-    "name": {
-      "zh-TW": "伍斯特醬"
-    },
-    "aliases": {
-      "zh-TW": [
-        "辣醬油"
-      ],
-      "ja": [
-        "ウスターソース"
-      ],
-      "en": [
-        "worcestershire sauce"
-      ]
-    },
-    "family": "worcestershire-family",
-    "traits": [
-      "animal",
-      "seafood"
+    "name": "伍斯特醬",
+    "aliases": [
+      "辣醬油",
+      "ウスターソース",
+      "worcestershire sauce"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "umami"
-    ]
+    "family": "worcestershire-family",
+    "category": "sauce"
   },
   {
     "id": "teriyaki-sauce",
-    "name": {
-      "zh-TW": "照燒醬"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "照り焼きのたれ"
-      ],
-      "en": [
-        "teriyaki sauce"
-      ]
-    },
+    "name": "照燒醬",
+    "aliases": [
+      "照り焼きのたれ",
+      "teriyaki sauce"
+    ],
     "family": "soy-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet",
-      "salty"
-    ]
+    "category": "sauce"
   },
   {
     "id": "fermented-tofu",
-    "name": {
-      "zh-TW": "豆腐乳"
-    },
-    "aliases": {
-      "zh-TW": [
-        "腐乳",
-        "紅糟豆腐乳"
-      ],
-      "ja": [
-        "豆腐よう"
-      ],
-      "en": [
-        "fermented tofu"
-      ]
-    },
+    "name": "豆腐乳",
+    "aliases": [
+      "腐乳",
+      "紅糟豆腐乳",
+      "豆腐よう",
+      "fermented tofu"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "fermented-black-beans",
-    "name": {
-      "zh-TW": "豆豉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑豆豉"
-      ],
-      "ja": [
-        "豆鼓"
-      ],
-      "en": [
-        "fermented black beans"
-      ]
-    },
+    "name": "豆豉",
+    "aliases": [
+      "黑豆豉",
+      "豆鼓",
+      "fermented black beans"
+    ],
     "family": "fermented-paste-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "pickled-mustard",
-    "name": {
-      "zh-TW": "酸菜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "酸白菜",
-        "雪裡紅"
-      ],
-      "ja": [
-        "高菜漬け"
-      ],
-      "en": [
-        "pickled mustard greens"
-      ]
-    },
+    "name": "酸菜",
+    "aliases": [
+      "酸白菜",
+      "雪裡紅",
+      "高菜漬け",
+      "pickled mustard greens"
+    ],
     "family": "pickle-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour",
-      "salty"
-    ]
+    "category": "processed"
   },
   {
     "id": "preserved-radish",
-    "name": {
-      "zh-TW": "菜脯"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蘿蔔乾"
-      ],
-      "ja": [
-        "切り干し大根"
-      ],
-      "en": [
-        "preserved radish"
-      ]
-    },
+    "name": "菜脯",
+    "aliases": [
+      "蘿蔔乾",
+      "切り干し大根",
+      "preserved radish"
+    ],
     "family": "pickle-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "pickled-cucumber",
-    "name": {
-      "zh-TW": "醃黃瓜"
-    },
-    "aliases": {
-      "zh-TW": [
-        "酸黃瓜",
-        "小黃瓜醃"
-      ],
-      "ja": [
-        "ピクルス"
-      ],
-      "en": [
-        "pickles"
-      ]
-    },
+    "name": "醃黃瓜",
+    "aliases": [
+      "酸黃瓜",
+      "小黃瓜醃",
+      "ピクルス",
+      "pickles"
+    ],
     "family": "pickle-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "fridge",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour"
-    ]
+    "category": "processed"
   },
   {
     "id": "olives",
-    "name": {
-      "zh-TW": "橄欖"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑橄欖",
-        "綠橄欖"
-      ],
-      "ja": [
-        "オリーブ"
-      ],
-      "en": [
-        "olives"
-      ]
-    },
+    "name": "橄欖",
+    "aliases": [
+      "黑橄欖",
+      "綠橄欖",
+      "オリーブ",
+      "olives"
+    ],
     "family": "olive-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty"
-    ]
+    "category": "processed"
   },
   {
     "id": "tomato-paste",
-    "name": {
-      "zh-TW": "番茄糊"
-    },
-    "aliases": {
-      "zh-TW": [
-        "番茄泥"
-      ],
-      "ja": [
-        "トマトペースト"
-      ],
-      "en": [
-        "tomato paste"
-      ]
-    },
+    "name": "番茄糊",
+    "aliases": [
+      "番茄泥",
+      "トマトペースト",
+      "tomato paste"
+    ],
     "family": "tomato-sauce-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "umami"
-    ]
+    "category": "sauce"
   },
   {
     "id": "rice-vinegar",
-    "name": {
-      "zh-TW": "米醋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "糯米醋"
-      ],
-      "ja": [
-        "米酢"
-      ],
-      "en": [
-        "rice vinegar"
-      ]
-    },
+    "name": "米醋",
+    "aliases": [
+      "糯米醋",
+      "米酢",
+      "rice vinegar"
+    ],
     "family": "vinegar-family",
-    "traits": [],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "sour"
-    ]
+    "category": "sauce"
   },
   {
     "id": "lard",
-    "name": {
-      "zh-TW": "豬油"
-    },
-    "aliases": {
-      "zh-TW": [
-        "豬板油"
-      ],
-      "ja": [
-        "ラード"
-      ],
-      "en": [
-        "lard"
-      ]
-    },
-    "family": "pork-family",
-    "traits": [
-      "animal",
-      "meat",
-      "pork"
+    "name": "豬油",
+    "aliases": [
+      "豬板油",
+      "ラード",
+      "lard"
     ],
-    "category": "oil",
-    "defaultStorage": "fridge",
-    "isPerishable": false
+    "family": "pork-family",
+    "category": "oil"
   },
   {
     "id": "peanut-oil",
-    "name": {
-      "zh-TW": "花生油"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ピーナッツ油"
-      ],
-      "en": [
-        "peanut oil"
-      ]
-    },
+    "name": "花生油",
+    "aliases": [
+      "ピーナッツ油",
+      "peanut oil"
+    ],
     "family": "cooking-oil-family",
-    "traits": [],
-    "category": "oil",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "oil"
   },
   {
     "id": "red-wine",
-    "name": {
-      "zh-TW": "紅酒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "紅葡萄酒"
-      ],
-      "ja": [
-        "赤ワイン"
-      ],
-      "en": [
-        "red wine"
-      ]
-    },
-    "family": "wine-family",
-    "traits": [
-      "alcohol"
+    "name": "紅酒",
+    "aliases": [
+      "紅葡萄酒",
+      "赤ワイン",
+      "red wine"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "wine-family",
+    "category": "sauce"
   },
   {
     "id": "beer",
-    "name": {
-      "zh-TW": "啤酒"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "ビール"
-      ],
-      "en": [
-        "beer"
-      ]
-    },
-    "family": "beer-family",
-    "traits": [
-      "alcohol"
+    "name": "啤酒",
+    "aliases": [
+      "ビール",
+      "beer"
     ],
-    "category": "sauce",
-    "defaultStorage": "fridge",
-    "isPerishable": false,
-    "flavorTags": [
-      "bitter"
-    ]
+    "family": "beer-family",
+    "category": "sauce"
   },
   {
     "id": "cinnamon",
-    "name": {
-      "zh-TW": "肉桂"
-    },
-    "aliases": {
-      "zh-TW": [
-        "桂皮",
-        "肉桂粉"
-      ],
-      "ja": [
-        "シナモン"
-      ],
-      "en": [
-        "cinnamon"
-      ]
-    },
+    "name": "肉桂",
+    "aliases": [
+      "桂皮",
+      "肉桂粉",
+      "シナモン",
+      "cinnamon"
+    ],
     "family": "cinnamon-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic",
-      "sweet"
-    ]
+    "category": "spice"
   },
   {
     "id": "clove",
-    "name": {
-      "zh-TW": "丁香"
-    },
-    "aliases": {
-      "zh-TW": [
-        "公丁香"
-      ],
-      "ja": [
-        "クローブ"
-      ],
-      "en": [
-        "clove"
-      ]
-    },
+    "name": "丁香",
+    "aliases": [
+      "公丁香",
+      "クローブ",
+      "clove"
+    ],
     "family": "clove-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "paprika",
-    "name": {
-      "zh-TW": "紅椒粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "甜椒粉"
-      ],
-      "ja": [
-        "パプリカパウダー"
-      ],
-      "en": [
-        "paprika"
-      ]
-    },
+    "name": "紅椒粉",
+    "aliases": [
+      "甜椒粉",
+      "パプリカパウダー",
+      "paprika"
+    ],
     "family": "chili-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "chili-powder",
-    "name": {
-      "zh-TW": "辣椒粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "韓式辣椒粉"
-      ],
-      "ja": [
-        "一味唐辛子"
-      ],
-      "en": [
-        "chili powder"
-      ]
-    },
+    "name": "辣椒粉",
+    "aliases": [
+      "韓式辣椒粉",
+      "一味唐辛子",
+      "chili powder"
+    ],
     "family": "chili-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "spice"
   },
   {
     "id": "turmeric",
-    "name": {
-      "zh-TW": "薑黃"
-    },
-    "aliases": {
-      "zh-TW": [
-        "薑黃粉"
-      ],
-      "ja": [
-        "ターメリック"
-      ],
-      "en": [
-        "turmeric"
-      ]
-    },
+    "name": "薑黃",
+    "aliases": [
+      "薑黃粉",
+      "ターメリック",
+      "turmeric"
+    ],
     "family": "ginger-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "spice"
   },
   {
     "id": "garlic-powder",
-    "name": {
-      "zh-TW": "蒜粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "大蒜粉"
-      ],
-      "ja": [
-        "ガーリックパウダー"
-      ],
-      "en": [
-        "garlic powder"
-      ]
-    },
-    "family": "allium-family",
-    "traits": [
-      "allium"
+    "name": "蒜粉",
+    "aliases": [
+      "大蒜粉",
+      "ガーリックパウダー",
+      "garlic powder"
     ],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "allium-family",
+    "category": "spice"
   },
   {
     "id": "oregano",
-    "name": {
-      "zh-TW": "奧勒岡"
-    },
-    "aliases": {
-      "zh-TW": [
-        "披薩草"
-      ],
-      "ja": [
-        "オレガノ"
-      ],
-      "en": [
-        "oregano"
-      ]
-    },
+    "name": "奧勒岡",
+    "aliases": [
+      "披薩草",
+      "オレガノ",
+      "oregano"
+    ],
     "family": "oregano-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "italian-seasoning",
-    "name": {
-      "zh-TW": "義式香料"
-    },
-    "aliases": {
-      "zh-TW": [
-        "義大利綜合香料"
-      ],
-      "en": [
-        "italian seasoning"
-      ]
-    },
+    "name": "義式香料",
+    "aliases": [
+      "義大利綜合香料",
+      "italian seasoning"
+    ],
     "family": "spice-blend-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "spice"
   },
   {
     "id": "furikake",
-    "name": {
-      "zh-TW": "香鬆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "飯友"
-      ],
-      "ja": [
-        "ふりかけ"
-      ],
-      "en": [
-        "furikake"
-      ]
-    },
+    "name": "香鬆",
+    "aliases": [
+      "飯友",
+      "ふりかけ",
+      "furikake"
+    ],
     "family": "furikake-family",
-    "traits": [],
-    "category": "seasoning",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "salty",
-      "umami"
-    ]
+    "category": "seasoning"
   },
   {
     "id": "shichimi",
-    "name": {
-      "zh-TW": "七味粉"
-    },
-    "aliases": {
-      "zh-TW": [
-        "七味唐辛子"
-      ],
-      "ja": [
-        "七味唐辛子"
-      ],
-      "en": [
-        "shichimi"
-      ]
-    },
+    "name": "七味粉",
+    "aliases": [
+      "七味唐辛子",
+      "shichimi"
+    ],
     "family": "chili-family",
-    "traits": [],
-    "category": "spice",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "spicy"
-    ]
+    "category": "spice"
   },
   {
     "id": "cashew",
-    "name": {
-      "zh-TW": "腰果"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "カシューナッツ"
-      ],
-      "en": [
-        "cashew"
-      ]
-    },
+    "name": "腰果",
+    "aliases": [
+      "カシューナッツ",
+      "cashew"
+    ],
     "family": "cashew-family",
-    "traits": [],
-    "category": "nut-seed",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "nut-seed"
   },
   {
     "id": "white-fungus",
-    "name": {
-      "zh-TW": "白木耳"
-    },
-    "aliases": {
-      "zh-TW": [
-        "銀耳"
-      ],
-      "ja": [
-        "白きくらげ"
-      ],
-      "en": [
-        "white fungus"
-      ]
-    },
+    "name": "白木耳",
+    "aliases": [
+      "銀耳",
+      "白きくらげ",
+      "white fungus"
+    ],
     "family": "fungus-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "dried-longan",
-    "name": {
-      "zh-TW": "桂圓"
-    },
-    "aliases": {
-      "zh-TW": [
-        "龍眼乾"
-      ],
-      "ja": [
-        "乾燥龍眼"
-      ],
-      "en": [
-        "dried longan"
-      ]
-    },
+    "name": "桂圓",
+    "aliases": [
+      "龍眼乾",
+      "乾燥龍眼",
+      "dried longan"
+    ],
     "family": "longan-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "lotus-seed",
-    "name": {
-      "zh-TW": "蓮子"
-    },
-    "aliases": {
-      "zh-TW": [],
-      "ja": [
-        "蓮の実"
-      ],
-      "en": [
-        "lotus seeds"
-      ]
-    },
+    "name": "蓮子",
+    "aliases": [
+      "蓮の実",
+      "lotus seeds"
+    ],
     "family": "lotus-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "job-tears",
-    "name": {
-      "zh-TW": "薏仁"
-    },
-    "aliases": {
-      "zh-TW": [
-        "薏苡仁"
-      ],
-      "ja": [
-        "はとむぎ"
-      ],
-      "en": [
-        "job's tears"
-      ]
-    },
+    "name": "薏仁",
+    "aliases": [
+      "薏苡仁",
+      "はとむぎ",
+      "job's tears"
+    ],
     "family": "grain-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "dried-goods"
   },
   {
     "id": "coffee",
-    "name": {
-      "zh-TW": "咖啡"
-    },
-    "aliases": {
-      "zh-TW": [
-        "咖啡豆",
-        "咖啡粉"
-      ],
-      "ja": [
-        "コーヒー"
-      ],
-      "en": [
-        "coffee"
-      ]
-    },
+    "name": "咖啡",
+    "aliases": [
+      "咖啡豆",
+      "咖啡粉",
+      "コーヒー",
+      "coffee"
+    ],
     "family": "coffee-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "black-tea",
-    "name": {
-      "zh-TW": "紅茶"
-    },
-    "aliases": {
-      "zh-TW": [
-        "茶葉"
-      ],
-      "ja": [
-        "紅茶"
-      ],
-      "en": [
-        "black tea"
-      ]
-    },
+    "name": "紅茶",
+    "aliases": [
+      "茶葉",
+      "black tea"
+    ],
     "family": "tea-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "green-tea",
-    "name": {
-      "zh-TW": "綠茶"
-    },
-    "aliases": {
-      "zh-TW": [
-        "煎茶"
-      ],
-      "ja": [
-        "緑茶"
-      ],
-      "en": [
-        "green tea"
-      ]
-    },
+    "name": "綠茶",
+    "aliases": [
+      "煎茶",
+      "緑茶",
+      "green tea"
+    ],
     "family": "tea-family",
-    "traits": [],
-    "category": "dried-goods",
-    "defaultStorage": "pantry",
-    "isPerishable": false,
-    "flavorTags": [
-      "bitter"
-    ]
+    "category": "dried-goods"
   },
   {
     "id": "frozen-fries",
-    "name": {
-      "zh-TW": "冷凍薯條"
-    },
-    "aliases": {
-      "zh-TW": [
-        "薯條"
-      ],
-      "ja": [
-        "冷凍ポテト"
-      ],
-      "en": [
-        "frozen fries"
-      ]
-    },
+    "name": "冷凍薯條",
+    "aliases": [
+      "薯條",
+      "冷凍ポテト",
+      "frozen fries"
+    ],
     "family": "potato-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "freezer",
-    "isPerishable": false
+    "category": "processed"
   },
   {
     "id": "tangyuan",
-    "name": {
-      "zh-TW": "湯圓"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冷凍湯圓"
-      ],
-      "ja": [
-        "白玉団子"
-      ],
-      "en": [
-        "tangyuan"
-      ]
-    },
+    "name": "湯圓",
+    "aliases": [
+      "冷凍湯圓",
+      "白玉団子",
+      "tangyuan"
+    ],
     "family": "rice-cake-family",
-    "traits": [],
-    "category": "processed",
-    "defaultStorage": "freezer",
-    "isPerishable": false,
-    "flavorTags": [
-      "sweet"
-    ]
+    "category": "processed"
   },
   {
     "id": "dill",
-    "name": {
-      "zh-TW": "蒔蘿"
-    },
-    "aliases": {
-      "zh-TW": [
-        "刁草"
-      ],
-      "ja": [
-        "ディル"
-      ],
-      "en": [
-        "dill"
-      ]
-    },
+    "name": "蒔蘿",
+    "aliases": [
+      "刁草",
+      "ディル",
+      "dill"
+    ],
     "family": "dill-family",
-    "traits": [],
-    "category": "herb",
-    "defaultStorage": "fridge",
-    "isPerishable": true,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "category": "herb"
   },
   {
     "id": "lentils",
-    "name": {
-      "zh-TW": "扁豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "小扁豆"
-      ],
-      "ja": [
-        "レンズ豆"
-      ],
-      "en": [
-        "lentils"
-      ]
-    },
+    "name": "扁豆",
+    "aliases": [
+      "小扁豆",
+      "レンズ豆",
+      "lentils"
+    ],
     "family": "lentil-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "kidney-bean",
-    "name": {
-      "zh-TW": "紅腰豆"
-    },
-    "aliases": {
-      "zh-TW": [
-        "腰豆"
-      ],
-      "ja": [
-        "キドニービーンズ"
-      ],
-      "en": [
-        "kidney beans"
-      ]
-    },
+    "name": "紅腰豆",
+    "aliases": [
+      "腰豆",
+      "キドニービーンズ",
+      "kidney beans"
+    ],
     "family": "bean-family",
-    "traits": [],
-    "category": "tofu-bean",
-    "defaultStorage": "pantry",
-    "isPerishable": false
+    "category": "tofu-bean"
   },
   {
     "id": "white-wine",
-    "name": {
-      "zh-TW": "白酒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "白葡萄酒"
-      ],
-      "ja": [
-        "白ワイン"
-      ],
-      "en": [
-        "white wine"
-      ]
-    },
-    "family": "wine-family",
-    "traits": [
-      "alcohol"
+    "name": "白酒",
+    "aliases": [
+      "白葡萄酒",
+      "白ワイン",
+      "white wine"
     ],
-    "category": "sauce",
-    "defaultStorage": "seasoning",
-    "isPerishable": false,
-    "flavorTags": [
-      "aromatic"
-    ]
+    "family": "wine-family",
+    "category": "sauce"
   }
 ]

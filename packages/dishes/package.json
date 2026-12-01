@@ -1,5 +1,5 @@
 {
-  "name": "@zhusha/taste",
+  "name": "@zhusha/dishes",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,6 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@zhusha/equipment": "workspace:*",
-    "@zhusha/ingredients": "workspace:*"
+    "@zhusha/core": "workspace:*"
   }
 }

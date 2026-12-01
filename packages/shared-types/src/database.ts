@@ -135,36 +135,16 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"dict_base_dishes": {
-                  Row: {
-                    "cuisine_keys": (string)[],"deprecated": boolean,"difficulty": NonNullable<Json>,"equipment_type_ids": (string)[],"id": string,"ingredient_ids": (string)[],"name": NonNullable<Json>,"regions": (string)[],"replaced_by": string | null,"techniques": (string)[]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "cuisine_keys"?: (string)[],"deprecated"?: boolean,"difficulty": NonNullable<Json>,"equipment_type_ids"?: (string)[],"id": string,"ingredient_ids"?: (string)[],"name": NonNullable<Json>,"regions"?: (string)[],"replaced_by"?: string | null,"techniques"?: (string)[]
-                  }
-                  Update: {
-                    "cuisine_keys"?: (string)[],"deprecated"?: boolean,"difficulty"?: NonNullable<Json>,"equipment_type_ids"?: (string)[],"id"?: string,"ingredient_ids"?: (string)[],"name"?: NonNullable<Json>,"regions"?: (string)[],"replaced_by"?: string | null,"techniques"?: (string)[]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "dict_base_dishes_replaced_by_fkey"
-      columns: ["replaced_by"]
-isOneToOne: false
-      referencedRelation: "dict_base_dishes"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"dict_equipment_types": {
                   Row: {
-                    "aliases": NonNullable<Json>,"assists": (string)[],"category": string,"deprecated": boolean,"dishwasher_safe": string,"icon_key": string,"id": string,"is_heat_source": boolean,"name": NonNullable<Json>,"onboarding": NonNullable<Json>,"optional_techniques": (string)[],"regions": (string)[],"replaced_by": string | null,"requires_heat_source": boolean,"techniques": (string)[]
+                    "aliases": (string)[],"category": string,"deprecated": boolean,"id": string,"name": string,"replaced_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: NonNullable<Json>,"assists"?: (string)[],"category": string,"deprecated"?: boolean,"dishwasher_safe": string,"icon_key": string,"id": string,"is_heat_source": boolean,"name": NonNullable<Json>,"onboarding": NonNullable<Json>,"optional_techniques"?: (string)[],"regions"?: (string)[],"replaced_by"?: string | null,"requires_heat_source": boolean,"techniques"?: (string)[]
+                    "aliases"?: (string)[],"category": string,"deprecated"?: boolean,"id": string,"name": string,"replaced_by"?: string | null
                   }
                   Update: {
-                    "aliases"?: NonNullable<Json>,"assists"?: (string)[],"category"?: string,"deprecated"?: boolean,"dishwasher_safe"?: string,"icon_key"?: string,"id"?: string,"is_heat_source"?: boolean,"name"?: NonNullable<Json>,"onboarding"?: NonNullable<Json>,"optional_techniques"?: (string)[],"regions"?: (string)[],"replaced_by"?: string | null,"requires_heat_source"?: boolean,"techniques"?: (string)[]
+                    "aliases"?: (string)[],"category"?: string,"deprecated"?: boolean,"id"?: string,"name"?: string,"replaced_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -177,14 +157,14 @@ isOneToOne: false
                   ]
                 },"dict_ingredients": {
                   Row: {
-                    "aliases": NonNullable<Json>,"category": string,"default_storage": string,"density_g_per_ml": number | null,"deprecated": boolean,"family": string,"flavor_tags": (string)[],"id": string,"is_perishable": boolean,"name": NonNullable<Json>,"replaced_by": string | null,"season_months": NonNullable<Json>,"traits": (string)[]
+                    "aliases": (string)[],"category": string,"deprecated": boolean,"family": string,"id": string,"name": string,"replaced_by": string | null,"season_months": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: NonNullable<Json>,"category": string,"default_storage": string,"density_g_per_ml"?: number | null,"deprecated"?: boolean,"family": string,"flavor_tags"?: (string)[],"id": string,"is_perishable": boolean,"name": NonNullable<Json>,"replaced_by"?: string | null,"season_months"?: NonNullable<Json>,"traits"?: (string)[]
+                    "aliases"?: (string)[],"category": string,"deprecated"?: boolean,"family": string,"id": string,"name": string,"replaced_by"?: string | null,"season_months"?: (number)[]
                   }
                   Update: {
-                    "aliases"?: NonNullable<Json>,"category"?: string,"default_storage"?: string,"density_g_per_ml"?: number | null,"deprecated"?: boolean,"family"?: string,"flavor_tags"?: (string)[],"id"?: string,"is_perishable"?: boolean,"name"?: NonNullable<Json>,"replaced_by"?: string | null,"season_months"?: NonNullable<Json>,"traits"?: (string)[]
+                    "aliases"?: (string)[],"category"?: string,"deprecated"?: boolean,"family"?: string,"id"?: string,"name"?: string,"replaced_by"?: string | null,"season_months"?: (number)[]
                   }
                   Relationships: [
                     {
@@ -197,14 +177,14 @@ isOneToOne: false
                   ]
                 },"dict_techniques": {
                   Row: {
-                    "deprecated": boolean,"id": string,"name": NonNullable<Json>,"replaced_by": string | null,"technique_group": string
+                    "aliases": (string)[],"deprecated": boolean,"id": string,"name": string,"replaced_by": string | null,"technique_group": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "deprecated"?: boolean,"id": string,"name": NonNullable<Json>,"replaced_by"?: string | null,"technique_group": string
+                    "aliases"?: (string)[],"deprecated"?: boolean,"id": string,"name": string,"replaced_by"?: string | null,"technique_group": string
                   }
                   Update: {
-                    "deprecated"?: boolean,"id"?: string,"name"?: NonNullable<Json>,"replaced_by"?: string | null,"technique_group"?: string
+                    "aliases"?: (string)[],"deprecated"?: boolean,"id"?: string,"name"?: string,"replaced_by"?: string | null,"technique_group"?: string
                   }
                   Relationships: [
                     {
@@ -228,6 +208,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"dishes": {
+                  Row: {
+                    "aliases": (string)[],"deprecated": boolean,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids": (string)[],"replaced_by": string | null,"season_months": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"deprecated"?: boolean,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"deprecated"?: boolean,"id"?: string,"match_terms"?: (string)[],"name"?: string,"origin"?: string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dishes_replaced_by_fkey"
+      columns: ["replaced_by"]
+isOneToOne: false
+      referencedRelation: "dishes"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"entitlements": {
                   Row: {
@@ -363,14 +363,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"locale": string,"measure_unit": string,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"temperature_unit": string,"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"temperature_unit"?: string,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"locale"?: string,"measure_unit"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"temperature_unit"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

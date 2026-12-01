@@ -1,1749 +1,597 @@
 [
   {
     "id": "gas-stove",
-    "name": {
-      "zh-TW": "瓦斯爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "爐台",
-        "天然氣爐"
-      ]
-    },
-    "category": "heat-source",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": true,
-    "onboarding": {
-      "default": "default-on",
-      "byRegion": {
-        "US": "show",
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "gas-stove"
+    "name": "瓦斯爐",
+    "aliases": [
+      "爐台",
+      "天然氣爐"
+    ],
+    "category": "heat-source"
   },
   {
     "id": "induction-cooktop",
-    "name": {
-      "zh-TW": "電磁爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "IH 爐"
-      ]
-    },
-    "category": "heat-source",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": true,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "induction-cooktop"
+    "name": "電磁爐",
+    "aliases": [
+      "IH 爐"
+    ],
+    "category": "heat-source"
   },
   {
     "id": "radiant-cooktop",
-    "name": {
-      "zh-TW": "電陶爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "黑晶爐"
-      ]
-    },
-    "category": "heat-source",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": true,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "show"
-      }
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "radiant-cooktop"
+    "name": "電陶爐",
+    "aliases": [
+      "黑晶爐"
+    ],
+    "category": "heat-source"
   },
   {
     "id": "portable-gas-stove",
-    "name": {
-      "zh-TW": "卡式爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "卡式瓦斯爐",
-        "露營爐",
-        "卓上爐",
-        "カセットコンロ"
-      ]
-    },
-    "category": "heat-source",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": true,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "portable-gas-stove"
+    "name": "卡式爐",
+    "aliases": [
+      "卡式瓦斯爐",
+      "露營爐",
+      "卓上爐",
+      "カセットコンロ"
+    ],
+    "category": "heat-source"
   },
   {
     "id": "wok",
-    "name": {
-      "zh-TW": "炒鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "中華炒鍋",
-        "鐵鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "stir-fry",
-      "pan-fry",
-      "deep-fry",
-      "boil",
-      "blanch",
-      "red-braise",
-      "smoke"
+    "name": "炒鍋",
+    "aliases": [
+      "中華炒鍋",
+      "鐵鍋"
     ],
-    "optionalTechniques": [
-      "steam"
-    ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on",
-      "byRegion": {
-        "US": "show",
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "wok"
+    "category": "cookware"
   },
   {
     "id": "frying-pan",
-    "name": {
-      "zh-TW": "平底鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "不沾鍋",
-        "煎鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "pan-fry",
-      "stir-fry",
-      "red-braise"
+    "name": "平底鍋",
+    "aliases": [
+      "不沾鍋",
+      "煎鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "frying-pan"
+    "category": "cookware"
   },
   {
     "id": "cast-iron-skillet",
-    "name": {
-      "zh-TW": "鑄鐵平底鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "鑄鐵煎鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "pan-fry",
-      "stir-fry",
-      "red-braise",
-      "grill",
-      "roast",
-      "bake"
+    "name": "鑄鐵平底鍋",
+    "aliases": [
+      "鑄鐵煎鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "cast-iron-skillet"
+    "category": "cookware"
   },
   {
     "id": "dutch-oven",
-    "name": {
-      "zh-TW": "鑄鐵燉鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "琺瑯鑄鐵鍋",
-        "鑄鐵鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "braise",
-      "soy-braise",
-      "red-braise",
-      "boil",
-      "deep-fry",
-      "roast",
-      "bake"
+    "name": "鑄鐵燉鍋",
+    "aliases": [
+      "琺瑯鑄鐵鍋",
+      "鑄鐵鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "dutch-oven"
+    "category": "cookware"
   },
   {
     "id": "stockpot",
-    "name": {
-      "zh-TW": "湯鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "不鏽鋼鍋",
-        "深鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "boil",
-      "blanch",
-      "braise",
-      "soy-braise"
+    "name": "湯鍋",
+    "aliases": [
+      "不鏽鋼鍋",
+      "深鍋"
     ],
-    "optionalTechniques": [
-      "steam"
-    ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "stockpot"
+    "category": "cookware"
   },
   {
     "id": "saucepan",
-    "name": {
-      "zh-TW": "雪平鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "單柄鍋",
-        "牛奶鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "boil",
-      "blanch"
+    "name": "雪平鍋",
+    "aliases": [
+      "單柄鍋",
+      "牛奶鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "saucepan"
+    "category": "cookware"
   },
   {
     "id": "clay-pot",
-    "name": {
-      "zh-TW": "砂鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "陶鍋",
-        "土鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "braise",
-      "boil",
-      "soy-braise"
+    "name": "砂鍋",
+    "aliases": [
+      "陶鍋",
+      "土鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "clay-pot"
+    "category": "cookware"
   },
   {
     "id": "pressure-cooker",
-    "name": {
-      "zh-TW": "壓力鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "快鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "pressure-cook",
-      "braise",
-      "boil"
+    "name": "壓力鍋",
+    "aliases": [
+      "快鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "pressure-cooker"
+    "category": "cookware"
   },
   {
     "id": "grill-pan",
-    "name": {
-      "zh-TW": "橫紋煎鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "牛排煎鍋",
-        "烤盤鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "grill",
-      "pan-fry"
+    "name": "橫紋煎鍋",
+    "aliases": [
+      "牛排煎鍋",
+      "烤盤鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "grill-pan"
+    "category": "cookware"
   },
   {
     "id": "tamagoyaki-pan",
-    "name": {
-      "zh-TW": "玉子燒鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "方形煎蛋鍋"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "pan-fry"
+    "name": "玉子燒鍋",
+    "aliases": [
+      "方形煎蛋鍋"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "tamagoyaki-pan"
+    "category": "cookware"
   },
   {
     "id": "steamer-basket",
-    "name": {
-      "zh-TW": "蒸籠"
-    },
-    "aliases": {
-      "zh-TW": [
-        "竹蒸籠"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "steam"
+    "name": "蒸籠",
+    "aliases": [
+      "竹蒸籠"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "steamer-basket"
+    "category": "cookware"
   },
   {
     "id": "steaming-rack",
-    "name": {
-      "zh-TW": "蒸架"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒸盤架"
-      ]
-    },
-    "category": "cookware",
-    "techniques": [
-      "steam"
+    "name": "蒸架",
+    "aliases": [
+      "蒸盤架"
     ],
-    "requiresHeatSource": true,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "steaming-rack"
+    "category": "cookware"
   },
   {
     "id": "tatung-rice-cooker",
-    "name": {
-      "zh-TW": "電鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "大同電鍋",
-        "外鍋電鍋"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "steam",
-      "boil",
-      "braise",
-      "soy-braise"
+    "name": "電鍋",
+    "aliases": [
+      "大同電鍋",
+      "外鍋電鍋"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on",
-      "byRegion": {
-        "US": "show",
-        "JP": "hidden"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "tatung-rice-cooker"
+    "category": "appliance"
   },
   {
     "id": "electric-rice-cooker",
-    "name": {
-      "zh-TW": "電子鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "IH 電子鍋"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "boil"
+    "name": "電子鍋",
+    "aliases": [
+      "IH 電子鍋"
     ],
-    "optionalTechniques": [
-      "braise",
-      "bake"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "electric-rice-cooker"
+    "category": "appliance"
   },
   {
     "id": "microwave",
-    "name": {
-      "zh-TW": "微波爐"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
-    "category": "appliance",
-    "techniques": [
-      "microwave"
-    ],
-    "optionalTechniques": [
-      "roast",
-      "gratin",
-      "air-fry"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "microwave"
+    "name": "微波爐",
+    "aliases": [],
+    "category": "appliance"
   },
   {
     "id": "oven",
-    "name": {
-      "zh-TW": "烤箱"
-    },
-    "aliases": {
-      "zh-TW": [
-        "大烤箱",
-        "旋風烤箱"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "roast",
-      "gratin",
-      "bake",
-      "dehydrate"
+    "name": "烤箱",
+    "aliases": [
+      "大烤箱",
+      "旋風烤箱"
     ],
-    "optionalTechniques": [
-      "air-fry",
-      "ferment"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "default-on"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "oven"
+    "category": "appliance"
   },
   {
     "id": "toaster-oven",
-    "name": {
-      "zh-TW": "小烤箱"
-    },
-    "aliases": {
-      "zh-TW": [
-        "烤麵包機",
-        "電烤箱（小）"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "roast",
-      "gratin"
+    "name": "小烤箱",
+    "aliases": [
+      "烤麵包機",
+      "電烤箱（小）"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "show"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "toaster-oven"
+    "category": "appliance"
   },
   {
     "id": "air-fryer",
-    "name": {
-      "zh-TW": "氣炸鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "氣炸烤箱"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "air-fry",
-      "roast",
-      "dehydrate"
+    "name": "氣炸鍋",
+    "aliases": [
+      "氣炸烤箱"
     ],
-    "optionalTechniques": [
-      "bake"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "air-fryer"
+    "category": "appliance"
   },
   {
     "id": "steam-oven",
-    "name": {
-      "zh-TW": "水波爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒸烤爐",
-        "蒸烤箱"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "steam",
-      "roast",
-      "bake",
-      "gratin"
+    "name": "水波爐",
+    "aliases": [
+      "蒸烤爐",
+      "蒸烤箱"
     ],
-    "optionalTechniques": [
-      "air-fry",
-      "ferment"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "steam-oven"
+    "category": "appliance"
   },
   {
     "id": "fridge",
-    "name": {
-      "zh-TW": "冰箱冷藏室"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冰箱"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "chill-set",
-      "marinate"
+    "name": "冰箱冷藏室",
+    "aliases": [
+      "冰箱"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "fridge"
+    "category": "appliance"
   },
   {
     "id": "freezer",
-    "name": {
-      "zh-TW": "冷凍庫"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冷凍櫃"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "freeze"
+    "name": "冷凍庫",
+    "aliases": [
+      "冷凍櫃"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "freezer"
+    "category": "appliance"
   },
   {
     "id": "electric-grill",
-    "name": {
-      "zh-TW": "電烤盤"
-    },
-    "aliases": {
-      "zh-TW": [
-        "燒烤盤",
-        "韓式烤盤"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "grill",
-      "pan-fry"
+    "name": "電烤盤",
+    "aliases": [
+      "燒烤盤",
+      "韓式烤盤"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "electric-grill"
+    "category": "appliance"
   },
   {
     "id": "multi-pot",
-    "name": {
-      "zh-TW": "美食鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "電火鍋",
-        "多功能電煮鍋"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "boil",
-      "braise",
-      "stir-fry",
-      "blanch"
+    "name": "美食鍋",
+    "aliases": [
+      "電火鍋",
+      "多功能電煮鍋"
     ],
-    "optionalTechniques": [
-      "steam"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "multi-pot"
+    "category": "appliance"
   },
   {
     "id": "multi-cooker",
-    "name": {
-      "zh-TW": "萬用鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "電子壓力鍋",
-        "智慧鍋"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "pressure-cook",
-      "braise",
-      "boil",
-      "steam"
+    "name": "萬用鍋",
+    "aliases": [
+      "電子壓力鍋",
+      "智慧鍋"
     ],
-    "optionalTechniques": [
-      "sous-vide",
-      "ferment"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "show"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "multi-cooker"
+    "category": "appliance"
   },
   {
     "id": "slow-cooker",
-    "name": {
-      "zh-TW": "慢燉鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "燉鍋（電）"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "braise",
-      "soy-braise"
+    "name": "慢燉鍋",
+    "aliases": [
+      "燉鍋（電）"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "US": "show"
-      }
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "slow-cooker"
+    "category": "appliance"
   },
   {
     "id": "sous-vide-circulator",
-    "name": {
-      "zh-TW": "舒肥機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "舒肥棒",
-        "低溫烹調機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "sous-vide"
+    "name": "舒肥機",
+    "aliases": [
+      "舒肥棒",
+      "低溫烹調機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "sous-vide-circulator"
+    "category": "appliance"
   },
   {
     "id": "bread-maker",
-    "name": {
-      "zh-TW": "麵包機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "製麵包機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "knead",
-      "ferment",
-      "bake"
+    "name": "麵包機",
+    "aliases": [
+      "製麵包機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "bread-maker"
+    "category": "appliance"
   },
   {
     "id": "yogurt-maker",
-    "name": {
-      "zh-TW": "優格機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "發酵機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "ferment"
+    "name": "優格機",
+    "aliases": [
+      "發酵機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "yogurt-maker"
+    "category": "appliance"
   },
   {
     "id": "dehydrator",
-    "name": {
-      "zh-TW": "乾果機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "食物乾燥機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "dehydrate"
+    "name": "乾果機",
+    "aliases": [
+      "食物乾燥機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "dehydrator"
+    "category": "appliance"
   },
   {
     "id": "deep-fryer",
-    "name": {
-      "zh-TW": "電炸鍋"
-    },
-    "aliases": {
-      "zh-TW": [
-        "油炸鍋"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "deep-fry"
+    "name": "電炸鍋",
+    "aliases": [
+      "油炸鍋"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "deep-fryer"
+    "category": "appliance"
   },
   {
     "id": "waffle-maker",
-    "name": {
-      "zh-TW": "鬆餅機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "點心機",
-        "熱壓吐司機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "bake"
+    "name": "鬆餅機",
+    "aliases": [
+      "點心機",
+      "熱壓吐司機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "waffle-maker"
+    "category": "appliance"
   },
   {
     "id": "electric-kettle",
-    "name": {
-      "zh-TW": "快煮壺"
-    },
-    "aliases": {
-      "zh-TW": [
-        "電熱水壺"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [
-      "boil"
+    "name": "快煮壺",
+    "aliases": [
+      "電熱水壺"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "electric-kettle"
+    "category": "appliance"
   },
   {
     "id": "dishwasher",
-    "name": {
-      "zh-TW": "洗碗機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "洗碗烘碗機"
-      ]
-    },
-    "category": "appliance",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "default-on"
-      }
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "dishwasher"
+    "name": "洗碗機",
+    "aliases": [
+      "洗碗烘碗機"
+    ],
+    "category": "appliance"
   },
   {
     "id": "blender",
-    "name": {
-      "zh-TW": "調理機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "高速調理機",
-        "破壁機"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "blend",
-      "emulsify",
-      "grind"
+    "name": "調理機",
+    "aliases": [
+      "高速調理機",
+      "破壁機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "blender"
+    "category": "blending"
   },
   {
     "id": "juicer-blender",
-    "name": {
-      "zh-TW": "果汁機"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
-    "category": "blending",
-    "techniques": [
-      "blend"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "juicer-blender"
+    "name": "果汁機",
+    "aliases": [],
+    "category": "blending"
   },
   {
     "id": "food-processor",
-    "name": {
-      "zh-TW": "食物處理機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "切碎機",
-        "多功能料理機"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "blend",
-      "shred-slice",
-      "emulsify"
+    "name": "食物處理機",
+    "aliases": [
+      "切碎機",
+      "多功能料理機"
     ],
-    "optionalTechniques": [
-      "knead"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "food-processor"
+    "category": "blending"
   },
   {
     "id": "immersion-blender",
-    "name": {
-      "zh-TW": "手持攪拌棒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "均質機",
-        "手持料理棒"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "blend",
-      "emulsify"
+    "name": "手持攪拌棒",
+    "aliases": [
+      "均質機",
+      "手持料理棒"
     ],
-    "optionalTechniques": [
-      "whip"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "immersion-blender"
+    "category": "blending"
   },
   {
     "id": "stand-mixer",
-    "name": {
-      "zh-TW": "桌上型攪拌機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "廚師機"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "whip",
-      "knead",
-      "toss"
+    "name": "桌上型攪拌機",
+    "aliases": [
+      "廚師機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "stand-mixer"
+    "category": "blending"
   },
   {
     "id": "hand-mixer",
-    "name": {
-      "zh-TW": "電動打蛋器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "手持打蛋機"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "whip"
+    "name": "電動打蛋器",
+    "aliases": [
+      "手持打蛋機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "hand-mixer"
+    "category": "blending"
   },
   {
     "id": "whisk",
-    "name": {
-      "zh-TW": "打蛋器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "手動打蛋器",
-        "蛋拌"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "whip",
-      "toss",
-      "emulsify"
+    "name": "打蛋器",
+    "aliases": [
+      "手動打蛋器",
+      "蛋拌"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "whisk"
+    "category": "blending"
   },
   {
     "id": "mortar-pestle",
-    "name": {
-      "zh-TW": "研磨缽"
-    },
-    "aliases": {
-      "zh-TW": [
-        "擂缽",
-        "搗臼",
-        "研磨缽",
-        "すり鉢"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "grind",
-      "emulsify"
+    "name": "研磨缽",
+    "aliases": [
+      "擂缽",
+      "搗臼",
+      "すり鉢"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "mortar-pestle"
+    "category": "blending"
   },
   {
     "id": "spice-grinder",
-    "name": {
-      "zh-TW": "香料研磨機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "磨豆機",
-        "磨粉機"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "grind"
+    "name": "香料研磨機",
+    "aliases": [
+      "磨豆機",
+      "磨粉機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "spice-grinder"
+    "category": "blending"
   },
   {
     "id": "pull-chopper",
-    "name": {
-      "zh-TW": "手拉切碎器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "拉拉切碎器"
-      ]
-    },
-    "category": "blending",
-    "techniques": [
-      "blend"
+    "name": "手拉切碎器",
+    "aliases": [
+      "拉拉切碎器"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "pull-chopper"
+    "category": "blending"
   },
   {
     "id": "chef-knife",
-    "name": {
-      "zh-TW": "主廚刀"
-    },
-    "aliases": {
-      "zh-TW": [
-        "西式廚刀",
-        "三德刀"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
+    "name": "主廚刀",
+    "aliases": [
+      "西式廚刀",
+      "三德刀"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "US": "default-on",
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "chef-knife"
+    "category": "knife-prep"
   },
   {
     "id": "cleaver",
-    "name": {
-      "zh-TW": "中式菜刀"
-    },
-    "aliases": {
-      "zh-TW": [
-        "片刀",
-        "剁刀"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
+    "name": "中式菜刀",
+    "aliases": [
+      "片刀",
+      "剁刀"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "default-on",
-      "byRegion": {
-        "US": "show",
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "cleaver"
+    "category": "knife-prep"
   },
   {
     "id": "grater",
-    "name": {
-      "zh-TW": "刨絲器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "刨刀",
-        "起司刨刀",
-        "磨泥器",
-        "おろし金"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
+    "name": "刨絲器",
+    "aliases": [
+      "刨刀",
+      "起司刨刀",
+      "磨泥器",
+      "おろし金"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show",
-      "byRegion": {
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "grater"
+    "category": "knife-prep"
   },
   {
     "id": "mandoline",
-    "name": {
-      "zh-TW": "切片器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蔬菜切片器"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
+    "name": "切片器",
+    "aliases": [
+      "蔬菜切片器"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "mandoline"
+    "category": "knife-prep"
   },
   {
     "id": "peeler",
-    "name": {
-      "zh-TW": "削皮刀"
-    },
-    "aliases": {
-      "zh-TW": [
-        "削皮器"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
+    "name": "削皮刀",
+    "aliases": [
+      "削皮器"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "peeler"
+    "category": "knife-prep"
   },
   {
     "id": "garlic-press",
-    "name": {
-      "zh-TW": "壓蒜器"
-    },
-    "aliases": {
-      "zh-TW": [
-        "蒜泥器"
-      ]
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "grind"
+    "name": "壓蒜器",
+    "aliases": [
+      "蒜泥器"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "garlic-press"
+    "category": "knife-prep"
   },
   {
     "id": "rolling-pin",
-    "name": {
-      "zh-TW": "擀麵棍"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "knead"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "rolling-pin"
+    "name": "擀麵棍",
+    "aliases": [],
+    "category": "knife-prep"
   },
   {
     "id": "kitchen-shears",
-    "name": {
-      "zh-TW": "廚房剪刀"
-    },
-    "aliases": {
-      "zh-TW": []
-    },
-    "category": "knife-prep",
-    "techniques": [
-      "shred-slice"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "partial",
-    "iconKey": "kitchen-shears"
+    "name": "廚房剪刀",
+    "aliases": [],
+    "category": "knife-prep"
   },
   {
     "id": "kitchen-torch",
-    "name": {
-      "zh-TW": "噴槍"
-    },
-    "aliases": {
-      "zh-TW": [
-        "料理噴槍",
-        "炙燒槍"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "torch-sear"
+    "name": "噴槍",
+    "aliases": [
+      "料理噴槍",
+      "炙燒槍"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "kitchen-torch"
+    "category": "special"
   },
   {
     "id": "smoking-gun",
-    "name": {
-      "zh-TW": "煙燻槍"
-    },
-    "aliases": {
-      "zh-TW": [
-        "手持煙燻機"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "smoke"
+    "name": "煙燻槍",
+    "aliases": [
+      "手持煙燻機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "smoking-gun"
+    "category": "special"
   },
   {
     "id": "vacuum-sealer",
-    "name": {
-      "zh-TW": "真空封口機"
-    },
-    "aliases": {
-      "zh-TW": [
-        "真空機"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "vacuum-seal"
+    "name": "真空封口機",
+    "aliases": [
+      "真空機"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "vacuum-sealer"
+    "category": "special"
   },
   {
     "id": "charcoal-grill",
-    "name": {
-      "zh-TW": "烤肉架"
-    },
-    "aliases": {
-      "zh-TW": [
-        "烤肉爐",
-        "BBQ 爐"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "grill",
-      "smoke"
+    "name": "烤肉架",
+    "aliases": [
+      "烤肉爐",
+      "BBQ 爐"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "US": "show"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "charcoal-grill"
+    "category": "special"
   },
   {
     "id": "ice-tray",
-    "name": {
-      "zh-TW": "製冰盒"
-    },
-    "aliases": {
-      "zh-TW": [
-        "冰塊盒",
-        "分裝盒"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "freeze"
+    "name": "製冰盒",
+    "aliases": [
+      "冰塊盒",
+      "分裝盒"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "ice-tray"
+    "category": "special"
   },
   {
     "id": "fermentation-jar",
-    "name": {
-      "zh-TW": "發酵罐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "醃漬玻璃罐",
-        "泡菜罐"
-      ]
-    },
-    "category": "special",
-    "techniques": [
-      "marinate",
-      "ferment"
+    "name": "發酵罐",
+    "aliases": [
+      "醃漬玻璃罐",
+      "泡菜罐"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "fermentation-jar"
+    "category": "special"
   },
   {
     "id": "thermometer",
-    "name": {
-      "zh-TW": "料理溫度計"
-    },
-    "aliases": {
-      "zh-TW": [
-        "探針溫度計",
-        "油溫計"
-      ]
-    },
-    "category": "measuring",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "assists": [
-      "deep-fry",
-      "roast",
-      "sous-vide"
+    "name": "料理溫度計",
+    "aliases": [
+      "探針溫度計",
+      "油溫計"
     ],
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "thermometer"
+    "category": "measuring"
   },
   {
     "id": "kitchen-scale",
-    "name": {
-      "zh-TW": "料理秤"
-    },
-    "aliases": {
-      "zh-TW": [
-        "電子秤"
-      ]
-    },
-    "category": "measuring",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "assists": [
-      "bake"
+    "name": "料理秤",
+    "aliases": [
+      "電子秤"
     ],
-    "onboarding": {
-      "default": "show"
-    },
-    "dishwasherSafe": "n/a",
-    "iconKey": "kitchen-scale"
+    "category": "measuring"
   },
   {
     "id": "measuring-set",
-    "name": {
-      "zh-TW": "量杯量匙"
-    },
-    "aliases": {
-      "zh-TW": [
-        "量杯",
-        "量匙"
-      ]
-    },
-    "category": "measuring",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "assists": [
-      "bake",
-      "marinate"
+    "name": "量杯量匙",
+    "aliases": [
+      "量杯",
+      "量匙"
     ],
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "US": "default-on",
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "measuring-set"
+    "category": "measuring"
   },
   {
     "id": "cake-pan",
-    "name": {
-      "zh-TW": "蛋糕模"
-    },
-    "aliases": {
-      "zh-TW": [
-        "戚風模",
-        "活底模"
-      ]
-    },
-    "category": "baking",
-    "techniques": [
-      "bake"
+    "name": "蛋糕模",
+    "aliases": [
+      "戚風模",
+      "活底模"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "cake-pan"
+    "category": "baking"
   },
   {
     "id": "loaf-pan",
-    "name": {
-      "zh-TW": "吐司模"
-    },
-    "aliases": {
-      "zh-TW": [
-        "磅蛋糕模"
-      ]
-    },
-    "category": "baking",
-    "techniques": [
-      "bake"
+    "name": "吐司模",
+    "aliases": [
+      "磅蛋糕模"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "loaf-pan"
+    "category": "baking"
   },
   {
     "id": "muffin-tin",
-    "name": {
-      "zh-TW": "瑪芬烤盤"
-    },
-    "aliases": {
-      "zh-TW": [
-        "杯子蛋糕模"
-      ]
-    },
-    "category": "baking",
-    "techniques": [
-      "bake"
+    "name": "瑪芬烤盤",
+    "aliases": [
+      "杯子蛋糕模"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "muffin-tin"
+    "category": "baking"
   },
   {
     "id": "tart-pan",
-    "name": {
-      "zh-TW": "塔模"
-    },
-    "aliases": {
-      "zh-TW": [
-        "派盤"
-      ]
-    },
-    "category": "baking",
-    "techniques": [
-      "bake"
+    "name": "塔模",
+    "aliases": [
+      "派盤"
     ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden"
-    },
-    "dishwasherSafe": "yes",
-    "iconKey": "tart-pan"
+    "category": "baking"
   },
   {
     "id": "fish-grill",
-    "name": {
-      "zh-TW": "烤魚爐"
-    },
-    "aliases": {
-      "zh-TW": [
-        "魚焼きグリル",
-        "瓦斯爐內建烤魚爐",
-        "烤魚架"
-      ]
-    },
-    "regions": [
-      "JP"
+    "name": "烤魚爐",
+    "aliases": [
+      "魚焼きグリル",
+      "瓦斯爐內建烤魚爐",
+      "烤魚架"
     ],
-    "category": "appliance",
-    "techniques": [
-      "grill"
-    ],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "JP": "default-on"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "fish-grill"
+    "category": "appliance"
   },
   {
     "id": "sushi-mat",
-    "name": {
-      "zh-TW": "壽司竹簾"
-    },
-    "aliases": {
-      "zh-TW": [
-        "卷簾",
-        "巻き簾",
-        "捲壽司竹簾"
-      ]
-    },
-    "regions": [
-      "JP"
+    "name": "壽司竹簾",
+    "aliases": [
+      "卷簾",
+      "巻き簾",
+      "捲壽司竹簾"
     ],
-    "category": "special",
-    "techniques": [],
-    "requiresHeatSource": false,
-    "isHeatSource": false,
-    "onboarding": {
-      "default": "hidden",
-      "byRegion": {
-        "JP": "show"
-      }
-    },
-    "dishwasherSafe": "no",
-    "iconKey": "sushi-mat"
+    "category": "special"
   }
 ]

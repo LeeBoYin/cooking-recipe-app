@@ -2,15 +2,14 @@
 // 只顯示暱稱、種類與時間，不顯示任何使用者輸入的內容。
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { adminApi, type AiAlert, type AiAlertResolution, type AiAlertStatus } from '../../data/admin.ts';
+import { formatDate, t, tOr } from '../../i18n/index.ts';
 import { btn, Card, ErrorText, field } from './ui.tsx';
 
 const PAGE = 50;
 const RESOLUTIONS: AiAlertResolution[] = ['ok', 'override_raised', 'ai_paused'];
 
 function AlertRow({ alert }: { alert: AiAlert }) {
-  const intl = useIntl();
   const qc = useQueryClient();
   const [resolution, setResolution] = useState<AiAlertResolution>('ok');
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] });
@@ -26,51 +25,48 @@ function AlertRow({ alert }: { alert: AiAlert }) {
     <li className="flex flex-col gap-1.5 border-t border-line-soft py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold">
-          {alert.user_id ? (alert.display_name ?? '—') : <FormattedMessage id="admin.ai.alerts.global" />}
+          {alert.user_id ? (alert.display_name ?? '—') : t('admin.ai.alerts.global')}
         </span>
         <span className="rounded-full bg-line-soft px-2 py-0.5 text-small font-bold">
-          <FormattedMessage id={`admin.ai.alerts.kind.${alert.kind}`} defaultMessage={alert.kind} />
+          {tOr(`admin.ai.alerts.kind.${alert.kind}`, alert.kind)}
         </span>
         {alert.ai_paused && (
-          <span className="rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold"><FormattedMessage id="admin.ai.alerts.paused" /></span>
+          <span className="rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>
         )}
       </div>
       <div className="flex flex-wrap gap-x-3 text-small text-ink-muted">
-        <span>{intl.formatDate(alert.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+        <span>{formatDate(alert.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
         {!open && alert.resolution && (
           <span>
-            <FormattedMessage
-              id="admin.ai.alerts.resolvedBy"
-              values={{
-                resolution: intl.formatMessage({ id: `admin.ai.alerts.resolution.${alert.resolution}` }),
-                name: alert.resolved_by_name ?? '—',
-                date: intl.formatDate(alert.resolved_at!, { dateStyle: 'medium', timeStyle: 'short' }),
-              }}
-            />
+            {t('admin.ai.alerts.resolvedBy', {
+              resolution: t(`admin.ai.alerts.resolution.${alert.resolution}`),
+              name: alert.resolved_by_name ?? '—',
+              date: formatDate(alert.resolved_at!, { dateStyle: 'medium', timeStyle: 'short' }),
+            })}
           </span>
         )}
       </div>
       {open && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-caption">
-            <span className="sr-only"><FormattedMessage id="admin.ai.alerts.resolutionLabel" /></span>
+            <span className="sr-only">{t('admin.ai.alerts.resolutionLabel')}</span>
             <select
               className={`${field} h-10`}
               value={resolution}
               onChange={(e) => setResolution(e.target.value as AiAlertResolution)}
-              aria-label={intl.formatMessage({ id: 'admin.ai.alerts.resolutionLabel' })}
+              aria-label={t('admin.ai.alerts.resolutionLabel')}
             >
               {RESOLUTIONS.map((r) => (
-                <option key={r} value={r}>{intl.formatMessage({ id: `admin.ai.alerts.resolution.${r}` })}</option>
+                <option key={r} value={r}>{t(`admin.ai.alerts.resolution.${r}`)}</option>
               ))}
             </select>
           </label>
           <button type="button" className={btn} disabled={resolve.isPending} onClick={() => resolve.mutate()}>
-            <FormattedMessage id="admin.ai.alerts.resolve" />
+            {t('admin.ai.alerts.resolve')}
           </button>
           {alert.user_id && (
             <button type="button" className={btn} disabled={pause.isPending} onClick={() => pause.mutate()}>
-              <FormattedMessage id={alert.ai_paused ? 'admin.ai.resume' : 'admin.ai.pause'} />
+              {t(alert.ai_paused ? 'admin.ai.resume' : 'admin.ai.pause')}
             </button>
           )}
         </div>
@@ -91,8 +87,8 @@ export function AiAlertsCard() {
   const rows = alerts.data?.pages.flat() ?? [];
 
   return (
-    <Card title={<FormattedMessage id="admin.ai.alerts.title" />}>
-      <p className="m-0 mb-3 text-small text-ink-muted"><FormattedMessage id="admin.ai.alerts.hint" /></p>
+    <Card title={t('admin.ai.alerts.title')}>
+      <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.ai.alerts.hint')}</p>
       <div role="group" aria-label="status" className="mb-2 flex gap-2">
         {(['open', 'resolved'] as const).map((s) => (
           <button
@@ -102,7 +98,7 @@ export function AiAlertsCard() {
             onClick={() => setStatus(s)}
             className={`h-10 rounded-card border-2 px-3 text-caption font-bold ${status === s ? 'border-ink bg-bulb-soft text-ink' : 'border-line text-ink-muted'}`}
           >
-            <FormattedMessage id={`admin.ai.alerts.status.${s}`} />
+            {t(`admin.ai.alerts.status.${s}`)}
           </button>
         ))}
       </div>
@@ -110,7 +106,7 @@ export function AiAlertsCard() {
         <ErrorText error={alerts.error} />
       ) : rows.length === 0 ? (
         <p className="m-0 text-caption text-ink-muted">
-          <FormattedMessage id={alerts.isPending ? 'common.loading' : `admin.ai.alerts.empty.${status}`} />
+          {t(alerts.isPending ? 'common.loading' : `admin.ai.alerts.empty.${status}`)}
         </p>
       ) : (
         <ul className="m-0 list-none p-0">
@@ -121,7 +117,7 @@ export function AiAlertsCard() {
       )}
       {alerts.hasNextPage && (
         <button type="button" className={`${btn} mt-3`} disabled={alerts.isFetchingNextPage} onClick={() => void alerts.fetchNextPage()}>
-          <FormattedMessage id="admin.logs.more" />
+          {t('admin.logs.more')}
         </button>
       )}
     </Card>

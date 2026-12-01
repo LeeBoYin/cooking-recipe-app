@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { signOut, useSession } from '../../data/auth.ts';
 import { useAvatar, useMyIdentity, useSetAvatar, useUpdateDisplayName } from '../../data/hooks.ts';
+import { t } from '../../i18n/index.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
@@ -26,7 +26,6 @@ const nameLength = (s: string) => Array.from(s.trim()).length;
 
 // 「我的」頁（02 資訊架構）：頭像與暱稱、安裝、帳號
 export function MePage() {
-  const intl = useIntl();
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
@@ -46,10 +45,10 @@ export function MePage() {
   }, []);
 
   if (identity.isError) {
-    return <p role="alert" className="text-caption text-error"><FormattedMessage id="me.loadError" /></p>;
+    return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;
   }
   if (!identity.data) {
-    return <p className="text-caption text-ink-muted"><FormattedMessage id="common.loading" /></p>;
+    return <p className="text-caption text-ink-muted">{t('common.loading')}</p>;
   }
   const name = identity.data.display_name;
   const valid = nameLength(draft) >= 1 && nameLength(draft) <= NAME_MAX;
@@ -67,11 +66,11 @@ export function MePage() {
 
   return (
     <section className="flex flex-col gap-3.5">
-      <h1 className="sr-only"><FormattedMessage id="tab.me" /></h1>
+      <h1 className="sr-only">{t('tab.me')}</h1>
       <div className="flex items-center gap-3.5">
         <button
           type="button"
-          aria-label={intl.formatMessage({ id: 'me.avatar.change' })}
+          aria-label={t('me.avatar.change')}
           disabled={setAvatar.isPending}
           onClick={() => input.current?.click()}
           className="relative size-[72px] shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60"
@@ -95,7 +94,7 @@ export function MePage() {
 
         {editing ? (
           <form onSubmit={submit} className="flex flex-1 flex-col gap-1">
-            <label className="sr-only" htmlFor="display-name"><FormattedMessage id="me.name.label" /></label>
+            <label className="sr-only" htmlFor="display-name">{t('me.name.label')}</label>
             <input
               id="display-name"
               value={draft}
@@ -105,10 +104,10 @@ export function MePage() {
               className="h-11 w-full rounded-card border border-line bg-surface px-3 text-body text-ink"
             />
             <p id="display-name-hint" className="m-0 text-small text-ink-muted">
-              <FormattedMessage id="me.name.hint" values={{ max: NAME_MAX }} />
+              {t('me.name.hint', { max: NAME_MAX })}
             </p>
             {rename.isError && (
-              <p role="alert" className="m-0 text-small text-error"><FormattedMessage id="me.name.error" /></p>
+              <p role="alert" className="m-0 text-small text-error">{t('me.name.error')}</p>
             )}
             <div className="flex gap-2">
               <button
@@ -116,14 +115,14 @@ export function MePage() {
                 disabled={!valid || rename.isPending}
                 className="h-11 flex-1 rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-50"
               >
-                <FormattedMessage id="common.save" />
+                {t('common.save')}
               </button>
               <button
                 type="button"
                 onClick={() => setEditing(false)}
                 className="h-11 flex-1 rounded-card border border-line bg-surface text-body text-ink"
               >
-                <FormattedMessage id="common.cancel" />
+                {t('common.cancel')}
               </button>
             </div>
           </form>
@@ -132,7 +131,7 @@ export function MePage() {
             <b className="min-w-0 flex-1 break-words text-[20px]">{name}</b>
             <button
               type="button"
-              aria-label={intl.formatMessage({ id: 'me.name.edit' })}
+              aria-label={t('me.name.edit')}
               onClick={startEdit}
               className="grid size-11 place-items-center border-0 bg-transparent text-ink"
             >
@@ -143,13 +142,13 @@ export function MePage() {
       </div>
 
       {setAvatar.isError && (
-        <p role="alert" className="m-0 text-caption text-error"><FormattedMessage id="me.avatar.error" /></p>
+        <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
 
       <div className="overflow-hidden rounded-card bg-surface">
-        {canInstall && <Row label={intl.formatMessage({ id: 'me.install' })} onClick={() => setInstallOpen(true)} />}
-        <Row label={intl.formatMessage({ id: 'me.account' })} value={session?.user.email ? maskEmail(session.user.email) : undefined} />
-        <Row danger label={intl.formatMessage({ id: 'signOut' })} onClick={() => void signOut()} />
+        {canInstall && <Row label={t('me.install')} onClick={() => setInstallOpen(true)} />}
+        <Row label={t('me.account')} value={session?.user.email ? maskEmail(session.user.email) : undefined} />
+        <Row danger label={t('signOut')} onClick={() => void signOut()} />
       </div>
 
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}

@@ -1,7 +1,7 @@
 // 操作紀錄：誰、什麼時間、做了什麼。只能看，不能修改或刪除（資料庫只能新增）。
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { FormattedMessage, useIntl } from 'react-intl';
 import { adminApi, type AuditLog } from '../../data/admin.ts';
+import { formatDate, t, tOr } from '../../i18n/index.ts';
 import { btn, Card, ErrorText } from './ui.tsx';
 
 function shortId(id: string | null): string {
@@ -19,7 +19,7 @@ function Detail({ log }: { log: AuditLog }) {
       <>
         {keys.map((k) => (
           <span key={k}>
-            <FormattedMessage id={`admin.logs.config.${k}`} defaultMessage={k} />：{String(before[k])} → {String(after[k])}
+            {tOr(`admin.logs.config.${k}`, k)}：{String(before[k])} → {String(after[k])}
           </span>
         ))}
       </>
@@ -28,20 +28,22 @@ function Detail({ log }: { log: AuditLog }) {
   if (log.action === 'user.plan') {
     return (
       <>
-        <FormattedMessage id={`admin.user.plan.${String(d.before)}`} defaultMessage={String(d.before)} /> →{' '}
-        <FormattedMessage id={`admin.user.plan.${String(d.after)}`} defaultMessage={String(d.after)} />
+        {tOr(`admin.user.plan.${String(d.before)}`, String(d.before))} →{' '}
+        {tOr(`admin.user.plan.${String(d.after)}`, String(d.after))}
       </>
     );
   }
   if (log.action === 'invite.send') {
-    return <FormattedMessage id="admin.logs.inviteSend" values={{ plan: String(d.plan), befriend: d.befriend_inviter === true ? 'yes' : 'no' }} />;
+    return t('admin.logs.inviteSend', {
+      plan: t(d.plan === 'plus' ? 'admin.plan.plus' : 'admin.plan.free'),
+      befriend: t(d.befriend_inviter === true ? 'admin.logs.befriend.yes' : 'admin.logs.befriend.no'),
+    });
   }
-  if (log.action === 'invite.extend') return <FormattedMessage id="admin.logs.extend" values={{ days: Number(d.days) }} />;
+  if (log.action === 'invite.extend') return t('admin.logs.extend', { days: Number(d.days) });
   return null;
 }
 
 export function LogsPage() {
-  const intl = useIntl();
   const logs = useInfiniteQuery({
     queryKey: ['admin', 'logs'],
     queryFn: ({ pageParam }) => adminApi.auditLogs(pageParam),
@@ -51,22 +53,22 @@ export function LogsPage() {
   const rows = logs.data?.pages.flat() ?? [];
 
   return (
-    <Card title={<FormattedMessage id="admin.logs.title" />}>
-      <p className="m-0 mb-2 text-small text-ink-muted"><FormattedMessage id="admin.logs.hint" /></p>
+    <Card title={t('admin.logs.title')}>
+      <p className="m-0 mb-2 text-small text-ink-muted">{t('admin.logs.hint')}</p>
       {logs.isError ? (
         <ErrorText error={logs.error} />
       ) : rows.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted"><FormattedMessage id={logs.isPending ? 'common.loading' : 'admin.logs.empty'} /></p>
+        <p className="m-0 text-caption text-ink-muted">{t(logs.isPending ? 'common.loading' : 'admin.logs.empty')}</p>
       ) : (
         <ul className="m-0 list-none p-0">
           {rows.map((l) => (
             <li key={l.id} className="flex flex-col gap-0.5 border-t border-line-soft py-2.5 first:border-t-0">
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <span className="font-bold"><FormattedMessage id={`admin.action.${l.action}`} defaultMessage={l.action} /></span>
+                <span className="font-bold">{tOr(`admin.action.${l.action}`, l.action)}</span>
                 {l.target_id && <span className="font-mono text-small text-ink-muted">{l.target_type}:{shortId(l.target_id)}</span>}
               </div>
               <div className="flex flex-wrap gap-x-3 text-small text-ink-muted">
-                <span>{intl.formatDate(l.created_at, { dateStyle: 'medium', timeStyle: 'medium' })}</span>
+                <span>{formatDate(l.created_at, { dateStyle: 'medium', timeStyle: 'medium' })}</span>
                 <span>{l.admin_name ?? '—'}</span>
                 <Detail log={l} />
               </div>
@@ -76,7 +78,7 @@ export function LogsPage() {
       )}
       {logs.hasNextPage && (
         <button type="button" className={`${btn} mt-3`} disabled={logs.isFetchingNextPage} onClick={() => void logs.fetchNextPage()}>
-          <FormattedMessage id="admin.logs.more" />
+          {t('admin.logs.more')}
         </button>
       )}
     </Card>

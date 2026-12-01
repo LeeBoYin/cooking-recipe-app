@@ -1,4 +1,4 @@
-import { FormattedMessage } from 'react-intl';
+import { t } from '../i18n/index.ts';
 
 const ShareIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="inline align-[-3px]">
@@ -15,10 +15,10 @@ export function InstallGuide() {
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-bulb text-[14px] font-bold">{n}</span>
           <div className="flex flex-col gap-1">
             <b className="text-body">
-              <FormattedMessage id={`onboarding.install.ios.${n}`} />
+              {t(`onboarding.install.ios.${n}`)}
               {n === '1' && <> <ShareIcon /></>}
             </b>
-            <span className="text-caption leading-normal text-ink-muted"><FormattedMessage id={`onboarding.install.ios.${n}.hint`} /></span>
+            <span className="text-caption leading-normal text-ink-muted">{t(`onboarding.install.ios.${n}.hint`)}</span>
           </div>
         </li>
       ))}

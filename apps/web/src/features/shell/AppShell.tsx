@@ -1,8 +1,8 @@
-import { FormattedMessage } from 'react-intl';
 import { NavLink, Outlet } from 'react-router';
+import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { Icon, type IconName } from './Icon.tsx';
 
-const TABS: { to: string; icon: IconName; label: string; end?: boolean }[] = [
+const TABS: { to: string; icon: IconName; label: PlainTextKey; end?: boolean }[] = [
   { to: '/', icon: 'home', label: 'tab.feed', end: true },
   { to: '/me', icon: 'me', label: 'tab.me' },
 ];
@@ -29,7 +29,7 @@ export function AppShell() {
               <span className={`flex flex-col items-center gap-0.5 rounded-2xl px-3 py-1.5 ${isActive ? 'bg-bulb-soft' : ''}`}>
                 <Icon name={tab.icon} />
                 <span className="text-tab">
-                  <FormattedMessage id={tab.label} />
+                  {t(tab.label)}
                 </span>
               </span>
             )}

@@ -1,103 +1,35 @@
+// 手法與廚具字典的一致性檢查。資料庫匯入時也會再檢查一次參照。
+import { findSharedTerms } from '@zhusha/core';
 import { describe, expect, it } from 'vitest';
-import {
-  DISHWASHER_SAFE, EQUIPMENT_CATEGORIES, equipmentAvailableIn, equipmentTypes, onboardingModeFor, techniques,
-} from './index.ts';
+import { EQUIPMENT_CATEGORIES, TECHNIQUE_GROUPS, equipmentTypes, techniques } from './index.ts';
 
 const DICT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-describe('手法', () => {
-  it('32 種，ID 格式正確且不重複，都有繁中名稱', () => {
-    expect(techniques).toHaveLength(32);
-    expect(new Set(techniques.map((t) => t.id)).size).toBe(32);
-    for (const t of techniques) {
-      expect(t.id).toMatch(DICT_ID);
-      expect(t.name['zh-TW'].trim()).not.toBe('');
-    }
+describe.each([
+  ['手法', techniques, 32],
+  ['廚具', equipmentTypes, 70],
+])('%s', (_label, items, count) => {
+  const ids = new Set(items.map((i) => i.id));
+
+  it('數量和 07 一致，ID 格式正確且不重複', () => {
+    expect(items).toHaveLength(count);
+    expect(ids.size).toBe(count);
+    for (const i of items) expect(i.id).toMatch(DICT_ID);
   });
 
-  it('每種手法都有 1–5 的整數技巧等級，且等級有分布', () => {
-    for (const t of techniques) {
-      expect(Number.isInteger(t.skillLevel), t.id).toBe(true);
-      expect(t.skillLevel, t.id).toBeGreaterThanOrEqual(1);
-      expect(t.skillLevel, t.id).toBeLessThanOrEqual(5);
-    }
-    const counts = [1, 2, 3, 4, 5].map((l) => techniques.filter((t) => t.skillLevel === l).length);
-    for (const c of counts) expect(c).toBeGreaterThan(0);
-    expect(Math.max(...counts)).toBeLessThanOrEqual(16); // 不超過一半擠在同一級
+  it('名稱與別名不是空的，也不會出現在兩個項目', () => {
+    for (const i of items) for (const term of [i.name, ...i.aliases]) expect(term.trim(), i.id).not.toBe('');
+    expect(findSharedTerms(items)).toEqual([]);
+  });
+
+  it('淘汰的項目指向存在的替代', () => {
+    for (const i of items) if (i.replacedBy) expect(ids).toContain(i.replacedBy);
   });
 });
 
-describe('廚具', () => {
-  const techniqueIds = new Set(techniques.map((t) => t.id));
-  const count = (pred: (e: (typeof equipmentTypes)[number]) => boolean) => equipmentTypes.filter(pred).length;
-
-  it('70 種，ID 格式正確且不重複，都有繁中名稱', () => {
-    expect(equipmentTypes).toHaveLength(70);
-    expect(new Set(equipmentTypes.map((e) => e.id)).size).toBe(70);
-    for (const e of equipmentTypes) {
-      expect(e.id).toMatch(DICT_ID);
-      expect(e.name['zh-TW'].trim()).not.toBe('');
-    }
-  });
-
-  it('列舉值正確；參照的手法都存在', () => {
-    for (const e of equipmentTypes) {
-      expect(EQUIPMENT_CATEGORIES).toContain(e.category);
-      expect(DISHWASHER_SAFE).toContain(e.dishwasherSafe);
-      for (const t of [...e.techniques, ...(e.optionalTechniques ?? []), ...(e.assists ?? [])])
-        expect(techniqueIds, `${e.id}: ${t}`).toContain(t);
-    }
-  });
-
-  it('選配手法不和本身的手法重複', () => {
-    for (const e of equipmentTypes)
-      for (const t of e.optionalTechniques ?? []) expect(e.techniques, e.id).not.toContain(t);
-  });
-
-  it('鍋具都需要爐具；爐具、量測工具與洗碗機沒有手法', () => {
-    for (const e of equipmentTypes) {
-      expect(e.requiresHeatSource, e.id).toBe(e.category === 'cookware');
-      if (e.category === 'heat-source' || e.category === 'measuring') expect(e.techniques, e.id).toEqual([]);
-    }
-    expect(equipmentTypes.find((e) => e.id === 'dishwasher')?.techniques).toEqual([]);
-    expect(equipmentTypes.filter((e) => e.isHeatSource).map((e) => e.id)).toEqual([
-      'gas-stove', 'induction-cooktop', 'radiant-cooktop', 'portable-gas-stove',
-    ]);
-  });
-
-  it('洗碗機標記的數量和 07 一致', () => {
-    expect([count((e) => e.dishwasherSafe === 'yes'), count((e) => e.dishwasherSafe === 'partial'),
-      count((e) => e.dishwasherSafe === 'no'), count((e) => e.dishwasherSafe === 'n/a')]).toEqual([12, 30, 14, 14]);
-  });
-
-  it('新手盤點：台灣出現 48 種、其中 10 種預設勾選', () => {
-    const modes = equipmentTypes.map((e) => onboardingModeFor(e, 'TW'));
-    expect(modes.filter((m) => m !== 'hidden')).toHaveLength(48);
-    expect(modes.filter((m) => m === 'default-on')).toHaveLength(10);
-  });
-
-  it('新手盤點依地區覆寫；沒設定的地區用預設', () => {
-    const oven = equipmentTypes.find((e) => e.id === 'oven')!;
-    expect(onboardingModeFor(oven, 'US')).toBe('default-on');
-    expect(onboardingModeFor(oven, 'TW')).toBe('show');
-    expect(onboardingModeFor(oven, 'JP')).toBe('show');
-  });
-
-  it('美國加州吃到標 US 的設定；日本有自己的預設', () => {
-    const get = (id: string) => equipmentTypes.find((e) => e.id === id)!;
-    expect(onboardingModeFor(get('oven'), 'US-CA')).toBe('default-on');
-    expect(onboardingModeFor(get('dishwasher'), 'US-CA')).toBe('default-on');
-    expect(onboardingModeFor(get('fish-grill'), 'JP')).toBe('default-on');
-    expect(onboardingModeFor(get('electric-rice-cooker'), 'JP')).toBe('default-on');
-    expect(onboardingModeFor(get('tatung-rice-cooker'), 'JP')).toBe('hidden');
-    expect(onboardingModeFor(get('fish-grill'), 'TW')).toBe('hidden');
-  });
-
-  it('只有日本才有的廚具標了 regions；US-CA 也算 US', () => {
-    const fish = equipmentTypes.find((e) => e.id === 'fish-grill')!;
-    expect(equipmentAvailableIn(fish, 'JP')).toBe(true);
-    expect(equipmentAvailableIn(fish, 'TW')).toBe(false);
-    expect(equipmentAvailableIn({ ...fish, regions: ['US'] }, 'US-CA')).toBe(true);
-    expect(equipmentAvailableIn(equipmentTypes.find((e) => e.id === 'wok')!, 'US-CA')).toBe(true);
+describe('分類', () => {
+  it('手法的分組與廚具的分類在清單裡', () => {
+    for (const t of techniques) expect(TECHNIQUE_GROUPS, t.id).toContain(t.group);
+    for (const e of equipmentTypes) expect(EQUIPMENT_CATEGORIES, e.id).toContain(e.category);
   });
 });

@@ -1,8 +1,8 @@
 // 後台共用的小元件與樣式。電腦優先，手機也能看（02 L）。
 import { useEffect, useState, type ReactNode } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
 import QRCode from 'qrcode';
 import { adminErrorOf, mailtoUrl, type AdminError } from '../../data/admin.ts';
+import { formatDate, t, tOr } from '../../i18n/index.ts';
 
 export const btn = 'h-10 rounded-card border-2 border-ink bg-transparent px-3 text-caption font-bold text-ink disabled:opacity-60';
 export const btnPrimary = 'h-10 rounded-card border-0 bg-bulb px-4 text-caption font-bold text-ink disabled:opacity-60';
@@ -22,7 +22,7 @@ export function ErrorText({ error }: { error: unknown }) {
   const code: AdminError = adminErrorOf(error);
   return (
     <p role="alert" className="m-0 text-caption text-error">
-      <FormattedMessage id={`admin.error.${code}`} defaultMessage="" />
+      {tOr(`admin.error.${code}`, '')}
     </p>
   );
 }
@@ -74,52 +74,51 @@ export function LinkResult({
   mailSubject?: string;
   onClose: () => void;
 }) {
-  const intl = useIntl();
   const { copied, copy } = useCopy();
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <Card className="border-2 border-bulb">
       <p className="m-0 mb-3 text-caption text-ink-muted">
-        <FormattedMessage id="admin.link.onlyOnce" values={{ date: intl.formatDate(expiresAt, { dateStyle: 'medium', timeStyle: 'short' }) }} />
+        {t('admin.link.onlyOnce', { date: formatDate(expiresAt, { dateStyle: 'medium', timeStyle: 'short' }) })}
       </p>
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-caption font-bold"><FormattedMessage id="admin.link.url" /></span>
+            <span className="text-caption font-bold">{t('admin.link.url')}</span>
             <span className="flex gap-2">
               <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={`${field} min-w-0 flex-1`} />
               <button type="button" className={btn} onClick={() => copy('url', url)}>
-                <FormattedMessage id={copied === 'url' ? 'admin.copied' : 'admin.copy'} />
+                {t(copied === 'url' ? 'admin.copied' : 'admin.copy')}
               </button>
             </span>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-caption font-bold"><FormattedMessage id="admin.link.message" /></span>
+            <span className="text-caption font-bold">{t('admin.link.message')}</span>
             <textarea readOnly value={message} rows={6} onFocus={(e) => e.currentTarget.select()} className="rounded-card border border-line-strong bg-surface p-3 text-caption leading-relaxed text-ink" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnPrimary} onClick={() => copy('message', message)}>
-              <FormattedMessage id={copied === 'message' ? 'admin.copied' : 'admin.link.copyMessage'} />
+              {t(copied === 'message' ? 'admin.copied' : 'admin.link.copyMessage')}
             </button>
             {canShare && (
               <button type="button" className={btn} onClick={() => void navigator.share({ text: message }).catch(() => undefined)}>
-                <FormattedMessage id="admin.link.share" />
+                {t('admin.link.share')}
               </button>
             )}
             {email && mailSubject && (
               <a href={mailtoUrl(email, mailSubject, message)} className={`${btn} inline-flex items-center no-underline`}>
-                <FormattedMessage id="admin.link.mail" />
+                {t('admin.link.mail')}
               </a>
             )}
           </div>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <QrImage text={url} label={intl.formatMessage({ id: 'admin.link.qr' })} />
-          <span className="text-small text-ink-muted"><FormattedMessage id="admin.link.qrHint" /></span>
+          <QrImage text={url} label={t('admin.link.qr')} />
+          <span className="text-small text-ink-muted">{t('admin.link.qrHint')}</span>
         </div>
       </div>
       <div className="mt-3 flex justify-end">
-        <button type="button" className={btn} onClick={onClose}><FormattedMessage id="admin.link.close" /></button>
+        <button type="button" className={btn} onClick={onClose}>{t('admin.link.close')}</button>
       </div>
     </Card>
   );

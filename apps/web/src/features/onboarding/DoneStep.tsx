@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { t } from '../../i18n/index.ts';
 import { installMode } from '../../pwa/install.ts';
 import { Icon, type IconName } from '../shell/Icon.tsx';
 import { InstallStep } from './InstallStep.tsx';
@@ -37,28 +37,28 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
           style={{ left: `${(s.left / 390) * 100}%`, top: s.top - 44, width: s.size, height: s.size } as CSSProperties}
         />
       ))}
-      <h1 className="m-0 pt-4 text-center font-round text-title"><FormattedMessage id="onboarding.done.title" /></h1>
+      <h1 className="m-0 pt-4 text-center font-round text-title">{t('onboarding.done.title')}</h1>
       <ul className="m-0 mt-1 flex list-none flex-col rounded-chef bg-surface px-3.5 py-1">
-        {TABS.map((t) => (
-          <li key={t.id} className="flex items-center gap-3 py-2">
+        {TABS.map((tab) => (
+          <li key={tab.id} className="flex items-center gap-3 py-2">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bulb-soft">
-              <Icon name={t.icon} size={22} />
+              <Icon name={tab.icon} size={22} />
             </span>
             <span className="flex flex-col gap-0.5">
-              <b className="text-[15px]"><FormattedMessage id={`onboarding.done.${t.id}`} /></b>
-              <span className="text-[13px] leading-snug text-ink-muted"><FormattedMessage id={`onboarding.done.${t.id}.body`} /></span>
+              <b className="text-[15px]">{t(`onboarding.done.${tab.id}`)}</b>
+              <span className="text-[13px] leading-snug text-ink-muted">{t(`onboarding.done.${tab.id}.body`)}</span>
             </span>
           </li>
         ))}
       </ul>
       {canInstall && (
         <button type="button" onClick={() => setShowInstall(true)} className="flex min-h-9 items-center justify-center border-0 bg-transparent font-[inherit] text-[14px] text-ink-muted underline underline-offset-4">
-          <FormattedMessage id="onboarding.done.install" />
+          {t('onboarding.done.install')}
         </button>
       )}
       <div className="mt-auto flex flex-col gap-1">
         <button type="button" onClick={onStart} className="h-12 rounded-card border-2 border-ink bg-bulb font-[inherit] text-body font-bold text-ink">
-          <FormattedMessage id="onboarding.done.start" />
+          {t('onboarding.done.start')}
         </button>
       </div>
     </div>

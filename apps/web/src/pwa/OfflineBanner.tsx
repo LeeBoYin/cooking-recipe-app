@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { t } from '../i18n/index.ts';
 
 function subscribe(cb: () => void) {
   window.addEventListener('online', cb);
@@ -23,7 +23,7 @@ export function OfflineBanner() {
       role="status"
       className="fixed inset-x-0 top-0 z-50 bg-ink px-4 pt-[calc(8px+env(safe-area-inset-top))] pb-2 text-center text-caption text-surface"
     >
-      <FormattedMessage id="pwa.offline" />
+      {t('pwa.offline')}
     </div>
   );
 }

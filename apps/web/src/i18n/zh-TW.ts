@@ -1,4 +1,5 @@
-{
+// 介面文字：只有台灣繁中，全部放在這個檔案，不寫死在元件裡。{name} 是要代入的值。
+export const zhTW = {
   "app.name": "今仔日煮啥",
   "pwa.updateReady": "有新版本了，要重新整理嗎？",
   "pwa.reload": "重新整理",
@@ -250,7 +251,9 @@
   "admin.logs.hint": "管理員的每個操作都會留下紀錄，不能修改或刪除。紀錄裡不會有 email 或連結。",
   "admin.logs.empty": "還沒有操作紀錄。",
   "admin.logs.more": "載入更多",
-  "admin.logs.inviteSend": "方案 {plan, select, plus {進階} other {免費}}，{befriend, select, yes {成為好友} other {不成為好友}}",
+  "admin.logs.inviteSend": "方案 {plan}，{befriend}",
+  "admin.logs.befriend.yes": "成為好友",
+  "admin.logs.befriend.no": "不成為好友",
   "admin.logs.extend": "延長 {days} 天",
   "admin.logs.config.max_users": "人數上限",
   "admin.logs.config.soft_delete_retention_days": "復原天數",
@@ -281,7 +284,7 @@
   "admin.ai.banner.exhausted": "本月 AI 預算已經用完：背景整理暫停。到系統設定調高預算就會恢復。",
   "admin.ai.banner.link": "查看 AI 用量",
   "admin.ai.budget.title": "費用與預算",
-  "admin.ai.budget.summary": "已花費 {spent}／預算 {budget}，共呼叫 {calls, number} 次",
+  "admin.ai.budget.summary": "已花費 {spent}／預算 {budget}，共呼叫 {calls} 次",
   "admin.ai.budget.state.ok": "目前用了 {percent}，還在預算內。",
   "admin.ai.budget.state.degraded": "用了 {percent}，已超過 80%：背景整理已改用較便宜的模型。",
   "admin.ai.budget.state.exhausted": "用了 {percent}，預算用完：背景整理暫停。",
@@ -301,7 +304,7 @@
   "admin.ai.tasks.cost": "費用",
   "admin.ai.tasks.failures": "失敗",
   "admin.ai.tasks.blocked": "被擋下",
-  "admin.ai.tasks.blockedDetail": "第一次就通過 {passed, number}、重寫後通過 {rewritten, number}、被擋下 {blocked, number}",
+  "admin.ai.tasks.blockedDetail": "第一次就通過 {passed}、重寫後通過 {rewritten}、被擋下 {blocked}",
   "admin.ai.tasks.hint": "「被擋下」是輸出沒過程式檢查的比率；快取命中率之後再加。",
   "admin.ai.users.title": "使用者用量排行（前 10 名）",
   "admin.ai.users.empty": "這個月還沒有使用者用 AI。",
@@ -373,5 +376,5 @@
   "admin.ai.protection.issue.anomaly": "異常偵測門檻有數字超出範圍：次數與裝置數要是整數，長度比例要在 0.5 到 1 之間。",
   "admin.ai.protection.issue.consoleHardCapUsd": "Console 硬上限要是 0 到 100000 的數字。",
   "tab.feed": "動態",
-  "tab.me": "我的"
-}
+  "tab.me": "我的",
+} as const;
