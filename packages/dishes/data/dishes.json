@@ -2,257 +2,552 @@
   {
     "id": "tomato-egg",
     "name": "番茄炒蛋",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蕃茄炒蛋",
+      "番茄蛋",
+      "番茄炒雞蛋",
+      "西红柿炒蛋",
+      "西红柿蛋",
+      "番茄炒鸡蛋",
+      "西红柿炒鸡蛋"
+    ],
+    "relativeIds": [
+      "tomato-egg-noodles",
+      "egg-drop-soup",
+      "tomato-egg-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "scallion-omelet",
     "name": "蔥花蛋",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蔥蛋",
+      "葱花蛋",
+      "葱蛋"
+    ],
+    "relativeIds": [
+      "cai-pu-egg",
+      "basil-omelet"
+    ],
     "seasonMonths": []
   },
   {
     "id": "egg-fried-rice",
     "name": "蛋炒飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "香腸炒飯",
+      "牛肉炒飯",
+      "雞肉炒飯",
+      "蔬菜炒飯",
+      "青菜炒飯",
+      "玉米炒飯",
+      "火腿炒飯",
+      "午餐肉炒飯",
+      "沙茶炒飯",
+      "蛋炒饭",
+      "香肠炒饭",
+      "牛肉炒饭",
+      "鸡肉炒饭",
+      "蔬菜炒饭",
+      "青菜炒饭",
+      "玉米炒饭",
+      "火腿炒饭",
+      "午餐肉炒饭",
+      "沙茶炒饭"
+    ],
+    "relativeIds": [
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "shrimp-fried-rice",
     "name": "蝦仁炒飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蝦炒飯",
+      "虾仁炒饭",
+      "虾炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "stir-fried-cabbage",
     "name": "炒高麗菜",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "高麗菜炒",
+      "炒高丽菜",
+      "炒包菜",
+      "高丽菜炒",
+      "包菜炒"
+    ],
+    "relativeIds": [
+      "stir-fried-pork-cabbage"
+    ],
     "seasonMonths": []
   },
   {
     "id": "basil-eggplant",
     "name": "塔香茄子",
     "aliases": [],
-    "relativeIds": [],
+    "relativeIds": [
+      "fish-fragrant-eggplant"
+    ],
     "seasonMonths": []
   },
   {
     "id": "mapo-tofu",
     "name": "麻婆豆腐",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "麻辣豆腐"
+    ],
+    "relativeIds": [
+      "home-style-tofu",
+      "tofu-with-minced-pork"
+    ],
     "seasonMonths": []
   },
   {
     "id": "home-style-tofu",
     "name": "家常豆腐",
     "aliases": [],
-    "relativeIds": [],
+    "relativeIds": [
+      "mapo-tofu",
+      "braised-tofu-pot"
+    ],
     "seasonMonths": []
   },
   {
     "id": "cold-tofu",
     "name": "涼拌豆腐",
     "aliases": [
-      "冷豆腐"
+      "冷豆腐",
+      "凉拌豆腐"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "century-egg-tofu",
+      "hiyayakko"
+    ],
     "seasonMonths": []
   },
   {
     "id": "cold-cabbage",
     "name": "涼拌高麗菜",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "涼拌高麗菜絲",
+      "凉拌高丽菜",
+      "凉拌包菜",
+      "凉拌高丽菜丝",
+      "凉拌包菜丝"
+    ],
+    "relativeIds": [
+      "coleslaw"
+    ],
     "seasonMonths": []
   },
   {
     "id": "steamed-egg",
     "name": "蒸蛋",
     "aliases": [],
-    "relativeIds": [],
+    "relativeIds": [
+      "chawanmushi",
+      "gyeran-jjim"
+    ],
     "seasonMonths": []
   },
   {
     "id": "egg-drop-soup",
     "name": "蛋花湯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蛋花",
+      "蛋花汤"
+    ],
+    "relativeIds": [
+      "tomato-egg",
+      "seaweed-egg-soup",
+      "sweet-corn-egg-soup"
+    ],
     "seasonMonths": []
   },
   {
     "id": "tomato-egg-noodles",
     "name": "番茄蛋花麵",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "番茄蛋花面",
+      "西红柿蛋花面"
+    ],
+    "relativeIds": [
+      "tomato-egg",
+      "tomato-noodles"
+    ],
     "seasonMonths": []
   },
   {
     "id": "stir-fried-noodles",
     "name": "炒麵",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "炒面"
+    ],
+    "relativeIds": [
+      "fried-rice-noodles",
+      "fried-flat-rice-noodles",
+      "shacha-noodles"
+    ],
     "seasonMonths": []
   },
   {
     "id": "lu-rou-fan",
     "name": "滷肉飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "魯肉飯",
+      "卤肉饭",
+      "鲁肉饭"
+    ],
+    "relativeIds": [
+      "braised-egg",
+      "rou-zao-fan"
+    ],
     "seasonMonths": []
   },
   {
     "id": "braised-egg",
     "name": "滷蛋",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "卤蛋"
+    ],
+    "relativeIds": [
+      "lu-rou-fan",
+      "tea-egg"
+    ],
     "seasonMonths": []
   },
   {
     "id": "red-braised-pork",
     "name": "紅燒肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "紅燒豬肉",
+      "红烧肉",
+      "红烧猪肉"
+    ],
+    "relativeIds": [
+      "kong-rou"
+    ],
     "seasonMonths": []
   },
   {
     "id": "three-cup-chicken",
     "name": "三杯雞",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "三杯鸡"
+    ],
+    "relativeIds": [
+      "three-cup-squid",
+      "three-cup-king-oyster",
+      "three-cup-tofu"
+    ],
     "seasonMonths": []
   },
   {
     "id": "sesame-oil-chicken",
     "name": "麻油雞",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "麻油雞湯",
+      "麻油鸡",
+      "麻油鸡汤"
+    ],
+    "relativeIds": [
+      "sesame-oil-noodle-soup",
+      "yellow-wine-chicken",
+      "sesame-oil-hot-pot",
+      "rice-wine-chicken"
+    ],
     "seasonMonths": []
   },
   {
     "id": "shiitake-chicken-soup",
     "name": "香菇雞湯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "香菇鸡汤"
+    ],
+    "relativeIds": [
+      "chicken-soup"
+    ],
     "seasonMonths": []
   },
   {
     "id": "soy-garlic-chicken",
     "name": "蒜香醬燒雞腿",
-    "aliases": [],
+    "aliases": [
+      "蒜香酱烧鸡腿"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "scallion-beef",
     "name": "蔥爆牛肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蔥爆牛",
+      "蔥爆牛肉片",
+      "葱爆牛肉",
+      "葱爆牛",
+      "葱爆牛肉片"
+    ],
+    "relativeIds": [
+      "stir-fried-lamb-scallion"
+    ],
     "seasonMonths": []
   },
   {
     "id": "tomato-beef",
     "name": "番茄牛肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "西红柿牛肉"
+    ],
+    "relativeIds": [
+      "tomato-beef-noodle",
+      "tomato-beef-stew"
+    ],
     "seasonMonths": []
   },
   {
     "id": "shrimp-with-egg",
     "name": "蝦仁炒蛋",
-    "aliases": [],
+    "aliases": [
+      "虾仁炒蛋"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "garlic-shrimp",
     "name": "蒜香炒蝦",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蒜香炒虾"
+    ],
+    "relativeIds": [
+      "salt-pepper-shrimp",
+      "steamed-garlic-shrimp"
+    ],
     "seasonMonths": []
   },
   {
     "id": "pan-fried-salmon",
     "name": "香煎鮭魚",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "香煎鲑鱼",
+      "香煎三文鱼"
+    ],
+    "relativeIds": [
+      "salmon-steak"
+    ],
     "seasonMonths": []
   },
   {
     "id": "teriyaki-salmon",
     "name": "照燒鮭魚",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "照燒鮭",
+      "照り焼きサーモン",
+      "照烧鲑鱼",
+      "照烧三文鱼",
+      "照烧鲑"
+    ],
+    "relativeIds": [
+      "teriyaki-chicken",
+      "buri-teriyaki"
+    ],
     "seasonMonths": []
   },
   {
     "id": "salmon-fried-rice",
     "name": "鮭魚炒飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "鲑鱼炒饭",
+      "三文鱼炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "oyakodon",
     "name": "親子丼",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "親子飯",
+      "親子丼飯",
+      "親子どんぶり",
+      "亲子丼",
+      "亲子饭",
+      "亲子丼饭"
+    ],
+    "relativeIds": [
+      "katsudon",
+      "gyudon"
+    ],
     "seasonMonths": []
   },
   {
     "id": "gyudon",
     "name": "牛丼",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "牛肉丼",
+      "牛丼飯",
+      "牛丼饭"
+    ],
+    "relativeIds": [
+      "buta-don",
+      "oyakodon"
+    ],
     "seasonMonths": []
   },
   {
     "id": "tamagoyaki",
     "name": "玉子燒",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "日式玉子燒",
+      "日式煎蛋捲",
+      "厚燒玉子",
+      "玉子烧",
+      "日式玉子烧",
+      "日式煎蛋卷",
+      "厚烧玉子"
+    ],
+    "relativeIds": [
+      "dashimaki",
+      "mentai-tamago",
+      "gyeran-mari"
+    ],
     "seasonMonths": []
   },
   {
     "id": "ginger-pork",
     "name": "薑燒豬肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "薑燒肉",
+      "生薑燒肉",
+      "豚肉生姜焼き",
+      "姜烧猪肉",
+      "姜烧肉",
+      "生姜烧肉"
+    ],
+    "relativeIds": [
+      "buta-don"
+    ],
     "seasonMonths": []
   },
   {
     "id": "pad-krapow",
     "name": "打拋豬",
     "aliases": [
-      "泰式打拋豬"
+      "泰式打拋豬",
+      "打拋",
+      "pad kra pao",
+      "pad krapow",
+      "打拋豬肉",
+      "打拋雞",
+      "打拋雞肉",
+      "pad kra pao gai",
+      "打拋牛",
+      "打拋牛肉",
+      "打拋海鮮",
+      "打抛猪",
+      "泰式打抛猪",
+      "打抛",
+      "打抛猪肉",
+      "打抛鸡",
+      "打抛鸡肉",
+      "打抛牛",
+      "打抛牛肉",
+      "打抛海鲜"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "basil-fried-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "bulgogi",
     "name": "韓式烤牛肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "불고기",
+      "韓式燒肉",
+      "韩式烤牛肉",
+      "韩式烧肉"
+    ],
+    "relativeIds": [
+      "galbi"
+    ],
     "seasonMonths": []
   },
   {
     "id": "scallion-pancake",
     "name": "蔥油餅",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蔥抓餅",
+      "蔥餅",
+      "蔥油餅捲蛋",
+      "蔥油餅加蛋",
+      "葱油饼",
+      "葱抓饼",
+      "葱饼",
+      "葱油饼卷蛋",
+      "葱油饼加蛋"
+    ],
+    "relativeIds": [
+      "egg-crepe",
+      "scallion-oil-noodles"
+    ],
     "seasonMonths": []
   },
   {
     "id": "pork-cabbage-dumplings",
     "name": "高麗菜水餃",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "高麗菜豬肉水餃",
+      "高麗菜餃子",
+      "高丽菜水饺",
+      "包菜水饺",
+      "高丽菜猪肉水饺",
+      "包菜猪肉水饺",
+      "高丽菜饺子",
+      "包菜饺子"
+    ],
+    "relativeIds": [
+      "boiled-dumplings",
+      "pot-stickers"
+    ],
     "seasonMonths": []
   },
   {
@@ -265,59 +560,129 @@
   {
     "id": "miso-soup",
     "name": "味噌湯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "みそ汁",
+      "日式味噌湯",
+      "味噌汤",
+      "日式味噌汤"
+    ],
+    "relativeIds": [
+      "tonjiru",
+      "clam-miso-soup",
+      "tofu-miso-soup"
+    ],
     "seasonMonths": []
   },
   {
     "id": "nikujaga",
     "name": "馬鈴薯燉肉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "肉じゃが",
+      "马铃薯炖肉",
+      "土豆炖肉"
+    ],
+    "relativeIds": [
+      "nikudofu"
+    ],
     "seasonMonths": []
   },
   {
     "id": "karaage",
     "name": "日式炸雞",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "唐揚げ",
+      "日式唐揚雞",
+      "日式炸鸡",
+      "日式唐扬鸡"
+    ],
+    "relativeIds": [
+      "tatsuta-age",
+      "korean-fried-chicken",
+      "fried-chicken-western",
+      "chicken-nanban"
+    ],
     "seasonMonths": []
   },
   {
     "id": "tonkatsu",
     "name": "炸豬排",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "日式炸豬排",
+      "とんかつ",
+      "炸猪排",
+      "日式炸猪排"
+    ],
+    "relativeIds": [
+      "chicken-katsu",
+      "katsudon",
+      "katsu-curry",
+      "katsu-sando"
+    ],
     "seasonMonths": []
   },
   {
     "id": "japanese-curry-rice",
     "name": "咖哩飯",
     "aliases": [
-      "日式咖哩飯"
+      "日式咖哩飯",
+      "日式咖喱飯",
+      "カレーライス",
+      "可樂餅咖哩",
+      "咖哩豬肉飯",
+      "咖喱饭",
+      "日式咖喱饭",
+      "可乐饼咖喱",
+      "咖喱猪肉饭"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "katsu-curry",
+      "curry-udon",
+      "keema-curry",
+      "spinach-curry",
+      "vegetable-curry",
+      "seafood-curry",
+      "hayashi-rice"
+    ],
     "seasonMonths": []
   },
   {
     "id": "okonomiyaki",
     "name": "大阪燒",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "御好燒",
+      "お好み焼き",
+      "廣島燒",
+      "広島風お好み焼き",
+      "大阪烧",
+      "御好烧",
+      "广岛烧"
+    ],
+    "relativeIds": [
+      "takoyaki"
+    ],
     "seasonMonths": []
   },
   {
     "id": "natto-rice",
     "name": "納豆飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "纳豆饭"
+    ],
+    "relativeIds": [
+      "tamago-kake-gohan"
+    ],
     "seasonMonths": []
   },
   {
     "id": "grilled-mackerel",
     "name": "鹽烤鯖魚",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "盐烤鲭鱼"
+    ],
+    "relativeIds": [
+      "pan-fried-saury",
+      "saba-miso"
+    ],
     "seasonMonths": []
   },
   {
@@ -330,36 +695,84 @@
   {
     "id": "unagi-don",
     "name": "鰻魚飯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "鰻丼",
+      "鰻魚丼",
+      "うな丼",
+      "鳗鱼饭",
+      "鳗丼",
+      "鳗鱼丼"
+    ],
+    "relativeIds": [
+      "grilled-eel"
+    ],
     "seasonMonths": []
   },
   {
     "id": "chirashizushi",
     "name": "散壽司",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "散壽司飯",
+      "ちらし寿司",
+      "散寿司",
+      "散寿司饭"
+    ],
+    "relativeIds": [
+      "salmon-don",
+      "kaisen-don"
+    ],
     "seasonMonths": []
   },
   {
     "id": "tsukimi-udon",
     "name": "月見烏龍麵",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "月見烏冬",
+      "月見烏龍",
+      "月见乌龙面",
+      "月见乌冬",
+      "月见乌龙"
+    ],
+    "relativeIds": [
+      "kitsune-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "kake-udon",
+      "niku-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
     "seasonMonths": []
   },
   {
     "id": "somen",
     "name": "涼拌素麵",
-    "aliases": [],
+    "aliases": [
+      "素麵",
+      "そうめん",
+      "凉拌素面",
+      "素面"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "grilled-cheese",
     "name": "烤起司三明治",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "烤芝士三明治"
+    ],
+    "relativeIds": [
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan",
+      "cheese-toast"
+    ],
     "seasonMonths": []
   },
   {
@@ -372,93 +785,159 @@
   {
     "id": "french-toast",
     "name": "法式吐司",
-    "aliases": [],
+    "aliases": [
+      "法式土司",
+      "西多士"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "avocado-toast",
     "name": "酪梨吐司",
-    "aliases": [],
+    "aliases": [
+      "牛油果吐司"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "cheeseburger",
     "name": "起司漢堡",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "起司牛肉堡",
+      "起司汉堡",
+      "芝士汉堡",
+      "芝士牛肉堡"
+    ],
+    "relativeIds": [
+      "hamburger",
+      "cheese-hamburg"
+    ],
     "seasonMonths": []
   },
   {
     "id": "mac-and-cheese",
     "name": "焗起司通心粉",
-    "aliases": [],
+    "aliases": [
+      "起司通心粉",
+      "美式起司通心粉",
+      "焗芝士通心粉",
+      "芝士通心粉",
+      "美式芝士通心粉"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "chicken-quesadilla",
     "name": "雞肉起司墨西哥餅",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "鸡肉起司墨西哥饼",
+      "鸡肉芝士墨西哥饼"
+    ],
+    "relativeIds": [
+      "burrito"
+    ],
     "seasonMonths": []
   },
   {
     "id": "spaghetti-meat-sauce",
     "name": "番茄肉醬義大利麵",
     "aliases": [
-      "肉醬義大利麵"
+      "肉醬義大利麵",
+      "波隆那肉醬麵",
+      "spaghetti bolognese",
+      "番茄肉酱意大利面",
+      "西红柿肉酱意面",
+      "肉酱意大利面",
+      "肉酱意面",
+      "波隆那肉酱面"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "bolognese-penne",
+      "tomato-pasta",
+      "spaghetti-meatballs"
+    ],
     "seasonMonths": []
   },
   {
     "id": "caesar-chicken-salad",
     "name": "凱薩雞肉沙拉",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "凯萨鸡肉沙拉"
+    ],
+    "relativeIds": [
+      "chicken-breast-salad"
+    ],
     "seasonMonths": []
   },
   {
     "id": "garlic-butter-shrimp",
     "name": "蒜香奶油蝦",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "蒜香奶油虾"
+    ],
+    "relativeIds": [
+      "cream-shrimp"
+    ],
     "seasonMonths": []
   },
   {
     "id": "baked-salmon-broccoli",
     "name": "烤鮭魚與青花菜",
-    "aliases": [],
+    "aliases": [
+      "烤鲑鱼与青花菜",
+      "烤三文鱼与西兰花"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "roast-chicken-potatoes",
     "name": "烤雞腿與馬鈴薯",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "烤鸡腿与马铃薯",
+      "烤鸡腿与土豆"
+    ],
+    "relativeIds": [
+      "roast-chicken",
+      "roast-chicken-drumstick"
+    ],
     "seasonMonths": []
   },
   {
     "id": "baked-bbq-ribs",
-    "name": "烤箱 BBQ 肋排",
-    "aliases": [],
+    "name": "BBQ烤肋排",
+    "aliases": [
+      "烤豬肋排",
+      "烤排骨",
+      "烤猪肋排"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
   {
     "id": "mashed-potatoes",
     "name": "馬鈴薯泥",
-    "aliases": [],
-    "relativeIds": [],
+    "aliases": [
+      "薯泥",
+      "马铃薯泥",
+      "土豆泥"
+    ],
+    "relativeIds": [
+      "potato-salad"
+    ],
     "seasonMonths": []
   },
   {
     "id": "pumpkin-soup",
     "name": "南瓜濃湯",
-    "aliases": [],
+    "aliases": [
+      "南瓜湯",
+      "南瓜浓汤",
+      "南瓜汤"
+    ],
     "relativeIds": [],
     "seasonMonths": []
   },
@@ -466,7 +945,10422 @@
     "id": "pancakes",
     "name": "鬆餅",
     "aliases": [
-      "美式鬆餅"
+      "美式鬆餅",
+      "松饼",
+      "美式松饼"
+    ],
+    "relativeIds": [
+      "waffle"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cai-pu-egg",
+    "name": "菜脯蛋",
+    "aliases": [
+      "蘿蔔乾蛋",
+      "菜圃蛋",
+      "萝卜干蛋"
+    ],
+    "relativeIds": [
+      "scallion-omelet"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "rou-zao-fan",
+    "name": "肉燥飯",
+    "aliases": [
+      "滷肉燥飯",
+      "肉燥饭",
+      "卤肉燥饭"
+    ],
+    "relativeIds": [
+      "lu-rou-fan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gua-zai-rou",
+    "name": "瓜仔肉",
+    "aliases": [
+      "瓜仔肉飯",
+      "瓜子肉",
+      "瓜仔肉饭"
+    ],
+    "relativeIds": [
+      "steamed-pork-patty"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cang-ying-tou",
+    "name": "蒼蠅頭",
+    "aliases": [
+      "韭菜花炒絞肉",
+      "苍蝇头",
+      "韭菜花炒绞肉",
+      "韭菜花炒肉末"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-rice-noodles",
+    "name": "炒米粉",
+    "aliases": [
+      "台式炒米粉"
+    ],
+    "relativeIds": [
+      "stir-fried-noodles",
+      "singapore-fried-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-noodle-soup",
+    "name": "麻油麵線",
+    "aliases": [
+      "麻油豬肝麵線",
+      "麻油面线",
+      "麻油猪肝面线"
+    ],
+    "relativeIds": [
+      "sesame-oil-chicken",
+      "sesame-oil-mee-sua"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-kidney",
+    "name": "麻油腰花",
+    "aliases": [
+      "麻油炒腰花"
+    ],
+    "relativeIds": [
+      "sesame-oil-liver",
+      "stir-fried-pork-kidney"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-liver",
+    "name": "麻油豬肝",
+    "aliases": [
+      "麻油炒豬肝",
+      "麻油猪肝",
+      "麻油炒猪肝"
+    ],
+    "relativeIds": [
+      "sesame-oil-kidney",
+      "stir-fried-pork-liver"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "four-herbs-soup",
+    "name": "四神湯",
+    "aliases": [
+      "四神豬肚湯",
+      "四神汤",
+      "四神猪肚汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "herbal-spare-rib-soup",
+    "name": "藥燉排骨",
+    "aliases": [
+      "藥膳排骨",
+      "药炖排骨",
+      "药膳排骨"
+    ],
+    "relativeIds": [
+      "bitter-melon-rib-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bitter-melon-rib-soup",
+    "name": "苦瓜排骨湯",
+    "aliases": [
+      "苦瓜排骨汤"
+    ],
+    "relativeIds": [
+      "pineapple-bitter-melon-chicken",
+      "herbal-spare-rib-soup",
+      "stuffed-bitter-melon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pineapple-bitter-melon-chicken",
+    "name": "鳳梨苦瓜雞",
+    "aliases": [
+      "鳳梨苦瓜雞湯",
+      "凤梨苦瓜鸡",
+      "菠萝苦瓜鸡",
+      "凤梨苦瓜鸡汤",
+      "菠萝苦瓜鸡汤"
+    ],
+    "relativeIds": [
+      "bitter-melon-rib-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clam-chicken-soup",
+    "name": "蛤蜊雞湯",
+    "aliases": [
+      "蛤蠣雞湯",
+      "蛤蜊鸡汤",
+      "蛤蛎鸡汤"
+    ],
+    "relativeIds": [
+      "ginger-clam-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginger-clam-soup",
+    "name": "薑絲蛤蜊湯",
+    "aliases": [
+      "蛤蜊湯",
+      "蛤蠣湯",
+      "姜丝蛤蜊汤",
+      "蛤蜊汤",
+      "蛤蛎汤"
+    ],
+    "relativeIds": [
+      "clam-chicken-soup",
+      "stir-fried-clam-basil"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clam-loofah",
+    "name": "蛤蜊絲瓜",
+    "aliases": [
+      "絲瓜蛤蜊",
+      "蛤蠣絲瓜",
+      "蛤蜊丝瓜",
+      "丝瓜蛤蜊",
+      "蛤蛎丝瓜"
+    ],
+    "relativeIds": [
+      "stir-fried-loofah"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-loofah",
+    "name": "炒絲瓜",
+    "aliases": [
+      "薑絲炒絲瓜",
+      "炒丝瓜",
+      "姜丝炒丝瓜"
+    ],
+    "relativeIds": [
+      "clam-loofah",
+      "loofah-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-water-spinach",
+    "name": "炒空心菜",
+    "aliases": [
+      "炒蕹菜",
+      "炒通菜"
+    ],
+    "relativeIds": [
+      "fermented-tofu-water-spinach",
+      "stir-fried-morning-glory"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fermented-tofu-water-spinach",
+    "name": "腐乳空心菜",
+    "aliases": [
+      "豆腐乳空心菜"
+    ],
+    "relativeIds": [
+      "stir-fried-water-spinach"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-sweet-potato-leaves",
+    "name": "炒地瓜葉",
+    "aliases": [
+      "炒番薯葉",
+      "炒地瓜叶",
+      "炒红薯叶",
+      "炒番薯叶"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-a-choy",
+    "name": "炒A菜",
+    "aliases": [
+      "炒萵苣",
+      "炒莴苣"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-dragon-whiskers",
+    "name": "炒龍鬚菜",
+    "aliases": [
+      "炒佛手瓜芽",
+      "炒龙须菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-romaine",
+    "name": "炒大陸妹",
+    "aliases": [
+      "炒萵苣葉",
+      "炒大陆妹",
+      "炒莴苣叶"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-bok-choy",
+    "name": "炒青江菜",
+    "aliases": [
+      "炒小白菜",
+      "炒青江"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-spinach",
+    "name": "炒菠菜",
+    "aliases": [
+      "炒波菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-gai-lan",
+    "name": "炒芥藍",
+    "aliases": [
+      "炒芥蘭",
+      "炒芥蓝",
+      "炒芥兰"
+    ],
+    "relativeIds": [
+      "stir-fried-beef-kale"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-fern",
+    "name": "炒山蘇",
+    "aliases": [
+      "山蘇炒小魚乾",
+      "炒山苏",
+      "山苏炒小鱼干"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-water-lotus",
+    "name": "炒水蓮",
+    "aliases": [
+      "炒水蓮菜",
+      "炒水莲",
+      "炒水莲菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-chives",
+    "name": "炒韭菜",
+    "aliases": [
+      "韭菜炒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-bean-sprouts",
+    "name": "炒豆芽菜",
+    "aliases": [
+      "炒豆芽",
+      "炒綠豆芽",
+      "炒绿豆芽"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-cauliflower",
+    "name": "炒花椰菜",
+    "aliases": [
+      "炒白花椰",
+      "炒花菜"
+    ],
+    "relativeIds": [
+      "stir-fried-broccoli"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-broccoli",
+    "name": "炒青花菜",
+    "aliases": [
+      "炒綠花椰",
+      "炒西兰花",
+      "炒绿花椰"
+    ],
+    "relativeIds": [
+      "stir-fried-cauliflower"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-green-beans",
+    "name": "蒜炒四季豆",
+    "aliases": [
+      "炒四季豆",
+      "炒敏豆"
+    ],
+    "relativeIds": [
+      "dry-fried-green-beans"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "three-cup-squid",
+    "name": "三杯中卷",
+    "aliases": [
+      "三杯小卷"
+    ],
+    "relativeIds": [
+      "three-cup-chicken",
+      "three-cup-king-oyster",
+      "three-cup-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "three-cup-king-oyster",
+    "name": "三杯杏鮑菇",
+    "aliases": [
+      "三杯菇",
+      "三杯杏鲍菇"
+    ],
+    "relativeIds": [
+      "three-cup-chicken",
+      "three-cup-squid",
+      "three-cup-tofu",
+      "stir-fried-king-oyster"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "three-cup-tofu",
+    "name": "三杯豆腐",
+    "aliases": [],
+    "relativeIds": [
+      "three-cup-chicken",
+      "three-cup-squid",
+      "three-cup-king-oyster"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "basil-omelet",
+    "name": "九層塔煎蛋",
+    "aliases": [
+      "塔香煎蛋",
+      "九層塔蛋",
+      "九层塔煎蛋",
+      "九层塔蛋"
+    ],
+    "relativeIds": [
+      "scallion-omelet"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oyster-omelet",
+    "name": "蚵仔煎",
+    "aliases": [
+      "蚵仔蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "oyster-soup",
+    "name": "蚵仔湯",
+    "aliases": [
+      "蚵湯",
+      "牡蠣湯",
+      "蚵仔汤",
+      "蚵汤",
+      "牡蛎汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "oyster-fritter",
+    "name": "蚵仔酥",
+    "aliases": [
+      "炸蚵仔酥",
+      "蚵嗲"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hongzao-pork",
+    "name": "紅糟肉",
+    "aliases": [
+      "紅槽肉",
+      "红糟肉",
+      "红槽肉"
+    ],
+    "relativeIds": [
+      "hongzao-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "hongzao-chicken",
+    "name": "紅糟雞",
+    "aliases": [
+      "红糟鸡"
+    ],
+    "relativeIds": [
+      "hongzao-pork"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kong-rou",
+    "name": "控肉",
+    "aliases": [
+      "焢肉",
+      "爌肉"
+    ],
+    "relativeIds": [
+      "kong-rou-fan",
+      "red-braised-pork",
+      "bamboo-shoot-braised-pork",
+      "meigan-kou-rou"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kong-rou-fan",
+    "name": "焢肉飯",
+    "aliases": [
+      "控肉飯",
+      "爌肉飯",
+      "焢肉饭",
+      "控肉饭",
+      "爌肉饭"
+    ],
+    "relativeIds": [
+      "kong-rou"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pig-trotter",
+    "name": "滷豬腳",
+    "aliases": [
+      "滷蹄膀",
+      "滷豬蹄",
+      "卤猪脚",
+      "卤蹄膀",
+      "卤猪蹄"
+    ],
+    "relativeIds": [
+      "braised-pork-trotter",
+      "pork-knuckle-mee-sua"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-chicken-drumstick",
+    "name": "滷雞腿",
+    "aliases": [
+      "滷雞腿便當",
+      "卤鸡腿",
+      "卤鸡腿便当"
+    ],
+    "relativeIds": [
+      "chicken-drumstick-bento"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pork-rib",
+    "name": "滷排骨",
+    "aliases": [
+      "滷豬排",
+      "卤排骨",
+      "卤猪排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-tofu",
+    "name": "滷豆腐",
+    "aliases": [
+      "滷豆干",
+      "滷豆乾",
+      "卤豆腐",
+      "卤豆干",
+      "卤豆腐干"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-kelp",
+    "name": "滷海帶",
+    "aliases": [
+      "滷昆布",
+      "卤海带",
+      "卤昆布"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pork-intestine",
+    "name": "滷大腸",
+    "aliases": [
+      "滷豬大腸",
+      "卤大肠",
+      "卤猪大肠"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-napa-cabbage",
+    "name": "滷白菜",
+    "aliases": [
+      "魯白菜",
+      "滷大白菜",
+      "卤白菜",
+      "鲁白菜",
+      "卤大白菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bamboo-shoot-braised-pork",
+    "name": "筍乾燉肉",
+    "aliases": [
+      "筍乾控肉",
+      "桂竹筍燉肉",
+      "笋干炖肉",
+      "笋干控肉",
+      "桂竹笋炖肉"
+    ],
+    "relativeIds": [
+      "kong-rou"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-gluten",
+    "name": "炒麵筋",
+    "aliases": [
+      "麵筋炒",
+      "炒面筋",
+      "面筋炒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-flat-rice-noodles",
+    "name": "炒河粉",
+    "aliases": [
+      "乾炒牛河",
+      "干炒牛河"
+    ],
+    "relativeIds": [
+      "stir-fried-noodles",
+      "fried-kuey-teow"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-kuey-teow",
+    "name": "炒粿仔條",
+    "aliases": [
+      "炒粿條",
+      "炒粿仔条",
+      "炒粿条"
+    ],
+    "relativeIds": [
+      "fried-flat-rice-noodles",
+      "hakka-fried-rice-noodles",
+      "char-kway-teow"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-glass-noodles",
+    "name": "炒冬粉",
+    "aliases": [
+      "炒粉絲",
+      "炒粉丝"
+    ],
+    "relativeIds": [
+      "ants-climbing-tree",
+      "cold-glass-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ants-climbing-tree",
+    "name": "螞蟻上樹",
+    "aliases": [
+      "螞蟻爬樹",
+      "蚂蚁上树",
+      "蚂蚁爬树"
+    ],
+    "relativeIds": [
+      "stir-fried-glass-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oil-rice",
+    "name": "油飯",
+    "aliases": [
+      "麻油雞油飯",
+      "油饭",
+      "麻油鸡油饭"
+    ],
+    "relativeIds": [
+      "mi-gao",
+      "mushroom-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mi-gao",
+    "name": "筒仔米糕",
+    "aliases": [],
+    "relativeIds": [
+      "oil-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-rice",
+    "name": "菜飯",
+    "aliases": [
+      "青菜飯",
+      "蔬菜炊飯",
+      "菜饭",
+      "青菜饭",
+      "蔬菜炊饭"
+    ],
+    "relativeIds": [
+      "cabbage-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-potato-congee",
+    "name": "地瓜稀飯",
+    "aliases": [
+      "地瓜粥",
+      "番薯粥",
+      "地瓜稀饭",
+      "红薯稀饭",
+      "红薯粥"
+    ],
+    "relativeIds": [
+      "plain-congee"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "plain-congee",
+    "name": "白粥",
+    "aliases": [
+      "稀飯",
+      "清粥",
+      "稀饭"
+    ],
+    "relativeIds": [
+      "sweet-potato-congee",
+      "century-egg-congee"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "century-egg-congee",
+    "name": "皮蛋瘦肉粥",
+    "aliases": [
+      "皮蛋粥",
+      "瘦肉粥",
+      "肉粥"
+    ],
+    "relativeIds": [
+      "plain-congee"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salty-congee",
+    "name": "鹹粥",
+    "aliases": [
+      "鹹稀飯",
+      "蘿蔔絲粥",
+      "豬肝粥",
+      "蚵仔粥",
+      "魚片粥",
+      "雞肉粥",
+      "雞絲粥",
+      "青菜粥",
+      "蔬菜粥",
+      "海帶粥",
+      "蝦粥",
+      "鮮蝦粥",
+      "螃蟹粥",
+      "蟹粥",
+      "海鮮粥",
+      "咸粥",
+      "咸稀饭",
+      "萝卜丝粥",
+      "猪肝粥",
+      "鱼片粥",
+      "鸡肉粥",
+      "鸡丝粥",
+      "海带粥",
+      "虾粥",
+      "鲜虾粥",
+      "海鲜粥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hakka-stir-fry",
+    "name": "客家小炒",
+    "aliases": [
+      "客家炒肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginger-large-intestine",
+    "name": "薑絲炒大腸",
+    "aliases": [
+      "薑絲大腸",
+      "姜丝炒大肠",
+      "姜丝大肠"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "meigan-kou-rou",
+    "name": "梅干扣肉",
+    "aliases": [
+      "梅乾菜扣肉",
+      "梅菜扣肉",
+      "梅干菜扣肉"
+    ],
+    "relativeIds": [
+      "kong-rou"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-pork",
+    "name": "鹹豬肉",
+    "aliases": [
+      "客家鹹豬肉",
+      "咸猪肉",
+      "客家咸猪肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hakka-fried-rice-noodles",
+    "name": "客家炒粄條",
+    "aliases": [
+      "炒粄條",
+      "客家炒粄条",
+      "炒粄条"
+    ],
+    "relativeIds": [
+      "fried-kuey-teow"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "milkfish-belly",
+    "name": "煎虱目魚肚",
+    "aliases": [
+      "虱目魚肚",
+      "鹽煎虱目魚",
+      "煎虱目鱼肚",
+      "虱目鱼肚",
+      "盐煎虱目鱼"
+    ],
+    "relativeIds": [
+      "milkfish-congee"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "milkfish-congee",
+    "name": "虱目魚粥",
+    "aliases": [
+      "虱目魚肚粥",
+      "虱目鱼粥",
+      "虱目鱼肚粥"
+    ],
+    "relativeIds": [
+      "milkfish-belly"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "milkfish-ball-soup",
+    "name": "虱目魚丸湯",
+    "aliases": [
+      "虱目鱼丸汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-egg-bitter-melon",
+    "name": "鹹蛋苦瓜",
+    "aliases": [
+      "鹹蛋炒苦瓜",
+      "咸蛋苦瓜",
+      "咸蛋炒苦瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-egg-pumpkin",
+    "name": "鹹蛋炒南瓜",
+    "aliases": [
+      "鹹蛋南瓜",
+      "咸蛋炒南瓜",
+      "咸蛋南瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-egg-tofu",
+    "name": "鹹蛋豆腐",
+    "aliases": [
+      "咸蛋豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "preserved-bean-steamed-fish",
+    "name": "破布子蒸魚",
+    "aliases": [
+      "樹子蒸魚",
+      "破布子蒸鱼",
+      "树子蒸鱼"
+    ],
+    "relativeIds": [
+      "steamed-fish-soy"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-fish-soy",
+    "name": "清蒸魚",
+    "aliases": [
+      "蒸魚",
+      "清蒸鱸魚",
+      "清蒸鱼",
+      "蒸鱼",
+      "清蒸鲈鱼"
+    ],
+    "relativeIds": [
+      "preserved-bean-steamed-fish"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-white-pork",
+    "name": "蒜泥白肉",
+    "aliases": [
+      "白肉蒜泥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "white-cut-chicken",
+    "name": "白斬雞",
+    "aliases": [
+      "白切雞",
+      "白斬雞腿",
+      "水煮雞腿",
+      "白斩鸡",
+      "白切鸡",
+      "白斩鸡腿",
+      "水煮鸡腿"
+    ],
+    "relativeIds": [
+      "oil-chicken",
+      "salt-water-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oil-chicken",
+    "name": "油雞",
+    "aliases": [
+      "醬油雞",
+      "豉油雞",
+      "醬油雞腿",
+      "油鸡",
+      "酱油鸡",
+      "豉油鸡",
+      "酱油鸡腿"
+    ],
+    "relativeIds": [
+      "white-cut-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-egg",
+    "name": "荷包蛋",
+    "aliases": [
+      "煎蛋",
+      "太陽蛋",
+      "美式煎蛋",
+      "太阳蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "boiled-egg",
+    "name": "水煮蛋",
+    "aliases": [
+      "白煮蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tea-egg",
+    "name": "茶葉蛋",
+    "aliases": [
+      "茶叶蛋"
+    ],
+    "relativeIds": [
+      "braised-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "soft-boiled-egg",
+    "name": "溏心蛋",
+    "aliases": [
+      "半熟蛋",
+      "流心蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "century-egg-tofu",
+    "name": "皮蛋豆腐",
+    "aliases": [
+      "皮蛋涼拌豆腐",
+      "皮蛋凉拌豆腐"
+    ],
+    "relativeIds": [
+      "cold-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "onion-scrambled-egg",
+    "name": "洋蔥炒蛋",
+    "aliases": [
+      "洋蔥蛋",
+      "洋葱炒蛋",
+      "洋葱蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chive-scrambled-egg",
+    "name": "韭菜炒蛋",
+    "aliases": [
+      "韭菜蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "loofah-egg",
+    "name": "絲瓜炒蛋",
+    "aliases": [
+      "絲瓜蛋",
+      "丝瓜炒蛋",
+      "丝瓜蛋"
+    ],
+    "relativeIds": [
+      "stir-fried-loofah"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bitter-melon-egg",
+    "name": "苦瓜炒蛋",
+    "aliases": [
+      "苦瓜蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-pork-patty",
+    "name": "蒸肉餅",
+    "aliases": [
+      "蒸絞肉",
+      "蒸肉饼",
+      "蒸绞肉",
+      "蒸肉末"
+    ],
+    "relativeIds": [
+      "gua-zai-rou",
+      "salted-fish-steamed-pork"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-fish-steamed-pork",
+    "name": "鹹魚蒸肉餅",
+    "aliases": [
+      "鹹魚肉餅",
+      "咸鱼蒸肉饼",
+      "咸鱼肉饼"
+    ],
+    "relativeIds": [
+      "steamed-pork-patty"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gong-bao-chicken",
+    "name": "宮保雞丁",
+    "aliases": [
+      "宮爆雞丁",
+      "宮保雞",
+      "宫保鸡丁",
+      "宫爆鸡丁",
+      "宫保鸡"
+    ],
+    "relativeIds": [
+      "cashew-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cashew-chicken",
+    "name": "腰果雞丁",
+    "aliases": [
+      "腰果炒雞丁",
+      "腰果鸡丁",
+      "腰果炒鸡丁"
+    ],
+    "relativeIds": [
+      "gong-bao-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-sour-ribs",
+    "name": "糖醋排骨",
+    "aliases": [
+      "糖醋小排"
+    ],
+    "relativeIds": [
+      "sweet-sour-pork"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-sour-pork",
+    "name": "糖醋里肌",
+    "aliases": [
+      "糖醋肉",
+      "咕咾肉",
+      "咕嚕肉",
+      "咕噜肉"
+    ],
+    "relativeIds": [
+      "sweet-sour-ribs"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-sour-fish",
+    "name": "糖醋魚",
+    "aliases": [
+      "糖醋鱼"
+    ],
+    "relativeIds": [
+      "braised-fish"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dry-fried-green-beans",
+    "name": "乾煸四季豆",
+    "aliases": [
+      "乾扁四季豆",
+      "干煸四季豆",
+      "干扁四季豆"
+    ],
+    "relativeIds": [
+      "garlic-green-beans"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-fragrant-eggplant",
+    "name": "魚香茄子",
+    "aliases": [
+      "魚香茄條",
+      "鱼香茄子",
+      "鱼香茄条"
+    ],
+    "relativeIds": [
+      "basil-eggplant",
+      "braised-eggplant"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-fragrant-pork",
+    "name": "魚香肉絲",
+    "aliases": [
+      "鱼香肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "twice-cooked-pork",
+    "name": "回鍋肉",
+    "aliases": [
+      "回鍋肉片",
+      "回锅肉",
+      "回锅肉片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shredded-pork-green-pepper",
+    "name": "青椒肉絲",
+    "aliases": [
+      "青椒肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shredded-pork-bean-curd",
+    "name": "豆干肉絲",
+    "aliases": [
+      "豆乾肉絲",
+      "豆干肉丝",
+      "豆腐干肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shredded-pork-peking-sauce",
+    "name": "京醬肉絲",
+    "aliases": [
+      "京酱肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-with-bamboo-shoots",
+    "name": "筍絲炒肉絲",
+    "aliases": [
+      "笋丝炒肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-cabbage",
+    "name": "高麗菜炒肉絲",
+    "aliases": [
+      "高麗菜炒肉片",
+      "高丽菜炒肉丝",
+      "包菜炒肉丝",
+      "高丽菜炒肉片",
+      "包菜炒肉片"
+    ],
+    "relativeIds": [
+      "stir-fried-cabbage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vinegar-cabbage",
+    "name": "醋溜高麗菜",
+    "aliases": [
+      "醋溜白菜",
+      "醋溜高丽菜",
+      "醋溜包菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hot-sour-potato",
+    "name": "醋溜馬鈴薯絲",
+    "aliases": [
+      "酸辣土豆絲",
+      "炒馬鈴薯絲",
+      "醋溜马铃薯丝",
+      "醋溜土豆丝",
+      "酸辣土豆丝",
+      "炒马铃薯丝",
+      "炒土豆丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-potato-slices",
+    "name": "炒馬鈴薯片",
+    "aliases": [
+      "炒洋芋片",
+      "炒马铃薯片",
+      "炒土豆片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-eggplant",
+    "name": "紅燒茄子",
+    "aliases": [
+      "燒茄子",
+      "红烧茄子",
+      "烧茄子"
+    ],
+    "relativeIds": [
+      "fish-fragrant-eggplant",
+      "cold-eggplant"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-eggplant-minced-pork",
+    "name": "肉末茄子",
+    "aliases": [
+      "肉燥茄子"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-belly-with-garlic-sprouts",
+    "name": "蒜苗炒肉片",
+    "aliases": [
+      "蒜苗炒肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-garlic-sprouts",
+    "name": "炒蒜苗",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "dried-tofu-celery",
+    "name": "芹菜炒豆干",
+    "aliases": [
+      "芹菜豆干",
+      "芹菜炒豆腐干",
+      "芹菜豆腐干"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-celery-squid",
+    "name": "芹菜炒魷魚",
+    "aliases": [
+      "魷魚炒芹菜",
+      "芹菜炒鱿鱼",
+      "鱿鱼炒芹菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-squid",
+    "name": "炒魷魚",
+    "aliases": [
+      "鐵板魷魚",
+      "炒花枝",
+      "炒鱿鱼",
+      "铁板鱿鱼",
+      "炒墨鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-clam-basil",
+    "name": "塔香炒蛤蜊",
+    "aliases": [
+      "九層塔炒蛤蜊",
+      "九层塔炒蛤蜊"
+    ],
+    "relativeIds": [
+      "ginger-clam-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-tofu",
+    "name": "蝦仁豆腐",
+    "aliases": [
+      "玉子蝦仁豆腐",
+      "虾仁豆腐",
+      "玉子虾仁豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salt-pepper-shrimp",
+    "name": "椒鹽蝦",
+    "aliases": [
+      "椒鹽蝦子",
+      "椒盐虾",
+      "椒盐虾子"
+    ],
+    "relativeIds": [
+      "garlic-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-shrimp-celery",
+    "name": "芹菜炒蝦仁",
+    "aliases": [
+      "芹菜炒虾仁"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-shrimp",
+    "name": "乾燒蝦仁",
+    "aliases": [
+      "乾燒明蝦",
+      "干烧虾仁",
+      "干烧明虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-shrimp",
+    "name": "白灼蝦",
+    "aliases": [
+      "白煮蝦",
+      "水煮蝦",
+      "白灼虾",
+      "白煮虾",
+      "水煮虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-garlic-shrimp",
+    "name": "蒜蓉蒸蝦",
+    "aliases": [
+      "蒜蓉蝦",
+      "蒜蓉蒸虾",
+      "蒜蓉虾"
+    ],
+    "relativeIds": [
+      "garlic-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-crab",
+    "name": "薑蔥炒蟹",
+    "aliases": [
+      "薑蔥炒螃蟹",
+      "姜葱炒蟹",
+      "姜葱炒螃蟹"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-crab",
+    "name": "清蒸螃蟹",
+    "aliases": [
+      "蒸螃蟹",
+      "蒸蟹"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-fish",
+    "name": "煎魚",
+    "aliases": [
+      "香煎魚",
+      "乾煎魚",
+      "煎鱼",
+      "香煎鱼",
+      "干煎鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-fish",
+    "name": "紅燒魚",
+    "aliases": [
+      "紅燒吳郭魚",
+      "紅燒魚塊",
+      "红烧鱼",
+      "红烧吴郭鱼",
+      "红烧鱼块"
+    ],
+    "relativeIds": [
+      "sweet-sour-fish"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-tofu-soup",
+    "name": "魚頭豆腐湯",
+    "aliases": [
+      "豆腐魚湯",
+      "鱼头豆腐汤",
+      "豆腐鱼汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pan-fried-saury",
+    "name": "煎秋刀魚",
+    "aliases": [
+      "鹽烤秋刀魚",
+      "煎秋刀鱼",
+      "盐烤秋刀鱼"
+    ],
+    "relativeIds": [
+      "grilled-mackerel"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pork-balls",
+    "name": "獅子頭",
+    "aliases": [
+      "紅燒獅子頭",
+      "狮子头",
+      "红烧狮子头"
+    ],
+    "relativeIds": [
+      "pork-ball-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-ball-soup",
+    "name": "貢丸湯",
+    "aliases": [
+      "丸子湯",
+      "贡丸汤",
+      "丸子汤"
+    ],
+    "relativeIds": [
+      "braised-pork-balls",
+      "taiwan-fish-ball-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "meatball-soup",
+    "name": "肉丸子湯",
+    "aliases": [
+      "肉丸子汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-meatballs",
+    "name": "蒸肉丸",
+    "aliases": [
+      "珍珠丸子",
+      "糯米丸子"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-meatballs",
+    "name": "炸肉丸",
+    "aliases": [
+      "炸丸子"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cabbage-rolls",
+    "name": "高麗菜卷",
+    "aliases": [
+      "白菜卷",
+      "高丽菜卷",
+      "包菜卷"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-tofu",
+    "name": "豆腐釀肉",
+    "aliases": [
+      "釀豆腐",
+      "豆腐酿肉",
+      "酿豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-bitter-melon",
+    "name": "苦瓜鑲肉",
+    "aliases": [
+      "鑲苦瓜",
+      "苦瓜镶肉",
+      "镶苦瓜"
+    ],
+    "relativeIds": [
+      "bitter-melon-rib-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-peppers",
+    "name": "青椒鑲肉",
+    "aliases": [
+      "釀青椒",
+      "青椒镶肉",
+      "酿青椒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-shiitake",
+    "name": "香菇鑲肉",
+    "aliases": [
+      "鑲香菇",
+      "香菇镶肉",
+      "镶香菇"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-lotus-root",
+    "name": "糯米藕",
+    "aliases": [
+      "蓮藕釀糯米",
+      "莲藕酿糯米"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lotus-root-pork-soup",
+    "name": "蓮藕排骨湯",
+    "aliases": [
+      "蓮藕湯",
+      "莲藕排骨汤",
+      "莲藕汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "winter-melon-pork-soup",
+    "name": "冬瓜排骨湯",
+    "aliases": [
+      "冬瓜湯",
+      "冬瓜排骨汤",
+      "冬瓜汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "winter-melon-clam-soup",
+    "name": "冬瓜蛤蜊湯",
+    "aliases": [
+      "冬瓜蛤蠣湯",
+      "冬瓜蛤蜊汤",
+      "冬瓜蛤蛎汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "radish-pork-rib-soup",
+    "name": "蘿蔔排骨湯",
+    "aliases": [
+      "白蘿蔔排骨湯",
+      "萝卜排骨汤",
+      "白萝卜排骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-pork-rib-soup",
+    "name": "玉米排骨湯",
+    "aliases": [
+      "玉米排骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lotus-seed-pork-soup",
+    "name": "蓮子排骨湯",
+    "aliases": [
+      "莲子排骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kelp-pork-rib-soup",
+    "name": "海帶排骨湯",
+    "aliases": [
+      "海帶湯",
+      "海带排骨汤",
+      "海带汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bamboo-shoot-soup",
+    "name": "竹筍排骨湯",
+    "aliases": [
+      "筍湯",
+      "竹笋排骨汤",
+      "笋汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mustard-pork-soup",
+    "name": "菜心排骨湯",
+    "aliases": [
+      "菜心排骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "seaweed-egg-soup",
+    "name": "紫菜蛋花湯",
+    "aliases": [
+      "紫菜湯",
+      "紫菜蛋花汤",
+      "紫菜汤"
+    ],
+    "relativeIds": [
+      "egg-drop-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-vegetable-soup",
+    "name": "青菜豆腐湯",
+    "aliases": [
+      "青菜豆腐汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-tofu-soup",
+    "name": "番茄豆腐湯",
+    "aliases": [
+      "番茄蛋豆腐湯",
+      "番茄豆腐汤",
+      "西红柿豆腐汤",
+      "番茄蛋豆腐汤",
+      "西红柿蛋豆腐汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-soup",
+    "name": "雞湯",
+    "aliases": [
+      "清燉雞湯",
+      "鸡汤",
+      "清炖鸡汤"
+    ],
+    "relativeIds": [
+      "shiitake-chicken-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-mushroom-soup",
+    "name": "猴頭菇雞湯",
+    "aliases": [
+      "猴頭菇燉雞",
+      "猴头菇鸡汤",
+      "猴头菇炖鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "burdock-chicken-soup",
+    "name": "牛蒡雞湯",
+    "aliases": [
+      "牛蒡燉雞",
+      "牛蒡鸡汤",
+      "牛蒡炖鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chestnut-chicken-soup",
+    "name": "栗子雞湯",
+    "aliases": [
+      "栗子燉雞",
+      "栗子鸡汤",
+      "栗子炖鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginseng-chicken-soup",
+    "name": "人參雞湯",
+    "aliases": [
+      "人参鸡汤"
+    ],
+    "relativeIds": [
+      "samgyetang"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bamboo-chicken-soup",
+    "name": "竹筍雞湯",
+    "aliases": [
+      "竹笋鸡汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sauerkraut-pork-soup",
+    "name": "酸菜肉絲湯",
+    "aliases": [
+      "酸菜豬肉湯",
+      "酸菜肉丝汤",
+      "酸菜猪肉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "wonton-soup",
+    "name": "餛飩湯",
+    "aliases": [
+      "餛飩",
+      "雲吞",
+      "抄手",
+      "馄饨汤",
+      "馄饨",
+      "云吞"
+    ],
+    "relativeIds": [
+      "wonton-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "hot-and-sour-soup",
+    "name": "酸辣湯",
+    "aliases": [
+      "酸辣羹",
+      "酸辣汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-corn-egg-soup",
+    "name": "玉米蛋花湯",
+    "aliases": [
+      "玉米蛋花羹",
+      "玉米蛋花汤"
+    ],
+    "relativeIds": [
+      "egg-drop-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-blood-soup",
+    "name": "豬血湯",
+    "aliases": [
+      "血湯",
+      "猪血汤",
+      "血汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-soup",
+    "name": "牛肉湯",
+    "aliases": [
+      "溫體牛肉湯",
+      "牛肉汤",
+      "温体牛肉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-beef",
+    "name": "紅燒牛肉",
+    "aliases": [
+      "紅燒牛腩",
+      "红烧牛肉",
+      "红烧牛腩"
+    ],
+    "relativeIds": [
+      "braised-beef-tendon",
+      "beef-noodle-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-beef-tendon",
+    "name": "滷牛腱",
+    "aliases": [
+      "滷牛肉",
+      "卤牛腱",
+      "卤牛肉"
+    ],
+    "relativeIds": [
+      "braised-beef"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-beef-stew",
+    "name": "番茄燉牛肉",
+    "aliases": [
+      "番茄牛腩",
+      "番茄炖牛肉",
+      "西红柿炖牛肉",
+      "西红柿牛腩"
+    ],
+    "relativeIds": [
+      "tomato-beef"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry-beef",
+    "name": "咖哩牛肉",
+    "aliases": [
+      "咖哩牛腩",
+      "咖喱牛肉",
+      "咖喱牛腩"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pepper-beef",
+    "name": "黑胡椒牛柳",
+    "aliases": [
+      "黑胡椒牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-beef-kale",
+    "name": "芥蘭炒牛肉",
+    "aliases": [
+      "芥藍牛肉",
+      "芥兰炒牛肉",
+      "芥蓝牛肉"
+    ],
+    "relativeIds": [
+      "stir-fried-gai-lan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-with-onion",
+    "name": "洋蔥炒牛肉",
+    "aliases": [
+      "洋蔥牛肉",
+      "洋葱炒牛肉",
+      "洋葱牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-with-green-pepper",
+    "name": "青椒牛肉",
+    "aliases": [
+      "青椒炒牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "satay-lamb",
+    "name": "沙茶羊肉",
+    "aliases": [
+      "沙茶羊肉片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mutton-hot-pot",
+    "name": "羊肉爐",
+    "aliases": [
+      "羊肉鍋",
+      "羊肉炉",
+      "羊肉锅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginger-lamb",
+    "name": "薑母羊肉",
+    "aliases": [
+      "麻油羊肉",
+      "姜母羊肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-lamb-scallion",
+    "name": "蔥爆羊肉",
+    "aliases": [
+      "蔥爆羊",
+      "葱爆羊肉",
+      "葱爆羊"
+    ],
+    "relativeIds": [
+      "scallion-beef"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cumin-lamb",
+    "name": "孜然羊肉",
+    "aliases": [
+      "孜然炒羊肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-lamb",
+    "name": "紅燒羊肉",
+    "aliases": [
+      "羊肉煲",
+      "红烧羊肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-duck",
+    "name": "滷鴨",
+    "aliases": [
+      "滷鴨腿",
+      "卤鸭",
+      "卤鸭腿"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginger-duck",
+    "name": "薑絲炒鴨肉",
+    "aliases": [
+      "薑絲鴨",
+      "姜丝炒鸭肉",
+      "姜丝鸭"
+    ],
+    "relativeIds": [
+      "ginger-mother-duck"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "duck-soup",
+    "name": "鴨肉湯",
+    "aliases": [
+      "鸭肉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-chicken-wings",
+    "name": "滷雞翅",
+    "aliases": [
+      "紅燒雞翅",
+      "卤鸡翅",
+      "红烧鸡翅"
+    ],
+    "relativeIds": [
+      "coke-chicken-wings"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "coke-chicken-wings",
+    "name": "可樂雞翅",
+    "aliases": [
+      "可樂雞",
+      "可乐鸡翅",
+      "可乐鸡"
+    ],
+    "relativeIds": [
+      "braised-chicken-wings"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "honey-chicken-wings",
+    "name": "蜜汁雞翅",
+    "aliases": [
+      "蜂蜜雞翅",
+      "蜜汁鸡翅",
+      "蜂蜜鸡翅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-chicken-wings",
+    "name": "蒜香雞翅",
+    "aliases": [
+      "蒜香鸡翅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-chicken",
+    "name": "紅燒雞腿",
+    "aliases": [
+      "紅燒雞塊",
+      "红烧鸡腿",
+      "红烧鸡块"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "yellow-wine-chicken",
+    "name": "黃酒雞",
+    "aliases": [
+      "米酒雞",
+      "黄酒鸡",
+      "米酒鸡"
+    ],
+    "relativeIds": [
+      "sesame-oil-chicken",
+      "rice-wine-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "drunken-chicken",
+    "name": "醉雞",
+    "aliases": [
+      "紹興醉雞",
+      "醉鸡",
+      "绍兴醉鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "saliva-chicken",
+    "name": "口水雞",
+    "aliases": [
+      "麻辣雞",
+      "口水鸡",
+      "麻辣鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bang-bang-chicken",
+    "name": "棒棒雞",
+    "aliases": [
+      "棒棒雞絲",
+      "棒棒鸡",
+      "棒棒鸡丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-chicken-pepper",
+    "name": "青椒炒雞丁",
+    "aliases": [
+      "青椒炒鸡丁"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kung-pao-shrimp",
+    "name": "宮保蝦球",
+    "aliases": [
+      "宫保虾球"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "orange-chicken",
+    "name": "橙汁雞",
+    "aliases": [
+      "橙汁鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lemon-chicken",
+    "name": "檸檬雞",
+    "aliases": [
+      "檸檬雞排",
+      "柠檬鸡",
+      "柠檬鸡排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "walnut-shrimp",
+    "name": "核桃蝦",
+    "aliases": [
+      "胡桃蝦",
+      "核桃虾",
+      "胡桃虾"
+    ],
+    "relativeIds": [
+      "pineapple-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-liver",
+    "name": "炒豬肝",
+    "aliases": [
+      "薑絲炒豬肝",
+      "炒猪肝",
+      "姜丝炒猪肝"
+    ],
+    "relativeIds": [
+      "sesame-oil-liver"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-intestine",
+    "name": "炒豬腸",
+    "aliases": [
+      "炒猪肠"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-kidney",
+    "name": "炒腰花",
+    "aliases": [
+      "爆腰花"
+    ],
+    "relativeIds": [
+      "sesame-oil-kidney"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-tripe",
+    "name": "炒豬肚",
+    "aliases": [
+      "薑絲豬肚",
+      "炒猪肚",
+      "姜丝猪肚"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-tripe-chicken-soup",
+    "name": "豬肚雞",
+    "aliases": [
+      "豬肚雞湯",
+      "猪肚鸡",
+      "猪肚鸡汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-ribs-black-bean",
+    "name": "豆豉排骨",
+    "aliases": [
+      "蒸排骨"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-spare-ribs",
+    "name": "粉蒸排骨",
+    "aliases": [
+      "粉蒸肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-spareribs-pumpkin",
+    "name": "南瓜蒸排骨",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-pork-belly",
+    "name": "蒸五花肉",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pork-trotter",
+    "name": "紅燒蹄膀",
+    "aliases": [
+      "冰糖蹄膀",
+      "红烧蹄膀"
+    ],
+    "relativeIds": [
+      "braised-pig-trotter"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pork-ribs",
+    "name": "紅燒排骨",
+    "aliases": [
+      "醬燒排骨",
+      "红烧排骨",
+      "酱烧排骨"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-chop-egg",
+    "name": "蛋煎豬排",
+    "aliases": [
+      "蛋煎猪排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-with-preserved-vegetable",
+    "name": "梅乾菜燒肉",
+    "aliases": [
+      "梅干菜烧肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pork-wood-ear",
+    "name": "木耳炒肉片",
+    "aliases": [
+      "木耳炒肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mushu-pork",
+    "name": "木須肉",
+    "aliases": [
+      "木樨肉",
+      "木须肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-tomato-shrimp",
+    "name": "番茄炒蝦",
+    "aliases": [
+      "番茄蝦",
+      "番茄炒虾",
+      "西红柿炒虾",
+      "番茄虾",
+      "西红柿虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-tofu-pot",
+    "name": "紅燒豆腐",
+    "aliases": [
+      "燒豆腐",
+      "红烧豆腐",
+      "烧豆腐"
+    ],
+    "relativeIds": [
+      "home-style-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-with-minced-pork",
+    "name": "肉末豆腐",
+    "aliases": [
+      "肉燥豆腐"
+    ],
+    "relativeIds": [
+      "mapo-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-tofu",
+    "name": "煎豆腐",
+    "aliases": [
+      "香煎豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-tofu-sauce",
+    "name": "醬燒豆腐",
+    "aliases": [
+      "醬煮豆腐",
+      "酱烧豆腐",
+      "酱煮豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-with-egg",
+    "name": "雞蛋豆腐",
+    "aliases": [
+      "玉子豆腐",
+      "鸡蛋豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-skin-roll",
+    "name": "豆皮捲",
+    "aliases": [
+      "腐皮捲",
+      "豆皮卷",
+      "腐皮卷"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-tofu-skin",
+    "name": "炒豆皮",
+    "aliases": [
+      "炒腐皮"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "dried-tofu-stir-fry",
+    "name": "炒豆干",
+    "aliases": [
+      "豆干小魚",
+      "炒豆腐干",
+      "豆干小鱼",
+      "豆腐干小鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-puff-stew",
+    "name": "油豆腐煮",
+    "aliases": [
+      "油豆腐細粉",
+      "油豆腐细粉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-gluten-puff",
+    "name": "紅燒麵筋",
+    "aliases": [
+      "烤麩",
+      "红烧面筋",
+      "烤麸"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-mushrooms",
+    "name": "炒雜菇",
+    "aliases": [
+      "炒三菇",
+      "炒杂菇"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-king-oyster",
+    "name": "蠔油杏鮑菇",
+    "aliases": [
+      "炒杏鮑菇",
+      "蚝油杏鲍菇",
+      "炒杏鲍菇"
+    ],
+    "relativeIds": [
+      "three-cup-king-oyster"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-mushrooms",
+    "name": "蒜炒香菇",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-shiitake",
+    "name": "紅燒香菇",
+    "aliases": [
+      "滷香菇",
+      "红烧香菇",
+      "卤香菇"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "oyster-sauce-vegetables",
+    "name": "蠔油青菜",
+    "aliases": [
+      "燙青菜淋蠔油",
+      "蚝油青菜",
+      "烫青菜淋蚝油"
+    ],
+    "relativeIds": [
+      "blanched-vegetables"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "blanched-vegetables",
+    "name": "燙青菜",
+    "aliases": [
+      "水煮青菜",
+      "烫青菜"
+    ],
+    "relativeIds": [
+      "oyster-sauce-vegetables"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-spinach",
+    "name": "蒜炒菠菜",
+    "aliases": [
+      "蒜香炒菠菜",
+      "西式炒菠菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-stir-fry",
+    "name": "炒什錦蔬菜",
+    "aliases": [
+      "雜炒青菜",
+      "什錦蔬菜",
+      "炒什锦蔬菜",
+      "杂炒青菜",
+      "什锦蔬菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "eight-treasure-vegetable",
+    "name": "八寶菜",
+    "aliases": [
+      "什錦炒",
+      "八宝菜",
+      "什锦炒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-mixed-vegetables",
+    "name": "炒時蔬",
+    "aliases": [
+      "炒綜合蔬菜",
+      "炒时蔬",
+      "炒综合蔬菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "smashed-cucumber",
+    "name": "涼拌小黃瓜",
+    "aliases": [
+      "蒜拍小黃瓜",
+      "蒜味拍黃瓜",
+      "醃小黃瓜",
+      "拍黃瓜",
+      "凉拌小黄瓜",
+      "蒜拍小黄瓜",
+      "蒜味拍黄瓜",
+      "腌小黄瓜",
+      "拍黄瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-bitter-melon",
+    "name": "涼拌苦瓜",
+    "aliases": [
+      "涼拌山苦瓜",
+      "凉拌苦瓜",
+      "凉拌山苦瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-seaweed",
+    "name": "涼拌海帶絲",
+    "aliases": [
+      "涼拌昆布",
+      "凉拌海带丝",
+      "凉拌昆布"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-wood-ear",
+    "name": "涼拌黑木耳",
+    "aliases": [
+      "涼拌木耳",
+      "凉拌黑木耳",
+      "凉拌木耳"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-noodles-sesame",
+    "name": "麻醬涼麵",
+    "aliases": [
+      "涼麵",
+      "麻酱凉面",
+      "凉面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-glass-noodles",
+    "name": "涼拌冬粉",
+    "aliases": [
+      "涼拌粉絲",
+      "凉拌冬粉",
+      "凉拌粉丝"
+    ],
+    "relativeIds": [
+      "stir-fried-glass-noodles",
+      "yum-woonsen"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-bean-sprouts",
+    "name": "涼拌豆芽菜",
+    "aliases": [
+      "涼拌豆芽",
+      "凉拌豆芽菜",
+      "凉拌豆芽"
+    ],
+    "relativeIds": [
+      "kongnamul-muchim"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-lotus-root",
+    "name": "涼拌蓮藕",
+    "aliases": [
+      "糖醋蓮藕",
+      "凉拌莲藕",
+      "糖醋莲藕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-eggplant",
+    "name": "涼拌茄子",
+    "aliases": [
+      "蒜泥茄子",
+      "凉拌茄子"
+    ],
+    "relativeIds": [
+      "braised-eggplant"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-chicken-shreds",
+    "name": "涼拌雞絲",
+    "aliases": [
+      "涼拌手撕雞",
+      "凉拌鸡丝",
+      "凉拌手撕鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-spinach",
+    "name": "涼拌菠菜",
+    "aliases": [
+      "涼拌波菜",
+      "凉拌菠菜",
+      "凉拌波菜"
+    ],
+    "relativeIds": [
+      "goma-ae"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-green-beans",
+    "name": "涼拌四季豆",
+    "aliases": [
+      "凉拌四季豆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-broccoli",
+    "name": "涼拌花椰菜",
+    "aliases": [
+      "涼拌青花菜",
+      "凉拌花椰菜",
+      "凉拌青花菜",
+      "凉拌西兰花"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-tripe",
+    "name": "涼拌肚絲",
+    "aliases": [
+      "凉拌肚丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-seaweed-kelp",
+    "name": "涼拌海帶芽",
+    "aliases": [
+      "凉拌海带芽"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pickled-radish",
+    "name": "涼拌白蘿蔔絲",
+    "aliases": [
+      "醋拌蘿蔔絲",
+      "凉拌白萝卜丝",
+      "醋拌萝卜丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pickled-daikon",
+    "name": "醃蘿蔔",
+    "aliases": [
+      "糖醋蘿蔔",
+      "腌萝卜",
+      "糖醋萝卜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-cabbage-taiwan",
+    "name": "台式泡菜",
+    "aliases": [
+      "台灣泡菜",
+      "甜泡菜",
+      "台湾泡菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pickled-mustard",
+    "name": "炒酸菜",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shredded-radish-egg",
+    "name": "蘿蔔絲蛋",
+    "aliases": [
+      "蘿蔔絲煎蛋",
+      "萝卜丝蛋",
+      "萝卜丝煎蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-radish",
+    "name": "炒白蘿蔔絲",
+    "aliases": [
+      "炒白萝卜丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-radish",
+    "name": "滷白蘿蔔",
+    "aliases": [
+      "卤白萝卜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "carrot-egg",
+    "name": "紅蘿蔔炒蛋",
+    "aliases": [
+      "胡蘿蔔炒蛋",
+      "红萝卜炒蛋",
+      "胡萝卜炒蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "carrot-stir-fry",
+    "name": "炒紅蘿蔔絲",
+    "aliases": [
+      "炒胡蘿蔔",
+      "炒红萝卜丝",
+      "炒胡萝卜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-stir-fry",
+    "name": "玉米炒蛋",
+    "aliases": [
+      "玉米蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pumpkin-stir-fry",
+    "name": "炒南瓜",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-pumpkin",
+    "name": "紅燒南瓜",
+    "aliases": [
+      "南瓜燜",
+      "红烧南瓜",
+      "南瓜焖"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-chayote",
+    "name": "炒佛手瓜",
+    "aliases": [
+      "炒隼人瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-winter-melon",
+    "name": "紅燒冬瓜",
+    "aliases": [
+      "红烧冬瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-zucchini",
+    "name": "炒櫛瓜",
+    "aliases": [
+      "炒夏南瓜",
+      "炒栉瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-okra",
+    "name": "炒秋葵",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-asparagus",
+    "name": "炒蘆筍",
+    "aliases": [
+      "炒芦笋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-bamboo-shoot",
+    "name": "炒筍子",
+    "aliases": [
+      "炒綠竹筍",
+      "炒笋子",
+      "炒绿竹笋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-lotus-root",
+    "name": "炒蓮藕",
+    "aliases": [
+      "炒藕片",
+      "炒莲藕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-yam",
+    "name": "炒山藥",
+    "aliases": [
+      "炒山药"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-snow-peas",
+    "name": "炒荷蘭豆",
+    "aliases": [
+      "炒甜豆",
+      "炒荷兰豆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-potato-pork",
+    "name": "馬鈴薯炒肉絲",
+    "aliases": [
+      "马铃薯炒肉丝",
+      "土豆炒肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-braised-chicken",
+    "name": "馬鈴薯燒雞",
+    "aliases": [
+      "土豆燒雞",
+      "马铃薯烧鸡",
+      "土豆烧鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-sweet-potato",
+    "name": "炸地瓜",
+    "aliases": [
+      "炸番薯",
+      "炸红薯"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "katsudon",
+    "name": "豬排丼",
+    "aliases": [
+      "豬排蓋飯",
+      "カツ丼",
+      "炸豬排丼",
+      "猪排丼",
+      "猪排盖饭",
+      "炸猪排丼"
+    ],
+    "relativeIds": [
+      "tonkatsu",
+      "oyakodon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "buta-don",
+    "name": "豚丼",
+    "aliases": [
+      "豬肉丼",
+      "豬肉蓋飯",
+      "猪肉丼",
+      "猪肉盖饭"
+    ],
+    "relativeIds": [
+      "gyudon",
+      "ginger-pork"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "teriyaki-chicken",
+    "name": "照燒雞腿",
+    "aliases": [
+      "照燒雞",
+      "照り焼きチキン",
+      "照燒雞腿排",
+      "照烧鸡腿",
+      "照烧鸡",
+      "照烧鸡腿排"
+    ],
+    "relativeIds": [
+      "teriyaki-salmon",
+      "tori-teriyaki-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-katsu",
+    "name": "日式炸雞排",
+    "aliases": [
+      "チキンカツ",
+      "日式炸鸡排"
+    ],
+    "relativeIds": [
+      "tonkatsu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "katsu-curry",
+    "name": "咖哩豬排飯",
+    "aliases": [
+      "豬排咖哩飯",
+      "カツカレー",
+      "咖喱猪排饭",
+      "猪排咖喱饭"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice",
+      "tonkatsu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tatsuta-age",
+    "name": "龍田揚",
+    "aliases": [
+      "龍田炸雞",
+      "龙田扬",
+      "龙田炸鸡"
+    ],
+    "relativeIds": [
+      "karaage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dashimaki",
+    "name": "高湯玉子燒",
+    "aliases": [
+      "出汁巻き",
+      "出汁卷",
+      "高汤玉子烧"
+    ],
+    "relativeIds": [
+      "tamagoyaki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chawanmushi",
+    "name": "茶碗蒸",
+    "aliases": [
+      "茶碗蒸し",
+      "日式蒸蛋"
+    ],
+    "relativeIds": [
+      "steamed-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oden",
+    "name": "關東煮",
+    "aliases": [
+      "おでん",
+      "黑輪",
+      "关东煮",
+      "黑轮"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sukiyaki",
+    "name": "壽喜燒",
+    "aliases": [
+      "すき焼き",
+      "日式壽喜燒",
+      "寿喜烧",
+      "日式寿喜烧"
+    ],
+    "relativeIds": [
+      "shabu-shabu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shabu-shabu",
+    "name": "涮涮鍋",
+    "aliases": [
+      "しゃぶしゃぶ",
+      "日式涮涮鍋",
+      "涮涮锅",
+      "日式涮涮锅"
+    ],
+    "relativeIds": [
+      "sukiyaki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yakiniku",
+    "name": "日式燒肉",
+    "aliases": [
+      "燒肉",
+      "焼肉",
+      "日式烧肉",
+      "烧肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tempura",
+    "name": "天婦羅",
+    "aliases": [
+      "天麩羅",
+      "てんぷら",
+      "炸蝦天婦羅",
+      "天妇罗",
+      "天麸罗",
+      "炸虾天妇罗"
+    ],
+    "relativeIds": [
+      "tempura-udon",
+      "kakiage",
+      "tendon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tempura-udon",
+    "name": "天婦羅烏龍麵",
+    "aliases": [
+      "天婦羅烏冬",
+      "天妇罗乌龙面",
+      "天妇罗乌冬"
+    ],
+    "relativeIds": [
+      "tempura",
+      "tsukimi-udon",
+      "yaki-udon",
+      "kake-udon",
+      "kitsune-udon",
+      "niku-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kakiage",
+    "name": "蔬菜天婦羅",
+    "aliases": [
+      "かき揚げ",
+      "炸什錦",
+      "蔬菜天妇罗",
+      "炸什锦"
+    ],
+    "relativeIds": [
+      "tempura"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "korokke",
+    "name": "可樂餅",
+    "aliases": [
+      "日式可樂餅",
+      "コロッケ",
+      "可乐饼",
+      "日式可乐饼"
+    ],
+    "relativeIds": [
+      "menchi-katsu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "menchi-katsu",
+    "name": "炸肉餅",
+    "aliases": [
+      "メンチカツ",
+      "日式炸漢堡排",
+      "炸肉饼",
+      "日式炸汉堡排"
+    ],
+    "relativeIds": [
+      "korokke"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-oyster",
+    "name": "炸牡蠣",
+    "aliases": [
+      "日式炸蚵仔",
+      "カキフライ",
+      "炸牡蛎"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ebi-fry",
+    "name": "日式炸蝦",
+    "aliases": [
+      "炸大蝦",
+      "エビフライ",
+      "炸蝦",
+      "日式炸虾",
+      "炸大虾",
+      "炸虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hamburg-steak",
+    "name": "日式漢堡排",
+    "aliases": [
+      "漢堡排",
+      "ハンバーグ",
+      "日式汉堡排",
+      "汉堡排"
+    ],
+    "relativeIds": [
+      "cheese-hamburg",
+      "tofu-hamburg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cheese-hamburg",
+    "name": "起司漢堡排",
+    "aliases": [
+      "起司ハンバーグ",
+      "起司汉堡排",
+      "芝士汉堡排"
+    ],
+    "relativeIds": [
+      "hamburg-steak",
+      "cheeseburger"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-hamburg",
+    "name": "豆腐漢堡排",
+    "aliases": [
+      "豆腐ハンバーグ",
+      "豆腐汉堡排"
+    ],
+    "relativeIds": [
+      "hamburg-steak"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "omurice",
+    "name": "蛋包飯",
+    "aliases": [
+      "オムライス",
+      "日式蛋包飯",
+      "蛋包饭",
+      "日式蛋包饭"
+    ],
+    "relativeIds": [
+      "ketchup-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ketchup-fried-rice",
+    "name": "番茄醬炒飯",
+    "aliases": [
+      "蕃茄醬炒飯",
+      "拿坡里炒飯",
+      "番茄酱炒饭",
+      "西红柿酱炒饭",
+      "蕃茄酱炒饭",
+      "拿坡里炒饭"
+    ],
+    "relativeIds": [
+      "omurice",
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "napolitan",
+    "name": "拿坡里義大利麵",
+    "aliases": [
+      "ナポリタン",
+      "日式拿坡里麵",
+      "拿坡里意大利面",
+      "拿坡里意面",
+      "日式拿坡里面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mentaiko-pasta",
+    "name": "明太子義大利麵",
+    "aliases": [
+      "明太子奶油義大利麵",
+      "明太子パスタ",
+      "明太子意大利面",
+      "明太子意面",
+      "明太子奶油意大利面",
+      "明太子奶油意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "japanese-style-pasta",
+    "name": "和風義大利麵",
+    "aliases": [
+      "和風パスタ",
+      "日式義大利麵",
+      "和风意大利面",
+      "和风意面",
+      "日式意大利面",
+      "日式意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "wafu-steak",
+    "name": "和風牛排",
+    "aliases": [
+      "日式牛排",
+      "和風ステーキ",
+      "和风牛排"
+    ],
+    "relativeIds": [
+      "beef-steak-soy"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-steak-soy",
+    "name": "醬燒牛排",
+    "aliases": [
+      "日式醬油牛排",
+      "酱烧牛排",
+      "日式酱油牛排"
+    ],
+    "relativeIds": [
+      "wafu-steak"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "katsu-sando",
+    "name": "豬排三明治",
+    "aliases": [
+      "日式炸豬排三明治",
+      "カツサンド",
+      "猪排三明治",
+      "日式炸猪排三明治"
+    ],
+    "relativeIds": [
+      "tonkatsu",
+      "grilled-cheese",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fruit-sando",
+    "name": "水果三明治",
+    "aliases": [
+      "フルーツサンド"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "onigiri",
+    "name": "日式飯糰",
+    "aliases": [
+      "おにぎり",
+      "御飯糰",
+      "日式饭团",
+      "御饭团"
+    ],
+    "relativeIds": [
+      "yaki-onigiri",
+      "rice-ball-tuna"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yaki-onigiri",
+    "name": "烤飯糰",
+    "aliases": [
+      "焼きおにぎり",
+      "烤饭团"
+    ],
+    "relativeIds": [
+      "onigiri"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ochazuke",
+    "name": "茶泡飯",
+    "aliases": [
+      "お茶漬け",
+      "日式茶泡飯",
+      "茶泡饭",
+      "日式茶泡饭"
+    ],
+    "relativeIds": [
+      "salmon-ochazuke"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salmon-ochazuke",
+    "name": "鮭魚茶泡飯",
+    "aliases": [
+      "鮭魚お茶漬け",
+      "鲑鱼茶泡饭",
+      "三文鱼茶泡饭"
+    ],
+    "relativeIds": [
+      "ochazuke"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tamago-kake-gohan",
+    "name": "雞蛋拌飯",
+    "aliases": [
+      "卵かけご飯",
+      "TKG",
+      "生蛋拌飯",
+      "鸡蛋拌饭",
+      "生蛋拌饭"
+    ],
+    "relativeIds": [
+      "natto-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salmon-don",
+    "name": "鮭魚丼",
+    "aliases": [
+      "鮭魚蓋飯",
+      "鲑鱼丼",
+      "三文鱼丼",
+      "鲑鱼盖饭",
+      "三文鱼盖饭"
+    ],
+    "relativeIds": [
+      "chirashizushi",
+      "kaisen-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "negitoro-don",
+    "name": "蔥花鮪魚丼",
+    "aliases": [
+      "葱花鮪魚泥丼",
+      "ネギトロ丼",
+      "葱花鲔鱼丼",
+      "葱花金枪鱼丼",
+      "葱花鲔鱼泥丼",
+      "葱花金枪鱼泥丼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-mayo-rice",
+    "name": "鮪魚美乃滋飯",
+    "aliases": [
+      "鮪魚沙拉飯",
+      "鲔鱼美乃滋饭",
+      "金枪鱼蛋黄酱饭",
+      "鲔鱼沙拉饭",
+      "金枪鱼沙拉饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tendon",
+    "name": "天丼",
+    "aliases": [
+      "天婦羅丼",
+      "天ぷら丼",
+      "天妇罗丼"
+    ],
+    "relativeIds": [
+      "tempura"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yakitori-don",
+    "name": "燒鳥丼",
+    "aliases": [
+      "串燒丼",
+      "焼き鳥丼",
+      "烧鸟丼",
+      "串烧丼"
+    ],
+    "relativeIds": [
+      "yakitori"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yakitori",
+    "name": "日式烤雞肉串",
+    "aliases": [
+      "燒鳥",
+      "串燒雞肉",
+      "焼き鳥",
+      "日式烤鸡肉串",
+      "烧鸟",
+      "串烧鸡肉"
+    ],
+    "relativeIds": [
+      "yakitori-don",
+      "tsukune"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tsukune",
+    "name": "雞肉丸串",
+    "aliases": [
+      "つくね",
+      "日式雞肉丸",
+      "鸡肉丸串",
+      "日式鸡肉丸"
+    ],
+    "relativeIds": [
+      "yakitori"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yakisoba",
+    "name": "日式炒麵",
+    "aliases": [
+      "焼きそば",
+      "日式炒面"
+    ],
+    "relativeIds": [
+      "yaki-udon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yaki-udon",
+    "name": "炒烏龍麵",
+    "aliases": [
+      "焼きうどん",
+      "炒烏冬",
+      "炒乌龙面",
+      "炒乌冬"
+    ],
+    "relativeIds": [
+      "yakisoba",
+      "tsukimi-udon",
+      "tempura-udon",
+      "kake-udon",
+      "kitsune-udon",
+      "niku-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kake-udon",
+    "name": "清湯烏龍麵",
+    "aliases": [
+      "かけうどん",
+      "清湯烏冬",
+      "清汤乌龙面",
+      "清汤乌冬"
+    ],
+    "relativeIds": [
+      "kitsune-udon",
+      "tsukimi-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "niku-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kitsune-udon",
+    "name": "豆皮烏龍麵",
+    "aliases": [
+      "きつねうどん",
+      "狐狸烏龍",
+      "豆皮乌龙面",
+      "狐狸乌龙"
+    ],
+    "relativeIds": [
+      "kake-udon",
+      "tsukimi-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "niku-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "niku-udon",
+    "name": "肉烏龍麵",
+    "aliases": [
+      "肉うどん",
+      "牛肉烏龍麵",
+      "肉乌龙面",
+      "牛肉乌龙面"
+    ],
+    "relativeIds": [
+      "kake-udon",
+      "tsukimi-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "kitsune-udon",
+      "curry-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry-udon",
+    "name": "咖哩烏龍麵",
+    "aliases": [
+      "カレーうどん",
+      "咖哩烏冬",
+      "咖喱乌龙面",
+      "咖喱乌冬"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice",
+      "tsukimi-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "kake-udon",
+      "kitsune-udon",
+      "niku-udon",
+      "udon-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "zaru-soba",
+    "name": "日式蕎麥涼麵",
+    "aliases": [
+      "ざるそば",
+      "蕎麥麵",
+      "山藥泥蕎麥麵",
+      "とろろそば",
+      "日式荞麦凉面",
+      "荞麦面",
+      "山药泥荞麦面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tonjiru",
+    "name": "豬肉味噌湯",
+    "aliases": [
+      "豚汁",
+      "とん汁",
+      "猪肉味噌汤"
+    ],
+    "relativeIds": [
+      "miso-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clam-miso-soup",
+    "name": "蛤蜊味噌湯",
+    "aliases": [
+      "あさりの味噌汁",
+      "蛤蠣味噌湯",
+      "蛤蜊味噌汤",
+      "蛤蛎味噌汤"
+    ],
+    "relativeIds": [
+      "miso-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-miso-soup",
+    "name": "豆腐味噌湯",
+    "aliases": [
+      "豆腐みそ汁",
+      "豆腐味噌汤"
+    ],
+    "relativeIds": [
+      "miso-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "suimono",
+    "name": "日式清湯",
+    "aliases": [
+      "吸い物",
+      "日式高湯清湯",
+      "日式清汤",
+      "日式高汤清汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ozoni",
+    "name": "日式年糕湯",
+    "aliases": [
+      "お雑煮",
+      "雜煮",
+      "日式年糕汤",
+      "杂煮"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "udon-hot-pot",
+    "name": "鍋燒烏龍麵",
+    "aliases": [
+      "鍋焼きうどん",
+      "锅烧乌龙面"
+    ],
+    "relativeIds": [
+      "tsukimi-udon",
+      "tempura-udon",
+      "yaki-udon",
+      "kake-udon",
+      "kitsune-udon",
+      "niku-udon",
+      "curry-udon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "nabe",
+    "name": "日式火鍋",
+    "aliases": [
+      "鍋物",
+      "日式什錦鍋",
+      "日式火锅",
+      "锅物",
+      "日式什锦锅"
+    ],
+    "relativeIds": [
+      "hot-pot",
+      "spicy-hot-pot",
+      "suki-hot-pot",
+      "herbal-hot-pot",
+      "sour-cabbage-hot-pot",
+      "fish-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-nabe",
+    "name": "湯豆腐",
+    "aliases": [
+      "湯どうふ",
+      "汤豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "gyoza",
+    "name": "日式煎餃",
+    "aliases": [
+      "焼き餃子",
+      "日式煎饺"
+    ],
+    "relativeIds": [
+      "pot-stickers",
+      "korean-dumplings"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "agedashi-tofu",
+    "name": "揚出豆腐",
+    "aliases": [
+      "揚げ出し豆腐",
+      "扬出豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hiyayakko",
+    "name": "冷奴豆腐",
+    "aliases": [
+      "冷奴",
+      "日式涼拌豆腐",
+      "日式凉拌豆腐"
+    ],
+    "relativeIds": [
+      "cold-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "nikudofu",
+    "name": "肉豆腐",
+    "aliases": [],
+    "relativeIds": [
+      "nikujaga"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gomoku-mame",
+    "name": "五目豆",
+    "aliases": [
+      "五目煮"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hijiki-nimono",
+    "name": "羊栖菜煮物",
+    "aliases": [
+      "ひじき煮",
+      "鹿尾菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kinpira-gobo",
+    "name": "金平牛蒡",
+    "aliases": [
+      "きんぴらごぼう",
+      "金平"
+    ],
+    "relativeIds": [
+      "kinpira-lotus"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kinpira-lotus",
+    "name": "金平蓮藕",
+    "aliases": [
+      "きんぴられんこん",
+      "金平莲藕"
+    ],
+    "relativeIds": [
+      "kinpira-gobo"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "simmered-daikon",
+    "name": "煮蘿蔔",
+    "aliases": [
+      "ふろふき大根",
+      "日式燉蘿蔔",
+      "煮萝卜",
+      "日式炖萝卜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "goma-ae",
+    "name": "胡麻涼拌菠菜",
+    "aliases": [
+      "ごま和え",
+      "芝麻涼拌",
+      "胡麻凉拌菠菜",
+      "芝麻凉拌"
+    ],
+    "relativeIds": [
+      "cold-spinach"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tsukemono",
+    "name": "日式醃漬小菜",
+    "aliases": [
+      "漬物",
+      "日式泡菜",
+      "日式腌渍小菜",
+      "渍物"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sunomono",
+    "name": "醋拌小黃瓜",
+    "aliases": [
+      "酢の物",
+      "日式醋物",
+      "醋拌小黄瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-salad",
+    "name": "豆腐沙拉",
+    "aliases": [
+      "豆腐サラダ"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "saba-miso",
+    "name": "味噌煮鯖魚",
+    "aliases": [
+      "鯖味噌煮",
+      "さばの味噌煮",
+      "味噌煮鲭鱼",
+      "鲭味噌煮"
+    ],
+    "relativeIds": [
+      "grilled-mackerel"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salmon-shioyaki",
+    "name": "鹽烤鮭魚",
+    "aliases": [
+      "塩鮭",
+      "鹽烤鮭",
+      "盐烤鲑鱼",
+      "盐烤三文鱼",
+      "塩鲑",
+      "盐烤鲑"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "nimono-fish",
+    "name": "日式煮魚",
+    "aliases": [
+      "魚の煮付け",
+      "煮付け",
+      "日式煮鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "buri-teriyaki",
+    "name": "照燒鰤魚",
+    "aliases": [
+      "ぶりの照り焼き",
+      "照燒鰆魚",
+      "照烧𫚕鱼",
+      "照烧䲠鱼"
+    ],
+    "relativeIds": [
+      "teriyaki-salmon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-eel",
+    "name": "蒲燒鰻",
+    "aliases": [
+      "うなぎの蒲焼き",
+      "烤鰻魚",
+      "蒲烧鳗",
+      "烤鳗鱼"
+    ],
+    "relativeIds": [
+      "unagi-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mentai-tamago",
+    "name": "明太子玉子燒",
+    "aliases": [
+      "明太子玉子焼き",
+      "明太子玉子烧"
+    ],
+    "relativeIds": [
+      "tamagoyaki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-nanban",
+    "name": "南蠻雞",
+    "aliases": [
+      "チキン南蛮",
+      "宮崎炸雞",
+      "南蛮鸡",
+      "宫崎炸鸡"
+    ],
+    "relativeIds": [
+      "karaage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tori-teriyaki-don",
+    "name": "照燒雞肉丼",
+    "aliases": [
+      "照り焼きチキン丼",
+      "照烧鸡肉丼"
+    ],
+    "relativeIds": [
+      "teriyaki-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "soboro-don",
+    "name": "三色丼",
+    "aliases": [
+      "そぼろ丼",
+      "雞肉鬆蓋飯",
+      "三色飯",
+      "鸡肉松盖饭",
+      "三色饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "keema-curry",
+    "name": "乾咖哩",
+    "aliases": [
+      "キーマカレー",
+      "肉末咖哩",
+      "干咖喱",
+      "肉末咖喱"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "spinach-curry",
+    "name": "菠菜咖哩",
+    "aliases": [
+      "ほうれん草カレー",
+      "菠菜咖喱"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-curry",
+    "name": "蔬菜咖哩",
+    "aliases": [
+      "野菜カレー",
+      "蔬菜咖喱"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-curry",
+    "name": "海鮮咖哩",
+    "aliases": [
+      "シーフードカレー",
+      "海鲜咖喱"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry-bread",
+    "name": "咖哩麵包",
+    "aliases": [
+      "カレーパン",
+      "咖喱面包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hayashi-rice",
+    "name": "牛肉燴飯",
+    "aliases": [
+      "ハヤシライス",
+      "日式燴牛肉飯",
+      "牛肉烩饭",
+      "日式烩牛肉饭"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-stew",
+    "name": "奶油燉菜",
+    "aliases": [
+      "クリームシチュー",
+      "白醬燉菜",
+      "奶油燉菜飯",
+      "奶油炖菜",
+      "白酱炖菜",
+      "奶油炖菜饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "doria",
+    "name": "焗烤飯",
+    "aliases": [
+      "ドリア",
+      "奶油焗飯",
+      "焗烤饭",
+      "奶油焗饭"
+    ],
+    "relativeIds": [
+      "gratin-jp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gratin-jp",
+    "name": "日式焗烤",
+    "aliases": [
+      "グラタン",
+      "焗烤通心粉"
+    ],
+    "relativeIds": [
+      "doria"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "takoyaki",
+    "name": "章魚燒",
+    "aliases": [
+      "たこ焼き",
+      "章鱼烧"
+    ],
+    "relativeIds": [
+      "okonomiyaki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dango",
+    "name": "糰子",
+    "aliases": [
+      "団子",
+      "日式糯米丸子",
+      "团子"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "carbonara",
+    "name": "奶油培根義大利麵",
+    "aliases": [
+      "培根蛋麵",
+      "carbonara",
+      "卡波納拉",
+      "培根蛋義大利麵",
+      "奶油培根意大利面",
+      "奶油培根意面",
+      "培根蛋面",
+      "卡波纳拉",
+      "培根蛋意大利面",
+      "培根蛋意面"
+    ],
+    "relativeIds": [
+      "alfredo-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "alfredo-pasta",
+    "name": "奶油白醬義大利麵",
+    "aliases": [
+      "白醬義大利麵",
+      "alfredo",
+      "阿福杜",
+      "奶油白酱意大利面",
+      "奶油白酱意面",
+      "白酱意大利面",
+      "白酱意面"
+    ],
+    "relativeIds": [
+      "carbonara",
+      "mushroom-cream-pasta",
+      "chicken-cream-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pesto-pasta",
+    "name": "青醬義大利麵",
+    "aliases": [
+      "羅勒青醬麵",
+      "pesto",
+      "青酱意大利面",
+      "青酱意面",
+      "罗勒青酱面"
+    ],
+    "relativeIds": [
+      "aglio-olio"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "aglio-olio",
+    "name": "蒜香橄欖油義大利麵",
+    "aliases": [
+      "aglio e olio",
+      "蒜辣義大利麵",
+      "油蒜義大利麵",
+      "蒜香橄榄油意大利面",
+      "蒜香橄榄油意面",
+      "蒜辣意大利面",
+      "蒜辣意面",
+      "油蒜意大利面",
+      "油蒜意面"
+    ],
+    "relativeIds": [
+      "pesto-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "arrabbiata",
+    "name": "辣味番茄義大利麵",
+    "aliases": [
+      "arrabbiata",
+      "辣番茄麵",
+      "辣味番茄意大利面",
+      "辣味西红柿意面",
+      "辣番茄面",
+      "辣西红柿面"
+    ],
+    "relativeIds": [
+      "tomato-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-pasta",
+    "name": "番茄義大利麵",
+    "aliases": [
+      "紅醬義大利麵",
+      "番茄紅醬麵",
+      "番茄意大利面",
+      "西红柿意面",
+      "红酱意大利面",
+      "红酱意面",
+      "番茄红酱面",
+      "西红柿红酱面"
+    ],
+    "relativeIds": [
+      "arrabbiata",
+      "spaghetti-meat-sauce"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bolognese-penne",
+    "name": "肉醬筆管麵",
+    "aliases": [
+      "肉醬通心粉",
+      "肉酱笔管面",
+      "肉酱通心粉"
+    ],
+    "relativeIds": [
+      "spaghetti-meat-sauce"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-pasta",
+    "name": "海鮮義大利麵",
+    "aliases": [
+      "海鮮麵",
+      "海鲜意大利面",
+      "海鲜意面",
+      "海鲜面"
+    ],
+    "relativeIds": [
+      "clam-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clam-pasta",
+    "name": "蛤蜊義大利麵",
+    "aliases": [
+      "白酒蛤蜊麵",
+      "vongole",
+      "蛤蠣義大利麵",
+      "蛤蜊意大利面",
+      "蛤蜊意面",
+      "白酒蛤蜊面",
+      "蛤蛎意大利面",
+      "蛤蛎意面"
+    ],
+    "relativeIds": [
+      "seafood-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-pasta",
+    "name": "鮮蝦義大利麵",
+    "aliases": [
+      "蝦仁義大利麵",
+      "鲜虾意大利面",
+      "鲜虾意面",
+      "虾仁意大利面",
+      "虾仁意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mushroom-cream-pasta",
+    "name": "奶油蘑菇義大利麵",
+    "aliases": [
+      "奶油野菇麵",
+      "白醬蘑菇麵",
+      "奶油蘑菇意大利面",
+      "奶油蘑菇意面",
+      "奶油野菇面",
+      "白酱蘑菇面"
+    ],
+    "relativeIds": [
+      "alfredo-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-pasta",
+    "name": "鮪魚義大利麵",
+    "aliases": [
+      "鮪魚番茄義大利麵",
+      "鲔鱼意大利面",
+      "金枪鱼意面",
+      "鲔鱼番茄意大利面",
+      "金枪鱼西红柿意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-cream-pasta",
+    "name": "奶油雞肉義大利麵",
+    "aliases": [
+      "奶油雞肉麵",
+      "奶油鸡肉意大利面",
+      "奶油鸡肉意面",
+      "奶油鸡肉面"
+    ],
+    "relativeIds": [
+      "alfredo-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cheese-pasta",
+    "name": "起司義大利麵",
+    "aliases": [
+      "三重起司義大利麵",
+      "起司意大利面",
+      "芝士意面",
+      "三重起司意大利面",
+      "三重芝士意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lasagna",
+    "name": "千層麵",
+    "aliases": [
+      "烤千層麵",
+      "lasagna",
+      "千层面",
+      "烤千层面"
+    ],
+    "relativeIds": [
+      "baked-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "baked-pasta",
+    "name": "焗烤義大利麵",
+    "aliases": [
+      "焗烤麵",
+      "焗烤意大利面",
+      "焗烤意面",
+      "焗烤面"
+    ],
+    "relativeIds": [
+      "lasagna"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ravioli",
+    "name": "義大利餃",
+    "aliases": [
+      "ravioli",
+      "意大利饺"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "gnocchi",
+    "name": "馬鈴薯麵疙瘩",
+    "aliases": [
+      "義大利麵疙瘩",
+      "gnocchi",
+      "马铃薯面疙瘩",
+      "土豆面疙瘩",
+      "意大利面疙瘩",
+      "意面疙瘩"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "macaroni-soup",
+    "name": "通心粉蔬菜湯",
+    "aliases": [
+      "義大利蔬菜湯",
+      "minestrone",
+      "通心粉蔬菜汤",
+      "意大利蔬菜汤"
+    ],
+    "relativeIds": [
+      "minestrone"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "minestrone",
+    "name": "義式蔬菜湯",
+    "aliases": [
+      "义式蔬菜汤"
+    ],
+    "relativeIds": [
+      "macaroni-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "risotto",
+    "name": "義式燉飯",
+    "aliases": [
+      "燉飯",
+      "risotto",
+      "义式炖饭",
+      "炖饭"
+    ],
+    "relativeIds": [
+      "mushroom-risotto",
+      "seafood-risotto",
+      "pumpkin-risotto",
+      "paella",
+      "chicken-risotto",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mushroom-risotto",
+    "name": "野菇燉飯",
+    "aliases": [
+      "蘑菇燉飯",
+      "野菇炖饭",
+      "蘑菇炖饭"
+    ],
+    "relativeIds": [
+      "risotto",
+      "seafood-risotto",
+      "pumpkin-risotto",
+      "paella",
+      "chicken-risotto",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-risotto",
+    "name": "海鮮燉飯",
+    "aliases": [
+      "海鮮義式燉飯",
+      "海鲜炖饭",
+      "海鲜义式炖饭"
+    ],
+    "relativeIds": [
+      "risotto",
+      "mushroom-risotto",
+      "pumpkin-risotto",
+      "paella",
+      "chicken-risotto",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pumpkin-risotto",
+    "name": "南瓜燉飯",
+    "aliases": [
+      "南瓜起司燉飯",
+      "南瓜炖饭",
+      "南瓜起司炖饭",
+      "南瓜芝士炖饭"
+    ],
+    "relativeIds": [
+      "risotto",
+      "mushroom-risotto",
+      "seafood-risotto",
+      "paella",
+      "chicken-risotto",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "paella",
+    "name": "西班牙海鮮燉飯",
+    "aliases": [
+      "西班牙燉飯",
+      "paella",
+      "西班牙海鲜炖饭",
+      "西班牙炖饭"
+    ],
+    "relativeIds": [
+      "seafood-risotto",
+      "risotto",
+      "mushroom-risotto",
+      "pumpkin-risotto",
+      "chicken-risotto",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-risotto",
+    "name": "雞肉燉飯",
+    "aliases": [
+      "白醬雞肉燉飯",
+      "鸡肉炖饭",
+      "白酱鸡肉炖饭"
+    ],
+    "relativeIds": [
+      "risotto",
+      "mushroom-risotto",
+      "seafood-risotto",
+      "pumpkin-risotto",
+      "paella",
+      "tomato-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pizza",
+    "name": "披薩",
+    "aliases": [
+      "pizza",
+      "比薩",
+      "瑪格麗特披薩",
+      "瑪格麗特比薩",
+      "墨西哥薄餅披薩",
+      "薄餅披薩",
+      "饢餅披薩",
+      "餅皮披薩",
+      "披萨",
+      "比萨",
+      "玛格丽特披萨",
+      "玛格丽特比萨",
+      "墨西哥薄饼披萨",
+      "薄饼披萨",
+      "馕饼披萨",
+      "饼皮披萨"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bruschetta",
+    "name": "義式烤麵包",
+    "aliases": [
+      "bruschetta",
+      "香蒜麵包片",
+      "义式烤面包",
+      "香蒜面包片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-bread",
+    "name": "蒜香麵包",
+    "aliases": [
+      "大蒜麵包",
+      "蒜味吐司",
+      "蒜香面包",
+      "大蒜面包"
+    ],
+    "relativeIds": [
+      "garlic-toast"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cheese-toast",
+    "name": "起司吐司",
+    "aliases": [
+      "焗烤吐司",
+      "芝士吐司"
+    ],
+    "relativeIds": [
+      "grilled-cheese"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-sandwich",
+    "name": "蛋三明治",
+    "aliases": [
+      "蛋沙拉三明治",
+      "玉子三明治",
+      "日式蛋沙拉三明治",
+      "たまごサンド"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-sandwich",
+    "name": "鮪魚三明治",
+    "aliases": [
+      "鮪魚沙拉三明治",
+      "鲔鱼三明治",
+      "金枪鱼三明治",
+      "鲔鱼沙拉三明治",
+      "金枪鱼沙拉三明治"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "club-sandwich",
+    "name": "總匯三明治",
+    "aliases": [
+      "club sandwich",
+      "总汇三明治"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "blt-sandwich",
+    "name": "培根生菜番茄三明治",
+    "aliases": [
+      "BLT",
+      "BLT三明治",
+      "培根生菜西红柿三明治"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "chicken-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-sandwich",
+    "name": "雞肉三明治",
+    "aliases": [
+      "烤雞三明治",
+      "鸡肉三明治",
+      "烤鸡三明治"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "sandwich-taiwan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "hot-dog",
+    "name": "熱狗",
+    "aliases": [
+      "熱狗堡",
+      "hotdog",
+      "热狗",
+      "热狗堡"
+    ],
+    "relativeIds": [
+      "corn-dog"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-dog",
+    "name": "玉米熱狗",
+    "aliases": [
+      "美式熱狗棒",
+      "玉米热狗",
+      "美式热狗棒"
+    ],
+    "relativeIds": [
+      "hot-dog"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "hamburger",
+    "name": "漢堡",
+    "aliases": [
+      "牛肉漢堡",
+      "hamburger",
+      "蔬菜漢堡",
+      "素漢堡",
+      "魚排堡",
+      "魚堡",
+      "汉堡",
+      "牛肉汉堡",
+      "蔬菜汉堡",
+      "素汉堡",
+      "鱼排堡",
+      "鱼堡"
+    ],
+    "relativeIds": [
+      "cheeseburger",
+      "chicken-burger"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-burger",
+    "name": "雞腿堡",
+    "aliases": [
+      "炸雞堡",
+      "雞肉漢堡",
+      "鸡腿堡",
+      "炸鸡堡",
+      "鸡肉汉堡"
+    ],
+    "relativeIds": [
+      "hamburger"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "taco",
+    "name": "墨西哥塔可",
+    "aliases": [
+      "taco",
+      "塔可餅",
+      "塔可饼"
+    ],
+    "relativeIds": [
+      "burrito"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "burrito",
+    "name": "墨西哥捲餅",
+    "aliases": [
+      "burrito",
+      "墨西哥捲",
+      "墨西哥卷饼",
+      "墨西哥卷"
+    ],
+    "relativeIds": [
+      "taco",
+      "chicken-quesadilla",
+      "fajita"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "nachos",
+    "name": "墨西哥玉米片",
+    "aliases": [
+      "nachos",
+      "起司玉米片",
+      "芝士玉米片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fajita",
+    "name": "法士達",
+    "aliases": [
+      "fajita",
+      "墨西哥烤雞肉",
+      "法士达",
+      "墨西哥烤鸡肉"
+    ],
+    "relativeIds": [
+      "burrito"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chili-con-carne",
+    "name": "墨西哥辣肉醬",
+    "aliases": [
+      "辣豆醬",
+      "墨西哥辣肉酱",
+      "辣豆酱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "baked-potato",
+    "name": "烤馬鈴薯",
+    "aliases": [
+      "baked potato",
+      "烤马铃薯",
+      "烤土豆"
+    ],
+    "relativeIds": [
+      "roasted-potatoes"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-salad",
+    "name": "馬鈴薯沙拉",
+    "aliases": [
+      "薯仔沙拉",
+      "potato salad",
+      "日式馬鈴薯沙拉",
+      "ポテトサラダ",
+      "马铃薯沙拉",
+      "土豆沙拉",
+      "日式马铃薯沙拉",
+      "日式土豆沙拉"
+    ],
+    "relativeIds": [
+      "mashed-potatoes"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-salad",
+    "name": "蛋沙拉",
+    "aliases": [
+      "雞蛋沙拉",
+      "鸡蛋沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "coleslaw",
+    "name": "高麗菜沙拉",
+    "aliases": [
+      "coleslaw",
+      "美式高麗菜沙拉",
+      "美式涼拌高麗菜",
+      "高丽菜沙拉",
+      "包菜沙拉",
+      "美式高丽菜沙拉",
+      "美式包菜沙拉",
+      "美式凉拌高丽菜",
+      "美式凉拌包菜"
+    ],
+    "relativeIds": [
+      "cold-cabbage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garden-salad",
+    "name": "生菜沙拉",
+    "aliases": [
+      "田園沙拉",
+      "蔬菜沙拉",
+      "田园沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-salad",
+    "name": "鮪魚沙拉",
+    "aliases": [
+      "鲔鱼沙拉",
+      "金枪鱼沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-breast-salad",
+    "name": "雞胸肉沙拉",
+    "aliases": [
+      "雞胸沙拉",
+      "鸡胸肉沙拉",
+      "鸡胸沙拉"
+    ],
+    "relativeIds": [
+      "caesar-chicken-salad"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-avocado-salad",
+    "name": "酪梨鮮蝦沙拉",
+    "aliases": [
+      "酪梨蝦沙拉",
+      "酪梨鲜虾沙拉",
+      "牛油果鲜虾沙拉",
+      "酪梨虾沙拉",
+      "牛油果虾沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fruit-salad",
+    "name": "水果沙拉",
+    "aliases": [
+      "綜合水果沙拉",
+      "综合水果沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "macaroni-salad",
+    "name": "通心粉沙拉",
+    "aliases": [
+      "馬卡洛尼沙拉",
+      "日式通心粉沙拉",
+      "マカロニサラダ",
+      "马卡洛尼沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pasta-salad",
+    "name": "義大利麵沙拉",
+    "aliases": [
+      "冷義大利麵沙拉",
+      "意大利面沙拉",
+      "意面沙拉",
+      "冷意大利面沙拉",
+      "冷意面沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "greek-salad",
+    "name": "希臘沙拉",
+    "aliases": [
+      "greek salad",
+      "希腊沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-mozzarella",
+    "name": "番茄起司沙拉",
+    "aliases": [
+      "卡布里沙拉",
+      "caprese",
+      "西红柿芝士沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-salad",
+    "name": "玉米沙拉",
+    "aliases": [
+      "玉米粒沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "seaweed-salad",
+    "name": "海帶芽沙拉",
+    "aliases": [
+      "海藻沙拉",
+      "海带芽沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "quinoa-salad",
+    "name": "藜麥沙拉",
+    "aliases": [
+      "藜麦沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-steak",
+    "name": "煎牛排",
+    "aliases": [
+      "香煎牛排",
+      "牛排",
+      "蒜香奶油牛排",
+      "奶油蒜香牛肉"
+    ],
+    "relativeIds": [
+      "pepper-steak",
+      "pork-chop-steak"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pepper-steak",
+    "name": "黑胡椒牛排",
+    "aliases": [],
+    "relativeIds": [
+      "beef-steak"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-chop-steak",
+    "name": "煎豬排",
+    "aliases": [
+      "香煎豬排",
+      "西式豬排",
+      "煎猪排",
+      "香煎猪排",
+      "西式猪排"
+    ],
+    "relativeIds": [
+      "beef-steak"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-steak",
+    "name": "香煎雞腿排",
+    "aliases": [
+      "雞腿排",
+      "香煎雞排",
+      "香煎鸡腿排",
+      "鸡腿排",
+      "香煎鸡排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lamb-chops",
+    "name": "香煎羊排",
+    "aliases": [
+      "煎羊排",
+      "羊小排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salmon-steak",
+    "name": "煎鮭魚排",
+    "aliases": [
+      "煎鲑鱼排",
+      "煎三文鱼排"
+    ],
+    "relativeIds": [
+      "pan-fried-salmon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cod-fish",
+    "name": "香煎鱈魚",
+    "aliases": [
+      "煎鱈魚",
+      "香煎鳕鱼",
+      "煎鳕鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-steak",
+    "name": "香煎鮪魚排",
+    "aliases": [
+      "鮪魚排",
+      "香煎鲔鱼排",
+      "香煎金枪鱼排",
+      "鲔鱼排",
+      "金枪鱼排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sea-bass",
+    "name": "香煎鱸魚",
+    "aliases": [
+      "煎鱸魚",
+      "香煎鲈鱼",
+      "煎鲈鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-and-chips",
+    "name": "炸魚薯條",
+    "aliases": [
+      "fish and chips",
+      "炸鱼薯条"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fries",
+    "name": "薯條",
+    "aliases": [
+      "炸薯條",
+      "french fries",
+      "薯条",
+      "炸薯条"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-wedges",
+    "name": "烤薯角",
+    "aliases": [
+      "薯角",
+      "烤馬鈴薯角",
+      "烤马铃薯角",
+      "烤土豆角"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hash-brown",
+    "name": "薯餅",
+    "aliases": [
+      "hash brown",
+      "薯饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "onion-rings",
+    "name": "洋蔥圈",
+    "aliases": [
+      "炸洋蔥圈",
+      "洋葱圈",
+      "炸洋葱圈"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-nuggets",
+    "name": "雞塊",
+    "aliases": [
+      "chicken nuggets",
+      "炸雞塊",
+      "鸡块",
+      "炸鸡块"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-chicken-western",
+    "name": "美式炸雞",
+    "aliases": [
+      "fried chicken",
+      "美式炸鸡"
+    ],
+    "relativeIds": [
+      "karaage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-tenders",
+    "name": "雞柳條",
+    "aliases": [
+      "炸雞柳",
+      "chicken tenders",
+      "鸡柳条",
+      "炸鸡柳"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "buffalo-wings",
+    "name": "辣雞翅",
+    "aliases": [
+      "水牛城雞翅",
+      "辣鸡翅",
+      "水牛城鸡翅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "roast-chicken",
+    "name": "烤全雞",
+    "aliases": [
+      "烤雞",
+      "roast chicken",
+      "檸檬烤雞",
+      "檸檬香草烤雞",
+      "烤全鸡",
+      "烤鸡",
+      "柠檬烤鸡",
+      "柠檬香草烤鸡"
+    ],
+    "relativeIds": [
+      "roast-chicken-potatoes"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "roast-chicken-drumstick",
+    "name": "烤雞腿",
+    "aliases": [
+      "烤箱烤雞腿",
+      "烤棒棒腿",
+      "烤鸡腿",
+      "烤箱烤鸡腿"
+    ],
+    "relativeIds": [
+      "roast-chicken-potatoes"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oven-chicken-wings",
+    "name": "烤雞翅",
+    "aliases": [
+      "烤箱雞翅",
+      "烤鸡翅",
+      "烤箱鸡翅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "roast-pork",
+    "name": "烤豬肉",
+    "aliases": [
+      "烤豬里肌",
+      "烤猪肉",
+      "烤猪里肌"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bbq-chicken",
+    "name": "BBQ烤雞",
+    "aliases": [
+      "烤肉醬雞肉",
+      "BBQ烤鸡",
+      "烤肉酱鸡肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bbq-pork-neck",
+    "name": "烤豬頸肉",
+    "aliases": [
+      "烤松阪豬",
+      "烤猪颈肉",
+      "烤松阪猪"
+    ],
+    "relativeIds": [
+      "thai-pork-neck"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oven-vegetables",
+    "name": "烤蔬菜",
+    "aliases": [
+      "烤時蔬",
+      "roasted vegetables",
+      "烤时蔬"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "roasted-potatoes",
+    "name": "烤馬鈴薯塊",
+    "aliases": [
+      "香料烤馬鈴薯",
+      "烤马铃薯块",
+      "烤土豆块",
+      "香料烤马铃薯",
+      "香料烤土豆"
+    ],
+    "relativeIds": [
+      "baked-potato"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "roasted-pumpkin",
+    "name": "烤南瓜",
+    "aliases": [
+      "烤箱南瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "roasted-sweet-potato",
+    "name": "烤地瓜",
+    "aliases": [
+      "烤番薯",
+      "烤蕃薯",
+      "烤红薯"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "roasted-broccoli",
+    "name": "烤青花菜",
+    "aliases": [
+      "烤花椰菜",
+      "烤西兰花"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-corn",
+    "name": "烤玉米",
+    "aliases": [
+      "醬烤玉米",
+      "台式烤玉米",
+      "酱烤玉米"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-vegetables",
+    "name": "烤蔬菜串",
+    "aliases": [
+      "烤野菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sauteed-mushrooms",
+    "name": "奶油炒蘑菇",
+    "aliases": [
+      "奶油煎蘑菇"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sauteed-asparagus",
+    "name": "煎蘆筍",
+    "aliases": [
+      "奶油蘆筍",
+      "煎芦笋",
+      "奶油芦笋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ratatouille",
+    "name": "普羅旺斯燉菜",
+    "aliases": [
+      "ratatouille",
+      "法式燉蔬菜",
+      "普罗旺斯炖菜",
+      "法式炖蔬菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-mushroom-soup",
+    "name": "奶油蘑菇濃湯",
+    "aliases": [
+      "蘑菇濃湯",
+      "蘑菇湯",
+      "奶油蘑菇浓汤",
+      "蘑菇浓汤",
+      "蘑菇汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-chowder",
+    "name": "玉米濃湯",
+    "aliases": [
+      "corn soup",
+      "玉米浓汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "clam-chowder",
+    "name": "蛤蜊巧達濃湯",
+    "aliases": [
+      "蛤蜊濃湯",
+      "clam chowder",
+      "蛤蜊巧达浓汤",
+      "蛤蜊浓汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-soup",
+    "name": "馬鈴薯濃湯",
+    "aliases": [
+      "薯仔濃湯",
+      "马铃薯浓汤",
+      "土豆浓汤",
+      "薯仔浓汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-soup",
+    "name": "番茄湯",
+    "aliases": [
+      "蕃茄湯",
+      "番茄濃湯",
+      "番茄汤",
+      "西红柿汤",
+      "蕃茄汤",
+      "番茄浓汤",
+      "西红柿浓汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "onion-soup",
+    "name": "洋蔥湯",
+    "aliases": [
+      "法式洋蔥湯",
+      "焗烤洋蔥湯",
+      "洋葱汤",
+      "法式洋葱汤",
+      "焗烤洋葱汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "borscht",
+    "name": "羅宋湯",
+    "aliases": [
+      "borscht",
+      "罗宋汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "broccoli-soup",
+    "name": "青花菜濃湯",
+    "aliases": [
+      "花椰菜濃湯",
+      "青花菜浓汤",
+      "西兰花浓汤",
+      "花椰菜浓汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-soup-western",
+    "name": "雞肉蔬菜湯",
+    "aliases": [
+      "西式雞湯",
+      "鸡肉蔬菜汤",
+      "西式鸡汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-stew",
+    "name": "燉牛肉",
+    "aliases": [
+      "紅酒燉牛肉",
+      "beef stew",
+      "日式燉牛肉",
+      "ビーフシチュー",
+      "炖牛肉",
+      "红酒炖牛肉",
+      "日式炖牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pot-roast",
+    "name": "燉烤牛肉",
+    "aliases": [
+      "pot roast",
+      "炖烤牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "meatballs-tomato",
+    "name": "番茄肉丸",
+    "aliases": [
+      "義式肉丸",
+      "meatballs",
+      "西红柿肉丸",
+      "义式肉丸"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "spaghetti-meatballs",
+    "name": "肉丸義大利麵",
+    "aliases": [
+      "肉丸麵",
+      "肉丸意大利面",
+      "肉丸意面",
+      "肉丸面"
+    ],
+    "relativeIds": [
+      "spaghetti-meat-sauce"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "meatloaf",
+    "name": "肉糕",
+    "aliases": [
+      "meatloaf",
+      "烤肉餅",
+      "烤肉饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stuffed-peppers-oven",
+    "name": "烤釀甜椒",
+    "aliases": [
+      "焗烤甜椒",
+      "烤酿甜椒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "quiche",
+    "name": "法式鹹派",
+    "aliases": [
+      "鹹派",
+      "quiche",
+      "法式咸派",
+      "咸派"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "frittata",
+    "name": "義式烘蛋",
+    "aliases": [
+      "frittata",
+      "义式烘蛋"
+    ],
+    "relativeIds": [
+      "omelette"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "omelette",
+    "name": "歐姆蛋",
+    "aliases": [
+      "omelette",
+      "西式蛋捲",
+      "起司歐姆蛋",
+      "起司蛋捲",
+      "欧姆蛋",
+      "西式蛋卷",
+      "起司欧姆蛋",
+      "芝士欧姆蛋",
+      "起司蛋卷",
+      "芝士蛋卷"
+    ],
+    "relativeIds": [
+      "frittata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "poached-egg",
+    "name": "水波蛋",
+    "aliases": [
+      "poached egg"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shakshuka",
+    "name": "北非蛋",
+    "aliases": [
+      "shakshuka",
+      "番茄燉蛋",
+      "番茄炖蛋",
+      "西红柿炖蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bacon-eggs",
+    "name": "培根煎蛋",
+    "aliases": [
+      "培根蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sausage-eggs",
+    "name": "香腸煎蛋",
+    "aliases": [
+      "香腸蛋",
+      "香肠煎蛋",
+      "香肠蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "baked-beans",
+    "name": "焗豆",
+    "aliases": [
+      "焗烤豆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-butter-chicken",
+    "name": "蒜香奶油雞",
+    "aliases": [
+      "奶油蒜味雞肉",
+      "蒜香奶油鸡",
+      "奶油蒜味鸡肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-chicken",
+    "name": "奶油燴雞",
+    "aliases": [
+      "白醬燴雞",
+      "奶油烩鸡",
+      "白酱烩鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-parmesan",
+    "name": "帕馬森烤雞",
+    "aliases": [
+      "帕瑪森炸雞排",
+      "帕马森烤鸡",
+      "帕玛森炸鸡排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-shrimp",
+    "name": "奶油蝦",
+    "aliases": [
+      "奶油白醬蝦",
+      "奶油虾",
+      "奶油白酱虾"
+    ],
+    "relativeIds": [
+      "garlic-butter-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-scampi",
+    "name": "蒜蝦義大利麵",
+    "aliases": [
+      "scampi",
+      "蒜虾意大利面",
+      "蒜虾意面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-salmon",
+    "name": "奶油鮭魚",
+    "aliases": [
+      "奶油白醬鮭魚",
+      "奶油鲑鱼",
+      "奶油三文鱼",
+      "奶油白酱鲑鱼",
+      "奶油白酱三文鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "crab-cake",
+    "name": "蟹肉餅",
+    "aliases": [
+      "crab cake",
+      "蟹肉饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-casserole",
+    "name": "鮪魚焗烤",
+    "aliases": [
+      "鮪魚焗烤麵",
+      "鲔鱼焗烤",
+      "金枪鱼焗烤",
+      "鲔鱼焗烤面",
+      "金枪鱼焗烤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-gratin",
+    "name": "法式焗烤馬鈴薯",
+    "aliases": [
+      "gratin dauphinois",
+      "法式焗烤马铃薯",
+      "法式焗烤土豆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "broccoli-cheese",
+    "name": "起司焗花椰菜",
+    "aliases": [
+      "焗烤青花菜",
+      "芝士焗花椰菜",
+      "焗烤西兰花"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-gratin",
+    "name": "焗烤蝦仁",
+    "aliases": [
+      "奶油焗蝦",
+      "焗烤虾仁",
+      "奶油焗虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-gratin",
+    "name": "焗烤海鮮",
+    "aliases": [
+      "白醬焗海鮮",
+      "焗烤海鲜",
+      "白酱焗海鲜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-jjigae",
+    "name": "泡菜鍋",
+    "aliases": [
+      "김치찌개",
+      "泡菜湯",
+      "韓式泡菜鍋",
+      "泡菜火鍋",
+      "泡菜锅",
+      "泡菜汤",
+      "韩式泡菜锅",
+      "泡菜火锅"
+    ],
+    "relativeIds": [
+      "budae-jjigae",
+      "kimchi-pork",
+      "sundubu-jjigae"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "budae-jjigae",
+    "name": "部隊鍋",
+    "aliases": [
+      "부대찌개",
+      "部隊火鍋",
+      "部队锅",
+      "部队火锅"
+    ],
+    "relativeIds": [
+      "kimchi-jjigae"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sundubu-jjigae",
+    "name": "豆腐鍋",
+    "aliases": [
+      "순두부찌개",
+      "嫩豆腐鍋",
+      "韓式豆腐煲",
+      "豆腐锅",
+      "嫩豆腐锅",
+      "韩式豆腐煲"
+    ],
+    "relativeIds": [
+      "kimchi-jjigae"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "doenjang-jjigae",
+    "name": "大醬湯",
+    "aliases": [
+      "된장찌개",
+      "韓式味噌鍋",
+      "大酱汤",
+      "韩式味噌锅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bibimbap",
+    "name": "韓式拌飯",
+    "aliases": [
+      "비빔밥",
+      "石鍋拌飯",
+      "韩式拌饭",
+      "石锅拌饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-fried-rice",
+    "name": "泡菜炒飯",
+    "aliases": [
+      "김치볶음밥",
+      "韓式泡菜炒飯",
+      "培根泡菜炒飯",
+      "韓式炒飯",
+      "볶음밥",
+      "泡菜炒饭",
+      "韩式泡菜炒饭",
+      "培根泡菜炒饭",
+      "韩式炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimbap",
+    "name": "紫菜包飯",
+    "aliases": [
+      "김밥",
+      "韓式海苔飯捲",
+      "韓式飯捲",
+      "紫菜包饭",
+      "韩式海苔饭卷",
+      "韩式饭卷"
+    ],
+    "relativeIds": [
+      "tuna-kimbap"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tuna-kimbap",
+    "name": "鮪魚紫菜包飯",
+    "aliases": [
+      "참치김밥",
+      "鲔鱼紫菜包饭",
+      "金枪鱼紫菜包饭"
+    ],
+    "relativeIds": [
+      "kimbap"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tteokbokki",
+    "name": "辣炒年糕",
+    "aliases": [
+      "떡볶이",
+      "韓式炒年糕",
+      "韩式炒年糕"
+    ],
+    "relativeIds": [
+      "rabokki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "rabokki",
+    "name": "辣炒年糕泡麵",
+    "aliases": [
+      "라볶이",
+      "拉麵年糕",
+      "辣炒年糕方便面",
+      "拉面年糕"
+    ],
+    "relativeIds": [
+      "tteokbokki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "japchae",
+    "name": "韓式炒冬粉",
+    "aliases": [
+      "잡채",
+      "雜菜",
+      "韩式炒冬粉",
+      "韩式炒粉丝",
+      "杂菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-pancake",
+    "name": "韓式煎餅",
+    "aliases": [
+      "부침개",
+      "韓式海鮮煎餅",
+      "海鮮煎餅",
+      "해물파전",
+      "海鮮蔥煎餅",
+      "韩式煎饼",
+      "韩式海鲜煎饼",
+      "海鲜煎饼",
+      "海鲜葱煎饼"
+    ],
+    "relativeIds": [
+      "kimchi-pancake",
+      "potato-pancake-kr",
+      "coconut-pancake",
+      "banh-xeo",
+      "roti-prata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-pancake",
+    "name": "泡菜煎餅",
+    "aliases": [
+      "김치전",
+      "泡菜煎饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "potato-pancake-kr",
+      "coconut-pancake",
+      "banh-xeo",
+      "roti-prata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "potato-pancake-kr",
+    "name": "馬鈴薯煎餅",
+    "aliases": [
+      "감자전",
+      "马铃薯煎饼",
+      "土豆煎饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "kimchi-pancake",
+      "coconut-pancake",
+      "banh-xeo",
+      "roti-prata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "zucchini-jeon",
+    "name": "櫛瓜煎",
+    "aliases": [
+      "호박전",
+      "韓式櫛瓜煎",
+      "栉瓜煎",
+      "韩式栉瓜煎"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-fried-chicken",
+    "name": "韓式炸雞",
+    "aliases": [
+      "양념치킨",
+      "韓式甜辣炸雞",
+      "甜辣炸雞",
+      "韓式甜辣雞",
+      "韩式炸鸡",
+      "韩式甜辣炸鸡",
+      "甜辣炸鸡",
+      "韩式甜辣鸡"
+    ],
+    "relativeIds": [
+      "karaage"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dakgalbi",
+    "name": "辣炒雞",
+    "aliases": [
+      "닭갈비",
+      "春川炒雞",
+      "辣炒鸡",
+      "春川炒鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "jjimdak",
+    "name": "安東燉雞",
+    "aliases": [
+      "찜닭",
+      "韓式燉雞",
+      "安东炖鸡",
+      "韩式炖鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "samgyetang",
+    "name": "韓式人蔘雞湯",
+    "aliases": [
+      "蔘雞湯",
+      "삼계탕",
+      "韓式蔘雞湯",
+      "韩式人参鸡汤",
+      "参鸡汤",
+      "韩式参鸡汤"
+    ],
+    "relativeIds": [
+      "ginseng-chicken-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "galbi",
+    "name": "韓式烤肋排",
+    "aliases": [
+      "갈비",
+      "烤牛小排",
+      "韓式烤肉",
+      "韩式烤肋排",
+      "韩式烤肉"
+    ],
+    "relativeIds": [
+      "bulgogi",
+      "galbi-jjim"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "galbi-jjim",
+    "name": "燉牛小排",
+    "aliases": [
+      "갈비찜",
+      "韓式燉排骨",
+      "炖牛小排",
+      "韩式炖排骨"
+    ],
+    "relativeIds": [
+      "galbi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "samgyeopsal",
+    "name": "韓式烤五花肉",
+    "aliases": [
+      "삼겹살",
+      "烤五花",
+      "韩式烤五花肉"
+    ],
+    "relativeIds": [
+      "jeyuk-bokkeum",
+      "korean-bbq-wrap"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "jeyuk-bokkeum",
+    "name": "韓式辣炒豬肉",
+    "aliases": [
+      "제육볶음",
+      "辣炒豬肉",
+      "韩式辣炒猪肉",
+      "辣炒猪肉"
+    ],
+    "relativeIds": [
+      "samgyeopsal"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bossam",
+    "name": "菜包肉",
+    "aliases": [
+      "보쌈",
+      "韓式水煮豬肉",
+      "韩式水煮猪肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-pork",
+    "name": "泡菜炒豬肉",
+    "aliases": [
+      "김치볶음",
+      "泡菜豬肉",
+      "泡菜炒猪肉",
+      "泡菜猪肉"
+    ],
+    "relativeIds": [
+      "kimchi-jjigae",
+      "kimchi-tofu"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-tofu",
+    "name": "豆腐泡菜",
+    "aliases": [
+      "두부김치"
+    ],
+    "relativeIds": [
+      "kimchi-pork"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gamjatang",
+    "name": "馬鈴薯豬骨湯",
+    "aliases": [
+      "감자탕",
+      "马铃薯猪骨汤",
+      "土豆猪骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "galbitang",
+    "name": "韓式牛排骨湯",
+    "aliases": [
+      "갈비탕",
+      "韩式牛排骨汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "yukgaejang",
+    "name": "辣牛肉湯",
+    "aliases": [
+      "육개장",
+      "辣牛肉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "miyeokguk",
+    "name": "韓式海帶湯",
+    "aliases": [
+      "미역국",
+      "生日湯",
+      "韓式海帶芽湯",
+      "韩式海带汤",
+      "生日汤",
+      "韩式海带芽汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tteokguk",
+    "name": "年糕湯",
+    "aliases": [
+      "떡국",
+      "韓式年糕湯",
+      "年糕汤",
+      "韩式年糕汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mandu-guk",
+    "name": "餃子湯",
+    "aliases": [
+      "만두국",
+      "韓式水餃湯",
+      "饺子汤",
+      "韩式水饺汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-dumplings",
+    "name": "韓式煎餃",
+    "aliases": [
+      "만두",
+      "韓式餃子",
+      "韩式煎饺",
+      "韩式饺子"
+    ],
+    "relativeIds": [
+      "gyoza"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-cold-noodles",
+    "name": "韓式冷麵",
+    "aliases": [
+      "냉면",
+      "韓國冷麵",
+      "韩式冷面",
+      "韩国冷面"
+    ],
+    "relativeIds": [
+      "bibim-naengmyeon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bibim-naengmyeon",
+    "name": "辣拌冷麵",
+    "aliases": [
+      "비빔냉면",
+      "辣拌冷面"
+    ],
+    "relativeIds": [
+      "korean-cold-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "jajangmyeon",
+    "name": "韓式炸醬麵",
+    "aliases": [
+      "짜장면",
+      "韩式炸酱面"
+    ],
+    "relativeIds": [
+      "jjamppong"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "jjamppong",
+    "name": "韓式海鮮辣湯麵",
+    "aliases": [
+      "짬뽕",
+      "韩式海鲜辣汤面"
+    ],
+    "relativeIds": [
+      "jajangmyeon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kalguksu",
+    "name": "韓式刀切麵",
+    "aliases": [
+      "칼국수",
+      "刀切麵",
+      "韩式刀切面",
+      "刀切面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "janchi-guksu",
+    "name": "韓式喜麵",
+    "aliases": [
+      "잔치국수",
+      "韓式湯麵",
+      "韩式喜面",
+      "韩式汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ramyeon",
+    "name": "韓式泡麵",
+    "aliases": [
+      "라면",
+      "韩式方便面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kongnamul-guk",
+    "name": "豆芽湯",
+    "aliases": [
+      "콩나물국",
+      "豆芽汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kongnamul-muchim",
+    "name": "韓式涼拌豆芽",
+    "aliases": [
+      "콩나물무침",
+      "韩式凉拌豆芽"
+    ],
+    "relativeIds": [
+      "cold-bean-sprouts"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "spinach-namul",
+    "name": "韓式涼拌菠菜",
+    "aliases": [
+      "시금치나물",
+      "韩式凉拌菠菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "gosari-namul",
+    "name": "涼拌蕨菜",
+    "aliases": [
+      "고사리나물",
+      "凉拌蕨菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-cucumber",
+    "name": "韓式涼拌小黃瓜",
+    "aliases": [
+      "오이무침",
+      "韩式凉拌小黄瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi",
+    "name": "韓式泡菜",
+    "aliases": [
+      "김치",
+      "辛奇",
+      "韩式泡菜"
+    ],
+    "relativeIds": [
+      "radish-kimchi",
+      "cucumber-kimchi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "radish-kimchi",
+    "name": "蘿蔔泡菜",
+    "aliases": [
+      "깍두기",
+      "韓式蘿蔔泡菜",
+      "萝卜泡菜",
+      "韩式萝卜泡菜"
+    ],
+    "relativeIds": [
+      "kimchi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cucumber-kimchi",
+    "name": "小黃瓜泡菜",
+    "aliases": [
+      "오이소박이",
+      "小黄瓜泡菜"
+    ],
+    "relativeIds": [
+      "kimchi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gyeran-jjim",
+    "name": "韓式蒸蛋",
+    "aliases": [
+      "계란찜",
+      "韩式蒸蛋"
+    ],
+    "relativeIds": [
+      "steamed-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gyeran-mari",
+    "name": "韓式蛋捲",
+    "aliases": [
+      "계란말이",
+      "韓式厚蛋燒",
+      "韩式蛋卷",
+      "韩式厚蛋烧"
+    ],
+    "relativeIds": [
+      "tamagoyaki"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-braised-potato",
+    "name": "醬燒馬鈴薯",
+    "aliases": [
+      "감자조림",
+      "韓式醬馬鈴薯",
+      "酱烧马铃薯",
+      "酱烧土豆",
+      "韩式酱马铃薯",
+      "韩式酱土豆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "jangjorim",
+    "name": "醬牛肉",
+    "aliases": [
+      "장조림",
+      "韓式醬燒牛肉",
+      "酱牛肉",
+      "韩式酱烧牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-braised-tofu",
+    "name": "韓式醬燒豆腐",
+    "aliases": [
+      "두부조림",
+      "韩式酱烧豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "eomuk-bokkeum",
+    "name": "炒魚板",
+    "aliases": [
+      "어묵볶음",
+      "韓式炒魚糕",
+      "炒鱼板",
+      "韩式炒鱼糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "eomuk-tang",
+    "name": "魚板湯",
+    "aliases": [
+      "어묵탕",
+      "韓式魚糕湯",
+      "鱼板汤",
+      "韩式鱼糕汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "anchovy-stir-fry",
+    "name": "炒小魚乾",
+    "aliases": [
+      "멸치볶음",
+      "韓式小魚乾",
+      "炒小鱼干",
+      "韩式小鱼干"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "dried-radish-greens",
+    "name": "蘿蔔乾拌",
+    "aliases": [
+      "무말랭이",
+      "萝卜干拌"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-bbq-wrap",
+    "name": "韓式生菜包肉",
+    "aliases": [
+      "쌈",
+      "生菜包飯",
+      "韩式生菜包肉",
+      "生菜包饭"
+    ],
+    "relativeIds": [
+      "samgyeopsal"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-corn-dog",
+    "name": "韓式起司熱狗",
+    "aliases": [
+      "핫도그",
+      "韓式熱狗",
+      "韩式起司热狗",
+      "韩式芝士热狗",
+      "韩式热狗"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "korean-toast",
+    "name": "韓式吐司",
+    "aliases": [
+      "길거리 토스트",
+      "韓式街頭吐司",
+      "韩式吐司",
+      "韩式街头吐司"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hotteok",
+    "name": "黑糖餅",
+    "aliases": [
+      "호떡",
+      "韓式糖餅",
+      "黑糖饼",
+      "韩式糖饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bungeoppang",
+    "name": "鯛魚燒",
+    "aliases": [
+      "붕어빵",
+      "韓式鯛魚燒",
+      "鲷鱼烧",
+      "韩式鲷鱼烧"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pad-thai",
+    "name": "泰式炒河粉",
+    "aliases": [
+      "pad thai",
+      "泰式炒麵",
+      "泰式炒面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "green-curry",
+    "name": "綠咖哩",
+    "aliases": [
+      "泰式綠咖哩",
+      "綠咖喱",
+      "绿咖喱",
+      "泰式绿咖喱"
+    ],
+    "relativeIds": [
+      "red-curry",
+      "yellow-curry",
+      "massaman-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-curry",
+    "name": "紅咖哩",
+    "aliases": [
+      "泰式紅咖哩",
+      "紅咖喱",
+      "红咖喱",
+      "泰式红咖喱"
+    ],
+    "relativeIds": [
+      "green-curry",
+      "panang-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "yellow-curry",
+    "name": "黃咖哩",
+    "aliases": [
+      "泰式黃咖哩",
+      "黃咖喱",
+      "黄咖喱",
+      "泰式黄咖喱"
+    ],
+    "relativeIds": [
+      "green-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "massaman-curry",
+    "name": "瑪莎曼咖哩",
+    "aliases": [
+      "馬沙文咖哩",
+      "玛莎曼咖喱",
+      "马沙文咖喱"
+    ],
+    "relativeIds": [
+      "green-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "panang-curry",
+    "name": "帕能咖哩",
+    "aliases": [
+      "帕能咖喱"
+    ],
+    "relativeIds": [
+      "red-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tom-yum",
+    "name": "冬蔭功",
+    "aliases": [
+      "泰式酸辣湯",
+      "tom yum",
+      "冬荫功",
+      "泰式酸辣汤"
+    ],
+    "relativeIds": [
+      "tom-kha",
+      "tom-yum-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tom-kha",
+    "name": "椰奶雞湯",
+    "aliases": [
+      "泰式椰奶雞湯",
+      "tom kha gai",
+      "椰奶鸡汤",
+      "泰式椰奶鸡汤"
+    ],
+    "relativeIds": [
+      "tom-yum"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-fish-cake",
+    "name": "泰式魚餅",
+    "aliases": [
+      "tod mun pla",
+      "泰式鱼饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "moon-shrimp-cake",
+    "name": "月亮蝦餅",
+    "aliases": [
+      "泰式月亮蝦餅",
+      "月亮虾饼",
+      "泰式月亮虾饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-fried-rice",
+    "name": "泰式炒飯",
+    "aliases": [
+      "泰國炒飯",
+      "泰式炒饭",
+      "泰国炒饭"
+    ],
+    "relativeIds": [
+      "pineapple-fried-rice",
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pineapple-fried-rice",
+    "name": "鳳梨炒飯",
+    "aliases": [
+      "泰式鳳梨炒飯",
+      "鳳梨雞肉炒飯",
+      "凤梨炒饭",
+      "菠萝炒饭",
+      "泰式凤梨炒饭",
+      "泰式菠萝炒饭",
+      "凤梨鸡肉炒饭",
+      "菠萝鸡肉炒饭"
+    ],
+    "relativeIds": [
+      "thai-fried-rice",
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "basil-fried-rice",
+    "name": "打拋炒飯",
+    "aliases": [
+      "打拋飯",
+      "打抛炒饭",
+      "打抛饭"
+    ],
+    "relativeIds": [
+      "pad-krapow",
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "khao-man-gai",
+    "name": "泰式海南雞飯",
+    "aliases": [
+      "khao man gai",
+      "考曼蓋",
+      "泰式海南鸡饭",
+      "考曼盖"
+    ],
+    "relativeIds": [
+      "hainan-chicken-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "hainan-chicken-rice",
+    "name": "海南雞飯",
+    "aliases": [
+      "新加坡海南雞飯",
+      "海南鸡饭",
+      "新加坡海南鸡饭"
+    ],
+    "relativeIds": [
+      "khao-man-gai",
+      "com-ga"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "som-tam",
+    "name": "青木瓜沙拉",
+    "aliases": [
+      "涼拌青木瓜",
+      "som tam",
+      "凉拌青木瓜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "larb",
+    "name": "拉布",
+    "aliases": [
+      "泰式涼拌肉末",
+      "larb",
+      "泰式凉拌肉末"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "yum-woonsen",
+    "name": "泰式涼拌冬粉",
+    "aliases": [
+      "yum woon sen",
+      "泰式凉拌冬粉",
+      "泰式凉拌粉丝"
+    ],
+    "relativeIds": [
+      "cold-glass-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-beef-salad",
+    "name": "泰式涼拌牛肉",
+    "aliases": [
+      "涼拌牛肉",
+      "泰式凉拌牛肉",
+      "凉拌牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "spicy-crispy-chicken",
+    "name": "椒麻雞",
+    "aliases": [
+      "泰式椒麻雞",
+      "椒麻鸡",
+      "泰式椒麻鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-lemon-fish",
+    "name": "泰式檸檬魚",
+    "aliases": [
+      "檸檬魚",
+      "泰式柠檬鱼",
+      "柠檬鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-steamed-fish",
+    "name": "泰式檸檬清蒸魚",
+    "aliases": [
+      "泰式蒸魚",
+      "泰式柠檬清蒸鱼",
+      "泰式蒸鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-chili-chicken",
+    "name": "泰式甜辣雞",
+    "aliases": [
+      "泰式甜辣醬炸雞",
+      "泰式甜辣鸡",
+      "泰式甜辣酱炸鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-grilled-chicken",
+    "name": "泰式烤雞",
+    "aliases": [
+      "嘎伊央",
+      "gai yang",
+      "泰式烤鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-pork-neck",
+    "name": "泰式烤豬頸肉",
+    "aliases": [
+      "moo yang",
+      "泰式烤猪颈肉"
+    ],
+    "relativeIds": [
+      "bbq-pork-neck"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-fish-sauce-wings",
+    "name": "魚露雞翅",
+    "aliases": [
+      "泰式魚露雞翅",
+      "鱼露鸡翅",
+      "泰式鱼露鸡翅"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mango-sticky-rice",
+    "name": "芒果糯米飯",
+    "aliases": [
+      "芒果糯米",
+      "mango sticky rice",
+      "芒果糯米饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "coconut-milk-dessert",
+    "name": "椰漿西米露",
+    "aliases": [
+      "椰奶西米露",
+      "椰浆西米露"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-milk-tea",
+    "name": "泰式奶茶",
+    "aliases": [
+      "泰奶"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "coconut-pancake",
+    "name": "泰式椰子煎餅",
+    "aliases": [
+      "泰式椰子煎饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "kimchi-pancake",
+      "potato-pancake-kr",
+      "banh-xeo",
+      "roti-prata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-omelet",
+    "name": "泰式蛋包",
+    "aliases": [
+      "泰式煎蛋",
+      "khai jiao"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-morning-glory",
+    "name": "泰式炒空心菜",
+    "aliases": [
+      "泰式炒通菜"
+    ],
+    "relativeIds": [
+      "stir-fried-water-spinach"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thai-stir-fried-shrimp",
+    "name": "泰式炒蝦",
+    "aliases": [
+      "泰式酸辣蝦",
+      "泰式炒虾",
+      "泰式酸辣虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tom-yum-noodles",
+    "name": "冬蔭功湯麵",
+    "aliases": [
+      "泰式酸辣湯麵",
+      "冬荫功汤面",
+      "泰式酸辣汤面"
+    ],
+    "relativeIds": [
+      "tom-yum"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pho",
+    "name": "越南河粉",
+    "aliases": [
+      "牛肉河粉",
+      "phở",
+      "pho bo"
+    ],
+    "relativeIds": [
+      "pho-ga",
+      "bun-bo-hue"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pho-ga",
+    "name": "雞肉河粉",
+    "aliases": [
+      "越南雞肉河粉",
+      "鸡肉河粉",
+      "越南鸡肉河粉"
+    ],
+    "relativeIds": [
+      "pho"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bun-bo-hue",
+    "name": "順化牛肉麵",
+    "aliases": [
+      "bún bò huế",
+      "顺化牛肉面"
+    ],
+    "relativeIds": [
+      "pho",
+      "beef-noodle-soup",
+      "clear-beef-noodle-soup",
+      "tomato-beef-noodle"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bun-cha",
+    "name": "烤肉米線",
+    "aliases": [
+      "bún chả",
+      "越式烤肉米線",
+      "烤肉米线",
+      "越式烤肉米线"
+    ],
+    "relativeIds": [
+      "bun-thit-nuong"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bun-thit-nuong",
+    "name": "越南烤肉米線",
+    "aliases": [
+      "烤肉涼拌米線",
+      "越南烤肉米线",
+      "烤肉凉拌米线"
+    ],
+    "relativeIds": [
+      "bun-cha"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "banh-mi",
+    "name": "越南法國麵包",
+    "aliases": [
+      "越式法國麵包",
+      "bánh mì",
+      "越南三明治",
+      "越南法国面包",
+      "越式法国面包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "goi-cuon",
+    "name": "越南春捲",
+    "aliases": [
+      "越式鮮蝦春捲",
+      "gỏi cuốn",
+      "生春捲",
+      "越南春卷",
+      "越式鲜虾春卷",
+      "生春卷"
+    ],
+    "relativeIds": [
+      "fried-spring-roll-vn"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-spring-roll-vn",
+    "name": "越南炸春捲",
+    "aliases": [
+      "越式炸春捲",
+      "chả giò",
+      "越南炸春卷",
+      "越式炸春卷"
+    ],
+    "relativeIds": [
+      "goi-cuon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "com-tam",
+    "name": "越南碎米飯",
+    "aliases": [
+      "cơm tấm",
+      "越式豬排飯",
+      "越南碎米饭",
+      "越式猪排饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "com-ga",
+    "name": "越南雞飯",
+    "aliases": [
+      "cơm gà",
+      "越南鸡饭"
+    ],
+    "relativeIds": [
+      "hainan-chicken-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vietnamese-caramel-pork",
+    "name": "越式焦糖滷肉",
+    "aliases": [
+      "thịt kho",
+      "越南焦糖豬肉",
+      "越式焦糖卤肉",
+      "越南焦糖猪肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "caramel-fish",
+    "name": "越式焦糖魚",
+    "aliases": [
+      "cá kho tộ",
+      "越南焦糖煮魚",
+      "越式焦糖鱼",
+      "越南焦糖煮鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "banh-xeo",
+    "name": "越南煎餅",
+    "aliases": [
+      "bánh xèo",
+      "越式煎餅",
+      "越南煎饼",
+      "越式煎饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "kimchi-pancake",
+      "potato-pancake-kr",
+      "coconut-pancake",
+      "roti-prata"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vietnamese-lemongrass-chicken",
+    "name": "香茅雞",
+    "aliases": [
+      "越式香茅雞",
+      "香茅鸡",
+      "越式香茅鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lemongrass-pork",
+    "name": "香茅豬肉",
+    "aliases": [
+      "香茅猪肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "canh-chua",
+    "name": "越南酸湯",
+    "aliases": [
+      "canh chua",
+      "越式酸湯",
+      "越南酸汤",
+      "越式酸汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "vietnamese-noodle-salad",
+    "name": "越式涼拌米線",
+    "aliases": [
+      "越式凉拌米线"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "nasi-goreng",
+    "name": "印尼炒飯",
+    "aliases": [
+      "nasi goreng",
+      "印尼炒饭"
+    ],
+    "relativeIds": [
+      "mie-goreng",
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "yangzhou-fried-rice",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mie-goreng",
+    "name": "印尼炒麵",
+    "aliases": [
+      "mie goreng",
+      "印尼炒面"
+    ],
+    "relativeIds": [
+      "nasi-goreng"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "nasi-lemak",
+    "name": "椰漿飯",
+    "aliases": [
+      "nasi lemak",
+      "馬來椰漿飯",
+      "椰浆饭",
+      "马来椰浆饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "satay",
+    "name": "沙嗲",
+    "aliases": [
+      "沙爹",
+      "satay",
+      "沙嗲串燒",
+      "沙嗲串烧"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "gado-gado",
+    "name": "加多加多沙拉",
+    "aliases": [
+      "gado gado",
+      "印尼沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "rendang",
+    "name": "仁當牛肉",
+    "aliases": [
+      "rendang",
+      "印尼咖哩牛肉",
+      "仁当牛肉",
+      "印尼咖喱牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bak-kut-teh",
+    "name": "肉骨茶",
+    "aliases": [
+      "bak kut teh"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "laksa",
+    "name": "叻沙",
+    "aliases": [
+      "laksa",
+      "叻沙麵",
+      "叻沙面"
+    ],
+    "relativeIds": [
+      "curry-laksa"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry-laksa",
+    "name": "咖哩叻沙",
+    "aliases": [
+      "咖哩叻沙麵",
+      "咖喱叻沙",
+      "咖喱叻沙面"
+    ],
+    "relativeIds": [
+      "laksa"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "singapore-fried-noodles",
+    "name": "星洲炒米粉",
+    "aliases": [
+      "星洲米粉",
+      "新加坡炒米粉"
+    ],
+    "relativeIds": [
+      "fried-rice-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "char-kway-teow",
+    "name": "馬來炒粿條",
+    "aliases": [
+      "炒貴刁",
+      "char kway teow",
+      "马来炒粿条",
+      "炒贵刁"
+    ],
+    "relativeIds": [
+      "fried-kuey-teow"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "roti-prata",
+    "name": "印度煎餅",
+    "aliases": [
+      "印度飛餅",
+      "roti canai",
+      "印度手抓餅",
+      "印度煎饼",
+      "印度飞饼",
+      "印度手抓饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "kimchi-pancake",
+      "potato-pancake-kr",
+      "coconut-pancake",
+      "banh-xeo"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "butter-chicken",
+    "name": "奶油咖哩雞",
+    "aliases": [
+      "印度奶油雞",
+      "butter chicken",
+      "奶油咖喱鸡",
+      "印度奶油鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "indian-curry",
+    "name": "印度咖哩",
+    "aliases": [
+      "印度咖喱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "naan",
+    "name": "印度烤餅",
+    "aliases": [
+      "饢",
+      "naan",
+      "印度烤饼",
+      "馕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "samosa",
+    "name": "印度咖哩餃",
+    "aliases": [
+      "samosa",
+      "印度咖喱饺"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "dal",
+    "name": "印度扁豆湯",
+    "aliases": [
+      "dal",
+      "扁豆咖哩",
+      "印度扁豆汤",
+      "扁豆咖喱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chickpea-curry",
+    "name": "鷹嘴豆咖哩",
+    "aliases": [
+      "鹰嘴豆咖喱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "palak-paneer",
+    "name": "菠菜起司咖哩",
+    "aliases": [
+      "palak paneer",
+      "菠菜起司咖喱",
+      "菠菜芝士咖喱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hummus",
+    "name": "鷹嘴豆泥",
+    "aliases": [
+      "hummus",
+      "鹰嘴豆泥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "falafel",
+    "name": "炸鷹嘴豆餅",
+    "aliases": [
+      "falafel",
+      "炸鹰嘴豆饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kebab",
+    "name": "烤肉串",
+    "aliases": [
+      "kebab",
+      "中東烤肉",
+      "中东烤肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cumin-chicken",
+    "name": "孜然雞",
+    "aliases": [
+      "孜然烤雞",
+      "孜然鸡",
+      "孜然烤鸡"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-noodle-soup",
+    "name": "紅燒牛肉麵",
+    "aliases": [
+      "牛肉麵",
+      "牛肉湯麵",
+      "红烧牛肉面",
+      "牛肉面",
+      "牛肉汤面"
+    ],
+    "relativeIds": [
+      "clear-beef-noodle-soup",
+      "tomato-beef-noodle",
+      "bun-bo-hue",
+      "braised-beef",
+      "braised-beef-noodle"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clear-beef-noodle-soup",
+    "name": "清燉牛肉麵",
+    "aliases": [
+      "清燉牛腩麵",
+      "清炖牛肉面",
+      "清炖牛腩面"
+    ],
+    "relativeIds": [
+      "beef-noodle-soup",
+      "bun-bo-hue",
+      "tomato-beef-noodle"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-beef-noodle",
+    "name": "番茄牛肉麵",
+    "aliases": [
+      "蕃茄牛肉麵",
+      "番茄牛肉面",
+      "西红柿牛肉面",
+      "蕃茄牛肉面"
+    ],
+    "relativeIds": [
+      "beef-noodle-soup",
+      "bun-bo-hue",
+      "clear-beef-noodle-soup",
+      "tomato-beef"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-beef-noodle",
+    "name": "牛腩麵",
+    "aliases": [
+      "紅燒牛腩麵",
+      "牛腩面",
+      "红烧牛腩面"
+    ],
+    "relativeIds": [
+      "beef-noodle-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dry-noodles-sesame",
+    "name": "麻醬麵",
+    "aliases": [
+      "麻醬乾麵",
+      "麻酱面",
+      "麻酱干面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "zha-jiang-noodles",
+    "name": "炸醬麵",
+    "aliases": [
+      "北京炸醬麵",
+      "炸醬乾麵",
+      "炸酱面",
+      "北京炸酱面",
+      "炸酱干面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "danzai-noodles",
+    "name": "擔仔麵",
+    "aliases": [
+      "台南擔仔麵",
+      "担仔面",
+      "台南担仔面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "dan-dan-noodles",
+    "name": "擔擔麵",
+    "aliases": [
+      "四川擔擔麵",
+      "擔擔面",
+      "担担面",
+      "四川担担面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "scallion-oil-noodles",
+    "name": "蔥油拌麵",
+    "aliases": [
+      "蔥油麵",
+      "蔥油乾麵",
+      "葱油拌面",
+      "葱油面",
+      "葱油干面"
+    ],
+    "relativeIds": [
+      "scallion-pancake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oil-noodles",
+    "name": "油蔥拌麵",
+    "aliases": [
+      "豬油拌麵",
+      "油葱拌面",
+      "猪油拌面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "plain-noodle-soup",
+    "name": "陽春麵",
+    "aliases": [
+      "清湯麵",
+      "陽春湯麵",
+      "阳春面",
+      "清汤面",
+      "阳春汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "wonton-noodles",
+    "name": "餛飩麵",
+    "aliases": [
+      "雲吞麵",
+      "抄手麵",
+      "馄饨面",
+      "云吞面",
+      "抄手面"
+    ],
+    "relativeIds": [
+      "wonton-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dumpling-noodle-soup",
+    "name": "水餃湯麵",
+    "aliases": [
+      "水饺汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-chop-noodles",
+    "name": "排骨麵",
+    "aliases": [
+      "排骨湯麵",
+      "排骨面",
+      "排骨汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-noodle-soup",
+    "name": "雞絲麵",
+    "aliases": [
+      "雞肉麵",
+      "雞湯麵",
+      "鸡丝面",
+      "鸡肉面",
+      "鸡汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-mee-sua",
+    "name": "麻油雞麵線",
+    "aliases": [
+      "麻油雞腿麵線",
+      "麻油鸡面线",
+      "麻油鸡腿面线"
+    ],
+    "relativeIds": [
+      "sesame-oil-noodle-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "oyster-vermicelli",
+    "name": "蚵仔麵線",
+    "aliases": [
+      "大腸麵線",
+      "麵線糊",
+      "蚵仔面线",
+      "大肠面线",
+      "面线糊"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mee-sua-soup",
+    "name": "紅麵線",
+    "aliases": [
+      "红面线"
+    ],
+    "relativeIds": [
+      "pork-knuckle-mee-sua"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-noodles",
+    "name": "番茄湯麵",
+    "aliases": [
+      "蕃茄麵",
+      "番茄汤面",
+      "西红柿汤面",
+      "蕃茄面"
+    ],
+    "relativeIds": [
+      "tomato-egg-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kimchi-noodles",
+    "name": "泡菜湯麵",
+    "aliases": [
+      "泡菜汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mushroom-noodles",
+    "name": "香菇肉絲麵",
+    "aliases": [
+      "肉絲湯麵",
+      "香菇肉丝面",
+      "肉丝汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-noodle-soup",
+    "name": "青菜湯麵",
+    "aliases": [
+      "蔬菜湯麵",
+      "青菜汤面",
+      "蔬菜汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-noodle-soup",
+    "name": "魚片湯麵",
+    "aliases": [
+      "魚湯麵",
+      "鱼片汤面",
+      "鱼汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-noodle-soup",
+    "name": "海鮮湯麵",
+    "aliases": [
+      "海鲜汤面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shacha-noodles",
+    "name": "沙茶牛肉炒麵",
+    "aliases": [
+      "沙茶炒麵",
+      "沙茶牛肉炒面",
+      "沙茶炒面"
+    ],
+    "relativeIds": [
+      "stir-fried-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "seafood-fried-noodles",
+    "name": "海鮮炒麵",
+    "aliases": [
+      "廣州炒麵",
+      "海鲜炒面",
+      "广州炒面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cantonese-chow-mein",
+    "name": "廣式炒麵",
+    "aliases": [
+      "港式炒麵",
+      "广式炒面",
+      "港式炒面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-instant-noodles",
+    "name": "炒泡麵",
+    "aliases": [
+      "乾炒泡麵",
+      "炒方便面",
+      "干炒方便面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "yi-mein",
+    "name": "伊麵",
+    "aliases": [
+      "乾燒伊麵",
+      "伊府麵",
+      "伊面",
+      "干烧伊面",
+      "伊府面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-egg-rice",
+    "name": "番茄炒蛋蓋飯",
+    "aliases": [
+      "番茄蛋蓋飯",
+      "番茄炒蛋盖饭",
+      "西红柿炒蛋盖饭",
+      "番茄蛋盖饭",
+      "西红柿蛋盖饭"
+    ],
+    "relativeIds": [
+      "tomato-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mixed-rice-bowl",
+    "name": "燴飯",
+    "aliases": [
+      "什錦燴飯",
+      "海鮮燴飯",
+      "烩饭",
+      "什锦烩饭",
+      "海鲜烩饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-chicken-rice",
+    "name": "雞肉飯",
+    "aliases": [
+      "嘉義雞肉飯",
+      "火雞肉飯",
+      "鸡肉饭",
+      "嘉义鸡肉饭",
+      "火鸡肉饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-drumstick-bento",
+    "name": "雞腿便當",
+    "aliases": [
+      "烤雞腿便當",
+      "鸡腿便当",
+      "烤鸡腿便当"
+    ],
+    "relativeIds": [
+      "braised-chicken-drumstick"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-chop-bento",
+    "name": "排骨便當",
+    "aliases": [
+      "炸排骨便當",
+      "古早味排骨便當",
+      "排骨便当",
+      "炸排骨便当",
+      "古早味排骨便当"
+    ],
+    "relativeIds": [
+      "fried-pork-chop",
+      "pork-rib-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-pork-chop",
+    "name": "炸排骨",
+    "aliases": [
+      "台式炸排骨",
+      "酥炸排骨"
+    ],
+    "relativeIds": [
+      "pork-chop-bento"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-chicken-chop",
+    "name": "炸雞排",
+    "aliases": [
+      "台式炸雞排",
+      "大雞排",
+      "炸鸡排",
+      "台式炸鸡排",
+      "大鸡排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salt-crispy-chicken",
+    "name": "鹽酥雞",
+    "aliases": [
+      "鹹酥雞",
+      "盐酥鸡",
+      "咸酥鸡"
+    ],
+    "relativeIds": [
+      "salty-crispy-vegetables"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-fish-bento",
+    "name": "炸魚便當",
+    "aliases": [
+      "酥炸魚排",
+      "炸鱼便当",
+      "酥炸鱼排"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "yangzhou-fried-rice",
+    "name": "揚州炒飯",
+    "aliases": [
+      "楊州炒飯",
+      "扬州炒饭",
+      "杨州炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "curry-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry-fried-rice",
+    "name": "咖哩炒飯",
+    "aliases": [
+      "咖喱炒飯",
+      "咖喱炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice",
+      "shrimp-fried-rice",
+      "salmon-fried-rice",
+      "ketchup-fried-rice",
+      "kimchi-fried-rice",
+      "thai-fried-rice",
+      "pineapple-fried-rice",
+      "basil-fried-rice",
+      "nasi-goreng",
+      "yangzhou-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-rice",
+    "name": "炊飯",
+    "aliases": [
+      "日式炊飯",
+      "雞肉炊飯",
+      "炊饭",
+      "日式炊饭",
+      "鸡肉炊饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mushroom-rice",
+    "name": "香菇油飯",
+    "aliases": [
+      "菇菇炊飯",
+      "香菇油饭",
+      "菇菇炊饭"
+    ],
+    "relativeIds": [
+      "oil-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chestnut-rice",
+    "name": "栗子飯",
+    "aliases": [
+      "栗子炊飯",
+      "栗子饭",
+      "栗子炊饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sausage-rice",
+    "name": "臘腸飯",
+    "aliases": [
+      "臘味飯",
+      "臘味煲仔飯",
+      "腊肠饭",
+      "腊味饭",
+      "腊味煲仔饭"
+    ],
+    "relativeIds": [
+      "claypot-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "claypot-rice",
+    "name": "煲仔飯",
+    "aliases": [
+      "砂鍋飯",
+      "砂鍋煲飯",
+      "煲仔饭",
+      "砂锅饭",
+      "砂锅煲饭"
+    ],
+    "relativeIds": [
+      "sausage-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "taro-rice",
+    "name": "芋頭飯",
+    "aliases": [
+      "芋頭炊飯",
+      "芋头饭",
+      "芋头炊饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "rice-ball-tuna",
+    "name": "鮪魚飯糰",
+    "aliases": [
+      "鲔鱼饭团",
+      "金枪鱼饭团"
+    ],
+    "relativeIds": [
+      "onigiri"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "taiwanese-rice-ball",
+    "name": "台式飯糰",
+    "aliases": [
+      "傳統飯糰",
+      "油條飯糰",
+      "台式饭团",
+      "传统饭团",
+      "油条饭团"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "purple-rice-ball",
+    "name": "紫米飯糰",
+    "aliases": [
+      "紫米飯",
+      "紫米饭团",
+      "紫米饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "oatmeal-porridge",
+    "name": "燕麥粥",
+    "aliases": [
+      "燕麥片粥",
+      "oatmeal",
+      "燕麦粥",
+      "燕麦片粥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "overnight-oats",
+    "name": "隔夜燕麥",
+    "aliases": [
+      "overnight oats",
+      "隔夜燕麦"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "granola-yogurt",
+    "name": "優格麥片",
+    "aliases": [
+      "優格水果杯",
+      "优格麦片",
+      "酸奶麦片",
+      "优格水果杯",
+      "酸奶水果杯"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cereal-milk",
+    "name": "牛奶麥片",
+    "aliases": [
+      "玉米片牛奶",
+      "牛奶麦片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-crepe",
+    "name": "蛋餅",
+    "aliases": [
+      "台式蛋餅",
+      "古早味蛋餅",
+      "起司蛋餅",
+      "蛋餅加起司",
+      "玉米蛋餅",
+      "火腿蛋餅",
+      "培根蛋餅",
+      "肉鬆蛋餅",
+      "蔥蛋餅",
+      "蔥花蛋餅",
+      "原味蛋餅",
+      "蛋饼",
+      "台式蛋饼",
+      "古早味蛋饼",
+      "起司蛋饼",
+      "芝士蛋饼",
+      "蛋饼加起司",
+      "蛋饼加芝士",
+      "玉米蛋饼",
+      "火腿蛋饼",
+      "培根蛋饼",
+      "肉松蛋饼",
+      "葱蛋饼",
+      "葱花蛋饼",
+      "原味蛋饼"
+    ],
+    "relativeIds": [
+      "scallion-pancake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-radish-cake",
+    "name": "煎蘿蔔糕",
+    "aliases": [
+      "菜頭粿",
+      "蘿蔔糕",
+      "煎萝卜糕",
+      "菜头粿",
+      "萝卜糕"
+    ],
+    "relativeIds": [
+      "taro-cake",
+      "steamed-radish-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-radish-cake",
+    "name": "蒸蘿蔔糕",
+    "aliases": [
+      "港式蘿蔔糕",
+      "蒸萝卜糕",
+      "港式萝卜糕"
+    ],
+    "relativeIds": [
+      "fried-radish-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "taro-cake",
+    "name": "芋頭糕",
+    "aliases": [
+      "芋粿",
+      "芋头糕"
+    ],
+    "relativeIds": [
+      "fried-radish-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "gua-bao",
+    "name": "刈包",
+    "aliases": [
+      "割包",
+      "虎咬豬",
+      "虎咬猪"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "steamed-bun",
+    "name": "饅頭",
+    "aliases": [
+      "白饅頭",
+      "山東饅頭",
+      "馒头",
+      "白馒头",
+      "山东馒头"
+    ],
+    "relativeIds": [
+      "brown-sugar-mantou"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-bun",
+    "name": "煎包",
+    "aliases": [
+      "生煎包",
+      "水煎包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-bun",
+    "name": "豬肉包",
+    "aliases": [
+      "肉包",
+      "鮮肉包",
+      "猪肉包",
+      "鲜肉包"
+    ],
+    "relativeIds": [
+      "vegetable-bun"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-bun",
+    "name": "菜包",
+    "aliases": [
+      "高麗菜包",
+      "素菜包",
+      "高丽菜包",
+      "包菜包"
+    ],
+    "relativeIds": [
+      "pork-bun"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-bun",
+    "name": "豆沙包",
+    "aliases": [
+      "紅豆包",
+      "红豆包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "custard-bun",
+    "name": "奶黃包",
+    "aliases": [
+      "奶皇包",
+      "奶黄包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "brown-sugar-mantou",
+    "name": "黑糖饅頭",
+    "aliases": [
+      "黑糖馒头"
+    ],
+    "relativeIds": [
+      "steamed-bun"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salty-soy-milk",
+    "name": "鹹豆漿",
+    "aliases": [
+      "咸豆浆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-dough-stick",
+    "name": "油條",
+    "aliases": [
+      "炸油條",
+      "油条",
+      "炸油条"
+    ],
+    "relativeIds": [
+      "sesame-flatbread"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-flatbread",
+    "name": "燒餅",
+    "aliases": [
+      "燒餅夾蛋",
+      "燒餅油條",
+      "烧饼",
+      "烧饼夹蛋",
+      "烧饼油条"
+    ],
+    "relativeIds": [
+      "fried-dough-stick"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sandwich-taiwan",
+    "name": "台式三明治",
+    "aliases": [
+      "早餐店三明治",
+      "吐司夾蛋",
+      "火腿三明治",
+      "火腿起司三明治",
+      "吐司夹蛋",
+      "火腿芝士三明治"
+    ],
+    "relativeIds": [
+      "grilled-cheese",
+      "katsu-sando",
+      "fruit-sando",
+      "egg-sandwich",
+      "tuna-sandwich",
+      "club-sandwich",
+      "blt-sandwich",
+      "chicken-sandwich"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thick-toast",
+    "name": "厚片吐司",
+    "aliases": [
+      "厚片"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "peanut-butter-toast",
+    "name": "花生醬吐司",
+    "aliases": [
+      "花生吐司",
+      "花生酱吐司"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "condensed-milk-toast",
+    "name": "煉乳吐司",
+    "aliases": [
+      "炼乳吐司"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-toast",
+    "name": "蒜香吐司",
+    "aliases": [],
+    "relativeIds": [
+      "garlic-bread"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-toast",
+    "name": "炸吐司",
+    "aliases": [
+      "金黃炸吐司",
+      "金黄炸吐司"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hamburger-egg",
+    "name": "漢堡蛋",
+    "aliases": [
+      "早餐店漢堡蛋",
+      "汉堡蛋",
+      "早餐店汉堡蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "iron-plate-noodles",
+    "name": "鐵板麵",
+    "aliases": [
+      "黑胡椒鐵板麵",
+      "铁板面",
+      "黑胡椒铁板面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "iron-plate-egg",
+    "name": "鐵板蛋",
+    "aliases": [
+      "铁板蛋"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pumpkin-congee",
+    "name": "南瓜粥",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "millet-congee",
+    "name": "小米粥",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "corn-congee",
+    "name": "玉米粥",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mung-bean-congee",
+    "name": "綠豆粥",
+    "aliases": [
+      "绿豆粥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "babao-congee",
+    "name": "八寶粥",
+    "aliases": [
+      "臘八粥",
+      "八寶臘八粥",
+      "八宝粥",
+      "腊八粥",
+      "八宝腊八粥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-congee",
+    "name": "紅豆粥",
+    "aliases": [
+      "红豆粥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-tofu-puff",
+    "name": "滷油豆腐",
+    "aliases": [
+      "油豆腐",
+      "卤油豆腐"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pot-stickers",
+    "name": "鍋貼",
+    "aliases": [
+      "煎餃",
+      "牛肉鍋貼",
+      "锅贴",
+      "煎饺",
+      "牛肉锅贴"
+    ],
+    "relativeIds": [
+      "pork-cabbage-dumplings",
+      "gyoza"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "boiled-dumplings",
+    "name": "水餃",
+    "aliases": [
+      "煮水餃",
+      "韭菜水餃",
+      "韭菜豬肉水餃",
+      "蝦仁水餃",
+      "鮮蝦水餃",
+      "牛肉水餃",
+      "牛肉餃子",
+      "素水餃",
+      "素餃",
+      "水饺",
+      "煮水饺",
+      "韭菜水饺",
+      "韭菜猪肉水饺",
+      "虾仁水饺",
+      "鲜虾水饺",
+      "牛肉水饺",
+      "牛肉饺子",
+      "素水饺",
+      "素饺"
+    ],
+    "relativeIds": [
+      "pork-cabbage-dumplings"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "xiaolongbao",
+    "name": "小籠包",
+    "aliases": [
+      "湯包",
+      "小笼包",
+      "汤包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shao-mai",
+    "name": "燒賣",
+    "aliases": [
+      "燒麥",
+      "蒸燒賣",
+      "烧卖",
+      "烧麦",
+      "蒸烧卖"
+    ],
+    "relativeIds": [
+      "siu-mai-glutinous"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "siu-mai-glutinous",
+    "name": "糯米燒賣",
+    "aliases": [
+      "糯米烧卖"
+    ],
+    "relativeIds": [
+      "shao-mai"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "spring-roll",
+    "name": "春捲",
+    "aliases": [
+      "炸春捲",
+      "春卷",
+      "炸春卷"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "popiah",
+    "name": "潤餅",
+    "aliases": [
+      "春捲皮包菜",
+      "潤餅捲",
+      "润饼",
+      "春卷皮包菜",
+      "润饼卷"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-roll",
+    "name": "蛋捲",
+    "aliases": [
+      "蛋卷"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-wonton",
+    "name": "炸餛飩",
+    "aliases": [
+      "炸雲吞",
+      "炸馄饨",
+      "炸云吞"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-pancake",
+    "name": "紅豆餅",
+    "aliases": [
+      "車輪餅",
+      "红豆饼",
+      "车轮饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taiwan-beef-pie",
+    "name": "牛肉餡餅",
+    "aliases": [
+      "牛肉馅饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "leek-box",
+    "name": "韭菜盒子",
+    "aliases": [
+      "韭菜盒"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-pie",
+    "name": "牛肉捲餅",
+    "aliases": [
+      "牛肉卷饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "hot-pot",
+    "name": "火鍋",
+    "aliases": [
+      "豬肉火鍋",
+      "火锅",
+      "猪肉火锅"
+    ],
+    "relativeIds": [
+      "nabe",
+      "spicy-hot-pot",
+      "suki-hot-pot",
+      "herbal-hot-pot",
+      "sour-cabbage-hot-pot",
+      "fish-hot-pot",
+      "tomato-hot-pot",
+      "milk-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "spicy-hot-pot",
+    "name": "麻辣火鍋",
+    "aliases": [
+      "麻辣火锅"
+    ],
+    "relativeIds": [
+      "hot-pot",
+      "nabe",
+      "suki-hot-pot",
+      "herbal-hot-pot",
+      "sour-cabbage-hot-pot",
+      "fish-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "suki-hot-pot",
+    "name": "沙茶火鍋",
+    "aliases": [
+      "沙茶鍋",
+      "沙茶火锅",
+      "沙茶锅"
+    ],
+    "relativeIds": [
+      "hot-pot",
+      "nabe",
+      "spicy-hot-pot",
+      "herbal-hot-pot",
+      "sour-cabbage-hot-pot",
+      "fish-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-hot-pot",
+    "name": "番茄鍋",
+    "aliases": [
+      "蕃茄鍋",
+      "番茄锅",
+      "西红柿锅",
+      "蕃茄锅"
+    ],
+    "relativeIds": [
+      "hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "milk-hot-pot",
+    "name": "牛奶鍋",
+    "aliases": [
+      "豆漿鍋",
+      "牛奶锅",
+      "豆浆锅"
+    ],
+    "relativeIds": [
+      "hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "herbal-hot-pot",
+    "name": "藥膳火鍋",
+    "aliases": [
+      "药膳火锅"
+    ],
+    "relativeIds": [
+      "hot-pot",
+      "nabe",
+      "spicy-hot-pot",
+      "suki-hot-pot",
+      "sour-cabbage-hot-pot",
+      "fish-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sour-cabbage-hot-pot",
+    "name": "酸菜白肉火鍋",
+    "aliases": [
+      "酸菜鍋",
+      "酸菜白肉鍋",
+      "酸菜白肉",
+      "酸菜白肉火锅",
+      "酸菜锅",
+      "酸菜白肉锅"
+    ],
+    "relativeIds": [
+      "nabe",
+      "hot-pot",
+      "spicy-hot-pot",
+      "suki-hot-pot",
+      "herbal-hot-pot",
+      "fish-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-hot-pot",
+    "name": "麻油鍋",
+    "aliases": [
+      "麻油雞鍋",
+      "麻油锅",
+      "麻油鸡锅"
+    ],
+    "relativeIds": [
+      "sesame-oil-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ginger-mother-duck",
+    "name": "薑母鴨",
+    "aliases": [
+      "姜母鸭"
+    ],
+    "relativeIds": [
+      "ginger-duck"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-hot-pot",
+    "name": "魚頭火鍋",
+    "aliases": [
+      "魚頭鍋",
+      "砂鍋魚頭",
+      "魚頭煲",
+      "鱼头火锅",
+      "鱼头锅",
+      "砂锅鱼头",
+      "鱼头煲"
+    ],
+    "relativeIds": [
+      "nabe",
+      "hot-pot",
+      "spicy-hot-pot",
+      "suki-hot-pot",
+      "herbal-hot-pot",
+      "sour-cabbage-hot-pot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "taiwan-fish-ball-soup",
+    "name": "貢丸魚丸湯",
+    "aliases": [
+      "贡丸鱼丸汤"
+    ],
+    "relativeIds": [
+      "pork-ball-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "beef-offal-soup",
+    "name": "牛雜湯",
+    "aliases": [
+      "牛杂汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-intestine-soup",
+    "name": "大腸湯",
+    "aliases": [
+      "豬大腸湯",
+      "大肠汤",
+      "猪大肠汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sparerib-soup",
+    "name": "排骨湯",
+    "aliases": [
+      "排骨酥湯",
+      "排骨汤",
+      "排骨酥汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "rice-noodle-soup",
+    "name": "米粉湯",
+    "aliases": [
+      "米粉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taro-rice-noodle",
+    "name": "芋頭米粉湯",
+    "aliases": [
+      "芋头米粉汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "luwei",
+    "name": "滷味",
+    "aliases": [
+      "滷味拼盤",
+      "卤味",
+      "卤味拼盘"
+    ],
+    "relativeIds": [
+      "spicy-luwei"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "spicy-luwei",
+    "name": "麻辣滷味",
+    "aliases": [
+      "麻辣卤味"
+    ],
+    "relativeIds": [
+      "luwei"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salty-crispy-vegetables",
+    "name": "鹹酥雞炸蔬菜",
+    "aliases": [
+      "炸蔬菜",
+      "咸酥鸡炸蔬菜"
+    ],
+    "relativeIds": [
+      "salt-crispy-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-sweet-potato-balls",
+    "name": "地瓜球",
+    "aliases": [
+      "红薯球"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-potato-fries",
+    "name": "地瓜薯條",
+    "aliases": [
+      "地瓜條",
+      "地瓜薯条",
+      "红薯薯条",
+      "地瓜条",
+      "红薯条"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-banana",
+    "name": "炸香蕉",
+    "aliases": [
+      "香蕉酥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-milk",
+    "name": "炸鮮奶",
+    "aliases": [
+      "炸鲜奶"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-squid",
+    "name": "炸花枝",
+    "aliases": [
+      "炸墨鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-fish-skin",
+    "name": "炸魚皮",
+    "aliases": [
+      "炸鱼皮"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taiwan-sausage",
+    "name": "烤香腸",
+    "aliases": [
+      "台式香腸",
+      "大腸包小腸",
+      "烤香肠",
+      "台式香肠",
+      "大肠包小肠"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-oyster",
+    "name": "烤蚵仔",
+    "aliases": [
+      "烤牡蠣",
+      "烤牡蛎"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-shrimp",
+    "name": "烤蝦",
+    "aliases": [
+      "烤大蝦",
+      "烤虾",
+      "烤大虾"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-scallop",
+    "name": "烤干貝",
+    "aliases": [
+      "烤扇貝",
+      "烤干贝",
+      "烤扇贝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-fish-whole",
+    "name": "烤全魚",
+    "aliases": [
+      "鹽烤魚",
+      "烤全鱼",
+      "盐烤鱼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-pork-slices",
+    "name": "烤肉片",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-pork-belly",
+    "name": "烤五花肉",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-mochi-rice",
+    "name": "烤年糕",
+    "aliases": [
+      "烤麻糬"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-rib-rice",
+    "name": "排骨飯",
+    "aliases": [
+      "排骨饭"
+    ],
+    "relativeIds": [
+      "pork-chop-bento"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "braised-egg-rice",
+    "name": "滷蛋飯",
+    "aliases": [
+      "卤蛋饭"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-soup",
+    "name": "紅豆湯",
+    "aliases": [
+      "紅豆沙",
+      "紅豆湯圓",
+      "红豆汤",
+      "红豆沙",
+      "红豆汤圆"
+    ],
+    "relativeIds": [
+      "tangyuan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mung-bean-soup",
+    "name": "綠豆湯",
+    "aliases": [
+      "綠豆沙",
+      "绿豆汤",
+      "绿豆沙"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "peanut-soup",
+    "name": "花生湯",
+    "aliases": [
+      "花生仁湯",
+      "花生汤",
+      "花生仁汤"
+    ],
+    "relativeIds": [
+      "tangyuan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-pudding",
+    "name": "豆花",
+    "aliases": [
+      "豆腐花"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grass-jelly",
+    "name": "仙草",
+    "aliases": [
+      "燒仙草",
+      "仙草凍",
+      "烧仙草",
+      "仙草冻"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bubble-milk-tea",
+    "name": "珍珠奶茶",
+    "aliases": [
+      "波霸奶茶",
+      "珍奶"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lemon-aiyu",
+    "name": "檸檬愛玉",
+    "aliases": [
+      "愛玉檸檬",
+      "柠檬爱玉",
+      "爱玉柠檬"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "winter-melon-tea",
+    "name": "冬瓜茶",
+    "aliases": [
+      "冬瓜露"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "herbal-tea",
+    "name": "青草茶",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "plum-juice",
+    "name": "酸梅湯",
+    "aliases": [
+      "酸梅汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "papaya-milk",
+    "name": "木瓜牛奶",
+    "aliases": [
+      "木瓜牛乳"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "watermelon-juice",
+    "name": "西瓜汁",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fruit-smoothie",
+    "name": "水果冰沙",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "shaved-ice",
+    "name": "剉冰",
+    "aliases": [
+      "刨冰",
+      "綿綿冰",
+      "绵绵冰"
+    ],
+    "relativeIds": [
+      "mango-shaved-ice",
+      "red-bean-shaved-ice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mango-shaved-ice",
+    "name": "芒果冰",
+    "aliases": [
+      "芒果剉冰"
+    ],
+    "relativeIds": [
+      "shaved-ice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-shaved-ice",
+    "name": "八寶冰",
+    "aliases": [
+      "紅豆牛奶冰",
+      "八宝冰",
+      "红豆牛奶冰"
+    ],
+    "relativeIds": [
+      "shaved-ice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sweet-potato-soup",
+    "name": "地瓜湯",
+    "aliases": [
+      "番薯糖水",
+      "地瓜甜湯",
+      "地瓜汤",
+      "红薯汤",
+      "红薯糖水",
+      "地瓜甜汤",
+      "红薯甜汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taro-balls",
+    "name": "芋圓",
+    "aliases": [
+      "地瓜圓",
+      "芋圆",
+      "地瓜圆",
+      "红薯圆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taro-paste",
+    "name": "芋泥",
+    "aliases": [
+      "芋泥球"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-soup",
+    "name": "芝麻糊",
+    "aliases": [
+      "黑芝麻糊"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "almond-tea",
+    "name": "杏仁茶",
+    "aliases": [
+      "杏仁露"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tofu-almond",
+    "name": "杏仁豆腐",
+    "aliases": [],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pineapple-cake",
+    "name": "鳳梨酥",
+    "aliases": [
+      "凤梨酥",
+      "菠萝酥"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-tart",
+    "name": "蛋塔",
+    "aliases": [
+      "葡式蛋塔",
+      "港式蛋撻",
+      "港式蛋挞"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cookies",
+    "name": "餅乾",
+    "aliases": [
+      "手工餅乾",
+      "奶油餅乾",
+      "饼干",
+      "手工饼干",
+      "奶油饼干"
+    ],
+    "relativeIds": [
+      "chocolate-chip-cookie"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chocolate-chip-cookie",
+    "name": "巧克力豆餅乾",
+    "aliases": [
+      "巧克力脆片餅乾",
+      "巧克力豆饼干",
+      "巧克力脆片饼干"
+    ],
+    "relativeIds": [
+      "cookies"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "brownie",
+    "name": "布朗尼",
+    "aliases": [
+      "brownie"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "muffin",
+    "name": "馬芬",
+    "aliases": [
+      "瑪芬",
+      "muffin",
+      "马芬",
+      "玛芬"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pound-cake",
+    "name": "磅蛋糕",
+    "aliases": [
+      "奶油蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chiffon-cake",
+    "name": "戚風蛋糕",
+    "aliases": [
+      "戚風",
+      "戚风蛋糕",
+      "戚风"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cheese-cake",
+    "name": "起司蛋糕",
+    "aliases": [
+      "重乳酪蛋糕",
+      "cheesecake",
+      "芝士蛋糕",
+      "重奶酪蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "castella",
+    "name": "長崎蛋糕",
+    "aliases": [
+      "蜂蜜蛋糕",
+      "カステラ",
+      "长崎蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "banana-cake",
+    "name": "香蕉蛋糕",
+    "aliases": [
+      "香蕉鬆糕",
+      "香蕉松糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cream-puff",
+    "name": "泡芙",
+    "aliases": [
+      "奶油泡芙"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tiramisu",
+    "name": "提拉米蘇",
+    "aliases": [
+      "tiramisu",
+      "提拉米苏"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "panna-cotta",
+    "name": "義式奶酪",
+    "aliases": [
+      "panna cotta",
+      "义式奶酪"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "french-crepe",
+    "name": "法式可麗餅",
+    "aliases": [
+      "可麗餅",
+      "crepe",
+      "法式可丽饼",
+      "可丽饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "waffle",
+    "name": "鬆脆鬆餅",
+    "aliases": [
+      "格子鬆餅",
+      "waffle",
+      "華夫餅",
+      "松脆松饼",
+      "格子松饼",
+      "华夫饼"
+    ],
+    "relativeIds": [
+      "pancakes"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dorayaki",
+    "name": "銅鑼燒",
+    "aliases": [
+      "どら焼き",
+      "铜锣烧"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tangyuan",
+    "name": "湯圓",
+    "aliases": [
+      "元宵",
+      "芝麻湯圓",
+      "鹹湯圓",
+      "汤圆",
+      "芝麻汤圆",
+      "咸汤圆"
+    ],
+    "relativeIds": [
+      "red-bean-soup",
+      "peanut-soup",
+      "jiuniang-tangyuan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "zongzi",
+    "name": "粽子",
+    "aliases": [
+      "肉粽",
+      "鹼粽",
+      "碱粽"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "nian-gao",
+    "name": "年糕",
+    "aliases": [
+      "紅糖年糕",
+      "甜年糕",
+      "红糖年糕"
+    ],
+    "relativeIds": [
+      "red-bean-nian-gao"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "longevity-vegetables",
+    "name": "長年菜",
+    "aliases": [
+      "长年菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "flower-rice-cake",
+    "name": "發糕",
+    "aliases": [
+      "發粿",
+      "发糕",
+      "发粿"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-turtle-cake",
+    "name": "紅龜粿",
+    "aliases": [
+      "紅龜糕",
+      "红龟粿",
+      "红龟糕"
+    ],
+    "relativeIds": [
+      "caozai-kueh"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-rice-ball",
+    "name": "芝麻球",
+    "aliases": [
+      "麻團",
+      "麻团"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ba-wan",
+    "name": "肉圓",
+    "aliases": [
+      "彰化肉圓",
+      "炸肉圓",
+      "蒸肉圓",
+      "肉圆",
+      "彰化肉圆",
+      "炸肉圆",
+      "蒸肉圆"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "wa-gui",
+    "name": "碗粿",
+    "aliases": [
+      "台南碗粿",
+      "碗糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mi-tai-mu",
+    "name": "米苔目",
+    "aliases": [
+      "米篩目",
+      "米台目",
+      "炒米苔目",
+      "米苔目湯",
+      "米筛目",
+      "米苔目汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-roll",
+    "name": "雞捲",
+    "aliases": [
+      "雞卷",
+      "台式雞捲",
+      "鸡卷",
+      "台式鸡卷"
+    ],
+    "relativeIds": [
+      "shrimp-roll"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-roll",
+    "name": "蝦捲",
+    "aliases": [
+      "蝦卷",
+      "台南蝦捲",
+      "虾卷",
+      "台南虾卷"
+    ],
+    "relativeIds": [
+      "chicken-roll"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "caozai-kueh",
+    "name": "草仔粿",
+    "aliases": [
+      "艾草粿",
+      "鼠麴粿",
+      "鼠殼粿",
+      "鼠曲粿",
+      "鼠壳粿"
+    ],
+    "relativeIds": [
+      "red-turtle-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "red-bean-nian-gao",
+    "name": "紅豆年糕",
+    "aliases": [
+      "紅豆粿",
+      "红豆年糕",
+      "红豆粿"
+    ],
+    "relativeIds": [
+      "nian-gao"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-cake-bites",
+    "name": "雞蛋糕",
+    "aliases": [
+      "小雞蛋糕",
+      "造型雞蛋糕",
+      "鸡蛋糕",
+      "小鸡蛋糕",
+      "造型鸡蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "lettuce-shrimp-wrap",
+    "name": "生菜蝦鬆",
+    "aliases": [
+      "蝦鬆",
+      "生菜包蝦鬆",
+      "生菜虾松",
+      "虾松",
+      "生菜包虾松"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salted-egg-yolk-shrimp",
+    "name": "金沙蝦仁",
+    "aliases": [
+      "金沙蝦",
+      "鹹蛋黃蝦仁",
+      "金沙虾仁",
+      "金沙虾",
+      "咸蛋黄虾仁"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pineapple-shrimp",
+    "name": "鳳梨蝦球",
+    "aliases": [
+      "鳳梨蝦",
+      "鳳梨沙拉蝦球",
+      "凤梨虾球",
+      "菠萝虾球",
+      "凤梨虾",
+      "菠萝虾",
+      "凤梨沙拉虾球",
+      "菠萝沙拉虾球"
+    ],
+    "relativeIds": [
+      "walnut-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "wu-geng-chang-wang",
+    "name": "五更腸旺",
+    "aliases": [
+      "腸旺",
+      "麻辣腸旺",
+      "五更肠旺",
+      "肠旺",
+      "麻辣肠旺"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "salt-water-chicken",
+    "name": "鹽水雞",
+    "aliases": [
+      "鹹水雞",
+      "盐水鸡",
+      "咸水鸡"
+    ],
+    "relativeIds": [
+      "white-cut-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cabbage-rice",
+    "name": "高麗菜飯",
+    "aliases": [
+      "高麗菜鹹飯",
+      "高麗菜炊飯",
+      "高丽菜饭",
+      "包菜饭",
+      "高丽菜咸饭",
+      "包菜咸饭",
+      "高丽菜炊饭",
+      "包菜炊饭"
+    ],
+    "relativeIds": [
+      "vegetable-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "rice-wine-chicken",
+    "name": "燒酒雞",
+    "aliases": [
+      "燒酒雞湯",
+      "烧酒鸡",
+      "烧酒鸡汤"
+    ],
+    "relativeIds": [
+      "sesame-oil-chicken",
+      "yellow-wine-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "daylily-soup",
+    "name": "金針排骨湯",
+    "aliases": [
+      "金針湯",
+      "金針花湯",
+      "金针排骨汤",
+      "金针汤",
+      "金针花汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "radish-pastry",
+    "name": "蘿蔔絲餅",
+    "aliases": [
+      "蘿蔔絲酥餅",
+      "萝卜丝饼",
+      "萝卜丝酥饼"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fen-guo",
+    "name": "粉粿",
+    "aliases": [
+      "黑糖粉粿"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "jiuniang-tangyuan",
+    "name": "酒釀湯圓",
+    "aliases": [
+      "酒釀圓子",
+      "酒釀小湯圓",
+      "酒酿汤圆",
+      "酒酿圆子",
+      "酒酿小汤圆"
+    ],
+    "relativeIds": [
+      "tangyuan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "longan-rice-cake",
+    "name": "桂圓米糕",
+    "aliases": [
+      "桂圓糯米糕",
+      "龍眼米糕",
+      "桂圆米糕",
+      "桂圆糯米糕",
+      "龙眼米糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cold-bamboo-shoot",
+    "name": "涼筍沙拉",
+    "aliases": [
+      "涼筍",
+      "竹筍沙拉",
+      "綠竹筍沙拉",
+      "凉笋沙拉",
+      "凉笋",
+      "竹笋沙拉",
+      "绿竹笋沙拉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "grilled-mullet-roe",
+    "name": "烤烏魚子",
+    "aliases": [
+      "烏魚子",
+      "烤乌鱼子",
+      "乌鱼子"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "kaisen-don",
+    "name": "海鮮丼",
+    "aliases": [
+      "海鮮蓋飯",
+      "生魚片丼",
+      "海鲜丼",
+      "海鲜盖饭",
+      "生鱼片丼"
+    ],
+    "relativeIds": [
+      "salmon-don",
+      "chirashizushi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-yolk-pastry",
+    "name": "蛋黃酥",
+    "aliases": [
+      "蛋黃酥餅",
+      "蛋黄酥",
+      "蛋黄酥饼"
+    ],
+    "relativeIds": [
+      "mooncake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-knuckle-mee-sua",
+    "name": "豬腳麵線",
+    "aliases": [
+      "生日豬腳麵線",
+      "猪脚面线",
+      "生日猪脚面线"
+    ],
+    "relativeIds": [
+      "braised-pig-trotter",
+      "mee-sua-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shacha-beef",
+    "name": "沙茶牛肉",
+    "aliases": [
+      "沙茶炒牛肉"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pork-thick-soup",
+    "name": "肉羹",
+    "aliases": [
+      "肉羹湯",
+      "肉羹汤"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "fish-thick-soup",
+    "name": "魚羹",
+    "aliases": [
+      "鱼羹"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cuttlefish-thick-soup",
+    "name": "花枝羹",
+    "aliases": [
+      "墨鱼羹"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-risotto",
+    "name": "番茄燉飯",
+    "aliases": [
+      "番茄炖饭",
+      "西红柿炖饭"
+    ],
+    "relativeIds": [
+      "risotto",
+      "mushroom-risotto",
+      "seafood-risotto",
+      "pumpkin-risotto",
+      "paella",
+      "chicken-risotto"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pudding",
+    "name": "布丁",
+    "aliases": [
+      "蒸布丁",
+      "焦糖布丁",
+      "雞蛋布丁",
+      "鸡蛋布丁"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sour-mustard-pork",
+    "name": "酸菜炒肉絲",
+    "aliases": [
+      "酸菜炒肉",
+      "酸菜炒肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "xuecai-pork",
+    "name": "雪菜肉絲",
+    "aliases": [
+      "雪裡紅炒肉絲",
+      "雪裡紅肉絲",
+      "雪菜肉丝",
+      "雪里红炒肉丝",
+      "雪里红肉丝"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "mooncake",
+    "name": "月餅",
+    "aliases": [
+      "月饼"
+    ],
+    "relativeIds": [
+      "egg-yolk-pastry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mochi",
+    "name": "麻糬",
+    "aliases": [
+      "糯米糰",
+      "糯米团"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "soy-milk",
+    "name": "豆漿",
+    "aliases": [
+      "現磨豆漿",
+      "豆浆",
+      "现磨豆浆"
     ],
     "relativeIds": [],
     "seasonMonths": []

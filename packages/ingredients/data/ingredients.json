@@ -3418,5 +3418,189 @@
     ],
     "family": "wine-family",
     "category": "sauce"
+  },
+  {
+    "id": "squid-medium",
+    "name": "中卷",
+    "aliases": [],
+    "family": "squid-family",
+    "category": "seafood"
+  },
+  {
+    "id": "gai-lan",
+    "name": "芥藍",
+    "aliases": [
+      "芥蘭",
+      "芥藍菜"
+    ],
+    "family": "mustard-greens-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "lions-mane",
+    "name": "猴頭菇",
+    "aliases": [
+      "猴頭菌"
+    ],
+    "family": "mushroom-family",
+    "category": "mushroom"
+  },
+  {
+    "id": "saury",
+    "name": "秋刀魚",
+    "aliases": [],
+    "family": "saury-family",
+    "category": "seafood"
+  },
+  {
+    "id": "milkfish",
+    "name": "虱目魚",
+    "aliases": [
+      "麻虱目"
+    ],
+    "family": "milkfish-family",
+    "category": "seafood"
+  },
+  {
+    "id": "pork-blood",
+    "name": "豬血",
+    "aliases": [],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "pork-liver",
+    "name": "豬肝",
+    "aliases": [],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "pork-kidney",
+    "name": "豬腰",
+    "aliases": [
+      "腰子",
+      "腰花"
+    ],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "pork-large-intestine",
+    "name": "豬大腸",
+    "aliases": [
+      "大腸"
+    ],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "pork-tripe",
+    "name": "豬肚",
+    "aliases": [
+      "豬胃"
+    ],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "pork-hock",
+    "name": "蹄膀",
+    "aliases": [
+      "豬腳",
+      "豬蹄",
+      "豬前腿"
+    ],
+    "family": "pork-family",
+    "category": "meat"
+  },
+  {
+    "id": "chayote",
+    "name": "佛手瓜",
+    "aliases": [
+      "隼人瓜",
+      "香櫞瓜"
+    ],
+    "family": "pumpkin-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "dragon-whisker-vegetable",
+    "name": "龍鬚菜",
+    "aliases": [
+      "佛手瓜芽"
+    ],
+    "family": "pumpkin-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "wild-fern",
+    "name": "山蘇",
+    "aliases": [
+      "山蘇菜",
+      "鳥巢蕨"
+    ],
+    "family": "fern-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "water-lotus",
+    "name": "水蓮",
+    "aliases": [
+      "水蓮菜"
+    ],
+    "family": "water-lotus-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "dried-bamboo-shoot",
+    "name": "筍乾",
+    "aliases": [
+      "桶筍乾",
+      "麻竹筍乾"
+    ],
+    "family": "bamboo-shoot-family",
+    "category": "dried-goods"
+  },
+  {
+    "id": "fermented-capers",
+    "name": "破布子",
+    "aliases": [
+      "樹子",
+      "破布子醬"
+    ],
+    "family": "pickle-family",
+    "category": "processed"
+  },
+  {
+    "id": "grass-jelly-herb",
+    "name": "仙草",
+    "aliases": [
+      "仙草乾",
+      "仙草凍"
+    ],
+    "family": "herb-jelly-family",
+    "category": "other"
+  },
+  {
+    "id": "aiyu-jelly",
+    "name": "愛玉",
+    "aliases": [
+      "愛玉子",
+      "愛玉凍"
+    ],
+    "family": "herb-jelly-family",
+    "category": "other"
+  },
+  {
+    "id": "tapioca-pearls",
+    "name": "珍珠",
+    "aliases": [
+      "粉圓",
+      "波霸",
+      "黑糖粉圓"
+    ],
+    "family": "starch-family",
+    "category": "other"
   }
 ]
