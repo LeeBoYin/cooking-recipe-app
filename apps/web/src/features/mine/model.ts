@@ -1,0 +1,51 @@
+// 「我的菜」「成長紀錄」的純邏輯（文字組合、排序）；畫面與資料請求不放這裡，方便測試。
+import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
+import { t } from '../../i18n/index.ts';
+
+// 'YYYY-MM-DD' → 「12 月 1 日」；不是今年的加上年份。直接拆字串，不經過 Date，避免時區位移
+export function dayLabel(ymd: string, now = new Date()): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const md = t('mine.day', { month: m ?? 0, day: d ?? 0 });
+  return y === now.getFullYear() ? md : t('mine.dayWithYear', { year: y ?? 0, day: md });
+}
+
+// 方格底下的一行小字：只做過一次是「第一次做」；有好幾個版本列出名字；否則是最近一次的日期
+export function dishSubtitle(dish: MyDish, now = new Date()): string {
+  if (dish.versions.length > 1) {
+    return t('mine.subtitle.versions', { count: dish.versions.length, names: dish.versions.map((v) => v.name).join('、') });
+  }
+  if (dish.cook_count <= 1) return t('mine.subtitle.first');
+  return t('mine.subtitle.last', { day: dayLabel(dish.last_cooked_on, now) });
+}
+
+// 方格的封面有沒有星號：封面那一筆是標星的那次
+export const isStarredCover = (dish: MyDish): boolean => dish.versions.some((v) => v.starred);
+
+// 成長紀錄上方大圖：標星的那次，沒有星就是最近一次（history 由新到舊）
+export function pickFeatured(history: readonly VersionHistoryEntry[]): VersionHistoryEntry | null {
+  return history.find((h) => h.is_starred) ?? history[0] ?? null;
+}
+
+// 這是這個版本的第幾次做（history 由新到舊、只含已發佈沒刪除的）
+export function cookOrdinal(history: readonly VersionHistoryEntry[], cookId: string): number | null {
+  const index = history.findIndex((h) => h.cook_id === cookId);
+  return index < 0 ? null : history.length - index;
+}
+
+// 時間軸上的一句話：做法和心得的第一行，沒寫就用菜名
+export function oneLiner(entry: Pick<VersionHistoryEntry, 'body' | 'title'>): string {
+  const first = (entry.body ?? '').split('\n').find((l) => l.trim() !== '');
+  return first?.trim() ?? entry.title;
+}
+
+// 屬於同一道菜（同一組）的版本，用來在成長紀錄上切換
+export function findGroupByVersion(dishes: readonly MyDish[], versionId: string): MyDish | null {
+  return dishes.find((d) => d.versions.some((v) => v.version_id === versionId)) ?? null;
+}
+
+// 時間戳記（資料庫的 updated_at 等）→ 當地的「12 月 1 日」
+export function dayLabelFromTimestamp(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return dayLabel(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, now);
+}

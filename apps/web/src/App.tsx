@@ -8,6 +8,9 @@ import { ResetPage } from './features/auth/ResetPage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
+import { CookPage } from './features/mine/CookPage.tsx';
+import { DraftsPage } from './features/mine/DraftsPage.tsx';
+import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
@@ -48,6 +51,9 @@ const signedInRoutes = (
       <Route element={<InnerLayout />} handle={{ inner: true }}>
         <Route path="record" element={<RecordEntry />} />
         <Route path="record/:id" element={<RecordPage />} />
+        <Route path="drafts" element={<DraftsPage />} />
+        <Route path="history/:versionId" element={<HistoryPage />} />
+        <Route path="cook/:id" element={<CookPage />} />
       </Route>
       <Route element={<AppShell />}>
         <Route index element={<FeedPage />} />

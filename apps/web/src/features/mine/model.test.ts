@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
+import { cookOrdinal, dayLabel, dishSubtitle, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
+
+const now = new Date(2026, 11, 2);
+const dish = (over: Partial<MyDish> = {}): MyDish => ({
+  group_key: 'g', dish_id: null, dish_name: null, cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
+  last_cook_id: 'c', last_cooked_on: '2026-12-01', last_title: '紅燒肉', first_cooked_on: '2026-11-01', cook_count: 3,
+  versions: [{ version_id: 'v1', label: null, name: '紅燒肉', starred: false, cook_count: 3, branched: false }], ...over,
+});
+const entry = (id: string, over: Partial<VersionHistoryEntry> = {}): VersionHistoryEntry => ({
+  cook_id: id, title: '紅燒肉', body: null, cooked_on: '2026-12-01', distance: null, visibility: 'friends', published_at: '',
+  edited_at: null, is_starred: false, photo_count: 1, cover_photo_id: null, cover_thumb_path: null, cover_feed_path: null,
+  sources: [], diff: null, ...over,
+});
+
+describe('dayLabel', () => {
+  it('今年只寫月日，不是今年加年份', () => {
+    expect(dayLabel('2026-12-01', now)).toBe('12 月 1 日');
+    expect(dayLabel('2025-01-09', now)).toBe('2025 年 1 月 9 日');
+  });
+});
+
+describe('dishSubtitle', () => {
+  it('只做過一次', () => expect(dishSubtitle(dish({ cook_count: 1 }), now)).toBe('第一次做'));
+  it('多個版本列出名字', () => {
+    const versions = [
+      { version_id: 'a', label: null, name: '紅燒肉', starred: true, cook_count: 2, branched: false },
+      { version_id: 'b', label: '快速版', name: '快速版', starred: false, cook_count: 1, branched: true },
+    ];
+    expect(dishSubtitle(dish({ versions }), now)).toBe('2 個版本：紅燒肉、快速版');
+  });
+  it('一個版本做過好幾次是最近一次的日期', () => expect(dishSubtitle(dish(), now)).toBe('最近：12 月 1 日'));
+});
+
+describe('成長紀錄', () => {
+  const history = [entry('c3'), entry('c2', { is_starred: true }), entry('c1')];
+  it('標星的當主角，沒有星用最近一次', () => {
+    expect(pickFeatured(history)?.cook_id).toBe('c2');
+    expect(pickFeatured([entry('x'), entry('y')])?.cook_id).toBe('x');
+    expect(pickFeatured([])).toBeNull();
+  });
+  it('第幾次做', () => {
+    expect(cookOrdinal(history, 'c1')).toBe(1);
+    expect(cookOrdinal(history, 'c3')).toBe(3);
+    expect(cookOrdinal(history, 'zz')).toBeNull();
+  });
+  it('一句話取第一行有字的，沒寫用菜名', () => {
+    expect(oneLiner({ title: '紅燒肉', body: '\n  糖減半\n第二行' })).toBe('糖減半');
+    expect(oneLiner({ title: '紅燒肉', body: null })).toBe('紅燒肉');
+  });
+  it('用版本找到同一道菜', () => {
+    expect(findGroupByVersion([dish()], 'v1')?.group_key).toBe('g');
+    expect(findGroupByVersion([dish()], 'nope')).toBeNull();
+  });
+});
