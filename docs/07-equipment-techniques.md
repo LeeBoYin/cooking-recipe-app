@@ -11,7 +11,7 @@
 
 | 字典 | 檔案 | 資料庫 | 規模 | 階段 |
 |---|---|---|---|---|
-| 一道菜 | `packages/dishes/data/dishes.json` | `dishes`（`origin = 'dictionary'` 的資料列） | 979 道（目標 800～1,000 道；`pnpm check:dishes` 檢查） | 一 |
+| 一道菜 | `packages/dishes/data/dishes.json` | `dishes`（`origin = 'dictionary'` 的資料列） | 800～1,000 道（`pnpm check:dishes` 檢查） | 一 |
 | 食材 | `packages/ingredients/data/ingredients.json` | `dict_ingredients` | 約 320 種，跟著一道菜的字典補 | 一 |
 | 手法 | `packages/equipment/data/techniques.json` | `dict_techniques` | 32 種 | 一 |
 | 廚具 | `packages/equipment/data/equipment-types.json` | `dict_equipment_types` | 70 種 | 一 |

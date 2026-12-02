@@ -3422,9 +3422,7 @@
   {
     "id": "squid-medium",
     "name": "中卷",
-    "aliases": [
-      "軟絲"
-    ],
+    "aliases": [],
     "family": "squid-family",
     "category": "seafood"
   },
@@ -3466,10 +3464,7 @@
   {
     "id": "pork-blood",
     "name": "豬血",
-    "aliases": [
-      "豬血糕",
-      "血糕"
-    ],
+    "aliases": [],
     "family": "pork-family",
     "category": "meat"
   },

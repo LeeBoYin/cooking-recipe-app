@@ -24,7 +24,7 @@ if (dishes.length < MIN || dishes.length > MAX) errors.push(`數量 ${dishes.len
 
 // 以下是提醒，不擋
 const decide: string[] = [];
-const versionWords = /氣炸鍋|電鍋|快速|懶人|阿嬤|媽媽|簡易|家庭版|版$/;
+const versionWords = /氣炸鍋|電鍋|快速|懶人|阿嬤|媽媽|簡易|自製|家庭版|版$|\s/;
 for (const d of dishes) if (versionWords.test(d.name)) decide.push(`名稱像「版本」而不是另一道菜：${d.id}「${d.name}」`);
 
 // 異體字折疊後撞名（蕃／番、裡／裏、台／臺）

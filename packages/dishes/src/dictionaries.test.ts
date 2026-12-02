@@ -17,6 +17,11 @@ describe('一道菜', () => {
     for (const d of dishes) for (const term of [d.name, ...d.aliases]) expect(term.trim(), d.id).not.toBe('');
   });
 
+  it('中文的名稱與別名沒有空白（「涼拌菠菜 韓式」這種是版本的寫法）', () => {
+    for (const d of dishes)
+      for (const term of [d.name, ...d.aliases]) if (/[㐀-鿿]/.test(term)) expect(term, d.id).not.toMatch(/\s/);
+  });
+
   it('同一個名稱或別名不會出現在兩道菜', () => {
     expect(findSharedTerms(dishes)).toEqual([]);
   });
