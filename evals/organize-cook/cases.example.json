@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "example-follow",
+      "kind": "follow",
+      "note": "示範：接著做、有比較對象。這四組只是說明格式，文字是編的，不能拿來評分",
+      "cook": { "title": "媽媽的滷肉飯", "body": "照上次的做法，這次冰糖少放一點，最後加了一顆蛋一起滷。" },
+      "compare": [{ "title": "滷肉飯", "body": "豬絞肉炒香，加醬油、冰糖 2 大匙、米酒，小火滷 40 分鐘。" }],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "lu-rou-fan",
+        "changes": [{ "op": "less", "ingredientId": "sugar" }, { "op": "add", "ingredientId": "egg" }],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "example-same-version",
+      "kind": "same_version",
+      "note": "示範：同一個版本的後面一筆，和標星的那一筆比；改用氣炸鍋是廚具的改動",
+      "cook": { "title": "蒜香雞腿", "body": "這次改用氣炸鍋，200 度 18 分鐘，醃料一樣。" },
+      "compare": [{ "title": "蒜香雞腿", "body": "雞腿用醬油、米酒、蒜末醃一晚，烤箱 200 度 25 分鐘。" }],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [{ "op": "equipment", "equipmentTypeId": "air-fryer" }],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "example-ancestor-only",
+      "kind": "ancestor_only",
+      "note": "示範：只有祖先連結。AI 只看祖先的標題；文字沒寫的改動不能憑標題推測。字典裡沒有的菜，dishId 標 null",
+      "cook": { "title": "爸爸的拿手菜", "body": "看影片學的，很好吃。" },
+      "compare": [],
+      "ancestors": ["三分鐘學會超下飯的家常菜"],
+      "hasDish": false,
+      "expected": { "dishId": null, "changes": [], "distance": null }
+    },
+    {
+      "id": "example-solo",
+      "kind": "solo",
+      "note": "示範：完全自己做的第一筆。沒有比較對象，只依作者自己寫的整理；distance 一律是 null",
+      "cook": { "title": "番茄炒蛋", "body": "蛋先炒到半熟盛起來，番茄炒出汁再倒回去，我習慣多放一點糖提味。" },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": { "dishId": "tomato-egg", "changes": [], "distance": null }
+    }
+  ]
+}

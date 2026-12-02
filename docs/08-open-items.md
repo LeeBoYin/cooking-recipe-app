@@ -72,6 +72,10 @@
 | 端對端測試 | 用 Playwright 補主要流程（登入、新手引導、發紀錄、想做、接著做、可見範圍），接進 CI；正式邀請朋友之前做 |
 | 效能與無障礙基本檢查 | Lighthouse、鍵盤操作、對比、`aria`、點擊範圍、減少動態；正式邀請朋友之前做 |
 | iPhone 實機確認 | 發紀錄的選照片與上傳、分享進來的流程、深色模式；使用者自己用的時候順便看 |
+| 背景整理的雲端設定 | 在測試與正式專案的 Supabase secrets 設 `ANTHROPIC_API_KEY`（`background-jobs` 函式讀它；沒設就回 `not_configured`，任務留在佇列）；`background_jobs_url`、`background_jobs_token` 的 Vault 設定沿用 |
+| `organize_cook` 評估集 | 30 組左右由使用者提供或一起編、人工標註，放 `evals/organize-cook/cases.json`；使用者在本機跑 `pnpm eval:organize`，結果寫進 `spikes/README.md` 第 14 節；做完才把 18 的 1-13 打勾，並依結果決定要不要換 Haiku、調提示詞 |
+| 標星改變時要不要重新整理 | 階段一整理差異是拿這一筆和「同一個版本目前標星的那一筆」比；換了標星之後，舊的差異不會重算（只有補寫文字才重算）。要不要在 `star_cook` 時把同版本的其他紀錄標成 `stale` 再排，會增加 AI 呼叫量，等看實際用量與標籤是否常常過時再決定 |
+| 認不出來的菜名 | AI 回 `null` 時的 `suggestedName` 目前不存；階段二做 `unmatched_dish_names` 與後台字典審查時，要決定是否從沒有 `dish_id` 的版本匯總、還是另存 AI 的建議 |
 
 ---
 
