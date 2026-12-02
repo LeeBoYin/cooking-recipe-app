@@ -18,6 +18,7 @@
     "db:reset": "pnpm db:dict && supabase db reset",
     "db:test": "supabase test db",
     "gen:types": "supabase gen types typescript > packages/shared-types/src/database.ts",
+    "check:dishes": "node scripts/check-dishes.ts",
     "db:dict": "node scripts/dictionaries-sql.ts > supabase/seeds/dictionaries.sql"
   },
   "devDependencies": {
