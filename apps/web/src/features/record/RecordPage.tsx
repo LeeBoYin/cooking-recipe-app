@@ -256,15 +256,7 @@ export function RecordPage() {
         toast(t('record.write.saveFailed'));
         return;
       }
-      try {
-        await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
-      } catch (e) {
-        if (!(e instanceof CookError && e.code === 'wish_not_found')) throw e;
-        // 草稿記著的那筆想做被刪掉了：清掉它再發佈一次
-        const cleared = await saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { wish_id: null } });
-        updatedAt.current = cleared.updated_at;
-        await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
-      }
+      await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });

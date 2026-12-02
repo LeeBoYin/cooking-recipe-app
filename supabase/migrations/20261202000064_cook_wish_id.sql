@@ -167,7 +167,7 @@ end;
 $$;
 
 -- 發佈：想做的標記改由資料列的 wish_id 決定。已經發佈的重送直接回傳，不重做。
--- 想做已被刪除（還在最近刪除）時照原本的處理：整個發佈復原、回 wish_not_found。
+-- 想做已被刪除（還在最近刪除）或找不到時略過、照常發佈，不丟錯誤：草稿會長期記著 wish_id，不能因此發不出去。
 drop function public.publish_cook(uuid, uuid, timestamptz);
 create function public.publish_cook(
   p_id uuid,
@@ -239,9 +239,6 @@ begin
   if v_cook.wish_id is not null then
     update public.wishes w set cooked_cook_id = p_id
       where w.id = v_cook.wish_id and w.user_id = v_user and w.deleted_at is null;
-    if not found then
-      raise exception 'wish_not_found' using errcode = 'P0002';
-    end if;
   end if;
 
   perform private.enqueue_organize_cook(p_id, interval '0');

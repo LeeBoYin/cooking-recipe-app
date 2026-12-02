@@ -1,6 +1,6 @@
 -- publish_cook 與菜名比對字典：發佈的條件、版本的衍生欄位、重送、想做、字典更新後重新比對（16 第三、五節）
 begin;
-select plan(49);
+select plan(48);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -142,17 +142,16 @@ select is((select status from public.publish_cook(:'c5')), 'published', '發佈'
 select is((select cooked_cook_id from public.wishes where id = :'w1'), :'c5'::uuid, '想做標成做出來了');
 select is((select wish_id from public.cooks where id = :'c5'), :'w1'::uuid, '紀錄留著 wish_id');
 
--- 想做在草稿存好之後被刪除：發佈整個復原；把草稿的 wish_id 清掉就能發佈
+-- 想做在草稿存好之後被刪除：不能再寫進草稿，發佈照常成功、想做維持原狀
 select public.save_cook(:'c_pub', (select updated_at from public.cooks where id = :'c_pub'), format('{"wish_id": "%s"}', :'w2')::jsonb, null,
   format('[{"id": "%s", "width": 1600, "height": 1200}]', :'p6')::jsonb);
 select public.delete_wish(:'w2');
-select throws_ok(format($$select public.publish_cook('%s')$$, :'c_pub'), 'P0002', 'wish_not_found', '想做已刪除：發佈失敗');
-select is((select status from public.cooks where id = :'c_pub'), 'draft', '失敗後還是草稿');
 select throws_ok(format($$select public.save_cook('%s', '%s', '{"wish_id": "%s"}')$$, :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'w2'),
   'P0002', 'wish_not_found', '已刪除的想做不能再寫進草稿');
-select is((select wish_id from public.save_cook(:'c_pub', (select updated_at from public.cooks where id = :'c_pub'), '{"wish_id": null}')), null, 'wish_id 帶 null 是清掉');
-select is((select status from public.publish_cook(:'c_pub')), 'published', '清掉之後可以發佈');
-select is((select cooked_cook_id from public.wishes where id = :'w2'), null, '已刪除的想做沒被標記');
+select is((select wish_id from public.cooks where id = :'c_pub'), :'w2'::uuid, '草稿還記著原本的 wish_id');
+select is((select status from public.publish_cook(:'c_pub')), 'published', '草稿帶著已刪除的想做也能發佈');
+select is((select cooked_cook_id from public.wishes where id = :'w2'), null, '已刪除的想做維持原狀（沒被標記）');
+select isnt((select deleted_at from public.wishes where id = :'w2'), null, '想做還在最近刪除');
 
 -- 丟棄草稿不影響想做
 select public.save_cook(:'c_disc', null, format('{"title": "丟掉的草稿", "wish_id": "%s"}', :'w3')::jsonb);
