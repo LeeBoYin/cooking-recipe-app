@@ -197,14 +197,14 @@ isOneToOne: false
                   ]
                 },"cooks": {
                   Row: {
-                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"published_at": string | null,"purged_at": string | null,"status": string,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string
+                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"published_at": string | null,"purged_at": string | null,"status": string,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string,"wish_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string
+                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string
+                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -212,6 +212,12 @@ isOneToOne: false
       columns: ["version_id"]
 isOneToOne: false
       referencedRelation: "versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cooks_wish_id_fkey"
+      columns: ["wish_id"]
+isOneToOne: false
+      referencedRelation: "wishes"
       referencedColumns: ["id"]
     }
                   ]
@@ -716,7 +722,7 @@ isOneToOne: false
             }[]
                            },
 "publish_cook":
-{ Args: { "p_expected_updated_at"?: string,"p_id": string,"p_wish"?: string }; Returns: {
+{ Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: {
               "body": string | null,
 "cooked_on": string,
 "created_at": string,
@@ -731,7 +737,8 @@ isOneToOne: false
 "updated_at": string,
 "user_id": string | null,
 "version_id": string | null,
-"visibility": string
+"visibility": string,
+"wish_id": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -769,7 +776,8 @@ isOneToOne: false
 "updated_at": string,
 "user_id": string | null,
 "version_id": string | null,
-"visibility": string
+"visibility": string,
+"wish_id": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -814,7 +822,8 @@ isOneToOne: false
 "updated_at": string,
 "user_id": string | null,
 "version_id": string | null,
-"visibility": string
+"visibility": string,
+"wish_id": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -890,7 +899,8 @@ isOneToOne: false
 "updated_at": string,
 "user_id": string | null,
 "version_id": string | null,
-"visibility": string
+"visibility": string,
+"wish_id": string | null
             }
                           SetofOptions: {
         from: "*"

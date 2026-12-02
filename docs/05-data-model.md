@@ -132,6 +132,7 @@ interface Cook extends UserEntity {
   status: 'draft' | 'published';
   visibility: Visibility;             // 預設讀 UserSettings.defaultVisibility
   distance?: Distance;                // 作者自己選的「跟原版差多少」（階段三）；不選就顯示 AI 的判斷
+  wishId?: string;                    // 從哪一筆想做開始的（在想做按「我做了」）；草稿建立時記下，發佈時標記那筆想做
   publishedAt?: Instant;
   editedAt?: Instant;                 // 發佈後補寫文字的時間；補寫不算改版本
   purgedAt?: Instant;                 // 只剩族譜節點（墓碑），見〈刪除〉
@@ -140,6 +141,7 @@ interface Cook extends UserEntity {
 
 - **發佈的條件**：有菜名、有版本、1–10 張照片（照片在另一張表，在發佈的資料庫函式 `publish_cook` 檢查）。
 - **版本怎麼決定**：寫菜名時，App 用字典的名稱與別名（隨 App 發佈）和自己現有的版本比對，建議接在哪個版本後面；選了就接上，沒有對到就建立新的版本。
+- **`wishId`**：草稿從想做開始時記住那筆想做，發佈時資料庫依它把那筆想做的 `cookedCookId` 設成這筆。記在草稿上而不是由手機在發佈時傳，是因為草稿可能隔天才從草稿列表接回來，路由帶的資訊早就沒了。只能指向自己、沒刪除的想做；想做被真正刪除時欄位自動清空；丟棄草稿不影響想做。
 - **草稿**一律只有作者看得到，不看 `visibility`；寫到一半自動存，沒傳完的照片暫存在手機。
 - **`distance`** 給四級由小到大，作者選填。AI 的判斷另外存在 `CookDiff.aiDistance`，兩個不互相覆蓋。
 - 「大家常改的地方」不用 `distance` 算（每個人的尺度不一樣），改用 `CookDiff` 整理出來的具體改動。

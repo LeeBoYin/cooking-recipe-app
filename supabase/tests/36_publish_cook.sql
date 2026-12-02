@@ -1,6 +1,6 @@
 -- publish_cook 與菜名比對字典：發佈的條件、版本的衍生欄位、重送、想做、字典更新後重新比對（16 第三、五節）
 begin;
-select plan(36);
+select plan(48);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -43,6 +43,10 @@ select private.uuid_v7() as p4 \gset
 select private.uuid_v7() as p5 \gset
 select private.uuid_v7() as p6 \gset
 select private.uuid_v7() as w1 \gset
+select private.uuid_v7() as w2 \gset
+select private.uuid_v7() as w3 \gset
+select private.uuid_v7() as w_bob \gset
+select private.uuid_v7() as c_disc \gset
 select 'aglio-olio' as dish \gset
 select name as dish_name from public.dishes where id = 'aglio-olio' \gset
 
@@ -115,18 +119,44 @@ select is((select venue_user_id from public.versions where id = :'v2'), :'alice'
 ---------------------------------------------------------------------------
 select public.save_cook(:'c5', null, '{"title": "炒青菜"}', format('{"id": "%s"}', :'v2')::jsonb,
   format('[{"id": "%s", "width": 1600, "height": 1200}]', :'p5')::jsonb);
-select throws_ok(format($$select public.publish_cook('%s', null, '%s')$$, :'c5', (select updated_at - interval '1 second' from public.cooks where id = :'c5')),
+select throws_ok(format($$select public.publish_cook('%s', '%s')$$, :'c5', (select updated_at - interval '1 second' from public.cooks where id = :'c5')),
   'P0001', 'cook_conflict', '帶了 updated_at、不一致就拒絕');
 
 select tests.logout();
 insert into public.cooks (id, user_id, title, cooked_on) values (:'c_bob', :'bob', '鮑伯的草稿', '2026-11-20');
-insert into public.wishes (id, user_id, title) values (:'w1', :'alice', '想做的炒青菜');
+insert into public.wishes (id, user_id, title) values
+  (:'w1', :'alice', '想做的炒青菜'), (:'w2', :'alice', '想做的湯'), (:'w3', :'alice', '想做的蛋'), (:'w_bob', :'bob', '鮑伯的想做');
 select tests.login_as(:'alice');
 select throws_ok(format($$select public.publish_cook('%s')$$, :'c_bob'), 'P0002', 'cook_not_found', '不能發佈別人的草稿');
-select throws_ok(format($$select public.publish_cook('%s', '%s')$$, :'c5', private.uuid_v7()), 'P0002', 'wish_not_found', '想做不存在：整個發佈復原');
-select is((select status from public.cooks where id = :'c5'), 'draft', '想做不存在時紀錄還是草稿');
-select is((select status from public.publish_cook(:'c5', :'w1')), 'published', '帶想做發佈');
+
+-- 想做：草稿的 wish_id 在 save_cook 設定，發佈時依它標記
+select throws_ok(format($$select public.save_cook('%s', '%s', '{"wish_id": "%s"}')$$, :'c5', (select updated_at from public.cooks where id = :'c5'), :'w_bob'),
+  'P0002', 'wish_not_found', '不能把別人的想做寫進自己的草稿');
+select throws_ok(format($$select public.save_cook('%s', '%s', jsonb_build_object('wish_id', '%s'))$$, :'c5', (select updated_at from public.cooks where id = :'c5'), private.uuid_v7()),
+  'P0002', 'wish_not_found', '想做不存在也一樣');
+select is((select wish_id from public.cooks where id = :'c5'), null, '被拒絕後草稿沒有 wish_id');
+select is((select wish_id from public.save_cook(:'c5', (select updated_at from public.cooks where id = :'c5'), format('{"wish_id": "%s"}', :'w1')::jsonb)), :'w1'::uuid, '草稿記住從哪一筆想做開始的');
+select is((select wish_id from public.save_cook(:'c5', (select updated_at from public.cooks where id = :'c5'), '{"body": "重新打開草稿再寫"}')), :'w1'::uuid, '之後的存檔沒帶 wish_id：不動');
+select is((select cooked_cook_id from public.wishes where id = :'w1'), null, '發佈前想做還沒標');
+select is((select status from public.publish_cook(:'c5')), 'published', '發佈');
 select is((select cooked_cook_id from public.wishes where id = :'w1'), :'c5'::uuid, '想做標成做出來了');
+select is((select wish_id from public.cooks where id = :'c5'), :'w1'::uuid, '紀錄留著 wish_id');
+
+-- 想做在草稿存好之後被刪除：不能再寫進草稿，發佈照常成功、想做維持原狀
+select public.save_cook(:'c_pub', (select updated_at from public.cooks where id = :'c_pub'), format('{"wish_id": "%s"}', :'w2')::jsonb, null,
+  format('[{"id": "%s", "width": 1600, "height": 1200}]', :'p6')::jsonb);
+select public.delete_wish(:'w2');
+select throws_ok(format($$select public.save_cook('%s', '%s', '{"wish_id": "%s"}')$$, :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'w2'),
+  'P0002', 'wish_not_found', '已刪除的想做不能再寫進草稿');
+select is((select wish_id from public.cooks where id = :'c_pub'), :'w2'::uuid, '草稿還記著原本的 wish_id');
+select is((select status from public.publish_cook(:'c_pub')), 'published', '草稿帶著已刪除的想做也能發佈');
+select is((select cooked_cook_id from public.wishes where id = :'w2'), null, '已刪除的想做維持原狀（沒被標記）');
+select isnt((select deleted_at from public.wishes where id = :'w2'), null, '想做還在最近刪除');
+
+-- 丟棄草稿不影響想做
+select public.save_cook(:'c_disc', null, format('{"title": "丟掉的草稿", "wish_id": "%s"}', :'w3')::jsonb);
+select lives_ok(format($$select public.delete_cook('%s')$$, :'c_disc'), '丟棄草稿');
+select is((select count(*)::int from public.wishes where id = :'w3' and deleted_at is null and cooked_cook_id is null), 1, '想做原封不動');
 
 ---------------------------------------------------------------------------
 -- 字典更新後，還沒有 dish_id 的版本重新比對

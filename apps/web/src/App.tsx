@@ -12,6 +12,7 @@ import { CookPage } from './features/mine/CookPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
+import { SharePage } from './features/wish/SharePage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
@@ -51,6 +52,7 @@ const signedInRoutes = (
       <Route element={<InnerLayout />} handle={{ inner: true }}>
         <Route path="record" element={<RecordEntry />} />
         <Route path="record/:id" element={<RecordPage />} />
+        <Route path="share" element={<SharePage />} />
         <Route path="drafts" element={<DraftsPage />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookPage />} />
