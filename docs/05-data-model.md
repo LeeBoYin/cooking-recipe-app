@@ -116,7 +116,7 @@ interface Version extends UserEntity {
 - **另開的版本**一定要有 `label`，`dishId` 從原本的版本帶過來。
 - **標星**只存在 `starredCookId` 一個欄位，所以一個版本同時只有一顆星。標星的紀錄刪掉時改成空的，畫面退回用最近一筆。
 - **為什麼場地存在版本上**：可見範圍每一筆都要判斷場地，每次去查血緣太慢。真正的來源還是 `CookSource`，`venueUserId` 只是算好存起來（見〈衍生欄位〉）。
-- 版本不能直接編輯，也不能單獨刪除：最後一筆紀錄真正刪除時，版本跟著刪除。
+- 版本不能直接編輯，也不能單獨刪除：最後一筆紀錄真正刪除時，版本跟著刪除。所以版本沒有 `deletedAt`（其他實體都有）。
 
 ### Cook — 一筆紀錄（階段一）
 
@@ -377,6 +377,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
 ```
 
 - 一筆紀錄 1–10 張（`AppConfig.maxPhotosPerCook`），由照片表的觸發器檢查，先鎖住那筆紀錄，同時送出也不會超過。
+- 照片資料列直接刪除（沒有 `deletedAt`），檔案由排程清掉；紀錄真正刪除時，資料庫觸發器把它的照片資料列一起刪。
 - 紀錄的照片一律經 `save_cook` 的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
 - 誰能讀：看得到那筆紀錄的人；大頭貼見 `UserIdentity`。
 
@@ -864,7 +865,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 一組好友只有一筆 | `friendships (user_low_id, user_high_id)`，並檢查 `user_low_id < user_high_id` |
 | 封鎖只有一筆 | `blocks (user_id, blocked_user_id)` |
 | 同一個 email 同時只有一筆待接受的邀請 | `invites (email) WHERE status = 'pending'` |
-| 照片的順序不重複 | `photos (owner_type, owner_id, sort_order) WHERE deleted_at IS NULL` |
+| 照片的順序不重複 | `photos (owner_type, owner_id, sort_order)` 唯一，延到交易結束才檢查（換順序時兩張同時改） |
 
 **欄位檢查**
 
@@ -924,7 +925,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 | 查詢 | 索引 |
 |------|------|
-| 我的菜 | `versions (user_id) WHERE deleted_at IS NULL`；分組依 `coalesce(dish_id, branched_from_version_id, id)` |
+| 我的菜 | `versions (user_id)`；分組依 `coalesce(dish_id, branched_from_version_id, id)` |
 | 成長紀錄 | `cooks (version_id, cooked_on DESC) WHERE status = 'published' AND deleted_at IS NULL` |
 | 草稿 | `cooks (user_id) WHERE status = 'draft'` |
 | 想做清單 | `wishes (user_id, created_at DESC) WHERE deleted_at IS NULL` |

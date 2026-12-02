@@ -107,16 +107,30 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"app_config": {
+                },"ancestors": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"max_users": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "created_at": string,"domain": string,"embeddable": boolean,"fetch_status": string,"fetched_at": string,"id": string,"key": string,"kind": string,"site_name": string | null,"thumbnail_url": string | null,"title": string | null,"updated_at": string,"url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "created_at"?: string,"domain": string,"embeddable"?: boolean,"fetch_status": string,"fetched_at"?: string,"id"?: string,"key": string,"kind": string,"site_name"?: string | null,"thumbnail_url"?: string | null,"title"?: string | null,"updated_at"?: string,"url": string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "created_at"?: string,"domain"?: string,"embeddable"?: boolean,"fetch_status"?: string,"fetched_at"?: string,"id"?: string,"key"?: string,"kind"?: string,"site_name"?: string | null,"thumbnail_url"?: string | null,"title"?: string | null,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"app_config": {
+                  Row: {
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"max_photos_per_cook": number,"max_users": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -134,6 +148,72 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"cook_diffs": {
+                  Row: {
+                    "ai_distance": string | null,"compared_to_cook_ids": (string)[],"computed_at": string,"cook_id": string,"data": NonNullable<Json>,"model": string,"stale": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_distance"?: string | null,"compared_to_cook_ids"?: (string)[],"computed_at"?: string,"cook_id": string,"data": NonNullable<Json>,"model": string,"stale"?: boolean
+                  }
+                  Update: {
+                    "ai_distance"?: string | null,"compared_to_cook_ids"?: (string)[],"computed_at"?: string,"cook_id"?: string,"data"?: NonNullable<Json>,"model"?: string,"stale"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cook_diffs_cook_id_fkey"
+      columns: ["cook_id"]
+isOneToOne: true
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cook_sources": {
+                  Row: {
+                    "ancestor_id": string | null,"cook_id": string,"created_at": string,"id": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ancestor_id"?: string | null,"cook_id": string,"created_at"?: string,"id"?: string,"kind": string
+                  }
+                  Update: {
+                    "ancestor_id"?: string | null,"cook_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cook_sources_ancestor_id_fkey"
+      columns: ["ancestor_id"]
+isOneToOne: false
+      referencedRelation: "ancestors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cook_sources_cook_id_fkey"
+      columns: ["cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cooks": {
+                  Row: {
+                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"published_at": string | null,"purged_at": string | null,"status": string,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string
+                  }
+                  Update: {
+                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cooks_version_id_fkey"
+      columns: ["version_id"]
+isOneToOne: false
+      referencedRelation: "versions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"dict_equipment_types": {
                   Row: {
@@ -211,17 +291,23 @@ isOneToOne: false
                   ]
                 },"dishes": {
                   Row: {
-                    "aliases": (string)[],"deprecated": boolean,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids": (string)[],"replaced_by": string | null,"season_months": (number)[]
+                    "aliases": (string)[],"deprecated": boolean,"emerged_from_version_id": string | null,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids": (string)[],"replaced_by": string | null,"season_months": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: (string)[],"deprecated"?: boolean,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
+                    "aliases"?: (string)[],"deprecated"?: boolean,"emerged_from_version_id"?: string | null,"id": string,"match_terms": (string)[],"name": string,"origin": string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
                   }
                   Update: {
-                    "aliases"?: (string)[],"deprecated"?: boolean,"id"?: string,"match_terms"?: (string)[],"name"?: string,"origin"?: string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
+                    "aliases"?: (string)[],"deprecated"?: boolean,"emerged_from_version_id"?: string | null,"id"?: string,"match_terms"?: (string)[],"name"?: string,"origin"?: string,"relative_ids"?: (string)[],"replaced_by"?: string | null,"season_months"?: (number)[]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "dishes_emerged_from_version_id_fkey"
+      columns: ["emerged_from_version_id"]
+isOneToOne: false
+      referencedRelation: "versions"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "dishes_replaced_by_fkey"
       columns: ["replaced_by"]
 isOneToOne: false
@@ -301,14 +387,14 @@ isOneToOne: false
                   ]
                 },"photos": {
                   Row: {
-                    "created_at": string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order": number,"storage_path": string,"taken_at": string | null,"thumb_path": string,"updated_at": string,"user_id": string,"width": number
+                    "caption": string | null,"created_at": string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order": number,"storage_path": string,"taken_at": string | null,"thumb_path": string,"updated_at": string,"user_id": string,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order"?: number,"storage_path": string,"taken_at"?: string | null,"thumb_path": string,"updated_at"?: string,"user_id": string,"width": number
+                    "caption"?: string | null,"created_at"?: string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order"?: number,"storage_path": string,"taken_at"?: string | null,"thumb_path": string,"updated_at"?: string,"user_id": string,"width": number
                   }
                   Update: {
-                    "created_at"?: string,"feed_path"?: string,"height"?: number,"id"?: string,"owner_id"?: string,"owner_type"?: string,"sort_order"?: number,"storage_path"?: string,"taken_at"?: string | null,"thumb_path"?: string,"updated_at"?: string,"user_id"?: string,"width"?: number
+                    "caption"?: string | null,"created_at"?: string,"feed_path"?: string,"height"?: number,"id"?: string,"owner_id"?: string,"owner_type"?: string,"sort_order"?: number,"storage_path"?: string,"taken_at"?: string | null,"thumb_path"?: string,"updated_at"?: string,"user_id"?: string,"width"?: number
                   }
                   Relationships: [
                     
@@ -363,17 +449,93 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"share_wish_by_default": boolean,"theme": string,"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"theme"?: string,"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"theme"?: string,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"versions": {
+                  Row: {
+                    "branched_from_version_id": string | null,"continued_from_cook_id": string | null,"created_at": string,"dish_id": string | null,"dish_matched_by": string | null,"id": string,"label": string | null,"starred_cook_id": string | null,"updated_at": string,"user_id": string | null,"venue_user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branched_from_version_id"?: string | null,"continued_from_cook_id"?: string | null,"created_at"?: string,"dish_id"?: string | null,"dish_matched_by"?: string | null,"id": string,"label"?: string | null,"starred_cook_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"venue_user_id"?: string | null
+                  }
+                  Update: {
+                    "branched_from_version_id"?: string | null,"continued_from_cook_id"?: string | null,"created_at"?: string,"dish_id"?: string | null,"dish_matched_by"?: string | null,"id"?: string,"label"?: string | null,"starred_cook_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"venue_user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "versions_branched_from_version_id_fkey"
+      columns: ["branched_from_version_id"]
+isOneToOne: false
+      referencedRelation: "versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "versions_continued_from_cook_fkey"
+      columns: ["continued_from_cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "versions_dish_id_fkey"
+      columns: ["dish_id"]
+isOneToOne: false
+      referencedRelation: "dishes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "versions_starred_cook_fkey"
+      columns: ["starred_cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wishes": {
+                  Row: {
+                    "ancestor_id": string | null,"cooked_cook_id": string | null,"created_at": string,"deleted_at": string | null,"dish_id": string | null,"id": string,"note": string | null,"shared_to_feed": boolean,"source_cook_id": string | null,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id": string,"note"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id"?: string,"note"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wishes_ancestor_id_fkey"
+      columns: ["ancestor_id"]
+isOneToOne: false
+      referencedRelation: "ancestors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wishes_cooked_cook_id_fkey"
+      columns: ["cooked_cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wishes_dish_id_fkey"
+      columns: ["dish_id"]
+isOneToOne: false
+      referencedRelation: "dishes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wishes_source_cook_id_fkey"
+      columns: ["source_cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }

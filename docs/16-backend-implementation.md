@@ -77,13 +77,13 @@
 | 資料表 | 主鍵 | 外鍵（刪除時） | 階段 |
 |-------|------|--------------|------|
 | `dishes` | `id`（`text`） | `emerged_from_version_id` → `versions`（空值） | 一。字典匯入只新增或更新 `origin = 'dictionary'` 的列；`emerged` 只由 `private.emerge_dish` 建立（階段三）。`name` 是 `text`、`aliases` 是 `text[]`；比對用的 `match_terms`（名稱與別名正規化後的 `text[]`：全形轉半形、去空白、英文轉小寫）由匯入計算，建 GIN 與 `pg_trgm` 索引 |
-| `versions` | `id` | `user_id`（空值，刪帳號時）；`dish_id` → `dishes`（限制）；`branched_from_version_id` → `versions`（空值）；`starred_cook_id` → `cooks`（空值，延遲檢查）；`continued_from_cook_id` → `cooks`（空值）；`venue_user_id`（空值） | 一 |
+| `versions` | `id` | `user_id`（空值，刪帳號時）；`dish_id` → `dishes`（限制）；`branched_from_version_id` → `versions`（空值）；`starred_cook_id` → `cooks`（空值，延遲檢查）；`continued_from_cook_id` → `cooks`（空值）；`venue_user_id`（空值） | 一。沒有 `deleted_at`（版本不能單獨刪除）；`dish_id` 與 `dish_matched_by` 同時有或同時沒有 |
 | `cooks` | `id` | `user_id`（空值，刪帳號時留墓碑）；`version_id` → `versions`（限制：版本只在最後一筆刪除時才刪） | 一 |
 | `cook_sources` | `id` | `cook_id`（連動）；`source_cook_id` → `cooks`（限制：有人參考的紀錄只能變墓碑，不能刪）；`ancestor_id` → `ancestors`（限制）；`try_later_id` → `try_laters`（空值） | 一（`ancestor`）／二（`continue`）／三（`adopt`） |
 | `ancestors` | `id` | — | 一。`key` 唯一；只由 `link` 函式經 `upsert_ancestor` 寫 |
 | `wishes` | `id` | `user_id`（連動）；`dish_id`（空值）；`source_cook_id` → `cooks`（限制，同 `cook_sources`）；`ancestor_id`（限制）；`cooked_cook_id` → `cooks`（空值） | 一 |
 | `try_laters` | `id` | `user_id`（連動）；`source_cook_id` → `cooks`（限制）；`version_id`（空值）；`adopted_cook_id`（空值） | 三。`change_key`、`label` 從版本比較的差異標籤按的才有 |
-| `photos` | `id` | `user_id`（連動） | 一。`owner_type` 只有 `cook`、`avatar`；`owner_id` 不設外鍵，依 `owner_type` 由觸發器檢查 |
+| `photos` | `id` | `user_id`（連動） | 一。`owner_type` 只有 `cook`、`avatar`；`owner_id` 不設外鍵，依 `owner_type` 由觸發器檢查；資料列直接刪除（沒有 `deleted_at`）；`(owner_type, owner_id, sort_order)` 唯一，延到交易結束才檢查 |
 | `cook_diffs` | `cook_id` | `cooks`（連動） | 一。只由 `complete_organize_cook` 寫 |
 | `dish_change_stats` | `(dish_id, change_key)` | `dishes`（連動） | 三。只由每日排程寫 |
 | `version_comparisons` | `id` | `version_a_id`、`version_b_id` → `versions`（連動）；`cook_a_id`、`cook_b_id` → `cooks`（連動） | 三。`(version_a_id, version_b_id)` 唯一、`version_a_id < version_b_id`；只由 `private.queue_comparisons` 建立、`complete_compare_versions` 寫結果 |
@@ -138,7 +138,7 @@
 | `is_friend(a, b)` | 已接受的好友 |
 | `is_blocked(a, b)` | 任一方封鎖了另一方 |
 | `is_friend_of_friend(a, b)` | 不是好友，但有一位共同的好友（不算被任一方封鎖的人） |
-| `can_view_cook(viewer, cook)` | 作者本人；或者：已發佈、`visibility = 'friends'`、沒刪除、沒變墓碑、沒有和作者互相封鎖，而且 viewer 是作者的好友、場地主人的好友，或場地主人本人 |
+| `can_view_cook(viewer, cook)` | 階段一只有作者本人；階段二起：作者本人；或者：已發佈、`visibility = 'friends'`、沒刪除、沒變墓碑、沒有和作者互相封鎖，而且 viewer 是作者的好友、場地主人的好友，或場地主人本人 |
 | `can_view_post(viewer, post)` | 紀錄的照 `can_view_cook`；想做的：作者本人，或作者的好友且 `visibility = 'friends'`；都要沒和作者互相封鎖 |
 | `identity_level(viewer, user)` | `self`／`named`（好友、朋友的朋友）／`anonymous`（更遠或互相封鎖）。族譜與留言顯示名字前都經它 |
 
@@ -273,7 +273,9 @@
 | 觸發時機 | 做什麼 |
 |---------|-------|
 | 每張表新增、修改 | 設定 `created_at`、`updated_at` |
-| `photos` 新增 | 檢查擁有者存在；紀錄的照片先鎖住那筆紀錄，再依 `app_config.max_photos_per_cook` 檢查張數，同時送出也不會超過 |
+| `photos` 新增 | 檢查擁有者存在、是自己的紀錄；先鎖住那筆紀錄，再依 `app_config.max_photos_per_cook` 檢查張數，同時送出也不會超過；三個檔案都要已經在 Storage。修改時歸屬與路徑不能改 |
+| `versions`、`cooks`、`wishes`、`photos` 新增、修改 | 文字長度依 `app_config.text_limits`（`private.assert_text_limit`，超過回 22001，detail 寫上限與超過幾個字）；紀錄接的版本要是自己的；另開的版本要從自己的、不是另開的版本開出來 |
+| `cooks` 刪除 | 該筆紀錄的照片資料列一起刪（`owner_id` 沒有外鍵） |
 | `cook_sources` 新增 | `continue` 每筆最多一個；來源紀錄的作者不是自己、比這筆早發佈；欄位依 `kind` 對得上 |
 | `versions` 修改 `starred_cook_id` | 指向的紀錄要屬於這個版本 |
 | `comments` 新增 | 回覆只能一層、在同一則動態 |
