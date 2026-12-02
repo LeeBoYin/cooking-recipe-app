@@ -405,7 +405,6 @@ interface UserIdentity {
 ```ts
 interface UserSettings extends UserEntity {
   timezone: string;                   // IANA 時區，例 'Asia/Taipei'；註冊時取手機的時區，可以改。做菜的日期、「今天」都以它判斷，所以住國外的人照當地的日期
-  theme: 'system' | 'light' | 'dark'; // 預設跟著手機
   defaultVisibility: Visibility;      // 發紀錄的預設，預設 'friends'
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true
   notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，沒設定的預設開啟；jsonb，帶 schemaVersion
@@ -417,6 +416,8 @@ interface UserSettings extends UserEntity {
   seenHints: string[];                // 看過的一次性說明，例 'first_publish_visibility'
 }
 ```
+
+外觀（跟著手機／淺色／深色）不在這裡：它存在這支手機的瀏覽器，打開 App 時立刻套用、不會閃一下，各裝置可以不同。
 
 ### 好友與封鎖（階段二）
 

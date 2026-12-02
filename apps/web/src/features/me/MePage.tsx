@@ -1,33 +1,31 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { signOut, useSession } from '../../data/auth.ts';
-import { useAvatar, useMyIdentity, useSetAvatar, useUpdateDisplayName } from '../../data/hooks.ts';
+import { useNavigate } from 'react-router';
+import { useAvatar, useMyIdentity, useSetAvatar, useUpdateProfile } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
-import { Tabs } from '../../ui/Tabs.tsx';
-import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
-import { maskEmail } from './maskEmail.ts';
 
 const NAME_MAX = 20;
+const BIO_MAX = 100;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
-// 「我」分頁（02 資訊架構）：頭像與暱稱、外觀、安裝、帳號
+// 「我」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、右上角設定入口；還沒安裝成 PWA 時多一列「加到主畫面」
 export function MePage() {
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
-  const rename = useUpdateDisplayName();
-  const session = useSession();
-  const theme = useTheme();
+  const save = useUpdateProfile();
+  const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [bioDraft, setBioDraft] = useState('');
   const [installOpen, setInstallOpen] = useState(false);
   // 還沒從主畫面打開、而且這個瀏覽器能教或能裝，才顯示入口
   const [canInstall] = useState(() => installMode() !== null);
@@ -44,17 +42,19 @@ export function MePage() {
     return <p className="text-caption text-ink-muted">{t('common.loading')}</p>;
   }
   const name = identity.data.display_name;
-  const valid = nameLength(draft) >= 1 && nameLength(draft) <= NAME_MAX;
+  const bio = identity.data.bio ?? '';
+  const valid = nameLength(draft) >= 1 && nameLength(draft) <= NAME_MAX && nameLength(bioDraft) <= BIO_MAX;
 
   const startEdit = () => {
     setDraft(name);
-    rename.reset();
+    setBioDraft(bio);
+    save.reset();
     setEditing(true);
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    rename.mutate(draft, { onSuccess: () => setEditing(false) });
+    save.mutate({ displayName: draft, bio: bioDraft }, { onSuccess: () => setEditing(false) });
   };
 
   return (
@@ -99,13 +99,26 @@ export function MePage() {
             <p id="display-name-hint" className="m-0 text-small text-ink-muted">
               {t('me.name.hint', { max: NAME_MAX })}
             </p>
-            {rename.isError && (
+            <label className="sr-only" htmlFor="bio">{t('me.bio.label')}</label>
+            <textarea
+              id="bio"
+              value={bioDraft}
+              rows={2}
+              placeholder={t('me.bio.placeholder')}
+              onChange={(e) => setBioDraft(e.target.value)}
+              aria-describedby="bio-hint"
+              className="w-full resize-none rounded-card border border-line bg-surface px-3 py-2 text-body text-ink"
+            />
+            <p id="bio-hint" className="m-0 text-small text-ink-muted">
+              {t('me.bio.hint', { max: BIO_MAX })}
+            </p>
+            {save.isError && (
               <p role="alert" className="m-0 text-small text-error">{t('me.name.error')}</p>
             )}
             <div className="flex gap-2">
               <button
                 type="submit"
-                disabled={!valid || rename.isPending}
+                disabled={!valid || save.isPending}
                 className="h-11 flex-1 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
               >
                 {t('common.save')}
@@ -121,7 +134,10 @@ export function MePage() {
           </form>
         ) : (
           <>
-            <b className="min-w-0 flex-1 break-words text-bar">{name}</b>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <b className="break-words text-bar">{name}</b>
+              {bio && <span className="break-words text-caption text-ink-muted">{bio}</span>}
+            </div>
             <button
               type="button"
               aria-label={t('me.name.edit')}
@@ -129,6 +145,14 @@ export function MePage() {
               className="grid size-11 place-items-center border-0 bg-transparent text-ink"
             >
               <Icon name="edit" size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label={t('me.settings')}
+              onClick={() => void navigate('/settings')}
+              className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+            >
+              <Icon name="gear" size={22} />
             </button>
           </>
         )}
@@ -138,22 +162,11 @@ export function MePage() {
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-caption text-ink-muted">{t('theme.label')}</span>
-        <Tabs
-          variant="segmented"
-          label={t('theme.label')}
-          value={theme}
-          onChange={setTheme}
-          items={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
-        />
-      </div>
-
-      <ListGroup>
-        {canInstall && <ListRow label={t('me.install')} onClick={() => setInstallOpen(true)} />}
-        <ListRow label={t('me.account')} value={session?.user.email ? maskEmail(session.user.email) : undefined} />
-        <ListRow danger label={t('signOut')} onClick={() => void signOut()} />
-      </ListGroup>
+      {canInstall && (
+        <ListGroup>
+          <ListRow label={t('me.install')} onClick={() => setInstallOpen(true)} />
+        </ListGroup>
+      )}
 
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
 

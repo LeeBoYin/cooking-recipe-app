@@ -12,6 +12,8 @@ import { CookPage } from './features/mine/CookPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
+import { SettingsPage } from './features/me/SettingsPage.tsx';
+import { TrashPage } from './features/me/TrashPage.tsx';
 import { MinePage } from './features/mine/MinePage.tsx';
 import { WishesPage } from './features/wish/WishesPage.tsx';
 import { SharePage } from './features/wish/SharePage.tsx';
@@ -56,6 +58,8 @@ const signedInRoutes = (
         <Route path="record/:id" element={<RecordPage />} />
         <Route path="share" element={<SharePage />} />
         <Route path="drafts" element={<DraftsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="trash" element={<TrashPage />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookPage />} />
       </Route>
