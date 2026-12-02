@@ -158,6 +158,9 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
             {dayLabel(entry.cooked_on)}
             {entry.is_starred && <Icon name="star" size={14} className="fill-current text-brand-text" />}
           </span>
+          {entry.occasion && (
+            <span className="flex"><Tag kind="type" className="max-w-full truncate">{entry.occasion}</Tag></span>
+          )}
           <span className="line-clamp-2 text-list">{oneLiner(entry)}</span>
           {entry.diff && entry.diff.labels.length > 0 && (
             <span className="mt-0.5 flex flex-wrap gap-1">

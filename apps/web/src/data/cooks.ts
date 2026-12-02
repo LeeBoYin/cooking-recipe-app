@@ -14,9 +14,11 @@ export type CookPhoto = Row<'photos'>;
 export type Visibility = 'friends' | 'private';
 export type Distance = 'same' | 'tweak' | 'major' | 'remix';
 
-// save_cook、update_cook 的 p_fields：只放有改的欄位（沒有的鍵不動；body、distance 給 null 是清掉）
+// save_cook、update_cook 的 p_fields：只放有改的欄位（沒有的鍵不動；occasion、body、distance 給 null 是清掉）
 export interface CookFields {
   title?: string | null;
+  // 這一次的名字：null 或空白是清掉
+  occasion?: string | null;
   body?: string | null;
   cooked_on?: string; // YYYY-MM-DD
   visibility?: Visibility;
@@ -250,6 +252,7 @@ export async function listMyDishes(): Promise<MyDish[]> {
 export interface VersionHistoryEntry {
   cook_id: string;
   title: string;
+  occasion: string | null;
   body: string | null;
   cooked_on: string;
   distance: Distance | null;
