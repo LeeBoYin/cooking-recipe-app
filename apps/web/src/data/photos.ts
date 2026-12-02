@@ -80,3 +80,18 @@ export async function signPhotoUrls(paths: string[]): Promise<Record<string, str
   }
   return out;
 }
+
+// 紀錄的一張照片：三個尺寸的檔案都傳完，才能放進 save_cook 的 p_photos（資料庫會檢查檔案都在）。
+// 重傳同一個 id 是安全的（檔案覆寫）
+export async function uploadCookPhotoFiles(
+  userId: string,
+  id: string,
+  blobs: { full: Blob; feed: Blob; thumb: Blob },
+): Promise<void> {
+  const paths = userPhotoPaths(userId, id);
+  await Promise.all([
+    uploadFile(paths.storage, blobs.full),
+    uploadFile(paths.feed, blobs.feed),
+    uploadFile(paths.thumb, blobs.thumb),
+  ]);
+}
