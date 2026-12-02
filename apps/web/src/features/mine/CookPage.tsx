@@ -56,7 +56,7 @@ export function CookPage() {
   const [editing, setEditing] = useState(false);
 
   const invalidate = () => {
-    for (const key of [['cook', id], ['cook-sources', id], ['history', versionId], ['version', versionId], ['my-dishes']]) {
+    for (const key of [['cook', id], ['cook-sources', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };

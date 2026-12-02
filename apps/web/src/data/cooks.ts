@@ -357,3 +357,73 @@ export async function listDraftCovers(cookIds: string[]): Promise<Record<string,
   for (const row of data) if (!(row.owner_id in out)) out[row.owner_id] = row.thumb_path;
   return out;
 }
+
+// ── 自己已發佈的紀錄（動態與「每一次」照片牆）──
+
+export const PUBLISHED_PAGE_SIZE = 20;
+
+// 往下載入更多的游標：上一頁最後一筆的 published_at 與 id（同一個時間點的紀錄靠 id 分先後）
+export interface PublishedCursor {
+  published_at: string;
+  id: string;
+}
+
+export interface PublishedCook {
+  cook: Cook;
+  // 代表照（第一張）；沒有照片是 null
+  thumb_path: string | null;
+  feed_path: string | null;
+}
+
+export interface PublishedCooksPage {
+  items: PublishedCook[];
+  // 沒有下一頁是 null
+  next: PublishedCursor | null;
+}
+
+// 自己最近發佈的紀錄，新的在前（published_at 由新到舊）。不含草稿與已刪除的。
+export async function listPublishedCooks(userId: string, cursor?: PublishedCursor | null): Promise<PublishedCooksPage> {
+  let query = supabase()
+    .from('cooks')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('status', 'published')
+    .is('deleted_at', null)
+    .not('published_at', 'is', null)
+    .order('published_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(PUBLISHED_PAGE_SIZE + 1);
+  if (cursor) {
+    query = query.or(
+      `published_at.lt.${cursor.published_at},and(published_at.eq.${cursor.published_at},id.lt.${cursor.id})`,
+    );
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const rows = data.slice(0, PUBLISHED_PAGE_SIZE);
+  const last = rows[rows.length - 1];
+  const next: PublishedCursor | null =
+    data.length > PUBLISHED_PAGE_SIZE && last?.published_at ? { published_at: last.published_at, id: last.id } : null;
+
+  const covers = new Map<string, { thumb: string; feed: string }>();
+  if (rows.length > 0) {
+    const { data: photos, error: photoError } = await supabase()
+      .from('photos')
+      .select('owner_id, thumb_path, feed_path, sort_order')
+      .eq('owner_type', 'cook')
+      .in('owner_id', rows.map((r) => r.id))
+      .order('sort_order');
+    if (photoError) throw photoError;
+    for (const p of photos) if (!covers.has(p.owner_id)) covers.set(p.owner_id, { thumb: p.thumb_path, feed: p.feed_path });
+  }
+
+  return {
+    items: rows.map((cook) => ({
+      cook,
+      thumb_path: covers.get(cook.id)?.thumb ?? null,
+      feed_path: covers.get(cook.id)?.feed ?? null,
+    })),
+    next,
+  };
+}

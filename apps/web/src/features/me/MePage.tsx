@@ -14,14 +14,12 @@ import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
-import { MyDishes } from '../mine/MyDishes.tsx';
-import { WishList } from '../wish/WishList.tsx';
 import { maskEmail } from './maskEmail.ts';
 
 const NAME_MAX = 20;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
-// 「我的」頁（02 資訊架構）：頭像與暱稱、安裝、帳號
+// 「我」分頁（02 資訊架構）：頭像與暱稱、草稿、外觀、安裝、帳號
 export function MePage() {
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
@@ -30,7 +28,6 @@ export function MePage() {
   const session = useSession();
   const navigate = useNavigate();
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
-  const [tab, setTab] = useState<'mine' | 'wish' | 'friends'>('mine');
   const theme = useTheme();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
@@ -151,25 +148,6 @@ export function MePage() {
         <ListGroup>
           <ListRow icon="edit" label={t('mine.drafts')} onClick={() => void navigate('/drafts')} />
         </ListGroup>
-      )}
-
-      <Tabs
-        variant="underline"
-        label={t('mine.tab.label')}
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'mine', label: t('mine.tab.mine') },
-          { id: 'wish', label: t('mine.tab.wish') },
-          { id: 'friends', label: t('mine.tab.friends') },
-        ]}
-      />
-      {tab === 'mine' ? (
-        <MyDishes />
-      ) : tab === 'wish' ? (
-        <WishList />
-      ) : (
-        <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('mine.tab.soon')}</p>
       )}
 
       <div className="flex flex-col gap-1.5">

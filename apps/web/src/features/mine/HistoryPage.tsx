@@ -53,7 +53,7 @@ export function HistoryPage() {
   const dishName = featured?.title ?? group?.last_title ?? '';
 
   // 最後一筆紀錄刪掉之後這個版本就空了，回到「我的」
-  if (history.isSuccess && dishes.isSuccess && entries.length === 0) return <Navigate to="/me" replace />;
+  if (history.isSuccess && dishes.isSuccess && entries.length === 0) return <Navigate to="/dishes" replace />;
 
   return (
     <section className="pb-28">

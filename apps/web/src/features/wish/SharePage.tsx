@@ -18,7 +18,7 @@ export function SharePage() {
         key={url ?? ''}
         initialUrl={url}
         withRecord
-        onSaved={() => void navigate('/me', { replace: true })}
+        onSaved={() => void navigate('/wishes', { replace: true })}
       />
     </SubPage>
   );
