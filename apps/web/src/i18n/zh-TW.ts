@@ -450,7 +450,6 @@ export const zhTW = {
   "record.version.confirm": "確定",
   "record.visibility.title": "誰看得到這筆紀錄？",
   "record.celebrate.title": "發佈了！",
-  "record.celebrate.hint": "你的第一筆紀錄",
   "record.loadFailed": "草稿讀不進來，等一下再試。",
   "add.soon": "還沒開放，之後會做好。",
   "theme.label": "外觀",

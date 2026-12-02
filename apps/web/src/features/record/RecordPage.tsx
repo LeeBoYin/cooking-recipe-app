@@ -223,16 +223,11 @@ export function RecordPage() {
         toast(t('record.write.saveFailed'));
         return;
       }
-      const isFirst = dishesQuery.isSuccess && dishes.length === 0;
       await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
-      if (isFirst) setCelebrating(true);
-      else {
-        toast(t('record.write.published'));
-        void navigate('/', { replace: true });
-      }
+      setCelebrating(true);
     } catch (e) {
       if (e instanceof CookError && e.code === 'text_too_long') {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : 'record.write.field.title'), over: e.detail.over ?? 0 }));

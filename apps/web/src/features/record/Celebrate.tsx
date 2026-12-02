@@ -7,7 +7,7 @@ const PIECES = Array.from({ length: 18 }, (_, i) => ({
   hue: ['bg-brand', 'bg-brand-soft', 'bg-ink-muted'][i % 3] as string,
 }));
 
-// 第一次發佈時的一點慶祝（17 第八節）：小紙片往下飄一下，約 1.4 秒後自己結束。
+// 每次發佈一筆紀錄的一點慶祝（發佈後的補寫不播）（17 第八節）：小紙片往下飄一下，約 1.4 秒後自己結束。
 // 開了「減少動態」就只留一句話、不飄紙片。
 export function Celebrate({ onDone }: { onDone: () => void }) {
   useEffect(() => {
@@ -26,7 +26,6 @@ export function Celebrate({ onDone }: { onDone: () => void }) {
         ))}
       </div>
       <p className="m-0 text-bar font-bold">{t('record.celebrate.title')}</p>
-      <p className="m-0 text-caption text-ink-muted">{t('record.celebrate.hint')}</p>
     </div>
   );
 }
