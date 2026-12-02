@@ -1,0 +1,337 @@
+// 紀錄與版本（16 第五節〈發紀錄與版本〉）。權限由資料庫的 RLS 與函式判斷，這裡只負責呼叫與轉換錯誤。
+// App 對這些表只能讀；寫入一律經資料庫函式。updated_at 一律當字串傳（保留微秒），不要轉成 Date。
+import type { Json } from '@zhusha/shared-types';
+import { supabase } from './supabase.ts';
+import type { Row } from './types.ts';
+
+export type Cook = Row<'cooks'>;
+export type Version = Row<'versions'>;
+export type CookSource = Row<'cook_sources'>;
+export type Ancestor = Row<'ancestors'>;
+export type CookDiff = Row<'cook_diffs'>;
+export type CookPhoto = Row<'photos'>;
+
+export type Visibility = 'friends' | 'private';
+export type Distance = 'same' | 'tweak' | 'major' | 'remix';
+
+// save_cook、update_cook 的 p_fields：只放有改的欄位（沒有的鍵不動；body、distance 給 null 是清掉）
+export interface CookFields {
+  title?: string | null;
+  body?: string | null;
+  cooked_on?: string; // YYYY-MM-DD
+  visibility?: Visibility;
+  distance?: Distance | null;
+}
+
+// 接在哪個版本：自己現有的，或新建（id 由手機產生；另開的版本一定要有 label）
+export type VersionChoice =
+  | { id: string }
+  | { id: string; new: true; label?: string | null; branched_from?: string | null };
+
+// 照片的完整清單（順序就是清單的順序，第一張是代表照）。三個尺寸的檔案要先傳到 Storage
+export interface PhotoInput {
+  id: string;
+  width: number;
+  height: number;
+  caption?: string | null;
+  taken_at?: string | null;
+}
+
+// 參考了的完整清單。階段一只有外面的連結（ancestor）
+export interface SourceInput {
+  kind: 'ancestor';
+  ancestor_id: string;
+}
+
+export interface SaveCookInput {
+  id: string;
+  // 修改時帶讀取時的 updated_at；新增不帶
+  expectedUpdatedAt?: string | null;
+  fields?: CookFields;
+  version?: VersionChoice | null;
+  photos?: PhotoInput[] | null;
+  sources?: SourceInput[] | null;
+}
+
+export type CookErrorCode =
+  | 'forbidden' // 沒登入或帳號停用
+  | 'cook_not_found'
+  | 'cook_conflict' // 在別的地方改過了
+  | 'cook_not_draft'
+  | 'cook_not_editable'
+  | 'cook_not_restorable'
+  | 'cook_incomplete' // 發佈缺東西，見 missing
+  | 'version_not_found'
+  | 'version_label_required'
+  | 'branch_source_invalid'
+  | 'cook_not_in_version'
+  | 'photo_limit_reached'
+  | 'photo_file_missing' // 檔案還沒傳完
+  | 'photo_id_taken'
+  | 'ancestor_not_found'
+  | 'source_kind_not_supported'
+  | 'text_too_long' // 見 field、limit、over
+  | 'wish_not_found'
+  | 'wish_id_taken'
+  | 'wish_title_required'
+  | 'wish_not_restorable'
+  | 'dish_not_found'
+  | 'source_not_available'
+  | 'invalid_argument'
+  | 'unknown';
+
+export class CookError extends Error {
+  constructor(
+    readonly code: CookErrorCode,
+    readonly detail: {
+      missing?: ('title' | 'version' | 'photos')[];
+      field?: string;
+      limit?: number;
+      over?: number;
+    } = {},
+  ) {
+    super(code);
+    this.name = 'CookError';
+  }
+}
+
+const KNOWN: ReadonlySet<string> = new Set<CookErrorCode>([
+  'forbidden',
+  'cook_not_found',
+  'cook_conflict',
+  'cook_not_draft',
+  'cook_not_editable',
+  'cook_not_restorable',
+  'cook_incomplete',
+  'version_not_found',
+  'version_label_required',
+  'branch_source_invalid',
+  'cook_not_in_version',
+  'photo_limit_reached',
+  'photo_id_taken',
+  'ancestor_not_found',
+  'source_kind_not_supported',
+  'wish_not_found',
+  'wish_id_taken',
+  'wish_title_required',
+  'wish_not_restorable',
+  'dish_not_found',
+  'source_not_available',
+]);
+
+// PostgREST 的錯誤 { code, message, details } 轉成畫面用的代碼；沒見過的都算 unknown
+export function toCookError(error: { code?: string; message?: string; details?: string | null }): CookError {
+  const message = error.message ?? '';
+  const name = message.split(':')[0]?.trim() ?? '';
+  if (name === 'text_too_long') {
+    const match = /limit (\d+), over (\d+)/.exec(error.details ?? '');
+    return new CookError('text_too_long', {
+      field: message.split(':')[1]?.trim(),
+      limit: match ? Number(match[1]) : undefined,
+      over: match ? Number(match[2]) : undefined,
+    });
+  }
+  if (name === 'cook_incomplete') {
+    const missing = (error.details ?? '')
+      .split(',')
+      .filter((x): x is 'title' | 'version' | 'photos' => x === 'title' || x === 'version' || x === 'photos');
+    return new CookError('cook_incomplete', { missing });
+  }
+  if (name === 'invalid_argument') return new CookError('invalid_argument', { field: message.split(':')[1]?.trim() });
+  if (name.startsWith('photo_file_missing')) return new CookError('photo_file_missing');
+  if (KNOWN.has(name)) return new CookError(name as CookErrorCode);
+  if (error.code === '42501') return new CookError('forbidden');
+  return new CookError('unknown');
+}
+
+// 函式的回傳是整列的資料；錯誤轉成 CookError 丟出去
+async function unwrap<T>(
+  call: PromiseLike<{ data: T | null; error: { code?: string; message?: string; details?: string | null } | null }>,
+): Promise<T> {
+  const { data, error } = await call;
+  if (error) throw toCookError(error);
+  return data as T;
+}
+
+const toJson = (value: unknown): Json => value as Json;
+
+// 新增或更新草稿。回傳的 updated_at 要留著，下一次修改帶回去
+export function saveCook(input: SaveCookInput): Promise<Cook> {
+  return unwrap(
+    supabase().rpc('save_cook', {
+      p_id: input.id,
+      p_expected_updated_at: input.expectedUpdatedAt ?? undefined,
+      p_fields: toJson(input.fields ?? {}),
+      p_version: input.version ? toJson(input.version) : undefined,
+      p_photos: input.photos ? toJson(input.photos) : undefined,
+      p_sources: input.sources ? toJson(input.sources) : undefined,
+    }),
+  );
+}
+
+// 發佈。wishId：從哪一筆想做開始的
+export function publishCook(id: string, options: { wishId?: string; expectedUpdatedAt?: string } = {}): Promise<Cook> {
+  return unwrap(
+    supabase().rpc('publish_cook', {
+      p_id: id,
+      p_wish: options.wishId,
+      p_expected_updated_at: options.expectedUpdatedAt,
+    }),
+  );
+}
+
+// 發佈後補寫（菜名、做法和心得、日期、誰看得到、改多少、參考連結）
+export function updateCook(
+  id: string,
+  expectedUpdatedAt: string,
+  fields: CookFields,
+  sources?: SourceInput[],
+): Promise<Cook> {
+  return unwrap(
+    supabase().rpc('update_cook', {
+      p_id: id,
+      p_expected_updated_at: expectedUpdatedAt,
+      p_fields: toJson(fields),
+      p_sources: sources ? toJson(sources) : undefined,
+    }),
+  );
+}
+
+// cookId 是 null 就是拿掉星
+export function starCook(versionId: string, cookId: string | null): Promise<Version> {
+  return unwrap(supabase().rpc('star_cook', { p_version: versionId, p_cook: cookId ?? undefined }));
+}
+
+export function setVersionLabel(versionId: string, label: string | null): Promise<Version> {
+  return unwrap(supabase().rpc('set_version_label', { p_version: versionId, p_label: (label ?? '') }));
+}
+
+// 已發佈的進「最近刪除」；草稿直接真正刪除
+export async function deleteCook(id: string): Promise<void> {
+  const { error } = await supabase().rpc('delete_cook', { p_id: id });
+  if (error) throw toCookError(error);
+}
+
+export function restoreCook(id: string): Promise<Cook> {
+  return unwrap(supabase().rpc('restore_cook', { p_id: id }));
+}
+
+export type MyDish = {
+  group_key: string;
+  dish_id: string | null;
+  dish_name: string | null;
+  cover_cook_id: string;
+  cover_photo_id: string | null;
+  cover_thumb_path: string | null;
+  last_cook_id: string;
+  last_cooked_on: string;
+  last_title: string;
+  first_cooked_on: string;
+  cook_count: number;
+  versions: MyDishVersion[];
+};
+
+export interface MyDishVersion {
+  version_id: string;
+  label: string | null;
+  name: string;
+  starred: boolean;
+  cook_count: number;
+  branched: boolean;
+}
+
+// 我的菜（依最近一次由新到舊）
+export async function listMyDishes(): Promise<MyDish[]> {
+  const data = await unwrap(supabase().rpc('my_dishes'));
+  return data as unknown as MyDish[];
+}
+
+export interface VersionHistoryEntry {
+  cook_id: string;
+  title: string;
+  body: string | null;
+  cooked_on: string;
+  distance: Distance | null;
+  visibility: Visibility;
+  published_at: string;
+  edited_at: string | null;
+  is_starred: boolean;
+  photo_count: number;
+  cover_photo_id: string | null;
+  cover_thumb_path: string | null;
+  cover_feed_path: string | null;
+  sources: { kind: 'ancestor'; ancestor: Omit<Ancestor, 'key' | 'fetched_at' | 'created_at' | 'updated_at'> }[];
+  // 還沒整理出來是 null
+  diff: { labels: string[]; ai_distance: Distance | null; stale: boolean } | null;
+}
+
+// 成長紀錄：一個版本已發佈的紀錄，由新到舊
+export async function getVersionHistory(versionId: string): Promise<VersionHistoryEntry[]> {
+  const data = await unwrap(supabase().rpc('version_history', { p_version: versionId }));
+  return data as unknown as VersionHistoryEntry[];
+}
+
+// ── 直接讀表（RLS 判斷看不看得到）──
+
+export async function getCook(id: string): Promise<Cook | null> {
+  const { data, error } = await supabase().from('cooks').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function listDrafts(): Promise<Cook[]> {
+  const { data, error } = await supabase()
+    .from('cooks')
+    .select('*')
+    .eq('status', 'draft')
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+// 最近刪除（已發佈、還沒變墓碑）
+export async function listDeletedCooks(): Promise<Cook[]> {
+  const { data, error } = await supabase()
+    .from('cooks')
+    .select('*')
+    .not('deleted_at', 'is', null)
+    .is('purged_at', null)
+    .order('deleted_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function listMyVersions(): Promise<Version[]> {
+  const { data, error } = await supabase().from('versions').select('*').order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+export async function getCookPhotos(cookId: string): Promise<CookPhoto[]> {
+  const { data, error } = await supabase()
+    .from('photos')
+    .select('*')
+    .eq('owner_type', 'cook')
+    .eq('owner_id', cookId)
+    .order('sort_order');
+  if (error) throw error;
+  return data;
+}
+
+export type CookSourceWithAncestor = CookSource & { ancestors: Ancestor | null };
+
+export async function getCookSources(cookId: string): Promise<CookSourceWithAncestor[]> {
+  const { data, error } = await supabase()
+    .from('cook_sources')
+    .select('*, ancestors(*)')
+    .eq('cook_id', cookId)
+    .order('created_at');
+  if (error) throw error;
+  return data as CookSourceWithAncestor[];
+}
+
+export async function getCookDiff(cookId: string): Promise<CookDiff | null> {
+  const { data, error } = await supabase().from('cook_diffs').select('*').eq('cook_id', cookId).maybeSingle();
+  if (error) throw error;
+  return data;
+}

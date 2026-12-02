@@ -126,7 +126,7 @@
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
 - 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`（階段四）參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
-- 字典版本改變時，同一個交易裡對 `dish_id` 還是空的版本重新跑 `private.match_dish`（不用叫 AI）。
+- 匯入之後，同一個交易裡對 `dish_id` 還是空的版本重新跑 `private.match_dish`（`private.rematch_unmatched_versions`，不用叫 AI）：原版用第一筆發佈的紀錄的菜名，另開的版本跟著原版。部署與本機呼叫的 `private.import_dictionaries` 是外層，先呼叫 `import_dictionaries_core`（匯入）再重新比對；要改匯入內容就改 core。比對用 `dishes.match_terms` 的 GIN 索引；另有 `private.dish_trgm_text(match_terms)` 的 `pg_trgm` 索引，背景整理挑「一道菜的候選」時用相似度排序（1-13）。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`，所以外鍵用「限制」不會擋到部署。
 
 ## 四、權限（RLS）
@@ -178,23 +178,23 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `save_cook` | 作者 | 新增或更新草稿，只送有改的欄位；比對讀取時的 `updated_at`，不一致就拒絕。`p_version`：接在哪個版本（只能是自己的）或 `{ new: true, label?, branched_from? }`；`p_photos` 是完整的照片清單（不在清單裡的刪除、新的建立、順序依清單，三個檔案都已在 Storage 才能建立，1–10 張）；`p_sources` 是參考了的清單（`continue`、`adopt` 的來源紀錄要 `can_view_cook` 而且不是自己的；`adopt` 帶 `try_later_id` 時要是自己進行中的下次試試；`ancestor` 的 ID 要存在）。依 `app_config.text_limits` 檢查長度 |
-| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（否則 `cook_incomplete`）。版本是新的就建立，`dish_id` 用 `private.match_dish(title)` 比對字典（`dish_matched_by = 'dictionary'`），另開的版本從原本的帶過來；第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`；接在已經有紀錄的版本後面時，`continue` 改記成 `adopt`。填 `published_at`；`p_wish` 有值時把那筆想做的 `cooked_cook_id` 設成這筆；`adopt` 帶的下次試試改成 `adopted`。階段二起同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）、送「有新的分享」訊號。最後排 `organize_cook` |
-| `update_cook` | 作者 | 發佈後補寫：菜名、做法和心得、日期、可見範圍、改多少、參考連結（朋友的來源不能改）；比對 `updated_at`；同步更新 `posts`；文字或比較對象改了就把 `cook_diffs.stale` 設成真，排 `organize_cook`（`run_after` 現在＋5 分鐘，同一筆只排一個） |
-| `star_cook` | 作者 | `p_version`、`p_cook`（`null` 是拿掉星）；紀錄要屬於這個版本、已發佈 |
-| `set_version_label` | 作者 | 改版本名稱；另開的版本不能改成空的 |
-| `delete_cook`、`restore_cook` | 作者 | 軟刪除與復原；`posts` 一起隱藏與恢復 |
-| `my_dishes` | 本人 | 我的菜：依 `coalesce(dish_id, branched_from_version_id, id)` 分組，每組回傳標星（或最近）的代表照、最近一次、各版本的名字、第一次做的日期 |
-| `version_history` | 看得到的人 | 成長紀錄：一個版本已發佈的紀錄（依 `cooked_on`），每筆帶參考了誰（名字經 `identity_level`）與 `cook_diffs` 的標籤 |
+| `save_cook` | 作者 | 新增或更新草稿（`p_id`、`p_expected_updated_at`、`p_fields`、`p_version`、`p_photos`、`p_sources`）。`p_fields` 只送有改的欄位（沒有的鍵不動，`body`、`distance` 給 `null` 是清掉）：`title`、`body`、`cooked_on`、`visibility`、`distance`；新增時沒帶的 `cooked_on` 是使用者時區的今天、`visibility` 讀 `user_settings.default_visibility`。修改帶讀取時的 `updated_at`，不一致回 `cook_conflict`；新增重送（紀錄已經在、建立後沒動過）算成功。`p_version`：`{ id }` 接在自己現有的版本，或 `{ id, new: true, label?, branched_from? }` 建立新版本（ID 由手機產生、已經存在就略過；另開的版本要有名字、`branched_from` 一律改指向最早那個版本、而且那個版本要已經有發佈的紀錄）；草稿改接別的版本時，原本空的新版本一起刪。`p_photos` 是完整的照片清單 `[{ id, width, height, caption?, taken_at? }]`（不在清單裡的刪除、新的建立、順序依清單，路徑由 ID 算出來，三個檔案都已在 Storage 才能建立，1–10 張）；`p_sources` 是參考了的完整清單（階段一只收 `ancestor`，ID 要存在；`continue`、`adopt` 的檢查階段二、三加）。`p_version`、`p_photos`、`p_sources` 是 `null` 就是不動。只能改草稿（已發佈的回 `cook_not_draft`）。長度依 `app_config.text_limits` 檢查 |
+| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（缺的寫在錯誤的 `detail`：`title`、`version`、`photos`，錯誤是 `cook_incomplete`）。版本的第一筆發佈時算版本的衍生欄位：`dish_id` 用 `private.match_dish(title)` 比對字典（正規化後完全相同；對到淘汰的跟著 `replaced_by`；`dish_matched_by = 'dictionary'`），另開的版本從原本的帶過來；場地 `venue_user_id` 是自己。階段二起：第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`，接在已經有紀錄的版本後面時 `continue` 改記成 `adopt`，同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）、送「有新的分享」訊號；階段三起 `adopt` 帶的下次試試改成 `adopted`。填 `published_at`；`p_wish` 有值時把那筆想做的 `cooked_cook_id` 設成這筆（找不到整個復原）；已經發佈的重送直接回傳。最後呼叫 `private.enqueue_organize_cook`（1-13 才接上 `background_jobs`，之前是空的） |
+| `update_cook` | 作者 | 發佈後補寫：`p_fields`（`title` 不能清空、`body`、`cooked_on`、`visibility`、`distance`）與 `p_sources`（參考連結的完整清單，朋友的來源不能改）；一定要帶 `updated_at`，不一致回 `cook_conflict`。菜名或文字改了才填 `edited_at`、把 `cook_diffs.stale` 設成真，並呼叫 `private.enqueue_organize_cook`（延後 5 分鐘，同一筆只排一個）；階段二起同步更新 `posts`。已刪除、墓碑、草稿回 `cook_not_editable` |
+| `star_cook` | 作者 | `p_version`、`p_cook`（不帶或 `null` 是拿掉星）；紀錄要屬於這個版本、已發佈、沒刪除（否則 `cook_not_in_version`） |
+| `set_version_label` | 作者 | 改版本名稱（去頭尾空白；空字串或 `null` 是拿掉名稱）；另開的版本不能改成空的（`version_label_required`） |
+| `delete_cook`、`restore_cook` | 作者 | 已發佈的紀錄軟刪除與復原（`app_config.soft_delete_retention_days` 內才能復原，否則 `cook_not_restorable`；重送沒有影響）；階段二起 `posts` 一起隱藏與恢復。**草稿直接真正刪除**（不進最近刪除）：照片資料列由觸發器一起刪，沒有其他紀錄的新版本也一起刪 |
+| `my_dishes` | 本人 | 我的菜：只算已發佈、沒刪除的紀錄，依 `coalesce(dish_id, branched_from_version_id, id)` 分組（`group_key`）。每組回傳：`dish_name`（字典的菜名，對不到是空的）、代表照（標星那一筆的第一張，沒有星就是最近一筆；`cover_cook_id`、`cover_photo_id`、`cover_thumb_path`）、最近一次（`last_cook_id`、`last_cooked_on`、`last_title`）、`first_cooked_on`、`cook_count`、各版本 `versions`（`version_id`、`label`、`name`＝label，沒有就用標星那筆的菜名，沒有星就用最近一筆的菜名、`starred`、`cook_count`、`branched`）。依最近一次由新到舊 |
+| `version_history` | 看得到的人 | 成長紀錄：一個版本已發佈、沒刪除的紀錄（`can_view_cook`），依 `cooked_on` 由新到舊；每筆帶代表照（第一張）與張數、是不是標星、`sources`（階段一只有連結的卡片欄位；階段二起朋友的名字經 `identity_level`）、`diff`（`cook_diffs` 的標籤 `labels`、`ai_distance`、`stale`；還沒整理出來是 `null`） |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
 
 ### 想做與下次試試
 
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
-| `add_wish` | 本人 | 收進想做：菜名、`note`、來源（朋友的紀錄要看得到；祖先 ID；一道菜 ID）、`p_shared`；`dish_id` 從來源的版本帶。分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
+| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
 | `set_wish_shared` | 本人 | 之後才分享或取消分享：建立 `posts` 或把它改成 `private`；第一次分享才通知 | 二 |
-| `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原 | 一 |
+| `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`p_change_key` 選填（從比較的差異標籤按的，要在那組比較的改動裡，`label` 由函式從比較抄過來）；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
 | `comparison_for_cook` | 已登入的人 | 看一筆紀錄時：如果看的人有同一道菜的版本、而且有算好的比較，回傳差異標籤（方向已經換成「比你…」）與兩筆紀錄的 ID；沒有就回空 | 三 |
 | `pending_try_laters` | 本人 | 發紀錄時該問的：同一個版本或同一個 `dish_id`、進行中的 | 三 |
@@ -301,7 +301,7 @@
 | 排程 | 頻率 | 做什麼 |
 |------|------|-------|
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
-| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（照 05〈刪除〉整筆刪或留墓碑）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
+| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日 | 產生上個月的 `product_metrics_monthly`（階段二） |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
 

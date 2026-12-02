@@ -543,7 +543,28 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_create_invite":
+            "add_wish":
+{ Args: { "p_ancestor_id"?: string,"p_dish_id"?: string,"p_id": string,"p_note"?: string,"p_source_cook_id"?: string,"p_title": string }; Returns: {
+              "ancestor_id": string | null,
+"cooked_cook_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"dish_id": string | null,
+"id": string,
+"note": string | null,
+"shared_to_feed": boolean,
+"source_cook_id": string | null,
+"title": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wishes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"admin_create_invite":
 { Args: { "p_admin": string,"p_befriend_inviter"?: boolean,"p_email": string,"p_id": string,"p_note"?: string,"p_plan"?: string }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
             }[]
@@ -649,6 +670,12 @@ isOneToOne: false
               "expires_at": string,"link_id": string,"token": string
             }[]
                            },
+"delete_cook":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_wish":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
@@ -661,6 +688,35 @@ isOneToOne: false
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },
+"my_dishes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
+            }[]
+                           },
+"publish_cook":
+{ Args: { "p_expected_updated_at"?: string,"p_id": string,"p_wish"?: string }; Returns: {
+              "body": string | null,
+"cooked_on": string,
+"created_at": string,
+"deleted_at": string | null,
+"distance": string | null,
+"edited_at": string | null,
+"id": string,
+"published_at": string | null,
+"purged_at": string | null,
+"status": string,
+"title": string,
+"updated_at": string,
+"user_id": string | null,
+"version_id": string | null,
+"visibility": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cooks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "redeem_invite_code":
 { Args: { "p_code_hash": string,"p_source_hash": string }; Returns: {
               "email": string,"invite_id": string,"locked_until": string,"result": string
@@ -672,17 +728,155 @@ isOneToOne: false
 "release_password_reset_link":
 { Args: { "p_token_hash": string }; Returns: undefined
                            },
+"restore_cook":
+{ Args: { "p_id": string }; Returns: {
+              "body": string | null,
+"cooked_on": string,
+"created_at": string,
+"deleted_at": string | null,
+"distance": string | null,
+"edited_at": string | null,
+"id": string,
+"published_at": string | null,
+"purged_at": string | null,
+"status": string,
+"title": string,
+"updated_at": string,
+"user_id": string | null,
+"version_id": string | null,
+"visibility": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cooks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"restore_wish":
+{ Args: { "p_id": string }; Returns: {
+              "ancestor_id": string | null,
+"cooked_cook_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"dish_id": string | null,
+"id": string,
+"note": string | null,
+"shared_to_feed": boolean,
+"source_cook_id": string | null,
+"title": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wishes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_cook":
+{ Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {
+              "body": string | null,
+"cooked_on": string,
+"created_at": string,
+"deleted_at": string | null,
+"distance": string | null,
+"edited_at": string | null,
+"id": string,
+"published_at": string | null,
+"purged_at": string | null,
+"status": string,
+"title": string,
+"updated_at": string,
+"user_id": string | null,
+"version_id": string | null,
+"visibility": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cooks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_avatar":
 { Args: { "p_photo_id": string }; Returns: undefined
                            },
 "set_invite_code":
 { Args: { "p_code_hash": string,"p_invite_id": string }; Returns: string
                            },
+"set_version_label":
+{ Args: { "p_label": string,"p_version": string }; Returns: {
+              "branched_from_version_id": string | null,
+"continued_from_cook_id": string | null,
+"created_at": string,
+"dish_id": string | null,
+"dish_matched_by": string | null,
+"id": string,
+"label": string | null,
+"starred_cook_id": string | null,
+"updated_at": string,
+"user_id": string | null,
+"venue_user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "versions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "setup_new_user":
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_user_id": string }; Returns: undefined
                            },
+"star_cook":
+{ Args: { "p_cook"?: string,"p_version": string }; Returns: {
+              "branched_from_version_id": string | null,
+"continued_from_cook_id": string | null,
+"created_at": string,
+"dish_id": string | null,
+"dish_matched_by": string | null,
+"id": string,
+"label": string | null,
+"starred_cook_id": string | null,
+"updated_at": string,
+"user_id": string | null,
+"venue_user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "versions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number
+                           },
+"update_cook":
+{ Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_sources"?: Json }; Returns: {
+              "body": string | null,
+"cooked_on": string,
+"created_at": string,
+"deleted_at": string | null,
+"distance": string | null,
+"edited_at": string | null,
+"id": string,
+"published_at": string | null,
+"purged_at": string | null,
+"status": string,
+"title": string,
+"updated_at": string,
+"user_id": string | null,
+"version_id": string | null,
+"visibility": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cooks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"version_history":
+{ Args: { "p_version": string }; Returns: {
+              "body": string,"cook_id": string,"cooked_on": string,"cover_feed_path": string,"cover_photo_id": string,"cover_thumb_path": string,"diff": Json,"distance": string,"edited_at": string,"is_starred": boolean,"photo_count": number,"published_at": string,"sources": Json,"title": string,"visibility": string
+            }[]
                            }
           }
           Enums: {
