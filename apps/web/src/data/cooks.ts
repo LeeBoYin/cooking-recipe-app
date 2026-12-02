@@ -335,3 +335,24 @@ export async function getCookDiff(cookId: string): Promise<CookDiff | null> {
   if (error) throw error;
   return data;
 }
+
+export async function getVersion(id: string): Promise<Version | null> {
+  const { data, error } = await supabase().from('versions').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// 草稿列表的縮圖：每份草稿的第一張照片（草稿的照片只有自己讀得到）
+export async function listDraftCovers(cookIds: string[]): Promise<Record<string, string>> {
+  if (cookIds.length === 0) return {};
+  const { data, error } = await supabase()
+    .from('photos')
+    .select('owner_id, thumb_path, sort_order')
+    .eq('owner_type', 'cook')
+    .in('owner_id', cookIds)
+    .order('sort_order');
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const row of data) if (!(row.owner_id in out)) out[row.owner_id] = row.thumb_path;
+  return out;
+}

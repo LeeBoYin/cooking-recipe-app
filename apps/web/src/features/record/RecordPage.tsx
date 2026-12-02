@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   CookError,
   getCook,
@@ -33,6 +33,9 @@ const SAVE_DELAY_MS = 900;
 export function RecordPage() {
   const { id: cookId = '' } = useParams();
   const navigate = useNavigate();
+  // 「又做了一次」帶進來的菜名與版本：這次接在那個版本後面
+  const again = (useLocation().state as { versionId?: string; title?: string } | null) ?? null;
+  const againRef = useRef(again?.versionId && again.title !== undefined ? { versionId: again.versionId, title: again.title } : null);
   const toast = useToast();
   const queryClient = useQueryClient();
   const settings = useMySettings();
@@ -70,6 +73,10 @@ export function RecordPage() {
     const picked = takePickedFiles();
     if (picked.length > 0) {
       photos.add(picked);
+      if (againRef.current) {
+        setTitle(againRef.current.title);
+        setPick({ kind: 'existing', id: againRef.current.versionId });
+      }
       setReady(true);
       setChecked(true);
       return;
@@ -121,7 +128,12 @@ export function RecordPage() {
   }, [dishes, dishesReady]);
 
   // ── 接在哪個版本 ──
-  const group = findDishGroup(dishes, title);
+  // 菜名沒改的話，以帶進來的版本所在的那道菜為準（版本的菜名不一定等於整道菜最近一筆的菜名）
+  const againGroup =
+    againRef.current && title === againRef.current.title
+      ? (dishes.find((d) => d.versions.some((v) => v.version_id === againRef.current?.versionId)) ?? null)
+      : null;
+  const group = againGroup ?? findDishGroup(dishes, title);
   const groupIds = group?.versions.map((v) => v.version_id) ?? [];
   const effectivePick: VersionPick =
     (pick.kind === 'existing' && groupIds.includes(pick.id)) || (pick.kind === 'branch' && groupIds.includes(pick.from))

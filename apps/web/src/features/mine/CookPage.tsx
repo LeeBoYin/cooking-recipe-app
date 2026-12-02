@@ -1,0 +1,305 @@
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import {
+  CookError,
+  deleteCook,
+  getCook,
+  getCookPhotos,
+  getCookSources,
+  getVersion,
+  getVersionHistory,
+  restoreCook,
+  starCook,
+  updateCook,
+  type Cook,
+  type CookPhoto,
+  type Visibility,
+} from '../../data/cooks.ts';
+import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
+import type { Ancestor } from '../../data/links.ts';
+import { t } from '../../i18n/index.ts';
+import { Button } from '../../ui/Button.tsx';
+import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
+import { Tag } from '../../ui/Tag.tsx';
+import { Avatar } from '../me/Avatar.tsx';
+import { AncestorCard } from '../links/AncestorCard.tsx';
+import { SourcesBlock } from '../record/SourcesBlock.tsx';
+import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
+import { BottomActionBar } from '../shell/BottomActionBar.tsx';
+import { Icon } from '../shell/Icon.tsx';
+import { TopBar } from '../shell/SubPage.tsx';
+import { useToast } from '../shell/Toast.tsx';
+import { startAgain } from './HistoryPage.tsx';
+import { cookOrdinal, dayLabel } from './model.ts';
+
+const FIELD = 'w-full rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
+
+// 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
+// 「⋯」開面板：標星、補寫、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
+export function CookPage() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const identity = useMyIdentity();
+  const avatar = useAvatar(identity.data?.user_id);
+  const cookQuery = useQuery({ queryKey: ['cook', id], queryFn: () => getCook(id), enabled: id !== '' });
+  const cook = cookQuery.data;
+  const versionId = cook?.version_id ?? '';
+  const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: !!cook });
+  const sources = useQuery({ queryKey: ['cook-sources', id], queryFn: () => getCookSources(id), enabled: !!cook });
+  const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
+  const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const invalidate = () => {
+    for (const key of [['cook', id], ['cook-sources', id], ['history', versionId], ['version', versionId], ['my-dishes']]) {
+      void queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
+
+  if (cookQuery.isError) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('cook.loadError')}</p>;
+  if (cookQuery.isPending) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (!cook || cook.deleted_at || cook.purged_at) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('cook.gone')}</p>;
+  if (cook.status === 'draft') return <Navigate to={`/record/${id}`} replace />;
+
+  const name = identity.data?.display_name ?? '';
+  const starred = version.data?.starred_cook_id === id;
+  const ordinal = history.data ? cookOrdinal(history.data, id) : null;
+  const when = ordinal ? t('cook.when', { day: dayLabel(cook.cooked_on), n: ordinal }) : t('cook.whenOnly', { day: dayLabel(cook.cooked_on) });
+
+  if (editing) {
+    return (
+      <EditView
+        cook={cook}
+        initialSources={(sources.data ?? []).flatMap((s) => (s.ancestors ? [s.ancestors] : []))}
+        sourcesReady={sources.isSuccess}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
+          invalidate();
+          setEditing(false);
+          toast(t('cook.edit.saved'));
+        }}
+      />
+    );
+  }
+
+  const toggleStar = async () => {
+    try {
+      await starCook(versionId, starred ? null : id);
+      invalidate();
+      toast(t(starred ? 'cook.unstarred.toast' : 'cook.starred.toast'));
+    } catch {
+      toast(t('cook.starFailed'));
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await deleteCook(id);
+      invalidate();
+      void navigate(`/history/${versionId}`, { replace: true });
+      toast(t('cook.deleted'), {
+        action: {
+          label: t('cook.restore'),
+          onClick: () => {
+            restoreCook(id).then(
+              () => {
+                invalidate();
+                toast(t('cook.restored'));
+              },
+              () => toast(t('cook.restoreFailed')),
+            );
+          },
+        },
+      });
+    } catch {
+      toast(t('cook.deleteFailed'));
+    }
+  };
+
+  return (
+    <section className="pb-28">
+      <TopBar
+        title={t('cook.title', { name, dish: cook.title })}
+        right={
+          <button
+            type="button"
+            aria-label={t('cook.more')}
+            onClick={() => setMenu(true)}
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="more" size={22} />
+          </button>
+        }
+      />
+      <Carousel photos={photos.data ?? []} />
+      <div className="mt-3 flex items-center gap-2.5">
+        <Avatar photo={avatar.data} name={name || '?'} size={36} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <b className="truncate text-list">{name}</b>
+          <span className="text-small text-ink-muted">{when}</span>
+        </div>
+        {starred && (
+          <span className="flex items-center gap-1 text-small font-bold text-brand-text">
+            <Icon name="star" size={16} className="fill-current" />
+            {t('cook.starred')}
+          </span>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <h2 className="m-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
+        {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
+      </div>
+      {cook.body && <p className="mt-3 mb-0 text-body whitespace-pre-wrap">{cook.body}</p>}
+      {(sources.data ?? []).some((s) => s.ancestors) && (
+        <div className="mt-4 flex flex-col gap-2">
+          {(sources.data ?? []).map((s) => s.ancestors && <AncestorCard key={s.id} ancestor={s.ancestors} reference />)}
+        </div>
+      )}
+      <BottomActionBar primary={<Button onClick={() => startAgain(navigate, versionId, cook.title)}>{t('history.again')}</Button>} />
+      {menu && (
+        <Sheet label={t('cook.more')} onClose={() => setMenu(false)}>
+          {(close) => (
+            <ListGroup>
+              <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
+              <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setEditing(true); }} />
+              <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
+            </ListGroup>
+          )}
+        </Sheet>
+      )}
+    </section>
+  );
+}
+
+// 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）
+function Carousel({ photos }: { photos: CookPhoto[] }) {
+  const urls = usePhotoUrls(photos.map((p) => p.feed_path));
+  const [index, setIndex] = useState(0);
+  const first = photos[0];
+  if (!first) return null;
+  const ratio = Math.max(first.width / first.height, 0.8);
+  return (
+    <div className="relative -mx-4">
+      <div
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        style={{ aspectRatio: ratio }}
+        className="flex snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {photos.map((p, i) => (
+          <div key={p.id} className="size-full min-w-full snap-center">
+            {urls.data?.[p.feed_path] && (
+              <img
+                src={urls.data[p.feed_path]}
+                alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
+                className="size-full object-contain"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {photos.length > 1 && (
+        <>
+          <span className="absolute top-2 right-2 rounded-full bg-scrim px-2.5 py-0.5 text-small text-white">
+            {t('record.photos.position', { index: index + 1, total: photos.length })}
+          </span>
+          <div aria-hidden className="mt-2 flex justify-center gap-1.5">
+            {photos.map((p, i) => (
+              <span key={p.id} className={`size-1.5 rounded-full ${i === index ? 'bg-ink' : 'bg-line'}`} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// 補寫：菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
+function EditView({
+  cook,
+  initialSources,
+  sourcesReady,
+  onClose,
+  onSaved,
+}: {
+  cook: Cook;
+  initialSources: Ancestor[];
+  sourcesReady: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [title, setTitle] = useState(cook.title);
+  const [body, setBody] = useState(cook.body ?? '');
+  const [cookedOn, setCookedOn] = useState(cook.cooked_on);
+  const [visibility, setVisibility] = useState<Visibility>(cook.visibility as Visibility);
+  const [sources, setSources] = useState<Ancestor[]>(initialSources);
+  const [loadedSources, setLoadedSources] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // 參考連結讀回來之後才放進去（只放一次，之後以使用者改的為準）
+  useEffect(() => {
+    if (sourcesReady && !loadedSources) {
+      setSources(initialSources);
+      setLoadedSources(true);
+    }
+  }, [sourcesReady, loadedSources, initialSources]);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await updateCook(
+        cook.id,
+        cook.updated_at,
+        { title: title.trim(), body: body.trim() === '' ? null : body, cooked_on: cookedOn, visibility },
+        sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
+      );
+      onSaved();
+    } catch (e) {
+      if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
+      else if (e instanceof CookError && e.code === 'text_too_long') {
+        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
+      } else toast(t('cook.edit.failed'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="pb-28">
+      <TopBar title={t('cook.edit.title')} onBack={onClose} />
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1 text-caption text-ink-muted">
+          {t('record.write.dishName')}
+          <input className={`${FIELD} h-12`} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-caption text-ink-muted">
+          {t('record.write.body')}
+          <textarea className={`${FIELD} min-h-36 resize-y py-3`} value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-caption text-ink-muted">
+          {t('cook.edit.date')}
+          <input type="date" className={`${FIELD} h-12`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />
+        </label>
+        <SourcesBlock sources={sources} onChange={setSources} />
+        <ListGroup>
+          <ListRow
+            label={t('record.write.visibility')}
+            icon={visibility === 'friends' ? 'people' : 'lock'}
+            value={t(`record.write.visibility.${visibility}`)}
+            onClick={() => setSheet(true)}
+          />
+        </ListGroup>
+      </div>
+      <BottomActionBar
+        secondary={<Button variant="secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>}
+        primary={<Button disabled={busy || title.trim() === '' || !loadedSources} onClick={() => void save()}>{t('cook.edit.save')}</Button>}
+      />
+      {sheet && <VisibilitySheet value={visibility} onPick={setVisibility} onClose={() => setSheet(false)} />}
+    </section>
+  );
+}
