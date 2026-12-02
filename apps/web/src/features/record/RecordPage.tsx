@@ -173,6 +173,7 @@ export function RecordPage() {
   latest.current = { payload, signature };
   const savedSignature = useRef<string | null>(null);
   const created = useRef(false);
+  const wishPending = useRef<string | null>(fromRef.current?.wishId ?? null);
   const closed = useRef(false);
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<number | undefined>(undefined);
@@ -184,7 +185,7 @@ export function RecordPage() {
     if (closed.current || !p.version || sig === savedSignature.current) return true;
     setSaveStatus('saving');
     const attempt = () =>
-      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: p.fields, version: p.version, photos: p.photos, sources: p.sources });
+      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: wishPending.current ? { ...p.fields, wish_id: wishPending.current } : p.fields, version: p.version, photos: p.photos, sources: p.sources });
     try {
       let cook;
       try {
@@ -197,10 +198,17 @@ export function RecordPage() {
       }
       updatedAt.current = cook.updated_at;
       created.current = true;
+      // 想做的 ID 只在第一次存進雲端時送；之後草稿自己記著
+      wishPending.current = null;
       savedSignature.current = sig;
       setSaveStatus('saved');
       return true;
     } catch (e) {
+      if (e instanceof CookError && e.code === 'wish_not_found' && wishPending.current) {
+        // 那筆想做已經不在了：不記它，照常存草稿
+        wishPending.current = null;
+        return runSave();
+      }
       if (e instanceof CookError && e.code === 'photo_file_missing') {
         // 檔案還沒傳完就被列進去了：等下次變動再存
         setSaveStatus('saving');
@@ -248,7 +256,15 @@ export function RecordPage() {
         toast(t('record.write.saveFailed'));
         return;
       }
-      await publishCook(cookId, { expectedUpdatedAt: updatedAt.current, wishId: fromRef.current?.wishId });
+      try {
+        await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
+      } catch (e) {
+        if (!(e instanceof CookError && e.code === 'wish_not_found')) throw e;
+        // 草稿記著的那筆想做被刪掉了：清掉它再發佈一次
+        const cleared = await saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { wish_id: null } });
+        updatedAt.current = cleared.updated_at;
+        await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
+      }
       closed.current = true;
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });

@@ -21,6 +21,8 @@ export interface CookFields {
   cooked_on?: string; // YYYY-MM-DD
   visibility?: Visibility;
   distance?: Distance | null;
+  // 只有 save_cook：從哪一筆想做開始的（只能是自己沒刪除的想做；null 是清掉）。發佈時資料庫依它標記那筆想做
+  wish_id?: string | null;
 }
 
 // 接在哪個版本：自己現有的，或新建（id 由手機產生；另開的版本一定要有 label）
@@ -169,12 +171,11 @@ export function saveCook(input: SaveCookInput): Promise<Cook> {
   );
 }
 
-// 發佈。wishId：從哪一筆想做開始的
-export function publishCook(id: string, options: { wishId?: string; expectedUpdatedAt?: string } = {}): Promise<Cook> {
+// 發佈。從想做開始的草稿由資料庫依草稿的 wish_id 標記那筆想做
+export function publishCook(id: string, options: { expectedUpdatedAt?: string } = {}): Promise<Cook> {
   return unwrap(
     supabase().rpc('publish_cook', {
       p_id: id,
-      p_wish: options.wishId,
       p_expected_updated_at: options.expectedUpdatedAt,
     }),
   );
