@@ -54,7 +54,7 @@ function BudgetBanner() {
   const state = usage.data?.state;
   if (!usage.data || state === undefined || state === 'ok') return null;
   return (
-    <div role="alert" className={`mb-4 rounded-card border-2 px-4 py-3 ${state === 'exhausted' ? 'border-error' : 'border-bulb bg-bulb-soft'}`}>
+    <div role="alert" className={`mb-4 rounded-card border-2 px-4 py-3 ${state === 'exhausted' ? 'border-error' : 'border-brand bg-brand-soft'}`}>
       <p className="m-0 font-bold">
         {t(`admin.ai.banner.${state}`)}
       </p>
@@ -73,7 +73,7 @@ function Layout() {
         className="flex flex-col gap-2 border-b border-line bg-surface px-4 py-3 md:w-56 md:shrink-0 md:border-r md:border-b-0 md:py-6"
       >
         <div className="flex items-center gap-2">
-          <span className="font-round text-card-title font-bold">{t('admin.title')}</span>
+          <span className="text-card-title font-bold">{t('admin.title')}</span>
         </div>
         <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:mt-3 md:flex-col">
           {NAV.map((n) => (
@@ -82,7 +82,7 @@ function Layout() {
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  `flex min-h-10 items-center rounded-card px-3 text-caption font-bold whitespace-nowrap no-underline ${isActive ? 'bg-bulb-soft text-ink' : 'text-ink-muted'}`
+                  `flex min-h-10 items-center rounded-card px-3 text-caption font-bold whitespace-nowrap no-underline ${isActive ? 'bg-brand-soft text-ink' : 'text-ink-muted'}`
                 }
               >
                 {t(n.id)}

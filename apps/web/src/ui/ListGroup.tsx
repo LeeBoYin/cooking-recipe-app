@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react';
+import { Icon, type IconName } from '../features/shell/Icon.tsx';
+
+// 17 第五節〈分組的列表〉：一張 surface 卡片，每列至少 48px，列之間 divider。
+export function ListGroup({ children }: { children: ReactNode }) {
+  return <div className="overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">{children}</div>;
+}
+
+export function ListRow({
+  label,
+  icon,
+  value,
+  danger,
+  onClick,
+  children,
+}: {
+  label: string;
+  icon?: IconName;
+  value?: string;
+  danger?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const cls = `flex min-h-12 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list ${danger ? 'text-error' : 'text-ink'}`;
+  const body = (
+    <>
+      {icon && <Icon name={icon} size={22} />}
+      <span className="flex-1">{label}</span>
+      {value && <span className="text-caption text-ink-muted">{value}</span>}
+      {children}
+      {onClick && !danger && !children && <Icon name="right" size={18} className="text-ink-muted" />}
+    </>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls}>{body}</button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}

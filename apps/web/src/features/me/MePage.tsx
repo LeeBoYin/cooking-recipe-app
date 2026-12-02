@@ -5,21 +5,13 @@ import { t } from '../../i18n/index.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
+import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { Tabs } from '../../ui/Tabs.tsx';
+import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 import { maskEmail } from './maskEmail.ts';
-
-function Row({ label, value, danger, onClick }: { label: string; value?: string; danger?: boolean; onClick?: () => void }) {
-  const cls = `flex min-h-[52px] w-full items-center gap-2 border-0 border-b border-line-soft bg-transparent px-3 text-left font-[inherit] text-body last:border-b-0 ${danger ? 'text-error' : 'text-ink'}`;
-  const body = (
-    <>
-      <span className="flex-1">{label}</span>
-      {value && <span className="text-caption text-ink-muted">{value}</span>}
-    </>
-  );
-  return onClick ? <button type="button" onClick={onClick} className={cls}>{body}</button> : <div className={cls}>{body}</div>;
-}
 
 const NAME_MAX = 20;
 const nameLength = (s: string) => Array.from(s.trim()).length;
@@ -31,6 +23,7 @@ export function MePage() {
   const setAvatar = useSetAvatar();
   const rename = useUpdateDisplayName();
   const session = useSession();
+  const theme = useTheme();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
@@ -76,7 +69,7 @@ export function MePage() {
           className="relative size-[72px] shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60"
         >
           <Avatar photo={avatar.data} name={name} />
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-bulb text-ink">
+          <span className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand">
             <Icon name="camera" size={16} />
           </span>
         </button>
@@ -113,7 +106,7 @@ export function MePage() {
               <button
                 type="submit"
                 disabled={!valid || rename.isPending}
-                className="h-11 flex-1 rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-50"
+                className="h-11 flex-1 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
@@ -128,7 +121,7 @@ export function MePage() {
           </form>
         ) : (
           <>
-            <b className="min-w-0 flex-1 break-words text-[20px]">{name}</b>
+            <b className="min-w-0 flex-1 break-words text-bar">{name}</b>
             <button
               type="button"
               aria-label={t('me.name.edit')}
@@ -145,11 +138,22 @@ export function MePage() {
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
 
-      <div className="overflow-hidden rounded-card bg-surface">
-        {canInstall && <Row label={t('me.install')} onClick={() => setInstallOpen(true)} />}
-        <Row label={t('me.account')} value={session?.user.email ? maskEmail(session.user.email) : undefined} />
-        <Row danger label={t('signOut')} onClick={() => void signOut()} />
+      <div className="flex flex-col gap-1.5">
+        <span className="text-caption text-ink-muted">{t('theme.label')}</span>
+        <Tabs
+          variant="segmented"
+          label={t('theme.label')}
+          value={theme}
+          onChange={setTheme}
+          items={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
+        />
       </div>
+
+      <ListGroup>
+        {canInstall && <ListRow label={t('me.install')} onClick={() => setInstallOpen(true)} />}
+        <ListRow label={t('me.account')} value={session?.user.email ? maskEmail(session.user.email) : undefined} />
+        <ListRow danger label={t('signOut')} onClick={() => void signOut()} />
+      </ListGroup>
 
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
 

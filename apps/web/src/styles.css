@@ -1,37 +1,85 @@
 @import 'tailwindcss';
 
-/* 色彩、字型、字級、圓角一律用 17 視覺設計的代碼，不直接寫色碼。 */
-@theme {
+/* 色彩、字型、字級、圓角一律用 17 視覺設計的代碼，不直接寫色碼。
+   色碼放在 CSS 變數：淺色在 :root，深色跟著手機（prefers-color-scheme），
+   也可以用 <html data-theme="light|dark"> 手動指定（ui/theme.ts）。 */
+:root {
+  color-scheme: light;
+  --c-bg: #ffffff;
+  --c-surface: #f4f4f4;
+  --c-surface-2: #ebebeb;
+  --c-line: #e2e2e2;
+  --c-divider: #ededed;
+  --c-ink: #111111;
+  --c-ink-muted: #6b6b6b;
+  --c-brand: #e2553b;
+  --c-brand-soft: color-mix(in srgb, #e2553b 12%, transparent);
+  --c-brand-text: #b8431f;
+  --c-on-brand: #0f0f0f;
+  --c-error: #b83a2e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --c-bg: #0f0f0f;
+    --c-surface: #1a1a1a;
+    --c-surface-2: #242424;
+    --c-line: #2e2e2e;
+    --c-divider: #262626;
+    --c-ink: #f2f2f2;
+    --c-ink-muted: #a3a3a3;
+    --c-brand: #ff6a3d;
+    --c-brand-soft: color-mix(in srgb, #ff6a3d 14%, transparent);
+    --c-brand-text: #ff6a3d;
+    --c-error: #ff7a6b;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: #0f0f0f;
+  --c-surface: #1a1a1a;
+  --c-surface-2: #242424;
+  --c-line: #2e2e2e;
+  --c-divider: #262626;
+  --c-ink: #f2f2f2;
+  --c-ink-muted: #a3a3a3;
+  --c-brand: #ff6a3d;
+  --c-brand-soft: color-mix(in srgb, #ff6a3d 14%, transparent);
+  --c-brand-text: #ff6a3d;
+  --c-error: #ff7a6b;
+}
+
+@theme inline {
   --color-*: initial;
-  --color-bg: #f4ede2;
-  --color-surface: #ffffff;
-  --color-ink: #2b2622;
-  --color-ink-muted: #6e655c;
-  --color-line: #e8dfd2;
-  --color-line-soft: #f1ece4;
-  --color-line-strong: #d9cbb5;
-  --color-photo-empty: #efe4d2;
-  --color-bulb: #f2b705;
-  --color-bulb-soft: #fff1c2;
-  --color-tomato: #e0533d;
-  --color-green: #2f6b3a;
-  --color-green-soft: #e3f1e2;
-  --color-error: #b83a2e;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-line);
+  --color-divider: var(--c-divider);
+  --color-ink: var(--c-ink);
+  --color-ink-muted: var(--c-ink-muted);
+  --color-brand: var(--c-brand);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-brand-text: var(--c-brand-text);
+  --color-on-brand: var(--c-on-brand);
+  --color-error: var(--c-error);
+  --color-scrim: rgb(0 0 0 / 0.55);
 
   --font-sans: -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  --font-round: 'jf-openhuninn', 'Yuanti TC', 'PingFang TC', sans-serif;
 
-  --text-display: 28px;
   --text-title: 24px;
   --text-heading: 22px;
+  --text-bar: 20px;
   --text-card-title: 18px;
   --text-body: 16px;
+  --text-list: 15px;
   --text-caption: 14px;
   --text-small: 13px;
   --text-tab: 12px;
 
   --radius-card: 10px;
-  --radius-chef: 14px;
+  --radius-thumb: 8px;
+  --radius-sheet: 16px;
   --radius-tag: 6px;
 }
 

@@ -218,16 +218,16 @@ export function Sheet({
 
   return (
     <div ref={root} className={`fixed z-50 flex items-end ${size && viewport ? 'inset-x-0' : 'inset-0'}`}>
-      <div ref={backdrop} aria-hidden="true" onClick={size === 'half' ? undefined : requestClose} className={`absolute inset-0 ${size === 'half' ? 'bg-ink/20' : 'bg-ink/45'}`} />
+      <div ref={backdrop} aria-hidden="true" onClick={size === 'half' ? undefined : requestClose} className={`absolute inset-0 bg-scrim`} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-2xl ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-bg'}`}
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
-          <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-line-strong" />
+          <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-surface-2" />
         </div>
         {header?.(closeNow)}
         <div

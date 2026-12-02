@@ -22,8 +22,8 @@ export default defineConfig({
         display: 'standalone',
         // 直向：Android 安裝後會鎖住；iOS 不支援，不另外處理
         orientation: 'portrait',
-        background_color: '#F4EDE2',
-        theme_color: '#F4EDE2',
+        background_color: '#FFFFFF',
+        theme_color: '#FFFFFF',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

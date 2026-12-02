@@ -103,7 +103,7 @@ function InviteRow({ invite, onLink }: { invite: AdminInvite; onLink: (shown: Sh
   const failure = [regenerate, revoke, extend, rename].find((m) => m.isError)?.error;
 
   return (
-    <li className="flex flex-col gap-2 border-t border-line-soft py-3 first:border-t-0">
+    <li className="flex flex-col gap-2 border-t border-divider py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {editing ? (
           <form
@@ -120,7 +120,7 @@ function InviteRow({ invite, onLink }: { invite: AdminInvite; onLink: (shown: Sh
         ) : (
           <span className="min-w-0 font-bold break-all">{invite.email}</span>
         )}
-        <span className={`rounded-full px-2 py-0.5 text-small font-bold ${invite.state === 'pending' ? 'bg-bulb-soft' : invite.state === 'accepted' ? 'bg-green-soft text-green' : 'bg-line-soft text-ink-muted'}`}>
+        <span className={`rounded-full px-2 py-0.5 text-small font-bold ${invite.state === 'pending' ? 'bg-brand-soft' : invite.state === 'accepted' ? 'bg-surface-2 text-ink-muted' : 'bg-divider text-ink-muted'}`}>
           {t(`admin.invite.state.${invite.state}`)}
         </span>
         <span className="text-small text-ink-muted">{t(`admin.plan.${invite.plan}`)}</span>
@@ -191,7 +191,7 @@ export function InvitesPage() {
               role="tab"
               aria-selected={filter === s}
               onClick={() => setFilter(s)}
-              className={`h-9 rounded-full border-0 px-3 text-caption font-bold ${filter === s ? 'bg-ink text-surface' : 'bg-line-soft text-ink'}`}
+              className={`h-9 rounded-full border-0 px-3 text-caption font-bold ${filter === s ? 'bg-ink text-bg' : 'bg-divider text-ink'}`}
             >
               {t(`admin.invite.filter.${s}`)}
             </button>

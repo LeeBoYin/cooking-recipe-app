@@ -30,7 +30,7 @@ export function TopBar({
         <Icon name="back" />
       </button>
       {title ? (
-        <h1 className="m-0 min-w-0 flex-1 truncate font-round text-heading leading-tight font-bold">{title}</h1>
+        <h1 className="m-0 min-w-0 flex-1 truncate text-bar leading-tight font-bold">{title}</h1>
       ) : (
         srTitle && <h1 className="sr-only">{srTitle}</h1>
       )}

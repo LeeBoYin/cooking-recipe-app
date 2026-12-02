@@ -3,11 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4EDE2" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="煮啥" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>今仔日煮啥</title>
+    <script>
+      // 先設好深色／淺色，避免畫面閃一下（邏輯同 src/ui/theme.ts）
+      (function () {
+        try {
+          var v = localStorage.getItem('theme');
+          if (v === 'light' || v === 'dark') document.documentElement.setAttribute('data-theme', v);
+          var dark = v === 'dark' || (v !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0f0f0f' : '#ffffff');
+        } catch (e) {}
+      })();
+    </script>
     <style>
       #splash {
         position: fixed;
@@ -16,11 +27,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f4ede2;
-        color: #2b2622;
+        background: #ffffff;
+        color: #111111;
         font-family: -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
         transition: opacity 0.25s ease-out;
       }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) #splash { background: #0f0f0f; color: #f2f2f2; }
+      }
+      :root[data-theme='dark'] #splash { background: #0f0f0f; color: #f2f2f2; }
       #splash.splash-out { opacity: 0; pointer-events: none; }
       #splash p { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.08em; }
       @media (prefers-reduced-motion: reduce) {

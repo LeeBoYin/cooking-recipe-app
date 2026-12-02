@@ -33,7 +33,7 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-          className={`${inputClass} text-center font-round text-title tracking-[0.3em]`}
+          className={`${inputClass} text-center text-title tracking-[0.3em]`}
           aria-label={t('admin.mfa.code')}
           autoFocus
         />
@@ -50,7 +50,7 @@ function CodeForm({ factorId, submitId, onDone }: { factorId: string; submitId: 
 export function MfaVerify({ factorId, onDone }: { factorId: string; onDone: () => void }) {
   return (
     <AuthLayout title={t('admin.mfa.verify.title')}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('admin.mfa.verify.body')}</p>
+      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{t('admin.mfa.verify.body')}</p>
       <CodeForm factorId={factorId} submitId="admin.mfa.verify.submit" onDone={onDone} />
     </AuthLayout>
   );
@@ -75,7 +75,7 @@ export function MfaEnroll({ onDone }: { onDone: () => void }) {
 
   return (
     <AuthLayout title={t('admin.mfa.enroll.title')}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('admin.mfa.enroll.body')}</p>
+      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{t('admin.mfa.enroll.body')}</p>
       {failed && <ErrorLine id="admin.error.network" />}
       {enrollment && (
         <>

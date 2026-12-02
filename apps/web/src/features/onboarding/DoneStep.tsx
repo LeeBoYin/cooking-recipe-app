@@ -6,10 +6,10 @@ import { InstallStep } from './InstallStep.tsx';
 
 // 小煙火：幾個彩色圓點，位置固定、不動
 const SPARKS: { left: number; top: number; size: number; color: string }[] = [
-  { left: 70, top: 70, size: 10, color: 'bg-bulb' }, { left: 300, top: 60, size: 8, color: 'bg-tomato' },
-  { left: 110, top: 40, size: 6, color: 'bg-green' }, { left: 270, top: 120, size: 12, color: 'bg-bulb' },
-  { left: 60, top: 150, size: 7, color: 'bg-green' }, { left: 320, top: 170, size: 6, color: 'bg-tomato' },
-  { left: 150, top: 30, size: 8, color: 'bg-tomato' }, { left: 240, top: 30, size: 6, color: 'bg-bulb' },
+  { left: 70, top: 70, size: 10, color: 'bg-brand' }, { left: 300, top: 60, size: 8, color: 'bg-error' },
+  { left: 110, top: 40, size: 6, color: 'bg-ink' }, { left: 270, top: 120, size: 12, color: 'bg-brand' },
+  { left: 60, top: 150, size: 7, color: 'bg-ink' }, { left: 320, top: 170, size: 6, color: 'bg-error' },
+  { left: 150, top: 30, size: 8, color: 'bg-error' }, { left: 240, top: 30, size: 6, color: 'bg-brand' },
 ];
 
 const TABS: { id: 'feed' | 'me'; icon: IconName }[] = [
@@ -37,15 +37,15 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
           style={{ left: `${(s.left / 390) * 100}%`, top: s.top - 44, width: s.size, height: s.size } as CSSProperties}
         />
       ))}
-      <h1 className="m-0 pt-4 text-center font-round text-title">{t('onboarding.done.title')}</h1>
-      <ul className="m-0 mt-1 flex list-none flex-col rounded-chef bg-surface px-3.5 py-1">
+      <h1 className="m-0 pt-4 text-center text-title">{t('onboarding.done.title')}</h1>
+      <ul className="m-0 mt-1 flex list-none flex-col rounded-card bg-surface px-3.5 py-1">
         {TABS.map((tab) => (
           <li key={tab.id} className="flex items-center gap-3 py-2">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bulb-soft">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft">
               <Icon name={tab.icon} size={22} />
             </span>
             <span className="flex flex-col gap-0.5">
-              <b className="text-[15px]">{t(`onboarding.done.${tab.id}`)}</b>
+              <b className="text-list">{t(`onboarding.done.${tab.id}`)}</b>
               <span className="text-[13px] leading-snug text-ink-muted">{t(`onboarding.done.${tab.id}.body`)}</span>
             </span>
           </li>
@@ -57,7 +57,7 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
         </button>
       )}
       <div className="mt-auto flex flex-col gap-1">
-        <button type="button" onClick={onStart} className="h-12 rounded-card border-2 border-ink bg-bulb font-[inherit] text-body font-bold text-ink">
+        <button type="button" onClick={onStart} className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
           {t('onboarding.done.start')}
         </button>
       </div>

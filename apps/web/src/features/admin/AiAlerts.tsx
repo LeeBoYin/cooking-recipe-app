@@ -22,16 +22,16 @@ function AlertRow({ alert }: { alert: AiAlert }) {
   const failure = [resolve, pause].find((m) => m.isError)?.error;
 
   return (
-    <li className="flex flex-col gap-1.5 border-t border-line-soft py-3 first:border-t-0">
+    <li className="flex flex-col gap-1.5 border-t border-divider py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold">
           {alert.user_id ? (alert.display_name ?? '—') : t('admin.ai.alerts.global')}
         </span>
-        <span className="rounded-full bg-line-soft px-2 py-0.5 text-small font-bold">
+        <span className="rounded-full bg-divider px-2 py-0.5 text-small font-bold">
           {tOr(`admin.ai.alerts.kind.${alert.kind}`, alert.kind)}
         </span>
         {alert.ai_paused && (
-          <span className="rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>
+          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>
         )}
       </div>
       <div className="flex flex-wrap gap-x-3 text-small text-ink-muted">
@@ -96,7 +96,7 @@ export function AiAlertsCard() {
             type="button"
             aria-pressed={status === s}
             onClick={() => setStatus(s)}
-            className={`h-10 rounded-card border-2 px-3 text-caption font-bold ${status === s ? 'border-ink bg-bulb-soft text-ink' : 'border-line text-ink-muted'}`}
+            className={`h-10 rounded-card border-2 px-3 text-caption font-bold ${status === s ? 'border-ink bg-brand-soft text-ink' : 'border-line text-ink-muted'}`}
           >
             {t(`admin.ai.alerts.status.${s}`)}
           </button>

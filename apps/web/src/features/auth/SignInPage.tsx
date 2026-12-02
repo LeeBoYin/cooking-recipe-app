@@ -38,7 +38,7 @@ export function SignInPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
-      <h1 className="m-0 font-round text-display leading-tight font-bold">
+      <h1 className="m-0 text-title leading-tight font-bold">
         {t('app.name')}
       </h1>
       <p className="mt-2 mb-0 text-center text-caption text-ink-muted">
@@ -84,7 +84,7 @@ export function SignInPage() {
         <button
           type="submit"
           disabled={pending || email.trim() === '' || password === ''}
-          className="mt-1 h-12 rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-60"
+          className="mt-1 h-12 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60"
         >
           {t(pending ? 'signIn.submitting' : 'signIn.submit')}
         </button>

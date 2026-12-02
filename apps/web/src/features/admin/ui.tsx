@@ -5,14 +5,14 @@ import { adminErrorOf, mailtoUrl, type AdminError } from '../../data/admin.ts';
 import { formatDate, t, tOr } from '../../i18n/index.ts';
 
 export const btn = 'h-10 rounded-card border-2 border-ink bg-transparent px-3 text-caption font-bold text-ink disabled:opacity-60';
-export const btnPrimary = 'h-10 rounded-card border-0 bg-bulb px-4 text-caption font-bold text-ink disabled:opacity-60';
+export const btnPrimary = 'h-10 rounded-card border-0 bg-brand px-4 text-caption font-bold text-on-brand disabled:opacity-60';
 export const btnDanger = 'h-10 rounded-card border-2 border-error bg-transparent px-3 text-caption font-bold text-error disabled:opacity-60';
-export const field = 'h-10 rounded-card border border-line-strong bg-surface px-3 text-body text-ink';
+export const field = 'h-10 rounded-card border border-line bg-surface px-3 text-body text-ink';
 
 export function Card({ title, children, className = '' }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-card bg-surface p-4 ${className}`}>
-      {title && <h2 className="m-0 mb-3 font-round text-card-title font-bold">{title}</h2>}
+      {title && <h2 className="m-0 mb-3 text-card-title font-bold">{title}</h2>}
       {children}
     </section>
   );
@@ -77,7 +77,7 @@ export function LinkResult({
   const { copied, copy } = useCopy();
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
-    <Card className="border-2 border-bulb">
+    <Card className="border-2 border-brand">
       <p className="m-0 mb-3 text-caption text-ink-muted">
         {t('admin.link.onlyOnce', { date: formatDate(expiresAt, { dateStyle: 'medium', timeStyle: 'short' }) })}
       </p>
@@ -94,7 +94,7 @@ export function LinkResult({
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-caption font-bold">{t('admin.link.message')}</span>
-            <textarea readOnly value={message} rows={6} onFocus={(e) => e.currentTarget.select()} className="rounded-card border border-line-strong bg-surface p-3 text-caption leading-relaxed text-ink" />
+            <textarea readOnly value={message} rows={6} onFocus={(e) => e.currentTarget.select()} className="rounded-card border border-line bg-surface p-3 text-caption leading-relaxed text-ink" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnPrimary} onClick={() => copy('message', message)}>

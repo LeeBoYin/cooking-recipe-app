@@ -23,15 +23,15 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
     <Sheet label={t('onboarding.install.title')} onClose={onClose}>
       {(requestClose) => (
         <>
-      <h2 className="m-0 font-round text-card-title">{t('onboarding.install.title')}</h2>
-      <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
+      <h2 className="m-0 text-card-title">{t('onboarding.install.title')}</h2>
+      <p className="m-0 text-list leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
       {mode === 'ios' && <InstallGuide />}
       <div className="flex gap-2.5">
         <button type="button" onClick={requestClose} className="flex h-12 flex-1 items-center justify-center rounded-card border-0 bg-surface text-body text-ink">
           {t('common.close')}
         </button>
         {mode === 'prompt' && (
-          <button type="button" disabled={busy} onClick={() => void install(requestClose)} className="flex h-12 flex-1 items-center justify-center rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void install(requestClose)} className="flex h-12 flex-1 items-center justify-center rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50">
             {t('onboarding.install.button')}
           </button>
         )}

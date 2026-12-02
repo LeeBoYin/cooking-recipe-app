@@ -43,11 +43,11 @@ export function InvitePage() {
   if (showInstall) {
     return (
       <AuthLayout title={t('invite.install.title')}>
-        <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t('invite.install.body')}</p>
+        <p className="m-0 text-list leading-relaxed text-ink-muted">{t('invite.install.body')}</p>
         <InstallGuide />
         <section className="flex flex-col items-center gap-1 rounded-card bg-surface p-4 text-center" aria-labelledby="invite-code-label">
           <span id="invite-code-label" className="text-caption font-bold">{t('invite.code.label')}</span>
-          <span className="font-round text-[32px] leading-tight font-bold tracking-[0.12em]" aria-label={invite.code.split('').join(' ')}>
+          <span className="text-[32px] leading-tight font-bold tracking-[0.12em]" aria-label={invite.code.split('').join(' ')}>
             {formatCode(invite.code)}
           </span>
           <span className="text-small text-ink-muted">{t('invite.code.usage')}</span>

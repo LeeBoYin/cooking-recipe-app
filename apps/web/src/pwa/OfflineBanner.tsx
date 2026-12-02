@@ -21,7 +21,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 top-0 z-50 bg-ink px-4 pt-[calc(8px+env(safe-area-inset-top))] pb-2 text-center text-caption text-surface"
+      className="fixed inset-x-0 top-0 z-50 bg-ink px-4 pt-[calc(8px+env(safe-area-inset-top))] pb-2 text-center text-caption text-bg"
     >
       {t('pwa.offline')}
     </div>
