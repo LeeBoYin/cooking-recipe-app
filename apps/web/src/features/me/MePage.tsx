@@ -15,6 +15,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 import { MyDishes } from '../mine/MyDishes.tsx';
+import { WishList } from '../wish/WishList.tsx';
 import { maskEmail } from './maskEmail.ts';
 
 const NAME_MAX = 20;
@@ -165,6 +166,8 @@ export function MePage() {
       />
       {tab === 'mine' ? (
         <MyDishes />
+      ) : tab === 'wish' ? (
+        <WishList />
       ) : (
         <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('mine.tab.soon')}</p>
       )}

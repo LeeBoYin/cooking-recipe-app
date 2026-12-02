@@ -1,0 +1,194 @@
+import { useEffect, useRef, useState } from 'react';
+import { newId } from '@zhusha/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { CookError } from '../../data/cooks.ts';
+import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
+import { useResolveLink } from '../../data/hooks.ts';
+import { addWish, deleteWish } from '../../data/wishes.ts';
+import { t } from '../../i18n/index.ts';
+import { Button } from '../../ui/Button.tsx';
+import { TextArea, TextField } from '../../ui/TextField.tsx';
+import { AncestorCard } from '../links/AncestorCard.tsx';
+import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
+import { Icon } from '../shell/Icon.tsx';
+import { useToast } from '../shell/Toast.tsx';
+import { pastedUrl } from './model.ts';
+
+export const TITLE_MAX = 60;
+
+// 收進想做的表單（02 C、D；17 畫面 3，階段一沒有「同時分享到動態」）。
+// 網址可以不填：貼上網址（iPhone 複製後回來貼）或從分享選單進來時會先解析成祖先卡片；
+// 抓不到卡片也沒關係，只顯示網域，菜名自己填。
+// withRecord：從分享進來時多一顆「直接發紀錄」，帶著菜名與來源進發紀錄。
+export function WishForm({
+  initialUrl,
+  withRecord = false,
+  onSaved,
+}: {
+  initialUrl?: string | null;
+  withRecord?: boolean;
+  onSaved: () => void;
+}) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const resolve = useResolveLink();
+  const wishId = useRef(newId());
+  const [url, setUrl] = useState(initialUrl ?? '');
+  const [ancestor, setAncestor] = useState<Ancestor | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const attach = async (raw: string) => {
+    const value = pastedUrl(raw);
+    if (!value) return;
+    setLinkError(null);
+    try {
+      setAncestor(await resolve.mutateAsync(value));
+      setUrl('');
+    } catch (e) {
+      setLinkError(t(LINK_I18N_KEY[e instanceof LinkError ? e.code : 'unknown']));
+    }
+  };
+
+  // 分享進來的網址：打開就解析一次
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (initialUrl && !autoStarted.current) {
+      autoStarted.current = true;
+      void attach(initialUrl);
+    }
+    // 只在進來時跑一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // iPhone 讀剪貼簿會跳「允許貼上」，所以只在按鈕按下去時才讀（spikes 13-2）
+  const paste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      setUrl(text);
+      if (text.trim()) void attach(text);
+    } catch {
+      /* 沒允許就算了，讓使用者自己貼 */
+    }
+  };
+
+  const canSave = title.trim() !== '' && !saving && !resolve.isPending;
+
+  const save = async () => {
+    if (!canSave) return;
+    setSaving(true);
+    try {
+      const wish = await addWish({
+        id: wishId.current,
+        title: title.trim(),
+        note: note.trim() || null,
+        ancestorId: ancestor?.id,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      onSaved();
+      toast(t('wish.saved'), {
+        action: {
+          label: t('wish.undo'),
+          onClick: () => {
+            void deleteWish(wish.id)
+              .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
+              .catch(() => toast(t('wish.error.generic')));
+          },
+        },
+      });
+    } catch (e) {
+      toast(e instanceof CookError && e.code === 'text_too_long' ? t('wish.error.tooLong') : t('wish.error.generic'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // 要在點擊的事件裡同步開照片選擇器，iPhone 才肯開
+  const record = () => {
+    const state = { from: { title: title.trim(), ancestor } };
+    openPhotoPicker(
+      (files) => {
+        setPickedFiles(files);
+        void navigate(`/record/${newId()}`, { state });
+      },
+      () => void navigate('/record', { state }),
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      {ancestor ? (
+        <div className="flex items-start gap-1">
+          <div className="min-w-0 flex-1"><AncestorCard ancestor={ancestor} /></div>
+          <button
+            type="button"
+            aria-label={t('wish.link.remove')}
+            onClick={() => setAncestor(null)}
+            className="flex size-11 shrink-0 items-center justify-center border-0 bg-transparent text-ink-muted"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <TextField
+                label={t('wish.link.label')}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                placeholder={t('record.sources.urlPlaceholder')}
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void attach(url); } }}
+              />
+            </div>
+            <Button variant="secondary" onClick={() => void paste()}>{t('record.sources.paste')}</Button>
+          </div>
+          {url.trim() !== '' && (
+            <Button variant="text" className="self-end" disabled={resolve.isPending} onClick={() => void attach(url)}>
+              {resolve.isPending ? t('common.loading') : t('wish.link.add')}
+            </Button>
+          )}
+          {resolve.isPending && url.trim() === '' && <p role="status" className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>}
+          {linkError && <p role="alert" className="m-0 text-caption text-error">{linkError}</p>}
+        </div>
+      )}
+
+      <TextField
+        label={t('wish.title.label')}
+        value={title}
+        maxLength={TITLE_MAX}
+        autoComplete="off"
+        placeholder={t('record.write.dishNamePlaceholder')}
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      {ancestor && ancestor.fetch_status === 'failed' && title.trim() === '' && (
+        <p className="m-0 -mt-2 text-small text-ink-muted">{t('wish.title.hintNoCard')}</p>
+      )}
+      <TextArea
+        label={t('wish.note.label')}
+        value={note}
+        rows={2}
+        placeholder={t('wish.note.placeholder')}
+        onChange={(e) => setNote(e.target.value)}
+      />
+
+      <div className="flex flex-col gap-2">
+        <Button disabled={!canSave} onClick={() => void save()}>
+          {saving ? t('common.loading') : t('wish.save')}
+        </Button>
+        {withRecord && (
+          <Button variant="secondary" disabled={saving || resolve.isPending} onClick={record}>
+            {t('wish.recordInstead')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

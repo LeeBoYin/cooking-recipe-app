@@ -28,13 +28,22 @@ import { useToast } from '../shell/Toast.tsx';
 
 const SAVE_DELAY_MS = 900;
 
+export interface StartFrom {
+  title: string;
+  ancestor: Ancestor | null;
+  wishId?: string;
+}
+
 // 發一筆紀錄：5a 整理照片 → 5b 寫內容。草稿每次有改動就存到雲端（save_cook），
 // 照片檔先傳到 Storage，傳完的才寫進草稿；沒傳完的暫存在手機（04 ADR-06）。
 export function RecordPage() {
   const { id: cookId = '' } = useParams();
   const navigate = useNavigate();
   // 「又做了一次」帶進來的菜名與版本：這次接在那個版本後面
-  const again = (useLocation().state as { versionId?: string; title?: string } | null) ?? null;
+  const locationState = (useLocation().state as { versionId?: string; title?: string; from?: StartFrom } | null) ?? null;
+  const again = locationState;
+  // 從想做或分享進來帶的菜名、來源與想做的 ID（發佈時把那筆想做標成做出來了）
+  const fromRef = useRef(locationState?.from ?? null);
   const againRef = useRef(again?.versionId && again.title !== undefined ? { versionId: again.versionId, title: again.title } : null);
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -76,6 +85,10 @@ export function RecordPage() {
       if (againRef.current) {
         setTitle(againRef.current.title);
         setPick({ kind: 'existing', id: againRef.current.versionId });
+      }
+      if (fromRef.current) {
+        if (fromRef.current.title) setTitle(fromRef.current.title);
+        if (fromRef.current.ancestor) setSources([fromRef.current.ancestor]);
       }
       setReady(true);
       setChecked(true);
@@ -235,10 +248,11 @@ export function RecordPage() {
         toast(t('record.write.saveFailed'));
         return;
       }
-      await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
+      await publishCook(cookId, { expectedUpdatedAt: updatedAt.current, wishId: fromRef.current?.wishId });
       closed.current = true;
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
+      void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       setCelebrating(true);
     } catch (e) {
       if (e instanceof CookError && e.code === 'text_too_long') {

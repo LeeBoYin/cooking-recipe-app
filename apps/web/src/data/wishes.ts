@@ -1,9 +1,12 @@
 // 想做（16 第五節〈想做與下次試試〉）。階段一不含分享與朋友的來源。
 import { supabase } from './supabase.ts';
 import { toCookError } from './cooks.ts';
+import type { Ancestor } from './links.ts';
 import type { Row } from './types.ts';
 
 export type Wish = Row<'wishes'>;
+// 想做清單用：連同來自哪個網址（祖先）一起讀
+export type WishWithAncestor = Wish & { ancestors: Ancestor | null };
 
 export interface AddWishInput {
   // 手機產生的 UUID v7；重送同一個 ID 不會產生兩筆
@@ -40,12 +43,12 @@ export async function restoreWish(id: string): Promise<Wish> {
 }
 
 // 想做的清單（新的在前）。deleted = true 是「最近刪除」
-export async function listWishes(options: { deleted?: boolean } = {}): Promise<Wish[]> {
-  let query = supabase().from('wishes').select('*');
+export async function listWishes(options: { deleted?: boolean } = {}): Promise<WishWithAncestor[]> {
+  let query = supabase().from('wishes').select('*, ancestors(*)');
   query = options.deleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
   const { data, error } = await query.order(options.deleted ? 'deleted_at' : 'created_at', { ascending: false });
   if (error) throw error;
-  return data;
+  return data as WishWithAncestor[];
 }
 
 // 只能改自己想做的 note（RLS 與欄位授權都限制）
