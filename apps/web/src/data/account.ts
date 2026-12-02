@@ -7,7 +7,7 @@ export type UserIdentity = Row<'user_identities'>;
 
 // App 可以直接改的設定欄位
 export type UserSettingsPatch = Partial<
-  Pick<UserSettings, 'analytics_opt_out' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
+  Pick<UserSettings, 'analytics_opt_out' | 'default_visibility' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
 >;
 
 export async function currentUserId(): Promise<string> {
@@ -43,14 +43,23 @@ export async function getMyIdentity(): Promise<UserIdentity> {
   return data;
 }
 
-export async function updateDisplayName(displayName: string): Promise<UserIdentity> {
+// 暱稱與一句自我介紹一起存；空的自我介紹存成 null
+export async function updateProfile(input: { displayName: string; bio: string }): Promise<UserIdentity> {
   const userId = await currentUserId();
+  const bio = input.bio.trim();
   const { data, error } = await supabase()
     .from('user_identities')
-    .update({ display_name: displayName.trim() })
+    .update({ display_name: input.displayName.trim(), bio: bio === '' ? null : bio })
     .eq('user_id', userId)
     .select('*')
     .single();
+  if (error) throw error;
+  return data;
+}
+
+// 刪除後可以復原的天數（系統設定）
+export async function getRetentionDays(): Promise<number> {
+  const { data, error } = await supabase().rpc('deletion_retention_days');
   if (error) throw error;
   return data;
 }

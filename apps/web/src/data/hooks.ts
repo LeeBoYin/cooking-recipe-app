@@ -1,7 +1,7 @@
 // TanStack Query 的讀取。資料一律即時向雲端讀取，不做離線快取（04 ADR-02）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
-import { currentUserId, getMyIdentity, getMySettings, updateDisplayName, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
+import { currentUserId, getMyIdentity, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
 import { resolveLink } from './links.ts';
 import { getAvatar, replaceAvatar, signPhotoUrls } from './photos.ts';
 
@@ -30,11 +30,11 @@ export function usePhotoUrls(paths: string[]) {
   });
 }
 
-// 暱稱：1–20 字，存進 user_identities
-export function useUpdateDisplayName() {
+// 暱稱（1–20 字）與一句自我介紹（最多 100 字），存進 user_identities
+export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => updateDisplayName(name),
+    mutationFn: (input: { displayName: string; bio: string }) => updateProfile(input),
     onSuccess: (identity) => queryClient.setQueryData(queryKeys.identity, identity),
   });
 }
@@ -69,6 +69,11 @@ export function useSetAvatar() {
     },
     onSuccess: (userId) => queryClient.invalidateQueries({ queryKey: queryKeys.avatar(userId) }),
   });
+}
+
+// 刪除後可以復原的天數
+export function useRetentionDays() {
+  return useQuery({ queryKey: ['retention-days'] as const, queryFn: getRetentionDays, staleTime: 60 * 60 * 1000 });
 }
 
 // 個人設定：先更新畫面，失敗再退回

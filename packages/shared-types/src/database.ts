@@ -421,14 +421,14 @@ isOneToOne: false
                   ]
                 },"user_identities": {
                   Row: {
-                    "created_at": string,"display_name": string,"updated_at": string,"user_id": string
+                    "bio": string | null,"created_at": string,"display_name": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string,"updated_at"?: string,"user_id": string
+                    "bio"?: string | null,"created_at"?: string,"display_name"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"updated_at"?: string,"user_id"?: string
+                    "bio"?: string | null,"created_at"?: string,"display_name"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -684,6 +684,9 @@ isOneToOne: false
                            },
 "delete_wish":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"deletion_retention_days":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined

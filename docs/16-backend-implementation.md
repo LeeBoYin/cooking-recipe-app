@@ -187,6 +187,7 @@
 | `my_dishes` | 本人 | 我的菜：只算已發佈、沒刪除的紀錄，依 `coalesce(dish_id, branched_from_version_id, id)` 分組（`group_key`）。每組回傳：`dish_name`（字典的菜名，對不到是空的）、代表照（標星那一筆的第一張，沒有星就是最近一筆；`cover_cook_id`、`cover_photo_id`、`cover_thumb_path`）、最近一次（`last_cook_id`、`last_cooked_on`、`last_title`）、`first_cooked_on`、`cook_count`、各版本 `versions`（`version_id`、`label`、`name`＝label，沒有就用標星那筆的菜名，沒有星就用最近一筆的菜名、`starred`、`cook_count`、`branched`）。依最近一次由新到舊 |
 | `version_history` | 看得到的人 | 成長紀錄：一個版本已發佈、沒刪除的紀錄（`can_view_cook`），依 `cooked_on` 由新到舊；每筆帶代表照（第一張）與張數、是不是標星、`sources`（階段一只有連結的卡片欄位；階段二起朋友的名字經 `identity_level`）、`diff`（`cook_diffs` 的標籤 `labels`、`ai_distance`、`stale`；還沒整理出來是 `null`） |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
+| `deletion_retention_days` | 登入的人 | 回傳 `app_config.soft_delete_retention_days`（App 不能直接讀 `app_config`），最近刪除用它算到期日 |
 
 ### 想做與下次試試
 
