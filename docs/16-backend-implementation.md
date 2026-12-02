@@ -108,7 +108,7 @@
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
 | `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
-| `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`trimmed`（部分項目被丟掉）／`blocked` |
+| `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉）／`blocked` |
 | `unmatched_dish_names` | 二 | 後台字典審查用；只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
