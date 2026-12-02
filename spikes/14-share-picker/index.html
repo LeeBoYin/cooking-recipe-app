@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>分享與選照片測試</title>
+<style>body{font:16px/1.5 system-ui;margin:16px;max-width:640px}h2{margin-top:28px}pre{background:#f4f4f4;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-all}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #bbb;padding:3px 6px}</style></head>
+<body>
+<h2>A. 分享進來（Web Share Target）</h2>
+<p>從 YouTube／IG／TikTok 按分享、選「測試」，這裡會顯示收到的 title／text／url。</p>
+<pre id="share">（沒有收到分享參數）</pre>
+<p><button id="copy">讀剪貼簿（iPhone 複製貼上流程）</button> <input id="paste" placeholder="或長按貼上網址" style="width:100%"></p>
+<pre id="clip"></pre>
+
+<h2>B. 系統照片選擇器</h2>
+<p>按下面的鈕，<b>依序勾選</b>照片（記下你勾的順序），完成後看表格順序。</p>
+<input id="pick" type="file" accept="image/*" multiple>
+<p id="count"></p><div id="out"></div>
+
+<script>
+const q=new URLSearchParams(location.search);
+if(q.has('url')||q.has('text')||q.has('title')){document.getElementById('share').textContent=JSON.stringify(Object.fromEntries(q),null,2)}
+const clip=document.getElementById('clip');
+document.getElementById('copy').onclick=async()=>{try{clip.textContent=await navigator.clipboard.readText()||'（空）'}catch(e){clip.textContent='失敗：'+e.name+' '+e.message}};
+document.getElementById('paste').addEventListener('paste',e=>{clip.textContent='paste 事件：'+e.clipboardData.getData('text')});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+
+// 極簡 EXIF：只讀 JPEG 的 DateTimeOriginal 與 GPS 是否存在
+async function exif(f){
+  if(!/jpe?g/i.test(f.type))return{t:'非 JPEG（'+(f.type||'?')+'）',gps:'-'};
+  const b=new DataView(await f.slice(0,262144).arrayBuffer());
+  if(b.getUint16(0)!==0xFFD8)return{t:'不是 JPEG',gps:'-'};
+  let o=2;
+  while(o<b.byteLength-4){
+    const m=b.getUint16(o),l=b.getUint16(o+2);
+    if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){
+      const s=o+10,le=b.getUint16(s)===0x4949,u16=x=>b.getUint16(s+x,le),u32=x=>b.getUint32(s+x,le);
+      const str=(x,n)=>{let r='';for(let i=0;i<n-1;i++)r+=String.fromCharCode(b.getUint8(s+x+i));return r};
+      let t='無拍攝時間',gps='沒有';
+      const ifd=(off,cb)=>{const n=u16(off);for(let i=0;i<n;i++){const e=off+2+i*12;cb(u16(e),u16(e+2),u32(e+4),u32(e+8),e)}};
+      ifd(u32(4),(tag,ty,c,v)=>{
+        if(tag===0x8825)gps='有（'+'隱私：轉檔時要拿掉'+'）';
+        if(tag===0x8769)ifd(v,(tg,ty2,c2,v2)=>{if(tg===0x9003)t=str(v2,c2)});
+      });
+      return{t,gps};
+    }
+    o+=2+l;
+  }
+  return{t:'無 EXIF',gps:'-'};
+}
+document.getElementById('pick').onchange=async e=>{
+  const fs=[...e.target.files];
+  document.getElementById('count').textContent='共 '+fs.length+' 張';
+  let h='<table><tr><th>#</th><th>檔名</th><th>型別</th><th>大小</th><th>lastModified</th><th>EXIF 拍攝時間</th><th>GPS</th></tr>';
+  for(const [i,f] of fs.entries()){const x=await exif(f);
+    h+=`<tr><td>${i+1}</td><td>${f.name}</td><td>${f.type}</td><td>${(f.size/1024|0)} KB</td><td>${new Date(f.lastModified).toLocaleString('zh-TW')}</td><td>${x.t}</td><td>${x.gps}</td></tr>`}
+  document.getElementById('out').innerHTML=h+'</table>';
+};
+</script></body></html>
