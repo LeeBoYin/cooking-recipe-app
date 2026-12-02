@@ -9,7 +9,7 @@ export function Avatar({ photo, name, size = 72 }: { photo?: Photo | null; name:
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
-      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-line-strong font-bold text-ink"
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface-2 font-bold text-ink"
     >
       {url ? <img src={url} alt="" className="size-full object-cover" /> : Array.from(name)[0]}
     </span>

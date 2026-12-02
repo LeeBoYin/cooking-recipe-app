@@ -7,6 +7,7 @@ type ToastState = { id: number; message: string; action?: ToastAction };
 const ToastContext = createContext<(message: string, options?: ToastOptions) => void>(() => {});
 
 const DEFAULT_MS = 4000;
+const ACTION_MS = 6000;
 
 // 共用的提示：一次一則，幾秒後自己消失，不擋操作（17〈提示〉）。
 // 放在底部導覽上方、避開 safe area；aria-live 讓讀屏軟體念出來。
@@ -26,7 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     clearTimeout(timer.current);
     seq.current += 1;
     setToast({ id: seq.current, message, ...(options?.action ? { action: options.action } : {}) });
-    timer.current = setTimeout(() => setToast(null), options?.durationMs ?? DEFAULT_MS);
+    timer.current = setTimeout(() => setToast(null), options?.durationMs ?? (options?.action ? ACTION_MS : DEFAULT_MS));
   }, []);
 
   const action = toast?.action;
@@ -53,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   dismiss();
                   action.onClick();
                 }}
-                className="min-h-11 shrink-0 border-0 bg-transparent px-2 text-caption font-bold text-bulb underline underline-offset-4"
+                className="min-h-11 shrink-0 border-0 bg-transparent px-2 text-caption font-bold text-brand-text underline underline-offset-4"
               >
                 {action.label}
               </button>

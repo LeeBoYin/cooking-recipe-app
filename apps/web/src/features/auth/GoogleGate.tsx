@@ -23,7 +23,7 @@ export function GoogleGate({ userId, children }: { userId: string; children: Rea
   if (!result) return <AuthLayout title={t('googleGate.working')}>{null}</AuthLayout>;
   return (
     <AuthLayout title={t('googleGate.title')}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">
+      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">
         {t(result === 'no_invite' ? 'googleGate.noInvite' : 'googleGate.network')}
       </p>
       {result === 'network' && (

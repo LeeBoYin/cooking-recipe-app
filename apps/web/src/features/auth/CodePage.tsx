@@ -45,7 +45,7 @@ export function CodePage({ onBack }: { onBack: () => void }) {
             maxLength={12}
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className={`${inputClass} text-center font-round text-[24px] font-bold tracking-[0.12em] uppercase`}
+            className={`${inputClass} text-center text-[24px] font-bold tracking-[0.12em] uppercase`}
           />
         </label>
         {error && <ErrorLine id={ERROR_MESSAGE[error] ?? 'invite.error.unknown'} />}

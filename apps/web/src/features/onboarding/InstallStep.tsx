@@ -26,19 +26,19 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <h1 className="m-0 pt-4 font-round text-display leading-[1.4]">{t('onboarding.install.title')}</h1>
-      <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
+      <h1 className="m-0 pt-4 text-title leading-[1.4]">{t('onboarding.install.title')}</h1>
+      <p className="m-0 text-list leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
       {mode === 'ios' && <InstallGuide />}
       <div className="mt-auto flex flex-col gap-1">
         <button
           type="button"
           disabled={busy}
           onClick={() => (mode === 'ios' ? onDone() : void install())}
-          className="h-12 rounded-card border-2 border-ink bg-bulb font-[inherit] text-body font-bold text-ink disabled:opacity-50"
+          className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand disabled:opacity-50"
         >
           {t(mode === 'ios' ? 'onboarding.install.added' : 'onboarding.install.button')}
         </button>
-        <button type="button" disabled={busy} onClick={onDone} className="h-11 border-0 bg-transparent font-[inherit] text-[15px] text-ink-muted">
+        <button type="button" disabled={busy} onClick={onDone} className="h-11 border-0 bg-transparent font-[inherit] text-list text-ink-muted">
           {t('onboarding.install.later')}
         </button>
       </div>

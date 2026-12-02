@@ -9,6 +9,8 @@ import { SignInPage } from './features/auth/SignInPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
+import { InnerLayout } from './features/shell/InnerLayout.tsx';
+import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
 import { TransitionRouter } from './features/shell/TransitionRouter.tsx';
@@ -17,6 +19,8 @@ import { OfflineBanner } from './pwa/OfflineBanner.tsx';
 import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
 
 // 管理後台：獨立的區塊，只有進 /admin 才下載（不進預先快取）
+// 開發模式才有的元件展示頁（正式建置不含）
+const UiGallery = import.meta.env.DEV ? lazy(() => import('./features/shell/UiGallery.tsx')) : null;
 const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'));
 
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
@@ -34,8 +38,13 @@ const signedInRoutes = (
     {/* 後台自己確認管理員與兩步驟驗證，不走新手引導 */}
     <Route path="admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
     <Route element={<OnboardingGate />}>
+      {UiGallery && (
+        <Route element={<InnerLayout />}>
+          <Route path="_ui" element={<Suspense fallback={null}><UiGallery /></Suspense>} />
+        </Route>
+      )}
       <Route element={<AppShell />}>
-        <Route index element={<Placeholder />} />
+        <Route index element={<FeedPage />} />
         <Route path="me" element={<MePage />} />
         <Route path="*" element={<Placeholder />} />
       </Route>

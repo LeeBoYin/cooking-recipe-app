@@ -33,7 +33,7 @@ export function ResetPage() {
   if (done) {
     return (
       <AuthLayout title={t('reset.done.title')}>
-        <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('reset.done.body')}</p>
+        <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{t('reset.done.body')}</p>
         <a href="/" className={`${primaryButton} mt-2 grid place-items-center no-underline`}>{t('reset.done.button')}</a>
       </AuthLayout>
     );
@@ -44,7 +44,7 @@ export function ResetPage() {
     <AuthLayout title={t(dead ? 'reset.dead.title' : 'reset.title')}>
       {dead ? (
         <>
-          <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{t('reset.dead.body')}</p>
+          <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{t('reset.dead.body')}</p>
           <a href="/" className="mt-2 grid h-12 place-items-center rounded-card border-2 border-ink text-body font-bold text-ink no-underline">
             {t('auth.backToSignIn')}
           </a>

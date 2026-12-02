@@ -19,7 +19,7 @@ export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex justify-end">
-        <button type="button" onClick={onSkip} className="h-11 border-0 bg-transparent px-1 font-[inherit] text-[15px] text-ink-muted">
+        <button type="button" onClick={onSkip} className="h-11 border-0 bg-transparent px-1 font-[inherit] text-list text-ink-muted">
           {t('onboarding.skip')}
         </button>
       </div>
@@ -37,10 +37,10 @@ export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () 
             aria-label={t('onboarding.vision.position', { index: Number(n), total: CARDS.length })}
             className="flex w-full shrink-0 snap-center flex-col gap-4 px-5"
           >
-            <h1 className="m-0 whitespace-pre-line pt-6 font-round text-display leading-[1.4]">
+            <h1 className="m-0 whitespace-pre-line pt-6 text-title leading-[1.4]">
               {t(`onboarding.vision.${n}.title`)}
             </h1>
-            <p className="m-0 text-[15px] leading-relaxed text-ink-muted">{t(`onboarding.vision.${n}.body`)}</p>
+            <p className="m-0 text-list leading-relaxed text-ink-muted">{t(`onboarding.vision.${n}.body`)}</p>
           </section>
         ))}
       </div>
@@ -53,7 +53,7 @@ export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () 
         <button
           type="button"
           onClick={() => (last ? onDone() : goTo(index + 1))}
-          className="h-12 rounded-card border-2 border-ink bg-bulb font-[inherit] text-body font-bold text-ink"
+          className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand"
         >
           {t(last ? 'onboarding.vision.start' : 'onboarding.vision.next')}
         </button>

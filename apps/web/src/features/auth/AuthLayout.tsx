@@ -5,7 +5,7 @@ import { t, type PlainTextKey } from '../../i18n/index.ts';
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
-      <h1 className="m-0 text-center font-round text-display leading-tight font-bold">{title}</h1>
+      <h1 className="m-0 text-center text-title leading-tight font-bold">{title}</h1>
       <div className="mt-4 flex w-full flex-1 flex-col gap-3">{children}</div>
     </main>
   );
@@ -25,7 +25,7 @@ export function ErrorLine({ id }: { id: PlainTextKey }) {
   );
 }
 
-export const primaryButton = 'h-12 rounded-card border-0 bg-bulb text-body font-bold text-ink disabled:opacity-60';
+export const primaryButton = 'h-12 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60';
 export const secondaryButton = 'h-12 rounded-card border-2 border-ink bg-transparent text-body font-bold text-ink disabled:opacity-60';
 export const inputClass = 'h-12 rounded-card border-0 bg-bg px-3 text-body text-ink';
 export const linkButton = 'min-h-11 border-0 bg-transparent px-2 text-caption font-bold text-ink underline underline-offset-4';
@@ -34,7 +34,7 @@ export const linkButton = 'min-h-11 border-0 bg-transparent px-2 text-caption fo
 export function Notice({ title, body }: { title: string; body: string }) {
   return (
     <AuthLayout title={title}>
-      <p className="m-0 text-center text-[15px] leading-relaxed text-ink-muted">{body}</p>
+      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{body}</p>
       <a href="/" className="mt-2 grid h-12 place-items-center rounded-card border-2 border-ink text-body font-bold text-ink no-underline">
         {t('auth.backToSignIn')}
       </a>

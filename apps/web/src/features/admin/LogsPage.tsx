@@ -62,7 +62,7 @@ export function LogsPage() {
       ) : (
         <ul className="m-0 list-none p-0">
           {rows.map((l) => (
-            <li key={l.id} className="flex flex-col gap-0.5 border-t border-line-soft py-2.5 first:border-t-0">
+            <li key={l.id} className="flex flex-col gap-0.5 border-t border-divider py-2.5 first:border-t-0">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-bold">{tOr(`admin.action.${l.action}`, l.action)}</span>
                 {l.target_id && <span className="font-mono text-small text-ink-muted">{l.target_type}:{shortId(l.target_id)}</span>}

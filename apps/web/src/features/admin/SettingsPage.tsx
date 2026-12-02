@@ -142,7 +142,7 @@ function ProtectionCard() {
           {issue && <p role="alert" className="m-0 text-caption text-error">{t(`admin.ai.protection.issue.${issue}`)}</p>}
           <div className="flex items-center gap-3">
             <button type="submit" disabled={save.isPending} className={btnPrimary}>{t('admin.save')}</button>
-            {saved && <span role="status" className="text-caption text-green">{t('admin.settings.saved')}</span>}
+            {saved && <span role="status" className="text-caption text-ink-muted">{t('admin.settings.saved')}</span>}
             {save.isError && <ErrorText error={save.error} />}
           </div>
         </form>
@@ -221,7 +221,7 @@ export function SettingsPage() {
           </label>
           <div className="flex items-center gap-3">
             <button type="submit" disabled={save.isPending || !c} className={btnPrimary}>{t('admin.save')}</button>
-            {saved && <span role="status" className="text-caption text-green">{t('admin.settings.saved')}</span>}
+            {saved && <span role="status" className="text-caption text-ink-muted">{t('admin.settings.saved')}</span>}
             {save.isError && <ErrorText error={save.error} />}
           </div>
         </form>
@@ -243,7 +243,7 @@ export function SettingsPage() {
             </thead>
             <tbody>
               {(models.data ?? []).map((m) => (
-                <tr key={m.task} className="border-t border-line-soft">
+                <tr key={m.task} className="border-t border-divider">
                   <td className="py-1 pr-2">{tOr(`admin.settings.ai.task.${m.task}`, m.task)}</td>
                   <td className="py-1 pr-2 break-all">{m.model}</td>
                   <td className="py-1 pr-2">

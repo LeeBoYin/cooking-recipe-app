@@ -5,10 +5,12 @@ import { App } from './App.tsx';
 import { installGlobalErrorReporting } from './data/errors.ts';
 import { ToastProvider } from './features/shell/Toast.tsx';
 import { captureInstallPrompt } from './pwa/install.ts';
+import { initTheme } from './ui/theme.ts';
 import './styles.css';
 
 installGlobalErrorReporting();
 captureInstallPrompt();
+initTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('找不到 #root');

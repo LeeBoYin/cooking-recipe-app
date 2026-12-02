@@ -93,16 +93,16 @@ function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => 
   const failure = [status, reset, plan, aiPause].find((m) => m.isError)?.error;
 
   return (
-    <li className="flex flex-col gap-2 border-t border-line-soft py-3 first:border-t-0">
+    <li className="flex flex-col gap-2 border-t border-divider py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold">{user.display_name ?? '—'}</span>
         <span className="min-w-0 text-caption break-all text-ink-muted">{user.email}</span>
-        <span className="rounded-full bg-line-soft px-2 py-0.5 text-small font-bold">
+        <span className="rounded-full bg-divider px-2 py-0.5 text-small font-bold">
           {t(`admin.user.plan.${user.plan}`)}
         </span>
-        {isAdmin && <span className="rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold">{t('admin.user.admin')}</span>}
-        {user.ai_paused && <span className="rounded-full bg-bulb-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>}
-        <span className={`rounded-full px-2 py-0.5 text-small font-bold ${suspended ? 'bg-line-soft text-error' : 'bg-green-soft text-green'}`}>
+        {isAdmin && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-small font-bold">{t('admin.user.admin')}</span>}
+        {user.ai_paused && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>}
+        <span className={`rounded-full px-2 py-0.5 text-small font-bold ${suspended ? 'bg-divider text-error' : 'bg-surface-2 text-ink-muted'}`}>
           {t(`admin.user.status.${user.status}`)}
         </span>
       </div>

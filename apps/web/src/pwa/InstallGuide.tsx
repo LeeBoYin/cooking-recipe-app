@@ -9,10 +9,10 @@ const ShareIcon = () => (
 // iPhone 的「加到主畫面」圖文教學三步驟：新手引導 ②、⑧ 與「我的」頁共用
 export function InstallGuide() {
   return (
-    <ol className="m-0 flex list-none flex-col gap-4 rounded-chef bg-surface p-4">
+    <ol className="m-0 flex list-none flex-col gap-4 rounded-card bg-surface p-4">
       {(['1', '2', '3'] as const).map((n) => (
         <li key={n} className="flex items-start gap-3">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-bulb text-[14px] font-bold">{n}</span>
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-on-brand">{n}</span>
           <div className="flex flex-col gap-1">
             <b className="text-body">
               {t(`onboarding.install.ios.${n}`)}

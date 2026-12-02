@@ -111,9 +111,9 @@ export function AvatarCropper({
   const scale = size ? frame / Math.min(size.w, size.h) * state.zoom : 1;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('me.avatar.crop.title')} className="fixed inset-0 z-50 flex flex-col bg-[#14100e] text-surface">
+    <div role="dialog" aria-modal="true" aria-label={t('me.avatar.crop.title')} className="fixed inset-0 z-50 flex flex-col bg-[#14100e] text-white">
       <div className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),16px)]">
-        <button type="button" onClick={onCancel} className="h-11 border-0 bg-transparent text-body text-surface">
+        <button type="button" onClick={onCancel} className="h-11 border-0 bg-transparent text-body text-white">
           {t('common.cancel')}
         </button>
         <b className="text-body">{t('me.avatar.crop.title')}</b>
@@ -121,7 +121,7 @@ export function AvatarCropper({
           type="button"
           disabled={!size || busy}
           onClick={() => void confirm()}
-          className="h-11 border-0 bg-transparent text-body font-bold text-bulb disabled:opacity-50"
+          className="h-11 border-0 bg-transparent text-body font-bold text-brand disabled:opacity-50"
         >
           {t('me.avatar.crop.use')}
         </button>
@@ -159,7 +159,7 @@ export function AvatarCropper({
         <div
           aria-hidden="true"
           style={{ width: frame, height: frame, boxShadow: '0 0 0 999px rgba(20, 16, 14, 0.62)' }}
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
         />
       </div>
 

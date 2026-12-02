@@ -7,7 +7,7 @@ import { formatDate, formatNumber, t, tOr } from '../../i18n/index.ts';
 import { AiAlertsCard } from './AiAlerts.tsx';
 import { Card, ErrorText, field } from './ui.tsx';
 
-const BAR: Record<BudgetState, string> = { ok: 'bg-green', degraded: 'bg-bulb', exhausted: 'bg-error' };
+const BAR: Record<BudgetState, string> = { ok: 'bg-ink', degraded: 'bg-brand', exhausted: 'bg-error' };
 
 export function useUsd() {
   return (n: number) => formatNumber(n, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -28,7 +28,7 @@ function BudgetCard({ usage, current }: { usage: AiUsage; current: boolean }) {
         aria-valuemax={100}
         aria-valuenow={Math.round(pct)}
         aria-label={t('admin.ai.budget.title')}
-        className="mt-2 h-3 w-full overflow-hidden rounded-full bg-line-soft"
+        className="mt-2 h-3 w-full overflow-hidden rounded-full bg-divider"
       >
         <div className={`h-full rounded-full ${BAR[usage.state]}`} style={{ width: `${pct}%` }} />
       </div>
@@ -36,7 +36,7 @@ function BudgetCard({ usage, current }: { usage: AiUsage; current: boolean }) {
         {t(`admin.ai.budget.state.${usage.state}`, { percent: formatNumber(usage.ratio, { style: 'percent', maximumFractionDigits: 1 }) })}
       </p>
       {!current && <p className="m-0 mt-1 text-small text-ink-muted">{t('admin.ai.budget.pastNote')}</p>}
-      <hr className="my-3 border-0 border-t border-line-soft" />
+      <hr className="my-3 border-0 border-t border-divider" />
       <h3 className="m-0 mb-1 text-caption font-bold">{t('admin.ai.console.title')}</h3>
       <p className="m-0 text-caption">
         {t('admin.ai.console.summary', { cap: usd(c.hard_cap_usd), budget: usd(c.budget_usd), margin: usd(Math.abs(c.margin_usd)) })}
@@ -85,7 +85,7 @@ function TaskTable({ usage }: { usage: AiUsage }) {
               {usage.by_task.map((r) => {
                 const rate = blockedRate(r);
                 return (
-                  <tr key={`${r.task}/${r.model}`} className="border-t border-line-soft">
+                  <tr key={`${r.task}/${r.model}`} className="border-t border-divider">
                     <td className="py-1 pr-3 whitespace-nowrap">{tOr(`admin.settings.ai.task.${r.task}`, r.task)}</td>
                     <td className="py-1 pr-3 break-all">{r.model}</td>
                     <td className={TD}>{n(r.calls)}</td>
@@ -123,7 +123,7 @@ function TopUsers({ usage }: { usage: AiUsage }) {
       ) : (
         <ol className="m-0 list-none p-0">
           {usage.top_users.map((u, i) => (
-            <li key={u.user_id} className="flex items-baseline gap-3 border-t border-line-soft py-2 text-caption first:border-t-0">
+            <li key={u.user_id} className="flex items-baseline gap-3 border-t border-divider py-2 text-caption first:border-t-0">
               <span className="w-6 text-ink-muted tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1 font-bold break-words">{u.display_name ?? '—'}</span>
               <span className="tabular-nums">{usd(u.cost_usd)}</span>
@@ -150,7 +150,7 @@ export function AiUsagePage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="m-0 font-round text-card-title font-bold">{t('admin.ai.title')}</h1>
+        <h1 className="m-0 text-card-title font-bold">{t('admin.ai.title')}</h1>
         <label className="flex items-center gap-2 text-caption">
           <span className="font-bold">{t('admin.ai.month')}</span>
           <select className={field} value={month} onChange={(e) => setMonth(e.target.value)}>
