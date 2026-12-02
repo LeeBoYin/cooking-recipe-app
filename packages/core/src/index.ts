@@ -3,3 +3,4 @@
 export * from './dictionary/normalize.ts';
 export { newId } from './id.ts';
 export * from './track/events.ts';
+export * from './links/links.ts';

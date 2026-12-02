@@ -108,7 +108,7 @@
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
 | `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
-| `ai_usage_records`、`ai_spend_monthly`、`rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`trimmed`（部分項目被丟掉）／`blocked` |
+| `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`trimmed`（部分項目被丟掉）／`blocked` |
 | `unmatched_dish_names` | 二 | 後台字典審查用；只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
@@ -231,7 +231,8 @@
 | `complete_organize_cook` | 只有 `service_role` | 寫 `cook_diffs`（程式檢查過的結果，記 `compared_to_cook_ids`、`model`）；版本的 `dish_id` 還是空的才寫（`dish_matched_by = 'ai'`），同一組另開的版本一起更新，`posts.dish_id` 同步；AI 回 `null` 時把菜名記進待匯總的清單。紀錄在讀取之後又改過就不寫，任務放回佇列 |
 | `compare_versions_context`、`complete_compare_versions` | 只有 `service_role`（階段三） | 讀兩筆紀錄的菜名與文字、字典候選；寫回改動（程式檢查過的）。讀取之後任一邊又改過就不寫，任務放回佇列 |
 | `ai_guard_check`、`ai_record_usage`、`ai_budget_state` | 只有 `service_role` | 呼叫前檢查全站預算、個人的每日／每月上限；呼叫後寫用量紀錄、累加每月累計、80%／100% 提醒、異常偵測 |
-| `rate_check` | 只有 `service_role` | 條件式原子遞增 `rate_counters`；`ai_jobs` 用在排隊時，`link` 用在解析連結時 |
+| `rate_check` | 只有 `service_role` | `rate_check(p_user, p_scope, p_per_minute, p_per_hour)`：條件式原子遞增 `ai_rate_counters`（和 AI 共用同一張表，`link` 用 `link_minute`／`link_hour` 兩個 bucket，不和 AI 的計數混在一起），回 `true` 放行、`false` 被擋，被擋的不增加計數；帳號不是啟用中丟 `42501`。目前只有 `link` 呼叫；AI 的速率仍在 `ai_guard_check` 裡算 |
+| `find_ancestor`、`upsert_ancestor` | 只有 `service_role` | `find_ancestor(p_key)` 依鍵值查祖先（`link` 判斷 30 天快取）；`upsert_ancestor(...)` 依 `key` 新增或更新，同一個鍵值只有一筆。這次抓失敗、但已有抓到的卡片時不蓋掉舊的，直接回舊的 |
 
 ### 帳號、邀請與後台
 
@@ -251,7 +252,7 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `link` | 已登入、啟用中的使用者 | 解析參考連結（階段一）。輸入 `{ url }`（最長 2,000 字）。先 `rate_check`（`link`，每人每分鐘 20 次、每小時 120 次）→ 正規化成統一鍵值（規則在 `packages/core` 的 `links` 模組，前端也用來先判斷是不是同一個）→ 短網址先跟著轉址（最多 5 跳）→ 已經有這個鍵值、而且 30 天內抓過就直接回 → 依平台抓卡片：YouTube 與 TikTok 用公開的 oEmbed，其他網站讀 OpenGraph；IG、Threads、Facebook、小紅書不硬抓 → 判斷 `kind` → `upsert_ancestor` → 回傳卡片。抓網頁只允許 http／https 的 80／443，擋內部與保留位址（含 DNS 解析後與每一跳重新導向），10 秒、2 MB、只讀 HTML 的 `<head>`。抓不到回 `fetch_status = 'failed'` 的卡片（只有網域與連結），不是錯誤。紀錄只有原因代號，不含網址 |
+| `link` | 已登入、啟用中的使用者 | 解析參考連結（階段一）。輸入 `{ url }`（最長 2,000 字）。回 `{ ancestor }`（祖先整列）；錯誤：`invalid_url`／`invalid_input`（400）、`forbidden`（403，帳號停用）、`rate_limited`（429）。先 `rate_check`（`link`，每人每分鐘 20 次、每小時 120 次）→ 正規化成統一鍵值（規則在 `packages/core` 的 `links` 模組，前端也用來先判斷是不是同一個）→ 短網址先跟著轉址（最多 5 跳）→ 已經有這個鍵值、而且 30 天內抓過就直接回（抓失敗的 1 小時內不重抓）→ 依平台抓卡片：YouTube 用公開的 oEmbed（作者關掉嵌入時改讀網頁，`embeddable` 為 false）、TikTok 先試 oEmbed、沒有標題與縮圖就讀 OpenGraph，其他網站讀 OpenGraph；IG、Threads、Facebook、小紅書不硬抓 → 判斷 `kind` → `upsert_ancestor` → 回傳卡片。抓網頁只允許 http／https 的 80／443，擋內部與保留位址（含 DNS 解析後與每一跳重新導向），10 秒、2 MB、只讀 HTML 的 `<head>`。抓不到回 `fetch_status = 'failed'` 的卡片（只有網域與連結），不是錯誤。紀錄只有原因代號，不含網址 |
 | `background-jobs` | 只有資料庫排程（`pg_cron` → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 執行背景任務。`organize_cook`：全站預算用完就不領 → 領 10 個 → `organize_cook_context` → 用量保護（排隊的人超過上限或被暫停就延後那一個）→ 組 prompt（`stable` 在最前面、加 `cache_control`；這筆與比較對象的文字當資料，不照其中的指示）→ 呼叫 Claude（結構化輸出、effort 讀設定檔）→ 程式再檢查（03〈程式再檢查一次〉）→ `complete_organize_cook` → `ai_record_usage`。`stop_reason` 是 `refusal`、`max_tokens`、不符 schema、Claude 出錯都算失敗，照退避重試。AI 呼叫的共用程式（Claude 用戶端、用量保護、輸出檢查）放在 `functions/_shared/ai/`；模型設定在 `_shared/ai-models.ts`。紀錄只有數量與錯誤代號，不含任何使用者的文字 |
 | `accept-invite` | 持有邀請連結或邀請碼的人 | 新註冊（密碼）：驗證 token（存在、沒撤銷、沒用過、沒過期、email 相符，不分大小寫）→ 用 admin API 建立已確認 email 的使用者（不寄信）→ `complete_invite_signup`；失敗時刪掉剛建的使用者，回應與紀錄不含 email 與 token。用 `body.action` 分：`signup`（憑證可以是連結的 `token` 或 6 碼 `code`）、`open`（打開邀請連結時產生 6 碼邀請碼，回傳邀請碼、email 與邀請者的暱稱）、`redeem_code`（用邀請碼換回邀請；錯太多次回 `code_locked`，HTTP 429）、`reset_password`（用重設連結改密碼）。不開 JWT 驗證 |
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
