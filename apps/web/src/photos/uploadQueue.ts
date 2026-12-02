@@ -96,6 +96,18 @@ async function send(p: Pending): Promise<void> {
   }
 }
 
+// 某筆資料還沒傳完的照片（草稿重新打開時用）：只回畫面要的資料，不含檔案以外的東西
+export type PendingPhotoInfo = { id: string; width: number; height: number; takenAt?: string; preview: Blob };
+
+export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoInfo[]> {
+  const all = await entries<string, Pending>(store());
+  return all
+    .map(([, v]) => v)
+    .filter((v) => v.ownerId === ownerId)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed }));
+}
+
 let flushing: Promise<void> | undefined;
 
 // 把暫存的照片傳完；同時只跑一次

@@ -6,6 +6,8 @@ import { GoogleGate } from './features/auth/GoogleGate.tsx';
 import { InvitePage } from './features/auth/InvitePage.tsx';
 import { ResetPage } from './features/auth/ResetPage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
+import { RecordEntry } from './features/record/RecordEntry.tsx';
+import { RecordPage } from './features/record/RecordPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
@@ -43,6 +45,10 @@ const signedInRoutes = (
           <Route path="_ui" element={<Suspense fallback={null}><UiGallery /></Suspense>} />
         </Route>
       )}
+      <Route element={<InnerLayout />} handle={{ inner: true }}>
+        <Route path="record" element={<RecordEntry />} />
+        <Route path="record/:id" element={<RecordPage />} />
+      </Route>
       <Route element={<AppShell />}>
         <Route index element={<FeedPage />} />
         <Route path="me" element={<MePage />} />
