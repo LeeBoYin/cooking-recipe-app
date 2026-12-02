@@ -12,9 +12,10 @@ const SPARKS: { left: number; top: number; size: number; color: string }[] = [
   { left: 150, top: 30, size: 8, color: 'bg-error' }, { left: 240, top: 30, size: 6, color: 'bg-brand' },
 ];
 
-const TABS: { id: 'feed' | 'mine' | 'wish' | 'me'; icon: IconName }[] = [
+const TABS: { id: 'feed' | 'mine' | 'add' | 'wish' | 'me'; icon: IconName }[] = [
   { id: 'feed', icon: 'home' },
   { id: 'mine', icon: 'recipes' },
+  { id: 'add', icon: 'plus' },
   { id: 'wish', icon: 'bulb' },
   { id: 'me', icon: 'me' },
 ];

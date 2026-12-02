@@ -3,6 +3,7 @@ import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { usePublishedCooks } from './PublishedCooks.tsx';
+import { RecordEmpty } from './RecordEmpty.tsx';
 
 // 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，新的在前（02 資訊架構、17 畫面 9）
 export function CookWall() {
@@ -12,7 +13,7 @@ export function CookWall() {
 
   if (cooks.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!cooks.data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
-  if (items.length === 0) return <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('mine.wall.empty')}</p>;
+  if (items.length === 0) return <RecordEmpty />;
 
   return (
     <div className="flex flex-col gap-3">

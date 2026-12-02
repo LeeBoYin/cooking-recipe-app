@@ -5,6 +5,7 @@ import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { dishSubtitle, isStarredCover } from './model.ts';
+import { RecordEmpty } from './RecordEmpty.tsx';
 
 // 「我的」的「我的菜」分頁：兩欄方格，標星的那次當封面（02 資訊架構、17 畫面 8）
 export function MyDishes() {
@@ -14,7 +15,7 @@ export function MyDishes() {
 
   if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!dishes.data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
-  if (dishes.data.length === 0) return <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('mine.empty')}</p>;
+  if (dishes.data.length === 0) return <RecordEmpty />;
 
   return (
     <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0">

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { listDeletedCooks, restoreCook } from '../../data/cooks.ts';
 import { useRetentionDays } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { listWishes, restoreWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -39,8 +40,10 @@ export function TrashPage() {
 
   const restore = async (item: Item) => {
     try {
-      if (item.kind === 'cook') await restoreCook(item.id);
-      else await restoreWish(item.id);
+      if (item.kind === 'cook') {
+        await restoreCook(item.id);
+        track('cook.restored');
+      } else await restoreWish(item.id);
       await queryClient.invalidateQueries();
       toast(t('trash.restored'));
     } catch {

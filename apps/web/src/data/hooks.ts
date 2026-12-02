@@ -2,7 +2,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
 import { currentUserId, getMyIdentity, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
-import { resolveLink } from './links.ts';
+import { LinkError, resolveLink } from './links.ts';
+import { track } from './track.ts';
+import { trackError } from './trackError.ts';
 import { getAvatar, replaceAvatar, signPhotoUrls } from './photos.ts';
 
 export const queryKeys = {
@@ -95,6 +97,20 @@ export function useUpdateSettings() {
 }
 
 // 把貼上或分享進來的網址解析成祖先卡片（後端 `link`）
-export function useResolveLink() {
-  return useMutation({ mutationFn: (url: string) => resolveLink(url) });
+// `where`：貼在哪裡；`shareIn`：這個網址是分享進來的（產品事件只記種類與結果，不記網址）
+export function useResolveLink(where: 'cook' | 'wish') {
+  return useMutation({
+    mutationFn: ({ url }: { url: string; shareIn?: boolean }) => resolveLink(url),
+    onSuccess: (a, { shareIn }) => {
+      const kind = a.kind as 'video' | 'article' | 'post' | 'link';
+      const result = a.fetch_status as 'ok' | 'partial' | 'failed';
+      if (shareIn) track('share_in.received', { kind, result });
+      else track('link.pasted', { kind, result, where });
+      if (result === 'failed') trackError('link_fetch');
+    },
+    onError: (e) => {
+      // 網址不合格是使用者打錯，不算錯誤；其他（連不上、解析失敗）算
+      if (!(e instanceof LinkError) || e.code !== 'invalid_url') trackError('link_fetch');
+    },
+  });
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { signOut, useSession } from '../../data/auth.ts';
 import type { Visibility } from '../../data/cooks.ts';
 import { useMySettings, useUpdateSettings } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -33,7 +34,10 @@ export function SettingsPage() {
             variant="segmented"
             label={t('theme.label')}
             value={theme}
-            onChange={setTheme}
+            onChange={(id) => {
+              setTheme(id);
+              track('settings.changed', { key: 'theme' });
+            }}
             items={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
           />
         </div>
@@ -59,7 +63,10 @@ export function SettingsPage() {
           {s && (
             <Checkbox
               checked={!s.analytics_opt_out}
-              onChange={(v) => update.mutate({ analytics_opt_out: !v })}
+              onChange={(v) => {
+                update.mutate({ analytics_opt_out: !v });
+                track('settings.changed', { key: 'analytics' });
+              }}
               label={t('settings.analytics')}
               hint={t('settings.analytics.hint')}
             />
@@ -80,7 +87,10 @@ export function SettingsPage() {
         <VisibilitySheet
           value={visibility}
           title={t('settings.defaultVisibility')}
-          onPick={(v) => update.mutate({ default_visibility: v })}
+          onPick={(v) => {
+            update.mutate({ default_visibility: v });
+            track('settings.changed', { key: 'default_visibility' });
+          }}
           onClose={() => setSheet(false)}
         />
       )}

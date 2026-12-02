@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import type { PublishedCook } from '../../data/cooks.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
@@ -6,6 +6,8 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { startRecord } from '../record/startRecord.ts';
+import { EmptyState } from './EmptyState.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
 import { usePublishedCooks } from '../mine/PublishedCooks.tsx';
 import { Icon } from './Icon.tsx';
@@ -13,6 +15,7 @@ import { Icon } from './Icon.tsx';
 // 動態：階段一還沒有朋友，列出自己最近發佈的紀錄，新的在前，往下捲載入更多（02 G）。
 // 頂端左邊是字標，右邊是搜尋（階段二才有功能）。
 export function FeedPage() {
+  const navigate = useNavigate();
   const cooks = usePublishedCooks();
   const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.feed_path ? [i.feed_path] : [])));
@@ -39,10 +42,10 @@ export function FeedPage() {
       ) : !cooks.data ? (
         <p className="m-0 pt-6 text-caption text-ink-muted">{t('common.loading')}</p>
       ) : items.length === 0 ? (
-        <div className="px-6 pt-24 text-center">
-          <p className="m-0 text-card-title font-bold">{t('feed.empty.title')}</p>
-          <p className="m-0 mt-2 text-caption text-ink-muted">{t('feed.empty.body')}</p>
-        </div>
+        <EmptyState
+          title={t('feed.empty.title')}
+          action={<Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>}
+        />
       ) : (
         <div className="flex flex-col gap-6 pt-2">
           <ul className="m-0 flex list-none flex-col gap-6 p-0">

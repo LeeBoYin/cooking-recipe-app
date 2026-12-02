@@ -49,3 +49,9 @@ export function resolveVersion(
 export function canPublish(args: { title: string; photoCount: number; allUploaded: boolean }): boolean {
   return args.title.trim() !== '' && args.photoCount >= 1 && args.photoCount <= MAX_PHOTOS && args.allUploaded;
 }
+
+// 內文長度分級（產品事件只記分級，不記內容；分界 50 字）
+export function bodyLengthClass(body: string): 'none' | 'short' | 'long' {
+  const n = Array.from(body.trim()).length;
+  return n === 0 ? 'none' : n < 50 ? 'short' : 'long';
+}
