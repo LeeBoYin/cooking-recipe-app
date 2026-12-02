@@ -212,7 +212,7 @@
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知）、不看動態 |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係與還沒接受的邀請；不通知 |
 | `mark_notifications_read` | 本人 | |
-| `search` | 已登入的人 | 找一道菜（`dishes.match_terms` 與看得到的紀錄的菜名）或朋友（好友的暱稱）；`%`、`_` 當一般字元 |
+| `search` | 已登入的人 | （階段三，和 `dish_page` 一起做）找一道菜（`dishes.match_terms` 與看得到的紀錄的菜名）或朋友（好友的暱稱）；`%`、`_` 當一般字元 |
 
 ### 一道菜的頁面（階段三）
 
@@ -325,6 +325,6 @@
 |------|------|
 | 階段一開始 | **清理**：拿掉食材、廚具、購物清單、廚房與家人、食譜與收藏、大廚的點子與對話、口味地圖、食材正規化相關的表、函式、Edge Functions（`ai` 的使用者任務一起拿掉）、字典（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、美國加州與日本的地區資料）、多語系的結構（字典的 `LocalizedText` 改成一般字串、語言與地區的設定、ICU MessageFormat；介面文字仍集中在一個檔案，不做語言切換）；正式與測試專案的內容清掉（食譜、食材、照片檔等），帳號保留：`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄留著，測試者不用重新註冊（動手前先告訴使用者） |
 | 階段一 | `dishes` 與字典匯入（含 `match_terms`）、`versions`、`cooks`、`cook_sources`（`ancestor`）、`ancestors` 與 `link`、`wishes`、`photos`（新的擁有者）、`cook_diffs` 與 `organize_cook`（AI 共用程式搬到 `_shared/ai/`）、`rate_counters`、`user_settings` 的新欄位；`save_cook`、`publish_cook`、`update_cook`、`star_cook`、`delete_cook`、`add_wish`、`my_dishes`、`version_history`；權限的自動化測試（只有本人的部分） |
-| 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、`search`、好友連結、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
-| 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`lineage`、`emerge_dish`、公告 |
+| 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、好友連結、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
+| 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段四 | `share_links` 與 `share`、`push_subscriptions` 與 `push`、季節卡與食曆 |

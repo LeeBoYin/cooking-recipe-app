@@ -9,20 +9,17 @@ import { Icon, type IconName } from './Icon.tsx';
 
 const SIDE_TAB = 'flex min-h-14 items-center justify-center no-underline';
 
-// dot：右上角的 9px 圓點（有新通知時用，階段二才接資料）
 function SideTab({
   to,
   icon,
   label,
   end,
-  dot,
   avatar,
 }: {
   to: string;
   icon: IconName;
   label: string;
   end?: boolean;
-  dot?: boolean;
   avatar?: ReactNode;
 }) {
   return (
@@ -33,9 +30,6 @@ function SideTab({
         >
           <span className="relative">
             {avatar ?? <Icon name={icon} />}
-            {dot && (
-              <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-[9px] rounded-full border-2 border-solid border-bg bg-brand box-content" />
-            )}
           </span>
           <span className="text-tab">{label}</span>
         </span>
