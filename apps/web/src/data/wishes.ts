@@ -1,4 +1,5 @@
 // 想做（16 第五節〈想做與下次試試〉）。階段一不含分享與朋友的來源。
+import { currentUserId } from './account.ts';
 import { supabase } from './supabase.ts';
 import { toCookError } from './cooks.ts';
 import type { Ancestor } from './links.ts';
@@ -44,7 +45,9 @@ export async function restoreWish(id: string): Promise<Wish> {
 
 // 想做的清單（新的在前）。deleted = true 是「最近刪除」
 export async function listWishes(options: { deleted?: boolean } = {}): Promise<WishWithAncestor[]> {
-  let query = supabase().from('wishes').select('*, ancestors(*)');
+  // 朋友分享出去的想做也讀得到，所以要明確限定自己的
+  const userId = await currentUserId();
+  let query = supabase().from('wishes').select('*, ancestors(*)').eq('user_id', userId);
   query = options.deleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
   const { data, error } = await query.order(options.deleted ? 'deleted_at' : 'created_at', { ascending: false });
   if (error) throw error;

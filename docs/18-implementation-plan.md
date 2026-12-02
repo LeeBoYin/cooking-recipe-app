@@ -82,7 +82,7 @@
 
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
-| [ ] 2-01 | **社群資料表與可見範圍**：先做技術驗證（場地與二層內顯示名字用 RLS 怎麼寫、查詢夠不夠快、封鎖後在任何地方都互不可見），結果寫進 `spikes/README.md`；`friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`is_friend`、`is_blocked`、`is_friend_of_friend`、`can_view_cook` 的場地規則、`can_view_post`、`identity_level`；權限測試涵蓋 02 I 節例子表的每一列，加上封鎖、解除好友、刪除、墓碑 | Opus・high | 02 I；04 ADR-16；05 可見範圍、Post、好友與封鎖；16 第三、四節 |
+| [x] 2-01 | **社群資料表與可見範圍**：先做技術驗證（場地與二層內顯示名字用 RLS 怎麼寫、查詢夠不夠快、封鎖後在任何地方都互不可見），結果寫進 `spikes/README.md`；`friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`is_friend`、`is_blocked`、`is_friend_of_friend`、`can_view_cook` 的場地規則、`can_view_post`、`identity_level`；權限測試涵蓋 02 I 節例子表的每一列，加上封鎖、解除好友、刪除、墓碑 | Opus・high | 02 I；04 ADR-16；05 可見範圍、Post、好友與封鎖；16 第三、四節 |
 | [ ] 2-02 | **邀請朋友**：先談定群組邀請連結的形式（08 一 #2）並寫進規格；使用者在「我的 → 好友」發邀請、`create_invite` 開放給使用者、註冊完自動和邀請者成為好友並通知（`befriend_inviter`）；邀請連結貼到 LINE 的預覽卡片（OG 預覽的技術驗證） | Opus 先討論，再 Sonnet・high | 02 I、M；12 第二節；16 第五節〈帳號、邀請與後台〉；08 一 #2 |
 | [ ] 2-03 | **好友與封鎖**：「我的」的好友分頁、好友連結與 QR Code、確認好友邀請、不看動態、移除好友、封鎖與封鎖清單 | Sonnet・high | 02 I；16 第五節〈社群〉 |
 | [ ] 2-04 | **動態與搜尋**：`feed_page` 與排序規則、動態卡片（紀錄、分享出去的想做）、「有新的分享」提示、看完的提示、沒有朋友與朋友還沒發文的空畫面；朋友的一筆紀錄頁 | Sonnet・medium | 02 G；03 排序與挑時機；17 第四節（1、2）、第八節 |

@@ -147,7 +147,7 @@
 | 資料表 | 讀 | 新增 | 修改 | 刪除 |
 |-------|----|------|------|------|
 | `user_settings` | 本人 | 註冊時 | 本人 | — |
-| `user_identities` | `identity_level` 不是 `anonymous` 的人；同一則動態底下留言的人 | 註冊時 | 本人 | — |
+| `user_identities` | `identity_level` 不是 `anonymous` 的人；在看的人看得到的動態底下留言（沒刪除）的人。互相封鎖一律看不到 | 註冊時 | 本人 | — |
 | `dishes` | 所有已登入的人 | 字典匯入；`emerged` 由函式 | — | — |
 | `versions` | 本人；看得到它任何一筆紀錄的人 | 函式（`publish_cook`） | 函式（`star_cook`、`set_version_label`） | 函式 |
 | `cooks` | `can_view_cook`；草稿只有作者 | 函式（`save_cook`） | 函式（`save_cook`、`update_cook`） | 函式（`delete_cook` 軟刪除） |
@@ -160,7 +160,7 @@
 | `cook_diffs` | 看得到那筆紀錄的人 | 函式（只給 `service_role`） | 同新增 | 連動 |
 | `dish_change_stats` | 所有已登入的人 | 排程 | 排程 | 排程 |
 | `posts` | `can_view_post` | 函式 | 函式 | 函式 |
-| `comments` | 看得到那則動態、而且沒和留言的人互相封鎖 | 看得到那則動態的人（經 `add_comment`） | — | 函式（`delete_comment`：留言的人、動態的作者） |
+| `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`） | — | 函式（`delete_comment`：留言的人、動態的作者） |
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `notifications` | 本人 | 函式與觸發器 | 本人（只能改已讀） | 本人 |
@@ -281,12 +281,13 @@
 | `cooks` 刪除 | 該筆紀錄的照片資料列一起刪（`owner_id` 沒有外鍵） |
 | `cook_sources` 新增 | `continue` 每筆最多一個；來源紀錄的作者不是自己、比這筆早發佈；欄位依 `kind` 對得上 |
 | `versions` 修改 `starred_cook_id` | 指向的紀錄要屬於這個版本 |
-| `comments` 新增 | 回覆只能一層、在同一則動態 |
+| `comments` 新增、修改 | 長度依 `app_config.text_limits.comment`；回覆只能一層、在同一則動態 |
+| `cooks`、`versions`、`wishes` 新增、修改、刪除 | 同步 `posts`（`private.sync_cook_post`、`sync_version_posts`、`sync_wish_post`）：紀錄發佈時建立；可見範圍、軟刪除、復原、版本的場地與一道菜跟著改；墓碑、退回草稿、真正刪除時刪掉（留言、反應、通知連動刪除）。想做第一次分享時建立，取消分享改成 `private` |
 | `notifications` 新增、合併更新 | Realtime 推給收件人，「我」分頁出現圓點 |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
 | `admin_audit_logs` 修改、刪除 | 擋下 |
 
-衍生欄位（版本的場地、`posts` 的各欄位、`dish_id`）不靠觸發器，在 `publish_cook`、`update_cook` 等函式裡一起計算，比較好測試。
+衍生欄位裡，版本的場地與 `dish_id` 不靠觸發器，在 `publish_cook`、`complete_organize_cook` 等函式裡一起計算，比較好測試。`posts` 的各欄位例外，用上面的觸發器同步：改到紀錄、版本、想做的函式很多（發佈、補寫、刪除、復原、到期清理、AI 認出一道菜、字典重新比對），寫在每個函式裡容易漏，漏了就是動態看得到不該看的或少了該有的。
 
 ## 八、註冊時建立的資料
 

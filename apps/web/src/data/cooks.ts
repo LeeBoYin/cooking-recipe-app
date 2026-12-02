@@ -1,6 +1,7 @@
 // 紀錄與版本（16 第五節〈發紀錄與版本〉）。權限由資料庫的 RLS 與函式判斷，這裡只負責呼叫與轉換錯誤。
 // App 對這些表只能讀；寫入一律經資料庫函式。updated_at 一律當字串傳（保留微秒），不要轉成 Date。
 import type { Json } from '@zhusha/shared-types';
+import { currentUserId } from './account.ts';
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
 
@@ -305,8 +306,10 @@ export async function listDeletedCooks(): Promise<Cook[]> {
   return data;
 }
 
+// 可見範圍放寬後，朋友的版本也讀得到，所以要明確限定自己的
 export async function listMyVersions(): Promise<Version[]> {
-  const { data, error } = await supabase().from('versions').select('*').order('created_at');
+  const userId = await currentUserId();
+  const { data, error } = await supabase().from('versions').select('*').eq('user_id', userId).order('created_at');
   if (error) throw error;
   return data;
 }

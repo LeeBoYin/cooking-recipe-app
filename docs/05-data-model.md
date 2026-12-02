@@ -254,7 +254,8 @@ interface Post {
 }
 ```
 
-- `Post` 上的欄位都是從本體抄過來的（見〈衍生欄位〉），只由資料庫函式寫入：`publish_cook`、`add_wish`、`set_wish_shared` 在同一個交易裡建立本體與 `Post`。
+- `Post` 上的欄位都是從本體抄過來的（見〈衍生欄位〉），App 不能直接寫：紀錄、版本、想做的觸發器在同一個交易裡建立、更新、刪除 `Post`（發佈時建立；改可見範圍、刪除、復原、版本的場地或一道菜改變時跟著改；墓碑與真正刪除時連同留言、反應、通知一起刪）。
+- 看不看得到一則 `Post` 不讀它自己的欄位，而是回頭問本體（紀錄照 `can_view_cook`，想做讀 `Wish`），所以封鎖、解除好友不必搬資料。
 - 「做出來了」不是新的 `Post`：想做的 `Post` 透過 `Wish.cookedCookId` 接上新的紀錄。
 - 「接著做」「收下了誰的改法」也不是另外的 `Post`：它們是紀錄的 `Post`，畫面依 `CookSource` 顯示成不同的樣子。
 - 動態的排序（階段二）先用程式的規則在查詢時算，不存分數，見 [03](03-ai-design.md#排序與挑時機程式的規則)。
@@ -937,6 +938,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 我的菜 | `versions (user_id)`；分組依 `coalesce(dish_id, branched_from_version_id, id)` |
 | 成長紀錄 | `cooks (version_id, cooked_on DESC) WHERE status = 'published' AND deleted_at IS NULL` |
 | 草稿 | `cooks (user_id) WHERE status = 'draft'` |
+| 一個人發佈的紀錄（自己的照片牆、朋友的紀錄往下載入） | `cooks (user_id, published_at DESC, id DESC) WHERE status = 'published' AND deleted_at IS NULL` |
 | 想做清單 | `wishes (user_id, created_at DESC) WHERE deleted_at IS NULL` |
 | 朋友的動態 | `posts (author_id, published_at DESC)` 與 `posts (venue_user_id, published_at DESC)`，部分索引只含 `visibility = 'friends' AND deleted_at IS NULL`；先取好友清單，再用這兩個索引取。往下載入用上一頁最後一則的 `(published_at, id)` 當游標 |
 | 是不是好友、有沒有封鎖（RLS 每次都要判斷） | `friendships (user_low_id, user_high_id)` 唯一、`friendships (user_high_id)`；`blocks (user_id, blocked_user_id)` 唯一、`blocks (blocked_user_id)` |
