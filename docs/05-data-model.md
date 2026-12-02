@@ -127,7 +127,8 @@ interface Version extends UserEntity {
 interface Cook extends UserEntity {
   versionId?: string;                 // 接在哪個版本後面；草稿可以還沒決定，發佈時一定要有
   title: string;                      // 菜名，必填，1–40 字，一行
-  body?: string;                      // 做法和心得，自由寫，最多 3,000 字；用說的也存在這裡（保留原話，不改寫）
+  occasion?: string;                  // 這一次的名字，選填，1–20 字，一行，例「颱風天」「阿嬤生日」
+  body?: string;                      // 做法和心得，自由寫，最多 3,000 字，格式見〈內文格式〉；用說的也存在這裡（保留原話，不改寫）
   cookedOn: LocalDate;                // 做菜的日期；預設是第一張照片的拍攝日期，沒有就是發佈那天；可以改
   status: 'draft' | 'published';
   visibility: Visibility;             // 預設讀 UserSettings.defaultVisibility
@@ -143,6 +144,8 @@ interface Cook extends UserEntity {
 - **版本怎麼決定**：寫菜名時，App 用字典的名稱與別名（隨 App 發佈）和自己現有的版本比對，建議接在哪個版本後面；選了就接上，沒有對到就建立新的版本。
 - **`wishId`**：草稿從想做開始時記住那筆想做，發佈時資料庫依它把那筆想做的 `cookedCookId` 設成這筆。記在草稿上而不是由手機在發佈時傳，是因為草稿可能隔天才從草稿列表接回來，路由帶的資訊早就沒了。只能指向自己、沒刪除的想做；想做被真正刪除時欄位自動清空；丟棄草稿不影響想做。
 - **草稿**一律只有作者看得到，不看 `visibility`；寫到一半自動存，沒傳完的照片暫存在手機。
+- **`occasion`** 只屬於這一筆，不影響版本：版本名稱（`Version.label`）是一直沿用的做法，`occasion` 是這一次的記號。空字串存成 `null`。
+- **內文格式**：`body` 存純文字，是 Markdown 的一小部分：換行、空行分段、行首 `- ` 是列點、行首 `數字. ` 是編號、http／https 網址自動變連結。保留給之後的寫法：`@[顯示名字](user:ID)`、`@[菜名](cook:ID)`（階段二）、`@[菜名](dish:ID)`、`#標籤`（階段三）；顯示名字只是寫入當時的備份，顯示時一律依 ID 重查（改名、封鎖、看不到都照可見範圍處理）。顯示端只認這些寫法，其他符號照原樣顯示，不轉成 HTML。長度上限算整段文字（含記號）。
 - **`distance`** 給四級由小到大，作者選填。AI 的判斷另外存在 `CookDiff.aiDistance`，兩個不互相覆蓋。
 - 「大家常改的地方」不用 `distance` 算（每個人的尺度不一樣），改用 `CookDiff` 整理出來的具體改動。
 
@@ -620,6 +623,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   maxPhotosPerCook: number;           // 10
   textLimits: {                       // 資料庫與 API 都檢查
     title: number;                    // 菜名 40
+    occasion: number;                 // 這一次的名字 20
     body: number;                     // 做法和心得 3,000
     wishNote: number;                 // 想做的話 500
     comment: number;                  // 500
