@@ -6,6 +6,7 @@ import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { BodyEditor } from '../body/BodyEditor.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -32,6 +33,8 @@ export function WriteStage(props: {
   photos: PhotoItem[];
   title: string;
   onTitle: (v: string) => void;
+  occasion: string;
+  onOccasion: (v: string) => void;
   body: string;
   onBody: (v: string) => void;
   sources: Ancestor[];
@@ -51,6 +54,7 @@ export function WriteStage(props: {
 }) {
   const toast = useToast();
   const titleId = useId();
+  const occasionId = useId();
   const bodyId = useId();
   const bodyBox = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
@@ -133,24 +137,39 @@ export function WriteStage(props: {
           )}
         </div>
 
-        <div ref={bodyBox} className="relative flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={occasionId} className="text-caption text-ink-muted">{t('record.write.occasion')}</label>
+          <input
+            id={occasionId}
+            className={`${FIELD} h-12`}
+            value={props.occasion}
+            maxLength={40}
+            placeholder={t('record.write.occasionPlaceholder')}
+            autoComplete="off"
+            enterKeyHint="next"
+            onChange={(e) => props.onOccasion(e.target.value.replace(/[\r\n]+/g, ' '))}
+          />
+        </div>
+
+        <div ref={bodyBox} className="flex flex-col gap-1">
           <label htmlFor={bodyId} className="text-caption text-ink-muted">{t('record.write.body')}</label>
-          <textarea
+          <BodyEditor
             id={bodyId}
-            className={`${FIELD} min-h-36 resize-y py-3 pr-12`}
             value={props.body}
+            onChange={props.onBody}
             maxLength={4000}
             placeholder={t('record.write.bodyPlaceholder')}
-            onChange={(e) => props.onBody(e.target.value)}
+            corner={
+              <button
+                type="button"
+                aria-label={t('record.write.mic')}
+                onClick={dictate}
+                className="absolute right-1 bottom-1 flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted"
+              >
+                <Icon name="mic" size={22} />
+              </button>
+            }
           />
-          <button
-            type="button"
-            aria-label={t('record.write.mic')}
-            onClick={dictate}
-            className="absolute right-1 bottom-1 flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted"
-          >
-            <Icon name="mic" size={22} />
-          </button>
         </div>
 
         <SourcesBlock sources={props.sources} onChange={props.onSources} />

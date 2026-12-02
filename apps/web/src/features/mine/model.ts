@@ -35,7 +35,9 @@ export function cookOrdinal(history: readonly VersionHistoryEntry[], cookId: str
 // 時間軸上的一句話：做法和心得的第一行，沒寫就用菜名
 export function oneLiner(entry: Pick<VersionHistoryEntry, 'body' | 'title'>): string {
   const first = (entry.body ?? '').split('\n').find((l) => l.trim() !== '');
-  return first?.trim() ?? entry.title;
+  // 清單行不顯示行首的符號
+  const text = first?.trim().replace(/^(?:-|\d{1,3}\.)[ \t]+/, '').trim();
+  return text ? text : entry.title;
 }
 
 // 屬於同一道菜（同一組）的版本，用來在成長紀錄上切換

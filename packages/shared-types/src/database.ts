@@ -197,14 +197,14 @@ isOneToOne: false
                   ]
                 },"cooks": {
                   Row: {
-                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"published_at": string | null,"purged_at": string | null,"status": string,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string,"wish_id": string | null
+                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"occasion": string | null,"published_at": string | null,"purged_at": string | null,"status": string,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string,"wish_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
+                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"occasion"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
+                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"occasion"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -739,6 +739,7 @@ isOneToOne: false
 "distance": string | null,
 "edited_at": string | null,
 "id": string,
+"occasion": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -778,6 +779,7 @@ isOneToOne: false
 "distance": string | null,
 "edited_at": string | null,
 "id": string,
+"occasion": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -824,6 +826,7 @@ isOneToOne: false
 "distance": string | null,
 "edited_at": string | null,
 "id": string,
+"occasion": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -901,6 +904,7 @@ isOneToOne: false
 "distance": string | null,
 "edited_at": string | null,
 "id": string,
+"occasion": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -941,7 +945,7 @@ isOneToOne: false
       } },
 "version_history":
 { Args: { "p_version": string }; Returns: {
-              "body": string,"cook_id": string,"cooked_on": string,"cover_feed_path": string,"cover_photo_id": string,"cover_thumb_path": string,"diff": Json,"distance": string,"edited_at": string,"is_starred": boolean,"photo_count": number,"published_at": string,"sources": Json,"title": string,"visibility": string
+              "body": string,"cook_id": string,"cooked_on": string,"cover_feed_path": string,"cover_photo_id": string,"cover_thumb_path": string,"diff": Json,"distance": string,"edited_at": string,"is_starred": boolean,"occasion": string,"photo_count": number,"published_at": string,"sources": Json,"title": string,"visibility": string
             }[]
                            }
           }

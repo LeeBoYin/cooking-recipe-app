@@ -25,6 +25,8 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { BodyEditor } from '../body/BodyEditor.tsx';
+import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
@@ -158,7 +160,8 @@ export function CookPage() {
         <h2 className="m-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
         {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
       </div>
-      {cook.body && <p className="mt-3 mb-0 text-body whitespace-pre-wrap">{cook.body}</p>}
+      {cook.occasion && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.occasion}</p>}
+      <CookBody body={cook.body} className="mt-3 text-body" />
       {(sources.data ?? []).some((s) => s.ancestors) && (
         <div className="mt-4 flex flex-col gap-2">
           {(sources.data ?? []).map((s) => s.ancestors && <AncestorCard key={s.id} ancestor={s.ancestors} reference />)}
@@ -238,6 +241,7 @@ function EditView({
 }) {
   const toast = useToast();
   const [title, setTitle] = useState(cook.title);
+  const [occasion, setOccasion] = useState(cook.occasion ?? '');
   const [body, setBody] = useState(cook.body ?? '');
   const [cookedOn, setCookedOn] = useState(cook.cooked_on);
   const [visibility, setVisibility] = useState<Visibility>(cook.visibility as Visibility);
@@ -261,7 +265,7 @@ function EditView({
       await updateCook(
         cook.id,
         cook.updated_at,
-        { title: title.trim(), body: nextBody, cooked_on: cookedOn, visibility },
+        { title: title.trim(), occasion: occasion.trim() === '' ? null : occasion, body: nextBody, cooked_on: cookedOn, visibility },
         sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
       );
       // 只記改了哪一類，不記內容
@@ -273,7 +277,7 @@ function EditView({
     } catch (e) {
       if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
       else if (e instanceof CookError && e.code === 'text_too_long') {
-        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
+        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'occasion' ? 'record.write.field.occasion' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else toast(t('cook.edit.failed'));
       setBusy(false);
     }
@@ -288,9 +292,19 @@ function EditView({
           <input className={`${FIELD} h-12`} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.body')}
-          <textarea className={`${FIELD} min-h-36 resize-y py-3`} value={body} maxLength={4000} onChange={(e) => setBody(e.target.value)} />
+          {t('record.write.occasion')}
+          <input
+            className={`${FIELD} h-12`}
+            value={occasion}
+            maxLength={40}
+            placeholder={t('record.write.occasionPlaceholder')}
+            onChange={(e) => setOccasion(e.target.value.replace(/[\r\n]+/g, ' '))}
+          />
         </label>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="cook-edit-body" className="text-caption text-ink-muted">{t('record.write.body')}</label>
+          <BodyEditor id="cook-edit-body" value={body} onChange={setBody} maxLength={4000} placeholder={t('record.write.bodyPlaceholder')} />
+        </div>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
           {t('cook.edit.date')}
           <input type="date" className={`${FIELD} h-12`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />

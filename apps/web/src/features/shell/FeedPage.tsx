@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { CookBodySummary } from '../body/CookBody.tsx';
 import { startRecord } from '../record/startRecord.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
@@ -95,8 +96,11 @@ function FeedCard({
         <span className="block aspect-square overflow-hidden rounded-card bg-surface">
           {photoUrl && <img src={photoUrl} alt="" loading="lazy" className="size-full object-cover" />}
         </span>
-        <b className="break-words text-card-title">{cook.title}</b>
-        {cook.body && <span className="line-clamp-2 whitespace-pre-wrap break-words text-caption text-ink-muted">{cook.body}</span>}
+        <span className="break-words">
+          <b className="text-card-title">{cook.title}</b>
+          {cook.occasion && <span className="text-caption text-ink-muted">{`・${cook.occasion}`}</span>}
+        </span>
+        <CookBodySummary body={cook.body} className="text-caption text-ink-muted" />
       </Link>
     </article>
   );

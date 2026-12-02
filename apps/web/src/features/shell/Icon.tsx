@@ -43,6 +43,8 @@ const PATHS = {
   play: 'M8 5.5v13l11-6.5z',
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
   pot: 'M4 10h16v6a3 3 0 01-3 3H7a3 3 0 01-3-3zM2 10h2M20 10h2M9 6.5c0-1 1-1.5 3-1.5s3 .5 3 1.5',
+  listBullet: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  listNumber: 'M10 6h10M10 12h10M10 18h10M4 5l1.5-1v4M3.8 13.5c0-1 1.7-1 1.7 0 0 .8-1.7 1.4-1.7 2.5h1.8M3.8 19.2h1.5l-1 1.2c1.2-.2 1.4 1.5 0 1.6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

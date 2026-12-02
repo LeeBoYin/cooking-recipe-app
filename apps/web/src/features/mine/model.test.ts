@@ -9,7 +9,7 @@ const dish = (over: Partial<MyDish> = {}): MyDish => ({
   versions: [{ version_id: 'v1', label: null, name: '紅燒肉', starred: false, cook_count: 3, branched: false }], ...over,
 });
 const entry = (id: string, over: Partial<VersionHistoryEntry> = {}): VersionHistoryEntry => ({
-  cook_id: id, title: '紅燒肉', body: null, cooked_on: '2026-12-01', distance: null, visibility: 'friends', published_at: '',
+  cook_id: id, title: '紅燒肉', occasion: null, body: null, cooked_on: '2026-12-01', distance: null, visibility: 'friends', published_at: '',
   edited_at: null, is_starred: false, photo_count: 1, cover_photo_id: null, cover_thumb_path: null, cover_feed_path: null,
   sources: [], diff: null, ...over,
 });
@@ -48,6 +48,8 @@ describe('成長紀錄', () => {
   it('一句話取第一行有字的，沒寫用菜名', () => {
     expect(oneLiner({ title: '紅燒肉', body: '\n  糖減半\n第二行' })).toBe('糖減半');
     expect(oneLiner({ title: '紅燒肉', body: null })).toBe('紅燒肉');
+    expect(oneLiner({ title: '紅燒肉', body: '- 糖減半\n- 加蛋' })).toBe('糖減半');
+    expect(oneLiner({ title: '紅燒肉', body: '1. 炒糖色' })).toBe('炒糖色');
   });
   it('用版本找到同一道菜', () => {
     expect(findGroupByVersion([dish()], 'v1')?.group_key).toBe('g');
