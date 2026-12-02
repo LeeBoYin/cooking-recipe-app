@@ -158,7 +158,10 @@
   {
     "id": "microwave",
     "name": "微波爐",
-    "aliases": [],
+    "aliases": [
+      "微波",
+      "微波加熱器"
+    ],
     "category": "appliance"
   },
   {
@@ -325,7 +328,11 @@
   {
     "id": "juicer-blender",
     "name": "果汁機",
-    "aliases": [],
+    "aliases": [
+      "果汁攪拌機",
+      "攪拌機",
+      "榨汁機"
+    ],
     "category": "blending"
   },
   {
@@ -454,13 +461,21 @@
   {
     "id": "rolling-pin",
     "name": "擀麵棍",
-    "aliases": [],
+    "aliases": [
+      "桿麵棍",
+      "擀麵杖",
+      "桿麵棒"
+    ],
     "category": "knife-prep"
   },
   {
     "id": "kitchen-shears",
     "name": "廚房剪刀",
-    "aliases": [],
+    "aliases": [
+      "料理剪刀",
+      "食物剪刀",
+      "剪刀"
+    ],
     "category": "knife-prep"
   },
   {

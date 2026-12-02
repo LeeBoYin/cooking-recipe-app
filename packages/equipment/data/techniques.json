@@ -2,139 +2,229 @@
   {
     "id": "pan-fry",
     "name": "煎",
-    "aliases": [],
+    "aliases": [
+      "乾煎",
+      "香煎",
+      "煎香"
+    ],
     "group": "heat"
   },
   {
     "id": "stir-fry",
     "name": "炒",
-    "aliases": [],
+    "aliases": [
+      "快炒",
+      "熱炒",
+      "爆炒",
+      "拌炒"
+    ],
     "group": "heat"
   },
   {
     "id": "deep-fry",
     "name": "炸",
-    "aliases": [],
+    "aliases": [
+      "油炸",
+      "酥炸",
+      "過油"
+    ],
     "group": "heat"
   },
   {
     "id": "boil",
     "name": "煮",
-    "aliases": [],
+    "aliases": [
+      "水煮",
+      "煮滾",
+      "燙煮"
+    ],
     "group": "heat"
   },
   {
     "id": "blanch",
     "name": "汆燙",
-    "aliases": [],
+    "aliases": [
+      "燙",
+      "川燙",
+      "燙過",
+      "焯水"
+    ],
     "group": "heat"
   },
   {
     "id": "steam",
     "name": "蒸",
-    "aliases": [],
+    "aliases": [
+      "清蒸",
+      "蒸熟",
+      "電鍋蒸"
+    ],
     "group": "heat"
   },
   {
     "id": "braise",
     "name": "燉",
-    "aliases": [],
+    "aliases": [
+      "燉煮",
+      "慢燉",
+      "燜",
+      "燜煮",
+      "煨"
+    ],
     "group": "heat"
   },
   {
     "id": "soy-braise",
     "name": "滷",
-    "aliases": [],
+    "aliases": [
+      "滷製",
+      "醬滷"
+    ],
     "group": "heat"
   },
   {
     "id": "red-braise",
     "name": "燒",
-    "aliases": [],
+    "aliases": [
+      "紅燒",
+      "燒煮"
+    ],
     "group": "heat"
   },
   {
     "id": "roast",
     "name": "烤",
-    "aliases": [],
+    "aliases": [
+      "烤箱烤",
+      "烘烤",
+      "燒烤箱"
+    ],
     "group": "heat"
   },
   {
     "id": "grill",
     "name": "燒烤",
-    "aliases": [],
+    "aliases": [
+      "炭烤",
+      "烤肉",
+      "網烤",
+      "烤串"
+    ],
     "group": "heat"
   },
   {
     "id": "gratin",
     "name": "焗",
-    "aliases": [],
+    "aliases": [
+      "焗烤",
+      "烤焗"
+    ],
     "group": "heat"
   },
   {
     "id": "bake",
     "name": "烘焙",
-    "aliases": [],
+    "aliases": [
+      "烤焙",
+      "烘焙烤"
+    ],
     "group": "heat"
   },
   {
     "id": "air-fry",
     "name": "氣炸",
-    "aliases": [],
+    "aliases": [
+      "氣炸鍋炸"
+    ],
     "group": "heat"
   },
   {
     "id": "microwave",
     "name": "微波",
-    "aliases": [],
+    "aliases": [
+      "微波加熱",
+      "微波爐加熱",
+      "叮"
+    ],
     "group": "heat"
   },
   {
     "id": "pressure-cook",
     "name": "壓力烹調",
-    "aliases": [],
+    "aliases": [
+      "壓力鍋煮",
+      "快鍋",
+      "高壓煮"
+    ],
     "group": "heat"
   },
   {
     "id": "sous-vide",
     "name": "舒肥",
-    "aliases": [],
+    "aliases": [
+      "低溫烹調",
+      "低溫慢煮"
+    ],
     "group": "heat"
   },
   {
     "id": "torch-sear",
     "name": "炙燒",
-    "aliases": [],
+    "aliases": [
+      "火槍炙燒",
+      "噴槍炙烤",
+      "炙烤"
+    ],
     "group": "heat"
   },
   {
     "id": "smoke",
     "name": "煙燻",
-    "aliases": [],
+    "aliases": [
+      "燻",
+      "熏",
+      "燻製"
+    ],
     "group": "heat"
   },
   {
     "id": "toss",
     "name": "拌",
-    "aliases": [],
+    "aliases": [
+      "涼拌",
+      "拌勻",
+      "攪拌"
+    ],
     "group": "no-heat"
   },
   {
     "id": "blend",
     "name": "打碎／打泥",
-    "aliases": [],
+    "aliases": [
+      "打泥",
+      "打碎",
+      "攪打",
+      "打汁"
+    ],
     "group": "no-heat"
   },
   {
     "id": "grind",
     "name": "研磨",
-    "aliases": [],
+    "aliases": [
+      "磨",
+      "磨碎",
+      "搗碎"
+    ],
     "group": "no-heat"
   },
   {
     "id": "whip",
     "name": "打發",
-    "aliases": [],
+    "aliases": [
+      "打蛋白",
+      "打發鮮奶油"
+    ],
     "group": "no-heat"
   },
   {
@@ -146,49 +236,74 @@
   {
     "id": "knead",
     "name": "揉麵",
-    "aliases": [],
+    "aliases": [
+      "和麵",
+      "揉捏"
+    ],
     "group": "no-heat"
   },
   {
     "id": "shred-slice",
     "name": "刨絲切片",
-    "aliases": [],
+    "aliases": [
+      "切絲",
+      "切片",
+      "刨絲"
+    ],
     "group": "no-heat"
   },
   {
     "id": "freeze",
     "name": "冷凍",
-    "aliases": [],
+    "aliases": [
+      "急凍"
+    ],
     "group": "time-temp"
   },
   {
     "id": "chill-set",
     "name": "冷藏定型",
-    "aliases": [],
+    "aliases": [
+      "冷藏",
+      "冰鎮",
+      "冰凍定型"
+    ],
     "group": "time-temp"
   },
   {
     "id": "marinate",
     "name": "醃漬",
-    "aliases": [],
+    "aliases": [
+      "醃",
+      "醃製",
+      "醃漬入味"
+    ],
     "group": "time-temp"
   },
   {
     "id": "ferment",
     "name": "發酵",
-    "aliases": [],
+    "aliases": [
+      "醱酵"
+    ],
     "group": "time-temp"
   },
   {
     "id": "vacuum-seal",
     "name": "真空保存",
-    "aliases": [],
+    "aliases": [
+      "真空包裝",
+      "真空封存"
+    ],
     "group": "time-temp"
   },
   {
     "id": "dehydrate",
     "name": "烘乾",
-    "aliases": [],
+    "aliases": [
+      "風乾",
+      "曬乾"
+    ],
     "group": "time-temp"
   }
 ]
