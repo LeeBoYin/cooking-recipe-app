@@ -280,3 +280,86 @@ ANTHROPIC_API_KEY=... deno run --no-lock --no-config -A supabase/functions/ai/pa
 - 第 10 組（補充後改整理卡）：沒提到的列要原樣留著。
 - 輸出上限 1,000：一次說很多樣（約 25 樣以上）可能被截斷，兩次都截斷時畫面顯示目前無法使用。常發生就調高上限。
 
+
+## 13 參考連結、分享進來、照片選擇器（1-06，2026-12-02）
+
+資料夾：[13-link-normalize](13-link-normalize)（網址正規化與測試，`node --test spikes/13-link-normalize/normalize.test.ts`）、[14-share-picker](14-share-picker)（真機測試頁：Web Share Target、剪貼簿、照片選擇器）。對外只讀公開端點、不送任何使用者資料；沒有抓任何食譜網站的內容。
+
+### 13-1 網址正規化與卡片
+
+| 項目 | 結果 |
+|------|------|
+| YouTube 11 種寫法（`youtu.be`、`watch?v=…&si=…&t=`、`m.`、`shorts`、`embed`、`youtube-nocookie`、`live`、`music.`、大小寫）對到同一個 `youtube:ID` | ✅ 自動測試 |
+| Instagram（`/p/`、`/reel/`、`/<帳號>/p/`、`igsh`／`utm` 參數）對到 `instagram:代碼` | ✅ 自動測試 |
+| Threads：`threads.net` 實測 301 轉到 **`threads.com`**，兩個網域都要認 | ✅ 實測＋自動測試 |
+| TikTok 完整網址（含 `_r`、`_t` 參數）對到 `tiktok:影片編號` | ✅ 自動測試 |
+| 其他網址：洗掉 `utm_*`、`si`、`fbclid` 等、參數排序、去 hash 與結尾斜線 | ✅ 自動測試（8 組全過） |
+| 短網址實測：`youtu.be` 303 → `youtube.com/watch?v=…&si=…`；`vm.tiktok.com`、`vt.tiktok.com`、`tiktok.com/t/` 302；`fb.watch` 302；`xhslink.com` 307（轉到 `http://` 開頭！） | ✅ 都是標準 HTTP 轉址，伺服器跟著轉即可。只用假代碼測，沒有真的短網址可看轉址後的完整網址 |
+| YouTube oEmbed（`youtube.com/oembed`） | ✅ 回 `title`、`author_name`、`thumbnail_url`（480×360）、`html` |
+| **TikTok oEmbed**（`tiktok.com/oembed`） | ⚠️ 可用，但**回應沒有 `title`、`thumbnail_url`、`author_name`**，只有 `html`（嵌入 iframe）、`embed_product_id`、尺寸。**影片不存在時也回 200**，不能用它判斷影片是否存在 |
+| Instagram oEmbed（`instagram.com/oembed`） | ❌ 不帶憑證時回 200 的登入頁 HTML，不是 JSON |
+| Threads、Facebook、小紅書 | 沒有真的貼文網址可測：`threads.com`、`facebook.com/share/…` 對假代碼只轉到首頁或錯誤頁，沒有 OG 標籤；`xiaohongshu.com` 從這台電腦連線逾時（000）。結論照規格：抓不到，不硬抓 |
+
+**結論**
+- 正規化規則可行，且能放在 `packages/core`（只用標準 `URL`，Deno 與瀏覽器都能跑）；`normalize.ts` 可當 1-09 的起點。
+- 短網址一律由 `link` Edge Function 跟著轉（最多 5 跳）；`xhslink.com` 會轉到 `http://`，所以 SSRF 檢查要接受 http（規格本來就允許）。
+- TikTok 只能保證「這是 TikTok 影片、鍵值是 `tiktok:編號`」，**標題與縮圖要靠讀網頁的 OpenGraph（沒驗證，需要真的影片網址）**，否則退回網域加連結、請使用者填菜名。
+
+**對規格的影響（待你確認，我沒改）**
+1. 02 D「TikTok 公開的 oEmbed（實測後確認）」、04 ADR-22「YouTube 與 TikTok 用公開的 oEmbed」：TikTok oEmbed 沒有標題與縮圖，改成「TikTok 先試 OpenGraph，抓不到就退回網域加連結」，oEmbed 只用來取得嵌入播放器（階段一不嵌入，可略）。
+2. 02 D 的網域清單加上 `threads.com`（`threads.net` 會轉過去）。
+3. 02 D 短網址清單補上 `vt.tiktok.com`、`tiktok.com/t/`。
+4. 06 技術驗證表「TikTok oEmbed 能不能用」的答案：能呼叫、但缺標題與縮圖。
+
+**還沒驗證，需要真的網址（待使用者提供）**：一支真的 TikTok、IG Reel、Threads 貼文、Facebook 分享連結、小紅書連結，各貼一條，我再看轉址後的網址與 OpenGraph 有沒有標題與縮圖（只讀 `<head>`）。
+
+### 13-2 手機分享選單
+
+| 項目 | 結果 |
+|------|------|
+| Android Chrome：已安裝的 PWA 在 manifest 宣告 `share_target`（GET，`title`／`text`／`url`）後出現在系統分享選單 | 依 [Chrome 文件](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target) 支援；**需要安裝（WebAPK）後才會出現**；⏳ 待真機 |
+| iOS Safari／主畫面 PWA 支援 Web Share Target | ❌ WebKit 的 [bug 194593](https://bugs.webkit.org/show_bug.cgi?id=194593) 自 2019 年開著、沒有時程；2025-12 的[研究筆記](https://tangled.org/zzstoatzz.io/plyr.fm/blob/main/docs/research/2025-12-19-web-share-target-ios-pwa.md)也確認不支援。我沒有 iPhone，⏳ 待真機確認 iOS 26 |
+| 很多 App 的分享把網址放在 `text` 而不是 `url`（Android 常見） | 公開文件有提，⏳ 待真機：測試頁會把 `title`／`text`／`url` 全部列出 |
+
+**結論**
+- Android：manifest 加 `share_target`，收進來的 `url` 為空時要從 `text` 抓第一個網址。
+- iPhone：沿用規格的「複製網址，回 App 貼上」。做法建議：打開「想做」或發紀錄頁時，貼上欄位自動聚焦；iOS 14+ 讀剪貼簿會跳「允許貼上」的系統提示，所以**不要自動讀剪貼簿**，只提供貼上欄位與一顆「貼上」鈕（鈕觸發的 `clipboard.readText()` 才會跳提示）。⏳ 待真機。
+
+**真機測試步驟**（測試頁 [14-share-picker](14-share-picker) 需要 HTTPS 網址：丟到 Netlify Drop 或任何靜態空間；我沒有部署，因為對外發布要你同意）
+
+| # | 裝置 | 步驟 | 預期 |
+|---|------|------|------|
+| 1 | Android Chrome | 開測試頁 → 選單「安裝應用程式」→ 從主畫面打開一次 | 能安裝 |
+| 2 | Android | YouTube App 開一支影片 → 分享 → 在選單找「測試」 | 選單有「測試」 |
+| 3 | Android | 點「測試」 | 測試頁開啟，A 區顯示 `title`／`text`／`url`；記下網址在哪個欄位 |
+| 4 | Android | 對 IG、TikTok、Threads、Chrome 網頁各分享一次 | 同上；記下每個 App 網址放在 `text` 還是 `url` |
+| 5 | iPhone | Safari 開測試頁 → 分享 → 加入主畫面 → 從主畫面打開 | 能安裝 |
+| 6 | iPhone | YouTube App 分享 → 滑到最底「更多」或看選單 | 預期**找不到**「測試」 |
+| 7 | iPhone | 複製 YouTube 網址 → 打開測試頁 → 長按輸入框貼上 | 輸入框出現網址、顯示「paste 事件」內容 |
+| 8 | iPhone | 再複製一次 → 按「讀剪貼簿」 | 預期跳「允許貼上」提示；記下允許後是否讀得到、是否每次都跳 |
+
+### 13-3 系統照片選擇器
+
+| 項目 | 結果 |
+|------|------|
+| iPhone 選 HEIC 時系統先轉成 JPEG | ✅ 已在第 03 節實機看過（iOS 18.7）；`type` 是 `image/jpeg`，App 不用解 HEIC |
+| 回傳順序是不是勾選順序 | ⏳ 待真機。公開資料查不到（搜尋只找到「每次重新選會取代上一次的 FileList」，見 [Apple 論壇](https://developer.apple.com/forums/thread/826732)） |
+| 超過 10 張 | ⏳ `<input multiple>` 本身沒有張數上限，選擇器不會替我們擋；所以規格的 1–10 張要在 App 內檢查（見下方建議） |
+| 拍攝時間（EXIF `DateTimeOriginal`）、`lastModified` 是否保留 | ⏳ 待真機。iOS 選擇器有「選項 → 位置」開關，可能拿掉位置；拍攝時間是否還在要看 |
+
+**真機測試步驟**（同一個測試頁，B 區；先在相簿準備 12 張以上，其中至少 1 張 HEIC、1 張截圖、1 張從 LINE 存的）
+
+| # | 裝置 | 步驟 | 預期／要記下 |
+|---|------|------|-------------|
+| 1 | iPhone Safari（不是主畫面，也各測一次主畫面） | 按選照片，**依序勾 5、2、9、1、7**（相簿由舊到新數）→ 完成 | 表格 `#1…#5` 的檔名／EXIF 時間是不是勾選順序、還是相簿順序、還是亂的 |
+| 2 | iPhone | 選 12～15 張 | 「共 N 張」是不是全部都回來 |
+| 3 | iPhone | 看表格：HEIC 那張 | 型別是不是 `image/jpeg`；EXIF 拍攝時間有沒有 |
+| 4 | iPhone | 看 GPS 欄；再試選擇器左下「選項」關掉「位置」 | 是否拿掉位置；拍攝時間是否還在 |
+| 5 | iPhone | 截圖、LINE 存的照片 | 沒有 EXIF 時，`lastModified` 是什麼時間 |
+| 6 | Android Chrome | 重做 1～5（Android 14+ 會出現新的 Photo Picker，舊版是檔案選擇器，記下機型與版本） | 同上；另外記下選擇器有沒有張數上限 |
+| 7 | 兩台 | 選完再按一次選照片，再選 3 張 | 是取代、還是累加（預期取代） |
+
+**對規格的影響（先寫建議，等真機結果）**
+- 02 H「選好後在 App 裡整理順序」本來就假設順序不可靠，所以不論結果如何都成立。若順序不是勾選順序，則「預設順序＝拍攝時間」就是唯一合理的預設（需要 EXIF，沒有時用 `lastModified`）。
+- 超過 10 張：建議收下前 10 張，並顯示「一筆最多 10 張，已收下前 10 張」；不要整批拒絕。
+- 再次按選照片是取代而非累加時，App 要把新選的接在已選的後面（App 自己維護清單）。

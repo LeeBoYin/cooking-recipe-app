@@ -1,0 +1,12 @@
+{
+  "name": "分享與選照片測試",
+  "short_name": "測試",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "zh-Hant-TW",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }],
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}
