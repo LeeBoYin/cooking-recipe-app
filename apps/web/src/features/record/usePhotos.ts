@@ -1,0 +1,147 @@
+// 一筆草稿的照片：選好就在手機轉檔、排進上傳佇列（傳完的才會寫進 save_cook 的 p_photos）。
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { newId } from '@zhusha/core';
+import { currentUserId } from '../../data/account.ts';
+import type { CookPhoto } from '../../data/cooks.ts';
+import { signPhotoUrls } from '../../data/photos.ts';
+import { preloadWebpEncoder } from '../../photos/encode.ts';
+import { processPhoto } from '../../photos/process.ts';
+import {
+  enqueuePhoto,
+  flushPendingPhotos,
+  getUploadedPhotoIds,
+  getUploadState,
+  listPendingPhotos,
+  onPhotoUploaded,
+  subscribeUploads,
+} from '../../photos/uploadQueue.ts';
+import { movePhoto, takePicked } from './model.ts';
+
+export type PhotoItem = {
+  id: string;
+  width: number;
+  height: number;
+  takenAt?: string | null;
+  caption?: string | null;
+  src: string; // 畫面上顯示的圖
+  origin: 'local' | 'remote';
+  processed: boolean; // local：已轉檔並排進佇列
+};
+export type PhotoStatus = 'processing' | 'uploading' | 'failed' | 'ready';
+
+export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processFailed') => void) {
+  const [items, setItems] = useState<PhotoItem[]>([]);
+  const [removed, setRemoved] = useState<{ item: PhotoItem; index: number } | null>(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const urls = useRef(new Set<string>());
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  // 上傳進度（模組層的外部狀態）；傳完時重新算一次
+  useSyncExternalStore(subscribeUploads, getUploadState);
+  const uploads = getUploadState();
+  const uploaded = getUploadedPhotoIds();
+
+  const blobUrl = useCallback((blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    urls.current.add(url);
+    return url;
+  }, []);
+  // 真的離開畫面才釋放（開發模式的 StrictMode 會先卸載再掛載一次，那時不能釋放）
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    const all = urls.current;
+    return () => {
+      alive.current = false;
+      window.setTimeout(() => {
+        if (!alive.current) all.forEach((u) => URL.revokeObjectURL(u));
+      }, 0);
+    };
+  }, []);
+
+  const statusOf = useCallback(
+    (item: PhotoItem): PhotoStatus => {
+      if (item.origin === 'remote') return 'ready';
+      if (!item.processed) return 'processing';
+      if (uploaded.has(item.id)) return 'ready';
+      const progress = uploads.get(item.id);
+      return progress && !progress.failed ? 'uploading' : 'failed';
+    },
+    [uploads, uploaded],
+  );
+
+  // 讀回草稿：已存的照片（簽網址）＋上次沒傳完、還暫存在手機的
+  const load = useCallback(async (rows: CookPhoto[]) => {
+    const [pending, signed] = await Promise.all([
+      listPendingPhotos(cookId),
+      signPhotoUrls(rows.map((r) => r.feed_path)),
+    ]);
+    const known = new Set(rows.map((r) => r.id));
+    const next: PhotoItem[] = rows.map((r) => ({
+      id: r.id, width: r.width, height: r.height, takenAt: r.taken_at, caption: r.caption,
+      src: signed[r.feed_path] ?? '', origin: 'remote', processed: true,
+    }));
+    for (const p of pending) {
+      if (known.has(p.id)) continue;
+      next.push({ id: p.id, width: p.width, height: p.height, takenAt: p.takenAt, src: blobUrl(p.preview), origin: 'local', processed: true });
+    }
+    setItems(next);
+    if (pending.length > 0) void flushPendingPhotos();
+  }, [cookId, blobUrl]);
+
+  const add = useCallback(
+    (files: File[]) => {
+      const { take, overflow } = takePicked(itemsRef.current.length, files);
+      if (overflow) onErrorRef.current('overflow');
+      if (take.length === 0) return;
+      const fresh = take.map((file) => ({
+        file,
+        item: { id: newId(), width: 0, height: 0, src: blobUrl(file), origin: 'local', processed: false } satisfies PhotoItem,
+      }));
+      setItems((prev) => [...prev, ...fresh.map((f) => f.item)]);
+      void preloadWebpEncoder().catch(() => undefined);
+      // 一張一張轉，手機不會一次吃太多記憶體
+      for (const { file, item } of fresh) {
+        queue.current = queue.current.then(async () => {
+          try {
+            const [userId, photo] = await Promise.all([currentUserId(), processPhoto(file)]);
+            await enqueuePhoto({ id: item.id, userId, ownerId: cookId, photo });
+            const src = blobUrl(photo.blobs.feed);
+            const patch = (p: PhotoItem): PhotoItem =>
+              p.id === item.id ? { ...p, width: photo.width, height: photo.height, takenAt: photo.takenAt ?? null, src, processed: true } : p;
+            setItems((prev) => prev.map(patch));
+            setRemoved((r) => (r ? { ...r, item: patch(r.item) } : r));
+          } catch {
+            setItems((prev) => prev.filter((p) => p.id !== item.id));
+            onErrorRef.current('processFailed');
+          }
+        });
+      }
+    },
+    [cookId, blobUrl],
+  );
+
+  // 上傳完的通知只用來重新畫畫面；狀態由 uploaded 集合算出來
+  useEffect(() => onPhotoUploaded(() => setItems((prev) => [...prev])), []);
+
+  const remove = useCallback((id: string) => {
+    const index = itemsRef.current.findIndex((p) => p.id === id);
+    if (index < 0) return;
+    setRemoved({ item: itemsRef.current[index] as PhotoItem, index });
+    setItems((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  const undo = useCallback(() => {
+    setRemoved((r) => {
+      if (r) setItems((prev) => { const next = [...prev]; next.splice(Math.min(r.index, next.length), 0, r.item); return next; });
+      return null;
+    });
+  }, []);
+
+  const move = useCallback((from: number, to: number) => setItems((prev) => movePhoto(prev, from, to)), []);
+
+  return { items, setItems, statusOf, load, add, remove, undo, removed, move, retry: () => void flushPendingPhotos() };
+}

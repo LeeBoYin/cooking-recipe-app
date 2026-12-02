@@ -1,0 +1,181 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { MyDish, Visibility } from '../../data/cooks.ts';
+import { suggestDishNames } from '../../data/dishes.ts';
+import type { Ancestor } from '../../data/links.ts';
+import { t } from '../../i18n/index.ts';
+import { Button } from '../../ui/Button.tsx';
+import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { BottomActionBar } from '../shell/BottomActionBar.tsx';
+import { Icon } from '../shell/Icon.tsx';
+import { TopBar } from '../shell/SubPage.tsx';
+import { useToast } from '../shell/Toast.tsx';
+import { SourcesBlock } from './SourcesBlock.tsx';
+import type { PhotoItem } from './usePhotos.ts';
+
+export type SaveStatus = 'saving' | 'saved' | 'failed' | 'idle';
+
+const FIELD = 'w-full rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
+const THUMB_ROW_MAX = 3;
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setV(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
+
+// 5b 寫內容（17 第四節）
+export function WriteStage(props: {
+  photos: PhotoItem[];
+  title: string;
+  onTitle: (v: string) => void;
+  body: string;
+  onBody: (v: string) => void;
+  sources: Ancestor[];
+  onSources: (v: Ancestor[]) => void;
+  visibility: Visibility;
+  onVisibility: () => void;
+  versionGroup: MyDish | null;
+  versionName: string | null;
+  onVersion: () => void;
+  saveStatus: SaveStatus;
+  canPublish: boolean;
+  waitingUpload: boolean;
+  publishing: boolean;
+  onPublish: () => void;
+  onEditPhotos: () => void;
+  onBack: () => void;
+}) {
+  const toast = useToast();
+  const titleId = useId();
+  const bodyId = useId();
+  const bodyBox = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  const debounced = useDebounced(props.title.trim(), 250);
+  const suggestions = useQuery({
+    queryKey: ['dish-suggest', debounced],
+    queryFn: () => suggestDishNames(debounced),
+    enabled: debounced !== '',
+    staleTime: 5 * 60 * 1000,
+  });
+  const list = (suggestions.data ?? []).filter((n) => n !== props.title.trim());
+  const shown = props.photos.length > THUMB_ROW_MAX ? props.photos.slice(0, THUMB_ROW_MAX - 1) : props.photos;
+  const more = props.photos.length - shown.length;
+
+  // 用說的：開鍵盤，用鍵盤上的聽寫（原話照留，也不會被改寫）
+  const dictate = () => {
+    bodyBox.current?.querySelector('textarea')?.focus();
+    toast(t('record.write.micHint'));
+  };
+
+  const status =
+    props.saveStatus === 'saving' ? t('record.write.saving')
+    : props.saveStatus === 'saved' ? t('record.write.saved')
+    : props.saveStatus === 'failed' ? t('record.write.saveFailed')
+    : '';
+
+  return (
+    <section className="pb-28">
+      <TopBar
+        title={t('record.write.title')}
+        onBack={props.onBack}
+        right={<span role="status" className={`px-2 text-small ${props.saveStatus === 'failed' ? 'text-error' : 'text-ink-muted'}`}>{status}</span>}
+      />
+
+      <button
+        type="button"
+        onClick={props.onEditPhotos}
+        aria-label={t('record.write.edit')}
+        className="mb-4 flex gap-2 border-0 bg-transparent p-0"
+      >
+        {shown.map((p) => (
+          <img key={p.id} src={p.src} alt="" className="size-[84px] rounded-thumb bg-surface object-cover" />
+        ))}
+        {more > 0 && (
+          <span className="flex size-[84px] items-center justify-center rounded-thumb bg-surface-2 text-caption font-bold text-ink">
+            {t('record.write.editMore', { count: more })}
+          </span>
+        )}
+      </button>
+
+      <div className="flex flex-col gap-4">
+        <div className="relative flex flex-col gap-1">
+          <label htmlFor={titleId} className="text-caption text-ink-muted">{t('record.write.dishName')}</label>
+          <input
+            id={titleId}
+            className={`${FIELD} h-12`}
+            value={props.title}
+            maxLength={60}
+            placeholder={t('record.write.dishNamePlaceholder')}
+            autoComplete="off"
+            onChange={(e) => props.onTitle(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+          />
+          {focused && list.length > 0 && (
+            <ul className="absolute inset-x-0 top-full z-10 m-0 mt-1 list-none overflow-hidden rounded-card border border-solid border-line bg-surface p-0 shadow-lg">
+              {list.map((name) => (
+                <li key={name} className="[&+&]:border-t [&+&]:border-solid [&+&]:border-divider">
+                  <button
+                    type="button"
+                    // 先於輸入框失焦，點的才算數
+                    onPointerDown={(e) => { e.preventDefault(); props.onTitle(name); }}
+                    className="min-h-11 w-full border-0 bg-transparent px-3 text-left font-[inherit] text-list text-ink"
+                  >
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div ref={bodyBox} className="relative flex flex-col gap-1">
+          <label htmlFor={bodyId} className="text-caption text-ink-muted">{t('record.write.body')}</label>
+          <textarea
+            id={bodyId}
+            className={`${FIELD} min-h-36 resize-y py-3 pr-12`}
+            value={props.body}
+            maxLength={4000}
+            placeholder={t('record.write.bodyPlaceholder')}
+            onChange={(e) => props.onBody(e.target.value)}
+          />
+          <button
+            type="button"
+            aria-label={t('record.write.mic')}
+            onClick={dictate}
+            className="absolute right-1 bottom-1 flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted"
+          >
+            <Icon name="mic" size={22} />
+          </button>
+        </div>
+
+        <SourcesBlock sources={props.sources} onChange={props.onSources} />
+
+        <ListGroup>
+          {props.versionGroup && props.versionName && (
+            <ListRow label={t('record.write.version')} icon="book" value={props.versionName} onClick={props.onVersion} />
+          )}
+          <ListRow
+            label={t('record.write.visibility')}
+            icon={props.visibility === 'friends' ? 'people' : 'lock'}
+            value={t(`record.write.visibility.${props.visibility}`)}
+            onClick={props.onVisibility}
+          />
+        </ListGroup>
+      </div>
+
+      <BottomActionBar
+        primary={
+          <Button disabled={!props.canPublish || props.publishing} onClick={props.onPublish}>
+            {props.publishing ? t('common.loading') : t('record.write.publish')}
+          </Button>
+        }
+      />
+      {props.waitingUpload && <p className="m-0 mt-3 text-center text-small text-ink-muted">{t('record.photos.waiting')}</p>}
+    </section>
+  );
+}

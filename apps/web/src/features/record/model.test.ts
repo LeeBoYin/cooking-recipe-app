@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { MyDish } from '../../data/cooks.ts';
+import { canPublish, findDishGroup, MAX_PHOTOS, movePhoto, resolveVersion, takePicked } from './model.ts';
+
+const dish = (over: Partial<MyDish>): MyDish => ({
+  group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
+  last_cook_id: 'c', last_cooked_on: '2026-12-01', last_title: '阿嬤的紅燒肉', first_cooked_on: '2026-11-01', cook_count: 2,
+  versions: [{ version_id: 'v1', label: null, name: '紅燒肉', starred: false, cook_count: 2, branched: false }], ...over,
+});
+
+describe('takePicked', () => {
+  it('超過 10 張只收前面的', () => {
+    expect(takePicked(8, [1, 2, 3, 4])).toEqual({ take: [1, 2], overflow: true });
+    expect(takePicked(0, [1, 2])).toEqual({ take: [1, 2], overflow: false });
+    expect(takePicked(MAX_PHOTOS, [1])).toEqual({ take: [], overflow: true });
+  });
+});
+
+describe('movePhoto', () => {
+  it('把一張移到另一個位置，不改原陣列', () => {
+    const list = ['a', 'b', 'c', 'd'];
+    expect(movePhoto(list, 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(movePhoto(list, 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(movePhoto(list, 1, 1)).toEqual(list);
+    expect(list).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('findDishGroup / resolveVersion', () => {
+  const dishes = [dish({})];
+  it('菜名和字典名稱或最近一筆的菜名一樣（不分全半形、空白）', () => {
+    expect(findDishGroup(dishes, ' 紅燒肉 ')?.group_key).toBe('g');
+    expect(findDishGroup(dishes, '阿嬤的紅燒肉')?.group_key).toBe('g');
+    expect(findDishGroup(dishes, '滷肉飯')).toBeNull();
+    expect(findDishGroup(dishes, '')).toBeNull();
+  });
+  it('沒特別選：做過就接在最前面的版本，沒做過就新建', () => {
+    expect(resolveVersion({ kind: 'auto' }, dishes, '紅燒肉', 'new')).toEqual({ id: 'v1' });
+    expect(resolveVersion({ kind: 'auto' }, dishes, '滷肉飯', 'new')).toEqual({ id: 'new', new: true });
+  });
+  it('指定版本或另開版本', () => {
+    expect(resolveVersion({ kind: 'existing', id: 'v9' }, dishes, '', 'new')).toEqual({ id: 'v9' });
+    expect(resolveVersion({ kind: 'branch', id: 'b', label: '快速版', from: 'v1' }, dishes, '', 'new')).toEqual({
+      id: 'b', new: true, label: '快速版', branched_from: 'v1',
+    });
+  });
+});
+
+describe('canPublish', () => {
+  it('要有菜名、1–10 張、全部傳完', () => {
+    expect(canPublish({ title: '紅燒肉', photoCount: 1, allUploaded: true })).toBe(true);
+    expect(canPublish({ title: ' ', photoCount: 1, allUploaded: true })).toBe(false);
+    expect(canPublish({ title: 'a', photoCount: 0, allUploaded: true })).toBe(false);
+    expect(canPublish({ title: 'a', photoCount: 1, allUploaded: false })).toBe(false);
+  });
+});

@@ -184,3 +184,9 @@ html[data-vt='back']::view-transition-new(root) {
     opacity: 0;
   }
 }
+
+/* 第一次發佈的慶祝：紙片往下飄（只用 transform 與 opacity） */
+@keyframes record-fall {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to { transform: translateY(100dvh) rotate(300deg); opacity: 0; }
+}
