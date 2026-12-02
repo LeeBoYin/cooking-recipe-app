@@ -226,7 +226,9 @@
     ],
     "relativeIds": [
       "braised-egg",
-      "rou-zao-fan"
+      "rou-zao-fan",
+      "rou-zao",
+      "lu-zhi"
     ],
     "seasonMonths": []
   },
@@ -238,7 +240,8 @@
     ],
     "relativeIds": [
       "lu-rou-fan",
-      "tea-egg"
+      "tea-egg",
+      "lu-zhi"
     ],
     "seasonMonths": []
   },
@@ -546,7 +549,8 @@
     ],
     "relativeIds": [
       "boiled-dumplings",
-      "pot-stickers"
+      "pot-stickers",
+      "dumpling-wrapper"
     ],
     "seasonMonths": []
   },
@@ -976,7 +980,8 @@
       "卤肉燥饭"
     ],
     "relativeIds": [
-      "lu-rou-fan"
+      "lu-rou-fan",
+      "rou-zao"
     ],
     "seasonMonths": []
   },
@@ -5338,7 +5343,8 @@
     "relativeIds": [
       "carbonara",
       "mushroom-cream-pasta",
-      "chicken-cream-pasta"
+      "chicken-cream-pasta",
+      "white-sauce"
     ],
     "seasonMonths": []
   },
@@ -5353,7 +5359,8 @@
       "罗勒青酱面"
     ],
     "relativeIds": [
-      "aglio-olio"
+      "aglio-olio",
+      "pesto-sauce"
     ],
     "seasonMonths": []
   },
@@ -5407,7 +5414,8 @@
     ],
     "relativeIds": [
       "arrabbiata",
-      "spaghetti-meat-sauce"
+      "spaghetti-meat-sauce",
+      "tomato-red-sauce"
     ],
     "seasonMonths": []
   },
@@ -5734,7 +5742,10 @@
       "馕饼披萨",
       "饼皮披萨"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "tomato-red-sauce",
+      "pizza-dough"
+    ],
     "seasonMonths": []
   },
   {
@@ -9861,7 +9872,8 @@
       "素饺"
     ],
     "relativeIds": [
-      "pork-cabbage-dumplings"
+      "pork-cabbage-dumplings",
+      "dumpling-wrapper"
     ],
     "seasonMonths": []
   },
@@ -11363,6 +11375,225 @@
       "现磨豆浆"
     ],
     "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pesto-sauce",
+    "name": "青醬",
+    "aliases": [
+      "羅勒青醬",
+      "青酱",
+      "罗勒青酱"
+    ],
+    "relativeIds": [
+      "pesto-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "white-sauce",
+    "name": "白醬",
+    "aliases": [
+      "奶油白醬",
+      "貝夏媚醬",
+      "白酱",
+      "奶油白酱",
+      "贝夏媚酱"
+    ],
+    "relativeIds": [
+      "alfredo-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tomato-red-sauce",
+    "name": "番茄紅醬",
+    "aliases": [
+      "紅醬",
+      "番茄醬汁",
+      "蕃茄紅醬",
+      "番茄红酱",
+      "红酱"
+    ],
+    "relativeIds": [
+      "tomato-pasta",
+      "pizza"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "rou-zao",
+    "name": "肉燥",
+    "aliases": [
+      "滷肉燥",
+      "台式肉燥",
+      "卤肉燥"
+    ],
+    "relativeIds": [
+      "rou-zao-fan",
+      "lu-rou-fan",
+      "fried-shallot"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "lu-zhi",
+    "name": "滷汁",
+    "aliases": [
+      "滷水",
+      "萬能滷汁",
+      "滷味滷汁",
+      "卤汁",
+      "卤水"
+    ],
+    "relativeIds": [
+      "braised-egg",
+      "lu-rou-fan"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-shallot",
+    "name": "油蔥酥",
+    "aliases": [
+      "紅蔥酥",
+      "自製油蔥酥",
+      "油葱酥",
+      "红葱酥"
+    ],
+    "relativeIds": [
+      "rou-zao"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chili-oil",
+    "name": "辣油",
+    "aliases": [
+      "紅油",
+      "香辣油",
+      "自製辣油",
+      "红油"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "xo-sauce",
+    "name": "XO醬",
+    "aliases": [
+      "XO酱",
+      "干貝醬",
+      "干贝酱"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "vegetable-stock",
+    "name": "蔬菜高湯",
+    "aliases": [
+      "蔬菜湯底",
+      "菜高湯",
+      "蔬菜高汤",
+      "蔬菜汤底"
+    ],
+    "relativeIds": [
+      "chicken-stock",
+      "kombu-katsuo-stock"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-stock",
+    "name": "雞高湯",
+    "aliases": [
+      "雞湯底",
+      "自製雞高湯",
+      "鸡高汤",
+      "鸡汤底"
+    ],
+    "relativeIds": [
+      "vegetable-stock",
+      "tonkotsu-stock",
+      "paitan-stock"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tonkotsu-stock",
+    "name": "豚骨高湯",
+    "aliases": [
+      "豬骨高湯",
+      "豚骨湯底",
+      "豚骨高汤",
+      "猪骨高汤",
+      "豚骨汤底"
+    ],
+    "relativeIds": [
+      "chicken-stock",
+      "paitan-stock"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "paitan-stock",
+    "name": "雞白湯",
+    "aliases": [
+      "雞白湯底",
+      "鸡白汤",
+      "鸡白汤底"
+    ],
+    "relativeIds": [
+      "chicken-stock",
+      "tonkotsu-stock"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "kombu-katsuo-stock",
+    "name": "昆布柴魚高湯",
+    "aliases": [
+      "和風高湯",
+      "日式高湯",
+      "出汁",
+      "昆布柴鱼高汤",
+      "和风高汤",
+      "日式高汤"
+    ],
+    "relativeIds": [
+      "vegetable-stock"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dumpling-wrapper",
+    "name": "餃子皮",
+    "aliases": [
+      "水餃皮",
+      "手桿餃子皮",
+      "饺子皮",
+      "水饺皮",
+      "手擀饺子皮"
+    ],
+    "relativeIds": [
+      "boiled-dumplings",
+      "pork-cabbage-dumplings"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pizza-dough",
+    "name": "披薩麵糰",
+    "aliases": [
+      "披薩餅皮",
+      "披薩麵團",
+      "披萨面团",
+      "披萨饼皮"
+    ],
+    "relativeIds": [
+      "pizza"
+    ],
     "seasonMonths": []
   }
 ]

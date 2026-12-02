@@ -7,6 +7,7 @@ import {
   getCook,
   getCookPhotos,
   getCookSources,
+  getCookUses,
   getVersion,
   getVersionHistory,
   restoreCook,
@@ -27,6 +28,9 @@ import { Tag } from '../../ui/Tag.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { BodyEditor } from '../body/BodyEditor.tsx';
 import { CookBody } from '../body/CookBody.tsx';
+import { sourceInvalidMessage } from '../uses/errors.ts';
+import { fromCookUse, usesInput, type UsedItem } from '../uses/model.ts';
+import { UsesSection } from '../uses/UsesSection.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
@@ -53,13 +57,14 @@ export function CookPage() {
   const versionId = cook?.version_id ?? '';
   const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: !!cook });
   const sources = useQuery({ queryKey: ['cook-sources', id], queryFn: () => getCookSources(id), enabled: !!cook });
+  const uses = useQuery({ queryKey: ['cook-uses', id], queryFn: () => getCookUses(id), enabled: !!cook });
   const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const invalidate = () => {
-    for (const key of [['cook', id], ['cook-sources', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
+    for (const key of [['cook', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -79,7 +84,8 @@ export function CookPage() {
       <EditView
         cook={cook}
         initialSources={(sources.data ?? []).flatMap((s) => (s.ancestors ? [s.ancestors] : []))}
-        sourcesReady={sources.isSuccess}
+        sourcesReady={sources.isSuccess && uses.isSuccess}
+        initialUses={(uses.data ?? []).filter((u) => u.direction === 'uses').map(fromCookUse)}
         onClose={() => setEditing(false)}
         onSaved={() => {
           invalidate();
@@ -162,6 +168,7 @@ export function CookPage() {
       </div>
       {cook.occasion && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.occasion}</p>}
       <CookBody body={cook.body} className="mt-3 text-body" />
+      <UsesSection uses={uses.data ?? []} />
       {(sources.data ?? []).some((s) => s.ancestors) && (
         <div className="mt-4 flex flex-col gap-2">
           {(sources.data ?? []).map((s) => s.ancestors && <AncestorCard key={s.id} ancestor={s.ancestors} reference />)}
@@ -230,12 +237,14 @@ function EditView({
   cook,
   initialSources,
   sourcesReady,
+  initialUses,
   onClose,
   onSaved,
 }: {
   cook: Cook;
   initialSources: Ancestor[];
   sourcesReady: boolean;
+  initialUses: UsedItem[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -246,6 +255,7 @@ function EditView({
   const [cookedOn, setCookedOn] = useState(cook.cooked_on);
   const [visibility, setVisibility] = useState<Visibility>(cook.visibility as Visibility);
   const [sources, setSources] = useState<Ancestor[]>(initialSources);
+  const [uses, setUses] = useState<UsedItem[]>(initialUses);
   const [loadedSources, setLoadedSources] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -254,9 +264,10 @@ function EditView({
   useEffect(() => {
     if (sourcesReady && !loadedSources) {
       setSources(initialSources);
+      setUses(initialUses);
       setLoadedSources(true);
     }
-  }, [sourcesReady, loadedSources, initialSources]);
+  }, [sourcesReady, loadedSources, initialSources, initialUses]);
 
   const save = async () => {
     setBusy(true);
@@ -266,7 +277,7 @@ function EditView({
         cook.id,
         cook.updated_at,
         { title: title.trim(), occasion: occasion.trim() === '' ? null : occasion, body: nextBody, cooked_on: cookedOn, visibility },
-        sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
+        [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
       );
       // 只記改了哪一類，不記內容
       if (title.trim() !== cook.title) track('cook.edited', { field: 'title' });
@@ -276,6 +287,7 @@ function EditView({
       onSaved();
     } catch (e) {
       if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
+      else if (e instanceof CookError && e.code === 'source_invalid') toast(sourceInvalidMessage(e));
       else if (e instanceof CookError && e.code === 'text_too_long') {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'occasion' ? 'record.write.field.occasion' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else toast(t('cook.edit.failed'));
@@ -309,7 +321,7 @@ function EditView({
           {t('cook.edit.date')}
           <input type="date" className={`${FIELD} h-12`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />
         </label>
-        <SourcesBlock sources={sources} onChange={setSources} />
+        <SourcesBlock sources={sources} onChange={setSources} uses={uses} onUsesChange={setUses} selfId={cook.id} cookedOn={cookedOn} />
         <ListGroup>
           <ListRow
             label={t('record.write.visibility')}

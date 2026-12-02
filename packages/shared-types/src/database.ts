@@ -211,14 +211,14 @@ isOneToOne: true
                   ]
                 },"cook_sources": {
                   Row: {
-                    "ancestor_id": string | null,"cook_id": string,"created_at": string,"id": string,"kind": string
+                    "ancestor_id": string | null,"cook_id": string,"created_at": string,"id": string,"kind": string,"source_cook_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ancestor_id"?: string | null,"cook_id": string,"created_at"?: string,"id"?: string,"kind": string
+                    "ancestor_id"?: string | null,"cook_id": string,"created_at"?: string,"id"?: string,"kind": string,"source_cook_id"?: string | null
                   }
                   Update: {
-                    "ancestor_id"?: string | null,"cook_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string
+                    "ancestor_id"?: string | null,"cook_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"source_cook_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -230,6 +230,12 @@ isOneToOne: false
     },{
       foreignKeyName: "cook_sources_cook_id_fkey"
       columns: ["cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cook_sources_source_cook_id_fkey"
+      columns: ["source_cook_id"]
 isOneToOne: false
       referencedRelation: "cooks"
       referencedColumns: ["id"]
@@ -796,6 +802,11 @@ isOneToOne: false
                            },
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
+                           },
+"cook_uses":
+{ Args: { "p_cook_id": string }; Returns: {
+              "cook_id": string,"cooked_on": string,"direction": string,"is_deleted": boolean,"occasion": string,"source_id": string,"thumb_path": string,"title": string
+            }[]
                            },
 "create_invite":
 { Args: { "p_befriend_inviter"?: boolean,"p_email": string,"p_id": string,"p_invited_by"?: string,"p_note"?: string,"p_plan"?: string }; Returns: {
