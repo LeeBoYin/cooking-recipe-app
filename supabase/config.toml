@@ -451,3 +451,7 @@ verify_jwt = false
 # background-jobs 只給資料庫排程（pg_net）呼叫，自己用 BACKGROUND_JOBS_TOKEN 驗證，不走使用者的 JWT
 [functions.background-jobs]
 verify_jwt = false
+
+# link 自己用 Auth 驗證 token、檢查帳號啟用中與速率（見 functions/link/）
+[functions.link]
+verify_jwt = false

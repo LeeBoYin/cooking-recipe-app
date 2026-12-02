@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
 import { currentUserId, getMyIdentity, getMySettings, updateDisplayName, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
+import { resolveLink } from './links.ts';
 import { getAvatar, replaceAvatar, signPhotoUrls } from './photos.ts';
 
 export const queryKeys = {
@@ -86,4 +87,9 @@ export function useUpdateSettings() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
   });
+}
+
+// 把貼上或分享進來的網址解析成祖先卡片（後端 `link`）
+export function useResolveLink() {
+  return useMutation({ mutationFn: (url: string) => resolveLink(url) });
 }

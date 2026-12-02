@@ -679,6 +679,28 @@ isOneToOne: false
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
+"find_ancestor":
+{ Args: { "p_key": string }; Returns: {
+              "created_at": string,
+"domain": string,
+"embeddable": boolean,
+"fetch_status": string,
+"fetched_at": string,
+"id": string,
+"key": string,
+"kind": string,
+"site_name": string | null,
+"thumbnail_url": string | null,
+"title": string | null,
+"updated_at": string,
+"url": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ancestors"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
@@ -717,6 +739,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rate_check":
+{ Args: { "p_now"?: string,"p_per_hour": number,"p_per_minute": number,"p_scope": string,"p_user": string }; Returns: boolean
+                           },
 "redeem_invite_code":
 { Args: { "p_code_hash": string,"p_source_hash": string }; Returns: {
               "email": string,"invite_id": string,"locked_until": string,"result": string
@@ -870,6 +895,28 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "cooks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"upsert_ancestor":
+{ Args: { "p_domain": string,"p_embeddable": boolean,"p_fetch_status": string,"p_key": string,"p_kind": string,"p_site_name": string,"p_thumbnail_url": string,"p_title": string,"p_url": string }; Returns: {
+              "created_at": string,
+"domain": string,
+"embeddable": boolean,
+"fetch_status": string,
+"fetched_at": string,
+"id": string,
+"key": string,
+"kind": string,
+"site_name": string | null,
+"thumbnail_url": string | null,
+"title": string | null,
+"updated_at": string,
+"url": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ancestors"
         isOneToOne: true
         isSetofReturn: false
       } },
