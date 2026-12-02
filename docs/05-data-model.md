@@ -208,7 +208,8 @@ interface Ancestor {
 ```ts
 interface Wish extends UserEntity {
   title: string;                      // 菜名，必填，1–40 字；從朋友的紀錄或祖先來時自動帶入，抓不到時請使用者填
-  note?: string;                      // 想做的原因、心情、疑問，最多 500 字，選填
+  note?: string;                      // 備註，只有自己看得到，最多 500 字，選填
+  shareText?: string;                 // 動態的話：分享成動態時給朋友看的一段話，最多 500 字，選填；取消分享後保留，再分享時沿用
   dishId?: string;                    // 從一道菜的頁面收進來時直接有；其他由來源的版本帶入
   sourceCookId?: string;              // 從朋友的哪一筆紀錄收進來（階段二）
   ancestorId?: string;                // 從哪個網址收進來
@@ -219,6 +220,7 @@ interface Wish extends UserEntity {
 
 - 不需要照片；不記放了多久，也不提醒「還沒做」。
 - 分享出去的想做會有一筆 `Post`，可以按反應、留言（階段二）。沒分享的永遠只有自己看得到，也不通知來源紀錄的作者。
+- **備註與動態的話分開**：`note` 永遠只有本人讀得到；朋友看到的是 `shareText`。所以想做這張表只有本人能讀，朋友經資料庫函式拿動態需要的欄位（菜名、動態的話、祖先、做出來的紀錄），不經過 `note`。
 - 想做的場地是想做的人自己：看得到的是他的朋友。
 
 ### TryLater — 下次試試（階段三）
@@ -628,7 +630,8 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
     title: number;                    // 菜名 40
     occasion: number;                 // 這一次的名字 20
     body: number;                     // 做法和心得 3,000
-    wishNote: number;                 // 想做的話 500
+    wishNote: number;                 // 想做的備註 500
+    wishShareText: number;            // 想做的動態的話 500
     comment: number;                  // 500
     bio: number;                      // 100
     versionLabel: number;             // 20
@@ -846,7 +849,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 資料 | 誰看得到 |
 |---|---|
 | 一筆紀錄、它的照片、`CookDiff` | 作者；或者紀錄已發佈、`visibility = 'friends'`、沒有刪除，而且看的人是作者的朋友、場地主人（`venueUserId`）的朋友，或場地主人本人 |
-| 分享出去的想做 | 作者與作者的朋友 |
+| 分享出去的想做 | 作者與作者的朋友（菜名、動態的話、祖先；備註只有作者） |
 | 留言、反應 | 看得到那則 `Post` 的人 |
 | 族譜的節點 | 「有誰」對所有參與的人都看得到；名字與頭像只給二層內（朋友、朋友的朋友），更遠的是匿名節點；內容照上面第一列 |
 | 版本之間的比較 | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 |
