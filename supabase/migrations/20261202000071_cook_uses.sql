@@ -85,7 +85,7 @@ end;
 $$;
 
 -- 一筆紀錄的「用了」整份檢查：最多 5 個；還活著的來源要是同一個人的（階段二起：作者看得到的）、
--- 不是自己本身、做的日期不晚於這一筆。來源已刪除或墓碑的略過（只顯示「已刪除的紀錄」）
+-- 不是自己本身、做的日期不晚於這一筆、不繞成環。來源已刪除或墓碑的略過（只顯示「已刪除的紀錄」）
 create function private.check_cook_uses(p_cook_id uuid)
 returns void
 language plpgsql
@@ -114,6 +114,20 @@ begin
       and u.cooked_on > v_cook.cooked_on
   ) then
     raise exception 'source_invalid' using errcode = '23514', detail = 'too_late';
+  end if;
+  -- 不能繞成環：從這一筆用了的來源一層一層往下找（最多 10 層），找回這一筆就擋（同一天做的兩筆互相用也算）
+  if exists (
+    with recursive chain (cook_id, depth) as (
+      select s.source_cook_id, 1 from public.cook_sources s
+        where s.cook_id = p_cook_id and s.kind = 'uses' and s.source_cook_id is not null
+      union all
+      select s.source_cook_id, c.depth + 1 from chain c
+        join public.cook_sources s on s.cook_id = c.cook_id and s.kind = 'uses' and s.source_cook_id is not null
+        where c.depth < 10
+    )
+    select 1 from chain where cook_id = p_cook_id
+  ) then
+    raise exception 'source_invalid' using errcode = '23514', detail = 'cycle';
   end if;
 end;
 $$;

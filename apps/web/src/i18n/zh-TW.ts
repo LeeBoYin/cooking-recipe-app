@@ -470,6 +470,7 @@ export const zhTW = {
   "record.sources.invalid": "這筆紀錄不能用，重新整理再試。",
   "record.sources.invalid.too_late": "那一筆比這一筆還晚做，不能用。",
   "record.sources.invalid.too_many": "最多用 5 筆。",
+  "record.sources.invalid.cycle": "那一筆已經用了這一筆，不能互相用。",
   "record.sources.invalid.duplicate": "同一筆只能用一次。",
   "record.uses.title": "用了我做的…",
   "record.uses.empty": "沒有可以用的紀錄。這一筆之前做的、已經發佈的才能用。",

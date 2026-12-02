@@ -1,6 +1,6 @@
 -- 1-18 用了：cook_sources 的 uses、檢查規則、不進族譜與 posts、cook_uses 讀取、來源被刪除後的行為
 begin;
-select plan(37);
+select plan(39);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -47,6 +47,9 @@ select private.uuid_v7() as s6 \gset
 select private.uuid_v7() as v2 \gset
 select private.uuid_v7() as v3 \gset
 select private.uuid_v7() as v4 \gset
+select private.uuid_v7() as x1 \gset
+select private.uuid_v7() as x2 \gset
+select private.uuid_v7() as x3 \gset
 
 insert into storage.objects (bucket_id, name)
 select 'photos', format('users/%s/%s%s.webp', :'alice', p, s)
@@ -66,7 +69,10 @@ insert into public.cooks (id, user_id, version_id, title, cooked_on, status, pub
   (:'s3', :'alice', :'va', 'S3', '2026-10-03', 'published', now()),
   (:'s4', :'alice', :'va', 'S4', '2026-10-04', 'published', now()),
   (:'s5', :'alice', :'va', 'S5', '2026-10-05', 'published', now()),
-  (:'s6', :'alice', :'va', 'S6', '2026-10-06', 'published', now());
+  (:'s6', :'alice', :'va', 'S6', '2026-10-06', 'published', now()),
+  (:'x1', :'alice', :'va', 'X1', '2026-09-01', 'published', now()),
+  (:'x2', :'alice', :'va', 'X2', '2026-09-01', 'published', now()),
+  (:'x3', :'alice', :'va', 'X3', '2026-09-01', 'published', now());
 insert into public.cooks (id, user_id, title, cooked_on) values (:'c_draft', :'alice', '草稿', '2026-11-27');
 
 select tests.login_as(:'alice');
@@ -117,6 +123,16 @@ select is(tests.error_of(format($$select public.update_cook('%s', '%s', '{"cooke
   :'a2', (select updated_at from public.cooks where id = :'a2'))), 'no error', '同時拿掉來源就可以改日期');
 select is(tests.error_of(format($$select public.update_cook('%s', '%s', '{"cooked_on": "2026-11-25"}', '[{"kind": "uses", "source_cook_id": "%s"}]')$$,
   :'a2', (select updated_at from public.cooks where id = :'a2'), :'a1')), 'no error', '日期改回來、再用一次');
+
+---------------------------------------------------------------------------
+-- 不繞成環
+---------------------------------------------------------------------------
+select public.update_cook(:'x1', (select updated_at from public.cooks where id = :'x1'), '{}', format('[{"kind": "uses", "source_cook_id": "%s"}]', :'x2')::jsonb);
+select is(tests.error_of(format($$select public.update_cook('%s', '%s', '{}', '[{"kind": "uses", "source_cook_id": "%s"}]')$$,
+  :'x2', (select updated_at from public.cooks where id = :'x2'), :'x1')), '23514: source_invalid / cycle', '同一天的兩筆互相用：擋');
+select public.update_cook(:'x2', (select updated_at from public.cooks where id = :'x2'), '{}', format('[{"kind": "uses", "source_cook_id": "%s"}]', :'x3')::jsonb);
+select is(tests.error_of(format($$select public.update_cook('%s', '%s', '{}', '[{"kind": "uses", "source_cook_id": "%s"}]')$$,
+  :'x3', (select updated_at from public.cooks where id = :'x3'), :'x1')), '23514: source_invalid / cycle', '三筆繞一圈：擋');
 
 ---------------------------------------------------------------------------
 -- 不進族譜、不影響動態
