@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"max_photos_per_cook": number,"max_users": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -148,6 +148,46 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"blocks": {
+                  Row: {
+                    "blocked_user_id": string,"created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_user_id": string,"created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "blocked_user_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"comments": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"id": string,"parent_comment_id": string | null,"post_id": string,"text": string,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"id": string,"parent_comment_id"?: string | null,"post_id": string,"text": string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"id"?: string,"parent_comment_id"?: string | null,"post_id"?: string,"text"?: string,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_parent_comment_id_fkey"
+      columns: ["parent_comment_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"cook_diffs": {
                   Row: {
@@ -349,6 +389,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"friend_preferences": {
+                  Row: {
+                    "created_at": string,"friend_id": string,"mute_feed": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"friend_id": string,"mute_feed"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"friend_id"?: string,"mute_feed"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"friendships": {
+                  Row: {
+                    "accepted_at": string | null,"created_at": string,"id": string,"requested_by": string,"status": string,"user_high_id": string,"user_low_id": string,"via": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"created_at"?: string,"id"?: string,"requested_by": string,"status": string,"user_high_id": string,"user_low_id": string,"via": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"created_at"?: string,"id"?: string,"requested_by"?: string,"status"?: string,"user_high_id"?: string,"user_low_id"?: string,"via"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"invite_code_attempts": {
                   Row: {
                     "created_at": string,"failed_count": number,"last_failed_at": string | null,"locked_until": string | null,"source_hash": string,"updated_at": string
@@ -376,6 +444,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"notifications": {
+                  Row: {
+                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"read_at": string | null,"type": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"password_reset_links": {
                   Row: {
@@ -405,6 +493,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"posts": {
+                  Row: {
+                    "author_id": string | null,"created_at": string,"deleted_at": string | null,"dish_id": string | null,"id": string,"kind": string,"published_at": string,"updated_at": string,"venue_user_id": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id": string,"kind": string,"published_at": string,"updated_at"?: string,"venue_user_id"?: string | null,"visibility": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id"?: string,"kind"?: string,"published_at"?: string,"updated_at"?: string,"venue_user_id"?: string | null,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "posts_dish_id_fkey"
+      columns: ["dish_id"]
+isOneToOne: false
+      referencedRelation: "dishes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"product_events": {
                   Row: {
                     "analytics_id": string,"app_version": string,"at": string,"id": string,"installed": boolean,"name": string,"platform": string,"props": NonNullable<Json>,"screen": string | null,"session_id": string
@@ -418,6 +526,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reactions": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"post_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"post_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"post_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reactions_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"user_identities": {
                   Row: {
