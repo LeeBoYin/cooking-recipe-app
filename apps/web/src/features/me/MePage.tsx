@@ -8,6 +8,7 @@ import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
+import { FirstCookCard } from './FirstCookCard.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 
 const NAME_MAX = 20;
@@ -161,6 +162,8 @@ export function MePage() {
       {setAvatar.isError && (
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
+
+      <FirstCookCard />
 
       {canInstall && (
         <ListGroup>

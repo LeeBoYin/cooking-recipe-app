@@ -4,6 +4,7 @@ import { useMySettings, useUpdateSettings } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { DoneStep } from './DoneStep.tsx';
+import { FirstCookStep } from './FirstCookStep.tsx';
 import { InstallStep } from './InstallStep.tsx';
 import { isLastStep, nextStepId, type StepId } from './steps.ts';
 import { VisionStep } from './VisionStep.tsx';
@@ -27,7 +28,7 @@ function Steps({ completed }: { completed: string[] }) {
 
   // mark：記成已完成（自動跳過的步驟不記）
   const advance = useCallback(
-    (id: StepId, mark: boolean, action: 'complete' | 'skip' = 'complete') => {
+    (id: StepId, mark: boolean, action: 'complete' | 'skip' = 'complete', go = true) => {
       if (mark) track('onboarding.step', { step: id, action }); // 自動跳過的步驟（沒顯示）不記
       const steps = mark && !done.includes(id) ? [...done, id] : done;
       const next = nextStepId(id, steps);
@@ -37,6 +38,7 @@ function Steps({ completed }: { completed: string[] }) {
       };
       if (Object.keys(patch).length > 0) update.mutate(patch);
       setDone(steps);
+      if (!go) return; // 呼叫端自己接著帶去別的畫面
       if (next) setCurrent(next);
       else void navigate('/', { replace: true });
     },
@@ -53,6 +55,15 @@ function Steps({ completed }: { completed: string[] }) {
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col gap-4 px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
       {current === 'vision' && <VisionStep onDone={() => advance('vision', true)} onSkip={() => advance('vision', true, 'skip')} />}
       {current === 'install' && <InstallStep onDone={() => advance('install', true)} onAutoSkip={() => advance('install', false)} />}
+      {current === 'first_cook' && (
+        <FirstCookStep
+          onPicked={() => advance('first_cook', true, 'complete', false)}
+          onSkip={() => {
+            track('onboarding.step', { step: 'first_cook', action: 'skip' });
+            advance('first_cook', false);
+          }}
+        />
+      )}
       {current === 'done' && <DoneStep onStart={() => advance('done', true)} />}
     </div>
   );

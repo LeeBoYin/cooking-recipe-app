@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { CookError } from '../../data/cooks.ts';
 import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
 import { useResolveLink } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -33,7 +34,7 @@ export function WishForm({
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const resolve = useResolveLink();
+  const resolve = useResolveLink('wish');
   const wishId = useRef(newId());
   const [url, setUrl] = useState(initialUrl ?? '');
   const [ancestor, setAncestor] = useState<Ancestor | null>(null);
@@ -42,12 +43,12 @@ export function WishForm({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const attach = async (raw: string) => {
+  const attach = async (raw: string, shareIn = false) => {
     const value = pastedUrl(raw);
     if (!value) return;
     setLinkError(null);
     try {
-      setAncestor(await resolve.mutateAsync(value));
+      setAncestor(await resolve.mutateAsync({ url: value, shareIn }));
       setUrl('');
     } catch (e) {
       setLinkError(t(LINK_I18N_KEY[e instanceof LinkError ? e.code : 'unknown']));
@@ -59,7 +60,7 @@ export function WishForm({
   useEffect(() => {
     if (initialUrl && !autoStarted.current) {
       autoStarted.current = true;
-      void attach(initialUrl);
+      void attach(initialUrl, true);
     }
     // 只在進來時跑一次
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,6 +89,7 @@ export function WishForm({
         note: note.trim() || null,
         ancestorId: ancestor?.id,
       });
+      track('wish.add', { entry: initialUrl ? 'share_in' : ancestor ? 'link' : 'manual' });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       onSaved();
       toast(t('wish.saved'), {

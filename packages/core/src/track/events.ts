@@ -4,7 +4,21 @@
 // 新增事件或屬性時，要同時更新 14 的事件清單，和資料庫的 `private.product_event_names()`（有測試比對）。
 
 // 畫面清單：`screen` 只能是這些代碼，由路由表對應（apps/web 的 trackScreen）
-export const TRACK_SCREENS = ['home', 'me', 'onboarding', 'other'] as const;
+export const TRACK_SCREENS = [
+  'home', // 動態
+  'mine', // 我的菜
+  'wishes', // 想做
+  'me', // 我
+  'settings',
+  'trash',
+  'drafts',
+  'record', // 發一筆紀錄（選照片與寫內容）
+  'cook', // 一筆紀錄
+  'history', // 成長紀錄
+  'share', // 分享進來
+  'onboarding',
+  'other',
+] as const;
 export type TrackScreen = (typeof TRACK_SCREENS)[number];
 
 export const TRACK_PLATFORMS = ['ios', 'android', 'desktop'] as const;
@@ -16,16 +30,58 @@ type BoolProp = { readonly kind: 'bool' };
 type PropSpec = EnumProp | IntProp | BoolProp;
 
 const e = <const V extends readonly string[]>(values: V) => ({ kind: 'enum', values }) as const;
+const i = (max: number) => ({ kind: 'int', max }) as const;
+const b = { kind: 'bool' } as const;
+
+// `entry`：發紀錄從哪裡開始（plus＝＋面板、wish＝想做的「我做了」、friend_cook＝朋友的紀錄的「我也做了」、
+// dish_page＝一道菜或版本的「又做了一次」、share_in＝分享進來）
+const COOK_ENTRIES = ['plus', 'wish', 'friend_cook', 'dish_page', 'share_in'] as const;
+const LINK_KINDS = ['video', 'article', 'post', 'link'] as const;
+const LINK_RESULTS = ['ok', 'partial', 'failed'] as const;
 
 // 每個事件的屬性：宣告的屬性一律必填（標 optional 的可以不帶）、不能多給
 export const TRACK_EVENTS = {
   'app.open': {},
   'screen.view': {},
+  // 發紀錄（14：發紀錄）。`entry` 是從哪裡開始的
+  'cook.start': { entry: e(COOK_ENTRIES) },
+  'cook.photos_picked': { picked: i(11), cancelled: b },
+  'cook.publish': {
+    entry: e(COOK_ENTRIES),
+    photoCount: i(10),
+    hasBody: b,
+    bodyLength: e(['none', 'short', 'long']), // 分界 50 字
+    sourceContinue: b,
+    sourceAdopt: b,
+    sourceAncestor: b,
+    visibility: e(['friends', 'private']),
+    distanceSet: b,
+    newVersion: b,
+  },
+  'cook.abandon': { step: e(['photos', 'write']) },
+  'cook.draft_saved': {},
+  'cook.draft_published': {},
+  // 紀錄：只記改了哪一類
+  'cook.edited': { field: e(['body', 'title', 'links', 'date']) },
+  'cook.starred': {},
+  'cook.deleted': {},
+  'cook.restored': {},
+  'version.branched': {},
+  // 參考連結：不記網址
+  'link.pasted': { kind: e(LINK_KINDS), result: e(LINK_RESULTS), where: e(['cook', 'wish']) },
+  'share_in.received': { kind: e(LINK_KINDS), result: e(LINK_RESULTS) },
+  // 想做
+  'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']) },
+  'wish.cooked': {},
+  'wish.deleted': {},
+  // 新手引導（步驟代碼：歡迎、安裝、發第一道菜、收尾）
   'onboarding.step': {
-    step: e(['vision', 'install', 'done']),
+    step: e(['vision', 'install', 'first_cook', 'done']),
     action: e(['start', 'complete', 'skip']),
   },
-  'error': { kind: e(['photo_upload', 'ai_blocked', 'permission', 'network']) },
+  // 設定：只記改了哪一項，不記值
+  'settings.changed': { key: e(['default_visibility', 'share_wish_default', 'notify', 'theme', 'analytics']) },
+  'error': { kind: e(['photo_upload', 'link_fetch', 'permission', 'network']) },
 } as const satisfies Record<string, Record<string, PropSpec>>;
 
 export type TrackEventName = keyof typeof TRACK_EVENTS;

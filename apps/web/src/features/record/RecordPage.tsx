@@ -13,11 +13,12 @@ import {
   type Visibility,
 } from '../../data/cooks.ts';
 import { useMySettings } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
-import { canPublish, findDishGroup, MAX_PHOTOS, resolveVersion, type VersionPick } from './model.ts';
+import { bodyLengthClass, canPublish, findDishGroup, MAX_PHOTOS, resolveVersion, type VersionPick } from './model.ts';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
 import { usePhotos } from './usePhotos.ts';
@@ -74,6 +75,12 @@ export function RecordPage() {
   const loadedVersionId = useRef<string | null>(null);
   const newVersionId = useRef(newId());
   const started = useRef(false);
+  // 產品事件用：這筆從哪裡開始的、是不是從草稿接回來的、有沒有連著想做
+  const entryRef = useRef<'plus' | 'wish' | 'dish_page' | 'share_in'>(
+    fromRef.current?.wishId ? 'wish' : fromRef.current ? 'share_in' : againRef.current ? 'dish_page' : 'plus',
+  );
+  const resumedRef = useRef(false);
+  const wishLinked = useRef(Boolean(fromRef.current?.wishId));
 
   // ── 開始：剛選好的照片，或讀回草稿 ──
   useEffect(() => {
@@ -82,6 +89,7 @@ export function RecordPage() {
     const picked = takePickedFiles();
     if (picked.length > 0) {
       photos.add(picked);
+      track('cook.start', { entry: entryRef.current });
       if (againRef.current) {
         setTitle(againRef.current.title);
         setPick({ kind: 'existing', id: againRef.current.versionId });
@@ -109,6 +117,8 @@ export function RecordPage() {
         }
         const [rows, srcs] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId)]);
         await photos.load(rows);
+        resumedRef.current = true;
+        if (cook.wish_id) wishLinked.current = true;
         setTitle(cook.title);
         setBody(cook.body ?? '');
         setVisibility(cook.visibility as Visibility);
@@ -126,6 +136,16 @@ export function RecordPage() {
     // 只在進來時跑一次
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cookId]);
+
+  // 離開時還沒發佈、也有內容：記一次放棄（只記停在哪一步）
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  useEffect(
+    () => () => {
+      if (!closed.current && (created.current || latest.current.payload.photos.length > 0)) track('cook.abandon', { step: stageRef.current });
+    },
+    [],
+  );
 
   // 沒有草稿、也沒有暫存的照片：回到 5a-0
   useEffect(() => {
@@ -197,6 +217,7 @@ export function RecordPage() {
         cook = await attempt();
       }
       updatedAt.current = cook.updated_at;
+      if (!created.current) track('cook.draft_saved');
       created.current = true;
       // 想做的 ID 只在第一次存進雲端時送；之後草稿自己記著
       wishPending.current = null;
@@ -258,6 +279,21 @@ export function RecordPage() {
       }
       await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
+      track('cook.publish', {
+        entry: entryRef.current,
+        photoCount: Math.min(photos.items.length, 10),
+        hasBody: body.trim() !== '',
+        bodyLength: bodyLengthClass(body),
+        sourceContinue: false,
+        sourceAdopt: false,
+        sourceAncestor: sources.length > 0,
+        visibility: effectiveVisibility,
+        distanceSet: false,
+        newVersion: Boolean(version && 'new' in version && version.new),
+      });
+      if (effectivePick.kind === 'branch') track('version.branched');
+      if (resumedRef.current) track('cook.draft_published');
+      if (wishLinked.current) track('wish.cooked');
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });

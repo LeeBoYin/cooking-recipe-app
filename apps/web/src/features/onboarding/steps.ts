@@ -1,5 +1,6 @@
-// 新手引導的步驟（12 第三節）。目前只有外框：歡迎、安裝、收尾。最後一步做完才算走完引導。
-export const STEPS = ['vision', 'install', 'done'] as const;
+// 新手引導的步驟（12 第三節）：① 歡迎、② 安裝、⑤ 發第一道菜、⑥ 收尾。③ 建立帳號在登入之前、④ 在階段二。
+// 最後一步做完才算走完引導。
+export const STEPS = ['vision', 'install', 'first_cook', 'done'] as const;
 
 export type StepId = (typeof STEPS)[number];
 

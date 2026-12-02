@@ -15,6 +15,29 @@ describe('validateEvent', () => {
     expect(validateEvent(ev('error', { props: { kind: 'network' } }), NOW)).not.toBeNull();
   });
 
+  it('階段一的事件：發紀錄、想做、設定、參考連結', () => {
+    const ok = (name: string, props?: Record<string, unknown>) => expect(validateEvent(ev(name, props ? { props } : {}), NOW)).not.toBeNull();
+    const bad = (name: string, props?: Record<string, unknown>) => expect(validateEvent(ev(name, props ? { props } : {}), NOW)).toBeNull();
+    ok('cook.start', { entry: 'plus' });
+    bad('cook.start', { entry: '麻婆豆腐' });
+    ok('cook.photos_picked', { picked: 11, cancelled: false });
+    bad('cook.photos_picked', { picked: 12, cancelled: false });
+    const publish = { entry: 'wish', photoCount: 3, hasBody: true, bodyLength: 'long', sourceContinue: false, sourceAdopt: false, sourceAncestor: true, visibility: 'friends', distanceSet: false, newVersion: true };
+    ok('cook.publish', publish);
+    bad('cook.publish', { ...publish, title: '麻婆豆腐' });
+    bad('cook.publish', { ...publish, bodyLength: 120 });
+    ok('cook.abandon', { step: 'write' });
+    ok('cook.edited', { field: 'links' });
+    ok('link.pasted', { kind: 'video', result: 'partial', where: 'wish' });
+    bad('link.pasted', { kind: 'video', result: 'partial', where: 'wish', url: 'https://example.com' });
+    ok('wish.add', { entry: 'manual' });
+    ok('settings.changed', { key: 'theme' });
+    bad('settings.changed', { key: 'theme', value: 'dark' });
+    ok('onboarding.step', { step: 'first_cook', action: 'skip' });
+    ok('error', { kind: 'link_fetch' });
+    bad('error', { kind: 'ai_blocked' });
+  });
+
   it('不在白名單的名稱、已拿掉的事件被擋', () => {
     expect(validateEvent(ev('app.hack'), NOW)).toBeNull();
     expect(validateEvent(ev('chat.start'), NOW)).toBeNull();

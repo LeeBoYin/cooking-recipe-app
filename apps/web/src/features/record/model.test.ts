@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
-import { canPublish, findDishGroup, MAX_PHOTOS, movePhoto, resolveVersion, takePicked } from './model.ts';
+import { bodyLengthClass, canPublish, findDishGroup, MAX_PHOTOS, movePhoto, resolveVersion, takePicked } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -52,5 +52,14 @@ describe('canPublish', () => {
     expect(canPublish({ title: ' ', photoCount: 1, allUploaded: true })).toBe(false);
     expect(canPublish({ title: 'a', photoCount: 0, allUploaded: true })).toBe(false);
     expect(canPublish({ title: 'a', photoCount: 1, allUploaded: false })).toBe(false);
+  });
+});
+
+describe('bodyLengthClass', () => {
+  it('沒寫、短、長，分界 50 字', () => {
+    expect(bodyLengthClass('  ')).toBe('none');
+    expect(bodyLengthClass('好吃')).toBe('short');
+    expect(bodyLengthClass('字'.repeat(49))).toBe('short');
+    expect(bodyLengthClass('字'.repeat(50))).toBe('long');
   });
 });

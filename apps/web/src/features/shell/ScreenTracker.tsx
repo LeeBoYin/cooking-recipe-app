@@ -6,7 +6,16 @@ import { startTracking, trackScreen } from '../../data/track.ts';
 // 路徑 → 固定的畫面代碼（14 的 `screen`）。只用路徑的形狀，不帶 ID 或任何內容；沒列到的算 other
 const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/$/, 'home'],
+  [/^\/dishes$/, 'mine'],
+  [/^\/wishes$/, 'wishes'],
   [/^\/me$/, 'me'],
+  [/^\/settings$/, 'settings'],
+  [/^\/trash$/, 'trash'],
+  [/^\/drafts$/, 'drafts'],
+  [/^\/record(\/[^/]+)?$/, 'record'],
+  [/^\/cook\/[^/]+$/, 'cook'],
+  [/^\/history\/[^/]+$/, 'history'],
+  [/^\/share$/, 'share'],
 ];
 
 export function screenOf(pathname: string): TrackScreen {

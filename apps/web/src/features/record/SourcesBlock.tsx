@@ -15,12 +15,12 @@ export function SourcesBlock({ sources, onChange }: { sources: Ancestor[]; onCha
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const resolve = useResolveLink();
+  const resolve = useResolveLink('cook');
 
   const submit = async () => {
     setError(null);
     try {
-      const ancestor = await resolve.mutateAsync(url.trim());
+      const ancestor = await resolve.mutateAsync({ url: url.trim() });
       if (sources.some((s) => s.id === ancestor.id)) {
         setError(t('record.sources.duplicate'));
         return;

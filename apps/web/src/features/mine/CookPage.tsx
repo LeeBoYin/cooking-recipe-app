@@ -17,6 +17,7 @@ import {
   type Visibility,
 } from '../../data/cooks.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -90,6 +91,7 @@ export function CookPage() {
   const toggleStar = async () => {
     try {
       await starCook(versionId, starred ? null : id);
+      if (!starred) track('cook.starred');
       invalidate();
       toast(t(starred ? 'cook.unstarred.toast' : 'cook.starred.toast'));
     } catch {
@@ -100,6 +102,7 @@ export function CookPage() {
   const remove = async () => {
     try {
       await deleteCook(id);
+      track('cook.deleted');
       invalidate();
       void navigate(`/history/${versionId}`, { replace: true });
       toast(t('cook.deleted'), {
@@ -108,6 +111,7 @@ export function CookPage() {
           onClick: () => {
             restoreCook(id).then(
               () => {
+                track('cook.restored');
                 invalidate();
                 toast(t('cook.restored'));
               },
@@ -253,12 +257,18 @@ function EditView({
   const save = async () => {
     setBusy(true);
     try {
+      const nextBody = body.trim() === '' ? null : body;
       await updateCook(
         cook.id,
         cook.updated_at,
-        { title: title.trim(), body: body.trim() === '' ? null : body, cooked_on: cookedOn, visibility },
+        { title: title.trim(), body: nextBody, cooked_on: cookedOn, visibility },
         sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
       );
+      // 只記改了哪一類，不記內容
+      if (title.trim() !== cook.title) track('cook.edited', { field: 'title' });
+      if (nextBody !== (cook.body ?? null)) track('cook.edited', { field: 'body' });
+      if (cookedOn !== cook.cooked_on) track('cook.edited', { field: 'date' });
+      if (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join()) track('cook.edited', { field: 'links' });
       onSaved();
     } catch (e) {
       if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));

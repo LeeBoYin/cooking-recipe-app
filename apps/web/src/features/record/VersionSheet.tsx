@@ -31,7 +31,7 @@ export function VersionSheet({
           <h2 className="m-0 text-card-title font-bold">{t('record.version.title')}</h2>
           <ListGroup>
             {group.versions.map((v) => (
-              <ListRow key={v.version_id} label={v.name} value={t('record.version.count', { count: v.cook_count })} onClick={() => { onPick({ kind: 'existing', id: v.version_id }); close(); }}>
+              <ListRow key={v.version_id} label={v.name} onClick={() => { onPick({ kind: 'existing', id: v.version_id }); close(); }}>
                 {value === v.version_id && <span aria-hidden className="text-brand-text">✓</span>}
               </ListRow>
             ))}

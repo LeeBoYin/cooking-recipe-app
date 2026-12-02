@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { newId } from '@zhusha/core';
 import { useNavigate } from 'react-router';
 import { listDrafts } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
-import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
+import { startRecord } from '../record/startRecord.ts';
 import { WishSheet } from '../wish/WishSheet.tsx';
 
 // 「＋」打開的面板：發一筆紀錄、收進想做（02 資訊架構）。
@@ -27,20 +26,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
             <ListRow
               label={t('add.record')}
               icon="camera"
-              onClick={() =>
-                // 要在點擊的事件裡同步開選擇器，iPhone 才肯開
-                openPhotoPicker(
-                  (files) => {
-                    setPickedFiles(files);
-                    close();
-                    void navigate(`/record/${newId()}`);
-                  },
-                  () => {
-                    close();
-                    void navigate('/record');
-                  },
-                )
-              }
+              onClick={() => startRecord(navigate, close)}
             />
             {latestDraft && (
               <ListRow
