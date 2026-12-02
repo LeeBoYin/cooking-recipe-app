@@ -281,7 +281,7 @@
 | `cook_sources` 新增 | `continue` 每筆最多一個；來源紀錄的作者不是自己、比這筆早發佈；欄位依 `kind` 對得上 |
 | `versions` 修改 `starred_cook_id` | 指向的紀錄要屬於這個版本 |
 | `comments` 新增 | 回覆只能一層、在同一則動態 |
-| `notifications` 新增、合併更新 | Realtime 推給收件人，「我的」分頁出現圓點 |
+| `notifications` 新增、合併更新 | Realtime 推給收件人，「我」分頁出現圓點 |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
 | `admin_audit_logs` 修改、刪除 | 擋下 |
 

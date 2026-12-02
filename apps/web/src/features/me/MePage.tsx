@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
-import { listDrafts } from '../../data/cooks.ts';
 import { signOut, useSession } from '../../data/auth.ts';
 import { useAvatar, useMyIdentity, useSetAvatar, useUpdateDisplayName } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
@@ -14,23 +11,18 @@ import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
-import { MyDishes } from '../mine/MyDishes.tsx';
-import { WishList } from '../wish/WishList.tsx';
 import { maskEmail } from './maskEmail.ts';
 
 const NAME_MAX = 20;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
-// 「我的」頁（02 資訊架構）：頭像與暱稱、安裝、帳號
+// 「我」分頁（02 資訊架構）：頭像與暱稱、外觀、安裝、帳號
 export function MePage() {
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
   const rename = useUpdateDisplayName();
   const session = useSession();
-  const navigate = useNavigate();
-  const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
-  const [tab, setTab] = useState<'mine' | 'wish' | 'friends'>('mine');
   const theme = useTheme();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
@@ -144,32 +136,6 @@ export function MePage() {
 
       {setAvatar.isError && (
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
-      )}
-
-      {/* 有草稿時才出現的一列；沒有就不出現，也不顯示數量 */}
-      {(drafts.data?.length ?? 0) > 0 && (
-        <ListGroup>
-          <ListRow icon="edit" label={t('mine.drafts')} onClick={() => void navigate('/drafts')} />
-        </ListGroup>
-      )}
-
-      <Tabs
-        variant="underline"
-        label={t('mine.tab.label')}
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'mine', label: t('mine.tab.mine') },
-          { id: 'wish', label: t('mine.tab.wish') },
-          { id: 'friends', label: t('mine.tab.friends') },
-        ]}
-      />
-      {tab === 'mine' ? (
-        <MyDishes />
-      ) : tab === 'wish' ? (
-        <WishList />
-      ) : (
-        <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('mine.tab.soon')}</p>
       )}
 
       <div className="flex flex-col gap-1.5">

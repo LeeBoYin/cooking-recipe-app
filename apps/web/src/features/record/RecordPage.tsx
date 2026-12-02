@@ -259,6 +259,7 @@ export function RecordPage() {
       await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
+      void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       setCelebrating(true);

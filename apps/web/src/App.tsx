@@ -12,6 +12,8 @@ import { CookPage } from './features/mine/CookPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
+import { MinePage } from './features/mine/MinePage.tsx';
+import { WishesPage } from './features/wish/WishesPage.tsx';
 import { SharePage } from './features/wish/SharePage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
@@ -59,6 +61,8 @@ const signedInRoutes = (
       </Route>
       <Route element={<AppShell />}>
         <Route index element={<FeedPage />} />
+        <Route path="dishes" element={<MinePage />} />
+        <Route path="wishes" element={<WishesPage />} />
         <Route path="me" element={<MePage />} />
         <Route path="*" element={<Placeholder />} />
       </Route>

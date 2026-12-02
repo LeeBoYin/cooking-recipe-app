@@ -941,7 +941,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 下次發紀錄時該問的下次試試 | `try_laters (user_id, status)` |
 | 看朋友的紀錄時找比較 | `version_comparisons (version_a_id)`、`version_comparisons (version_b_id)` |
 | 一則動態的反應與留言 | `reactions (post_id)`、`comments (post_id, created_at) WHERE deleted_at IS NULL` |
-| 通知（「我的」的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
+| 通知（「我」的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
 | 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；PGroonga 全文索引，不能用時退回 `pg_trgm` |
 | 產品事件 | `product_events (at)`；量大時改成依月份分割資料表 |
 
