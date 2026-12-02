@@ -141,3 +141,12 @@ Deno.test('輸入格式不對就不處理', () => {
   assert(!parseOrganizeContext({ ...CTX, ingredients: [{ id: 1 }] }).ok);
   assert(!parseOrganizeContext(null).ok);
 });
+
+Deno.test('「用了」的菜名放進給 AI 的文字，不算根據', () => {
+  const p = buildOrganizePrompt({ ...CTX, uses: ['青醬', '肉燥'] });
+  assert(String(p.messages[0]!.content).includes('<用了>\n- 青醬\n- 肉燥\n</用了>'));
+  assertEquals(String(buildOrganizePrompt({ ...CTX, uses: [] }).messages[0]!.content).includes('<用了>'), false);
+  const ctx = { ...CTX, cook: { title: '青醬義大利麵', body: '照著做。' }, compare: [], compare_ids: [], uses: ['加薑的青醬'] };
+  const r = checkOrganizeOutput(ctx, out({ changes: [change({ ingredientId: 'ginger', label: '加薑' })] }));
+  assertEquals([r.changes.length, r.dropped], [0, 1]);
+});

@@ -11,6 +11,7 @@ import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import type { UsedItem } from '../uses/model.ts';
 import { SourcesBlock } from './SourcesBlock.tsx';
 import type { PhotoItem } from './usePhotos.ts';
 
@@ -39,6 +40,10 @@ export function WriteStage(props: {
   onBody: (v: string) => void;
   sources: Ancestor[];
   onSources: (v: Ancestor[]) => void;
+  uses: UsedItem[];
+  onUses: (v: UsedItem[]) => void;
+  cookId: string;
+  cookedOn: string;
   visibility: Visibility;
   onVisibility: () => void;
   versionGroup: MyDish | null;
@@ -172,7 +177,14 @@ export function WriteStage(props: {
           />
         </div>
 
-        <SourcesBlock sources={props.sources} onChange={props.onSources} />
+        <SourcesBlock
+          sources={props.sources}
+          onChange={props.onSources}
+          uses={props.uses}
+          onUsesChange={props.onUses}
+          selfId={props.cookId}
+          cookedOn={props.cookedOn}
+        />
 
         <ListGroup>
           {props.versionGroup && props.versionName && (

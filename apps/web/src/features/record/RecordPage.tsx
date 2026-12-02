@@ -7,6 +7,7 @@ import {
   getCook,
   getCookPhotos,
   getCookSources,
+  getCookUses,
   listMyDishes,
   publishCook,
   saveCook,
@@ -16,6 +17,8 @@ import { useMySettings } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
+import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
+import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
 import { bodyLengthClass, canPublish, findDishGroup, MAX_PHOTOS, resolveVersion, type VersionPick } from './model.ts';
@@ -62,6 +65,8 @@ export function RecordPage() {
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<Visibility | null>(null);
   const [sources, setSources] = useState<Ancestor[]>([]);
+  const [uses, setUses] = useState<UsedItem[]>([]);
+  const [cookedOn, setCookedOn] = useState(() => todayLocal());
   const [pick, setPick] = useState<VersionPick>({ kind: 'auto' });
   const [sheet, setSheet] = useState<'version' | 'visibility' | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -116,7 +121,7 @@ export function RecordPage() {
           void navigate('/', { replace: true });
           return;
         }
-        const [rows, srcs] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId)]);
+        const [rows, srcs, usedRows] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId)]);
         await photos.load(rows);
         resumedRef.current = true;
         if (cook.wish_id) wishLinked.current = true;
@@ -125,6 +130,8 @@ export function RecordPage() {
         setBody(cook.body ?? '');
         setVisibility(cook.visibility as Visibility);
         setSources(srcs.flatMap((s) => (s.ancestors ? [s.ancestors] : [])));
+        setUses(usedRows.filter((u) => u.direction === 'uses').map(fromCookUse));
+        setCookedOn(cook.cooked_on);
         updatedAt.current = cook.updated_at;
         loadedVersionId.current = cook.version_id;
         if (cook.version_id) newVersionId.current = cook.version_id;
@@ -188,7 +195,7 @@ export function RecordPage() {
     fields: { title, occasion, body, ...(visibility ? { visibility } : {}) },
     version,
     photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
-    sources: sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
+    sources: [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
   };
   const signature = JSON.stringify(payload);
   const latest = useRef({ payload, signature });
@@ -200,7 +207,7 @@ export function RecordPage() {
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<number | undefined>(undefined);
 
-  const hasContent = payload.photos.length > 0 || title.trim() !== '' || occasion.trim() !== '' || body.trim() !== '' || sources.length > 0;
+  const hasContent = payload.photos.length > 0 || title.trim() !== '' || occasion.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0;
 
   const runSave = useCallback(async (): Promise<boolean> => {
     const { payload: p, signature: sig } = latest.current;
@@ -310,6 +317,8 @@ export function RecordPage() {
         toast(t('record.photos.waiting'));
       } else if (e instanceof CookError && e.code === 'cook_conflict') {
         toast(t('record.write.conflict'));
+      } else if (e instanceof CookError && e.code === 'source_invalid') {
+        toast(sourceInvalidMessage(e));
       } else {
         toast(t('record.write.publishFailed'));
       }
@@ -358,6 +367,10 @@ export function RecordPage() {
           onBody={setBody}
           sources={sources}
           onSources={setSources}
+          uses={uses}
+          onUses={setUses}
+          cookId={cookId}
+          cookedOn={cookedOn}
           visibility={effectiveVisibility}
           onVisibility={() => setSheet('visibility')}
           versionGroup={group}

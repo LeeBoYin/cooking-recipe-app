@@ -42,11 +42,10 @@ export interface PhotoInput {
   taken_at?: string | null;
 }
 
-// 參考了的完整清單。階段一只有外面的連結（ancestor）
-export interface SourceInput {
-  kind: 'ancestor';
-  ancestor_id: string;
-}
+// 參考了的完整清單。階段一有外面的連結（ancestor）與用了自己做過的某一批（uses）
+export type SourceInput =
+  | { kind: 'ancestor'; ancestor_id: string }
+  | { kind: 'uses'; source_cook_id: string };
 
 export interface SaveCookInput {
   id: string;
@@ -75,6 +74,7 @@ export type CookErrorCode =
   | 'photo_id_taken'
   | 'ancestor_not_found'
   | 'source_kind_not_supported'
+  | 'source_invalid' // 「用了」的來源不合規則，見 detail.source
   | 'text_too_long' // 見 field、limit、over
   | 'wish_not_found'
   | 'wish_id_taken'
@@ -116,6 +116,7 @@ const KNOWN: ReadonlySet<string> = new Set<CookErrorCode>([
   'photo_id_taken',
   'ancestor_not_found',
   'source_kind_not_supported',
+  'source_invalid',
   'wish_not_found',
   'wish_id_taken',
   'wish_title_required',
@@ -142,6 +143,8 @@ export function toCookError(error: { code?: string; message?: string; details?: 
       .filter((x): x is 'title' | 'version' | 'photos' => x === 'title' || x === 'version' || x === 'photos');
     return new CookError('cook_incomplete', { missing });
   }
+  // 「用了」不合規則：field 是原因（not_found、too_late、self、duplicate、too_many）
+  if (name === 'source_invalid') return new CookError('source_invalid', { field: (error.details ?? '').trim() });
   if (name === 'invalid_argument') return new CookError('invalid_argument', { field: message.split(':')[1]?.trim() });
   if (name.startsWith('photo_file_missing')) return new CookError('photo_file_missing');
   if (KNOWN.has(name)) return new CookError(name as CookErrorCode);
@@ -323,6 +326,24 @@ export async function getCookPhotos(cookId: string): Promise<CookPhoto[]> {
     .order('sort_order');
   if (error) throw error;
   return data;
+}
+
+// 一筆紀錄的「用了」（direction = 'uses'）與反向的「用在」（'used_in'，只列看得到的）。
+// is_deleted：來源已刪除或變墓碑，菜名與日期是 null
+export interface CookUse {
+  direction: 'uses' | 'used_in';
+  source_id: string;
+  cook_id: string | null;
+  title: string | null;
+  occasion: string | null;
+  cooked_on: string | null;
+  thumb_path: string | null;
+  is_deleted: boolean;
+}
+
+export async function getCookUses(cookId: string): Promise<CookUse[]> {
+  const data = await unwrap(supabase().rpc('cook_uses', { p_cook_id: cookId }));
+  return data as unknown as CookUse[];
 }
 
 export type CookSourceWithAncestor = CookSource & { ancestors: Ancestor | null };

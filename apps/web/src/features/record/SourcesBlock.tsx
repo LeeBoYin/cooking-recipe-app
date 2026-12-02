@@ -1,18 +1,38 @@
 import { useState } from 'react';
 import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
-import { useResolveLink } from '../../data/hooks.ts';
+import { usePhotoUrls, useResolveLink } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { MAX_USES, type UsedItem } from '../uses/model.ts';
+import { UsedCookRow } from '../uses/UsedCookRow.tsx';
+import { UsesSheet } from '../uses/UsesSheet.tsx';
 
 const FIELD = 'h-12 min-w-0 flex-1 rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
-// 17〈「參考了」區塊〉：階段一只有連結。每個來源一列（左邊標「連結」、右邊 ✕），最後一列「＋ 貼參考連結」。
+// 17〈「參考了」區塊〉：階段一有連結與用了。每個來源一列（左邊標「連結」或「用了」、右邊 ✕），最後兩列「＋ 貼參考連結」「＋ 用了我做的…」（用了滿 5 個時後者隱藏）。
 // 沒有任何來源時只剩標題與那一列，說明文字隱藏。
-export function SourcesBlock({ sources, onChange }: { sources: Ancestor[]; onChange: (next: Ancestor[]) => void }) {
+export function SourcesBlock({
+  sources,
+  onChange,
+  uses,
+  onUsesChange,
+  selfId,
+  cookedOn,
+}: {
+  sources: Ancestor[];
+  onChange: (next: Ancestor[]) => void;
+  uses: UsedItem[];
+  onUsesChange: (next: UsedItem[]) => void;
+  // 這一筆自己的 ID 與做的日期：挑「用了」時不列自己、不列比這一筆晚做的
+  selfId: string;
+  cookedOn: string;
+}) {
   const [adding, setAdding] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const usedUrls = usePhotoUrls(uses.flatMap((u) => (u.thumbPath && !u.deleted ? [u.thumbPath] : [])));
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const resolve = useResolveLink('cook');
@@ -60,6 +80,22 @@ export function SourcesBlock({ sources, onChange }: { sources: Ancestor[]; onCha
             </button>
           </div>
         ))}
+        {uses.map((u) => (
+          <div key={u.key} className="flex items-center gap-2 p-2">
+            <Tag kind="type" className="shrink-0">{t('record.sources.uses')}</Tag>
+            <div className="min-w-0 flex-1">
+              <UsedCookRow item={u} url={u.thumbPath ? usedUrls.data?.[u.thumbPath] : undefined} />
+            </div>
+            <button
+              type="button"
+              aria-label={t('record.sources.remove')}
+              onClick={() => onUsesChange(uses.filter((x) => x.key !== u.key))}
+              className="flex size-11 shrink-0 items-center justify-center border-0 bg-transparent text-ink-muted"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+        ))}
         {adding ? (
           <form
             className="flex flex-col gap-2 p-2"
@@ -96,8 +132,27 @@ export function SourcesBlock({ sources, onChange }: { sources: Ancestor[]; onCha
             {t('record.sources.add')}
           </button>
         )}
+        {uses.length < MAX_USES && (
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            className="flex min-h-12 w-full items-center gap-2 border-0 bg-transparent px-3 text-left font-[inherit] text-list text-ink-muted"
+          >
+            <Icon name="plus" size={20} />
+            {t('record.sources.addUses')}
+          </button>
+        )}
       </div>
-      {sources.length > 0 && <p className="m-0 mt-1 text-small text-ink-muted">{t('record.sources.note')}</p>}
+      {picking && (
+        <UsesSheet
+          selfId={selfId}
+          cookedOn={cookedOn}
+          selected={uses}
+          onPick={(item) => onUsesChange([...uses, item])}
+          onClose={() => setPicking(false)}
+        />
+      )}
+      {sources.length + uses.length > 0 && <p className="m-0 mt-1 text-small text-ink-muted">{t('record.sources.note')}</p>}
     </div>
   );
 }
