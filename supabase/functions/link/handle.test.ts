@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { handleLink, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
+import { handleLink, upsertAncestorArgs, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z');
 
@@ -196,4 +196,25 @@ Deno.test('資料庫出錯回 500', async () => {
   const s = setup();
   s.deps.find = () => Promise.reject(new Error('db'));
   assertEquals(await handleLink(s.deps, body('https://example.com/a')), { status: 500, error: 'server_error' });
+});
+
+Deno.test('upsert_ancestor 的參數：空值是 null、不是 undefined，九個參數都在', () => {
+  const args = upsertAncestorArgs({
+    key: 'web:example.com',
+    url: 'https://example.com',
+    kind: 'link',
+    title: null,
+    thumbnailUrl: null,
+    siteName: null,
+    domain: 'example.com',
+    embeddable: false,
+    fetchStatus: 'failed',
+  });
+  assertEquals(Object.keys(args).sort(), [
+    'p_domain', 'p_embeddable', 'p_fetch_status', 'p_key', 'p_kind',
+    'p_site_name', 'p_thumbnail_url', 'p_title', 'p_url',
+  ]);
+  assertEquals(args.p_title, null);
+  assertEquals(args.p_thumbnail_url, null);
+  assertEquals(args.p_site_name, null);
 });

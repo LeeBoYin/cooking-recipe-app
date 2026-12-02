@@ -1,7 +1,7 @@
 // link（16 第六節、04 ADR-22）：解析參考連結，存成全站共用的祖先並回傳卡片。
 // 已登入且啟用中的人才能呼叫；抓外面網頁的防護在 ssrf.ts，流程在 handle.ts。
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { handleLink, RATE_PER_HOUR, RATE_PER_MINUTE, type AncestorRow } from './handle.ts';
+import { handleLink, RATE_PER_HOUR, RATE_PER_MINUTE, upsertAncestorArgs, type AncestorRow } from './handle.ts';
 import { denoResolver } from './ssrf.ts';
 
 const CORS = {
@@ -55,17 +55,7 @@ Deno.serve(async (req) => {
         return row && row.id ? row : null;
       },
       async upsert(i) {
-        const { data, error } = await client.rpc('upsert_ancestor', {
-          p_key: i.key,
-          p_url: i.url,
-          p_kind: i.kind,
-          p_title: i.title ?? undefined,
-          p_thumbnail_url: i.thumbnailUrl ?? undefined,
-          p_site_name: i.siteName ?? undefined,
-          p_domain: i.domain,
-          p_embeddable: i.embeddable,
-          p_fetch_status: i.fetchStatus,
-        });
+        const { data, error } = await client.rpc('upsert_ancestor', upsertAncestorArgs(i));
         if (error) {
           console.error('link: upsert_ancestor failed', error.code);
           throw new Error('upsert_ancestor');
