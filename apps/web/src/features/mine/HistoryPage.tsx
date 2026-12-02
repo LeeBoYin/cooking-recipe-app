@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { Tag } from '../../ui/Tag.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
@@ -28,6 +29,9 @@ export function startAgain(navigate: ReturnType<typeof useNavigate>, versionId: 
     () => void navigate('/record', { state }),
   );
 }
+
+// 整理過的差異標籤（背景整理的結果，03）：時間軸每一筆最多顯示幾個
+const MAX_DIFF_LABELS = 4;
 
 // 7 成長紀錄：標星那次的代表照、直的時間軸（新的在上）、底部「又做了一次」
 export function HistoryPage() {
@@ -155,6 +159,13 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
             {entry.is_starred && <Icon name="star" size={14} className="fill-current text-brand-text" />}
           </span>
           <span className="line-clamp-2 text-list">{oneLiner(entry)}</span>
+          {entry.diff && entry.diff.labels.length > 0 && (
+            <span className="mt-0.5 flex flex-wrap gap-1">
+              {entry.diff.labels.slice(0, MAX_DIFF_LABELS).map((label, i) => (
+                <Tag key={`${i}-${label}`} kind="method">{label}</Tag>
+              ))}
+            </span>
+          )}
         </span>
       </Link>
     </li>

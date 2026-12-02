@@ -3,6 +3,7 @@
 // 字串限制（minLength、maxLength）、minItems 只能 0 或 1（maxItems 也算不支援）、oneOf、not、遞迴、
 // 與 type／properties 放在同一層的 anyOf、additionalProperties 以外的值。這些限制改由各任務的 check.ts 或輸出驗證做。
 import { assert } from 'jsr:@std/assert@1';
+import { OUTPUT_SCHEMA as ORGANIZE_COOK_SCHEMA } from '../../background-jobs/organize.ts';
 import { badRequestDetail } from './claude.ts';
 
 const FORBIDDEN = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'maxItems', 'uniqueItems', 'oneOf', 'not', 'patternProperties', 'minProperties', 'maxProperties', '$ref', '$defs', 'definitions'];
@@ -35,4 +36,8 @@ Deno.test('400 的細節：類型與訊息，訊息只留前 300 字', () => {
   const d = badRequestDetail({ error: { type: 'error', error: { type: 'invalid_request_error', message: long } } });
   assert(d.type === 'invalid_request_error' && [...d.message].length === 300);
   assert(badRequestDetail({ message: 'boom' }).type === 'unknown');
+});
+
+Deno.test('organize_cook 的輸出格式沒有不支援的關鍵字', () => {
+  assert(unsupported(ORGANIZE_COOK_SCHEMA).length === 0, unsupported(ORGANIZE_COOK_SCHEMA).join('\n'));
 });

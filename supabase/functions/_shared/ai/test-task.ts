@@ -1,4 +1,4 @@
-// 測試用的任務定義：真正的任務（organize_cook、compare_versions）還沒實作，用它走一遍主流程。
+// 測試用的任務定義：主流程（pipeline）的測試用的假任務，借用 organize_cook 的名字；真正的 organize_cook 在 background-jobs/organize.ts。
 import type { AiContext, Deps, TaskDefinition } from './pipeline.ts';
 
 export const OK_CTX: AiContext = { status: 'active', ai_paused: false, plan: 'free', ai_enabled: true };

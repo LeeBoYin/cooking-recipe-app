@@ -666,6 +666,9 @@ isOneToOne: false
 "complete_invite_signup":
 { Args: { "p_display_name"?: string,"p_invite_id": string,"p_timezone"?: string,"p_user_id": string }; Returns: undefined
                            },
+"complete_organize_cook":
+{ Args: { "p_job": string,"p_result"?: Json }; Returns: string
+                           },
 "create_invite":
 { Args: { "p_befriend_inviter"?: boolean,"p_email": string,"p_id": string,"p_invited_by"?: string,"p_note"?: string,"p_plan"?: string }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
@@ -720,6 +723,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
             }[]
+                           },
+"organize_cook_context":
+{ Args: { "p_job": string }; Returns: Json
                            },
 "publish_cook":
 { Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: {
