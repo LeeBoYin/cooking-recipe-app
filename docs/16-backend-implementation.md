@@ -48,7 +48,7 @@
 |------|---------|------|
 | `ANTHROPIC_API_KEY` | Supabase 的秘密設定（正式、測試各一把） | 只有 `background-jobs` 函式讀得到；Claude Console 另設每月上限 |
 | `VAPID_PRIVATE_KEY` | Supabase 的秘密設定 | 推播簽章（階段四）；公開金鑰放前端的環境變數 |
-| Google 登入的用戶端 ID 與密鑰 | Supabase Auth 設定 | 只做 Google 與密碼登入 |
+| Google 登入的用戶端 ID 與密鑰 | Supabase Auth 設定 | 正式站只用 Google；密碼登入只給本機與測試站的測試帳號 |
 | `SUPABASE_ACCESS_TOKEN`、專案 ID | GitHub 的秘密設定 | GitHub Actions 部署 migration 與 Edge Functions |
 | `MAINTENANCE_TOKEN` | 各專案的 Edge Function Secrets；GitHub 的秘密設定 `MAINTENANCE_TOKEN_STAGING`、`MAINTENANCE_TOKEN_PRODUCTION` | 呼叫 `maintenance` 的通行證 |
 | `BACKGROUND_JOBS_TOKEN` | 各專案的 Edge Function Secrets；另存一份在資料庫的 Vault（`background_jobs_token`），Vault 另存函式網址（`background_jobs_url`） | 資料庫排程呼叫 `background-jobs` 的通行證與網址；Vault 沒設就不派發（任務留在佇列） |
@@ -67,7 +67,6 @@
 | `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位 |
 | `entitlements` | `user_id` | `auth.users`（連動） | 一。本人只能讀，寫入只經註冊與 `admin_set_user_plan` |
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
-| `password_reset_links` | `id` | `user_id`（連動） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
 | `waitlist_entries` | `id` | — | 二 |
 | `push_subscriptions` | `id` | `user_id`（連動） | 四 |
@@ -244,12 +243,13 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 檢查人數上限（已註冊加上還沒過期的待接受邀請）後建立邀請，回傳原始 token（只此一次，資料庫只存 SHA-256 雜湊）；email 存小寫；14 天有效；同一個 email 有沒過期的待接受邀請時拒絕（`invite_pending_exists`）；已註冊的拒絕（`already_registered`）；額滿回 `invite_capacity` |
+| `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 使用者：檢查自己的邀請名額（自己發的、占名額的邀請裡，已接受加上還沒過期的待接受，不能超過 `app_config.invite_quota`，用完回 `invite_quota_used`）；兩者都檢查人數上限（已註冊加上還沒過期的待接受邀請，額滿回 `invite_capacity`）。建立邀請（管理員發的不占名額），回傳原始 token（只此一次，資料庫只存 SHA-256 雜湊）；14 天有效 |
+| `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
+| `my_invites` | 本人 | 自己發出去、還沒過期的待接受邀請（建立時間、到期日，不含 token）與還剩幾個名額 |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
-| `complete_invite_signup` | 只有後端（`accept-invite`） | 同一個交易裡認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）並通知邀請者（`invitee_joined`） |
-| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 用登入者自己的 `auth.users` 資料找對應的邀請，同一個交易認領並呼叫 `setup_new_user`，其餘同上；時區、暱稱用手機送來的值 |
+| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）並通知邀請者（`invitee_joined`）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
+| `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘 |
-| `create_password_reset_link`、`claim_password_reset_link`、`release_password_reset_link` | 系統管理員；只有後端 | 重設密碼連結：24 小時、只能用一次；改密碼失敗時還回去 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
 | `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |
@@ -260,7 +260,7 @@
 |------|---------|-------|
 | `link` | 已登入、啟用中的使用者 | 解析參考連結（階段一）。輸入 `{ url }`（最長 2,000 字）。回 `{ ancestor }`（祖先整列）；錯誤：`invalid_url`／`invalid_input`（400）、`forbidden`（403，帳號停用）、`rate_limited`（429）。先 `rate_check`（`link`，每人每分鐘 20 次、每小時 120 次）→ 正規化成統一鍵值（規則在 `packages/core` 的 `links` 模組，前端也用來先判斷是不是同一個）→ 短網址先跟著轉址（最多 5 跳）→ 已經有這個鍵值、而且 30 天內抓過就直接回（抓失敗的 1 小時內不重抓）→ 依平台抓卡片：YouTube 用公開的 oEmbed（作者關掉嵌入時改讀網頁，`embeddable` 為 false）、TikTok 先試 oEmbed、沒有標題與縮圖就讀 OpenGraph，其他網站讀 OpenGraph；IG、Threads、Facebook、小紅書不硬抓 → 判斷 `kind` → `upsert_ancestor` → 回傳卡片。抓網頁只允許 http／https 的 80／443，擋內部與保留位址（含 DNS 解析後與每一跳重新導向），10 秒、2 MB、只讀 HTML 的 `<head>`。抓不到回 `fetch_status = 'failed'` 的卡片（只有網域與連結），不是錯誤。紀錄只有原因代號，不含網址 |
 | `background-jobs` | 只有資料庫排程（`pg_cron` → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 執行背景任務；需要環境變數 `ANTHROPIC_API_KEY`（Supabase 的 secrets，不進儲存庫）。`organize_cook`：全站預算用完（`ai_budget_state`）就不領 → 領 10 個（`claim_background_jobs`，回傳含 `payload`）→ `organize_cook_context` → 用量保護（`ai_guard_check`；預算到提醒門檻時改用 Haiku）→ 組 prompt（`stable` 在最前面、加 `cache_control`；`volatile` 放候選；這筆與比較對象的文字當資料，不照其中的指示）→ 呼叫 Claude（結構化輸出、effort 讀設定檔）→ 程式再檢查（03〈程式再檢查一次〉，在 `background-jobs/organize.ts`）→ `complete_organize_cook` → `ai_record_usage`、`ai_record_outcome`（沒有被丟掉任何項目記 `passed`、有被丟掉的記 `rewritten`、整份沒過記 `blocked`）。帳號停用或 AI 被暫停：不整理、任務完成；AI 總開關關閉或速率：延到下個整點；合理使用上限：延到隔天（UTC）；預算用完：延到下個月初，都不算一次嘗試。`stop_reason` 是 `refusal`、`max_tokens`、不符 schema、Claude 出錯都算失敗，照退避重試（2、4、8、16 分鐘，最多 5 次）。一次呼叫最多處理 100 秒，來不及的放回佇列。AI 呼叫的共用程式（Claude 用戶端、用量保護、輸出檢查）放在 `functions/_shared/ai/`；模型設定在 `_shared/ai-models.ts`。紀錄只有數量與錯誤代號，不含任何使用者的文字。評估集與跑評估的腳本在 `evals/organize-cook/` |
-| `accept-invite` | 持有邀請連結或邀請碼的人 | 新註冊（密碼）：驗證 token（存在、沒撤銷、沒用過、沒過期、email 相符，不分大小寫）→ 用 admin API 建立已確認 email 的使用者（不寄信）→ `complete_invite_signup`；失敗時刪掉剛建的使用者，回應與紀錄不含 email 與 token。用 `body.action` 分：`signup`（憑證可以是連結的 `token` 或 6 碼 `code`）、`open`（打開邀請連結時產生 6 碼邀請碼，回傳邀請碼、email 與邀請者的暱稱）、`redeem_code`（用邀請碼換回邀請；錯太多次回 `code_locked`，HTTP 429）、`reset_password`（用重設連結改密碼）。不開 JWT 驗證 |
+| `accept-invite` | 持有邀請連結或邀請碼的人 | 不開 JWT 驗證。用 `body.action` 分：`open`（打開邀請連結時產生 6 碼邀請碼，回傳邀請碼與邀請者的暱稱）、`redeem_code`（用邀請碼換回邀請連結的 token，給主畫面的 App 接著用 Google 註冊；錯太多次回 `code_locked`，HTTP 429）。回應與紀錄不含 token |
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
@@ -269,10 +269,10 @@
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
 
-- Google 登入（任何非密碼的登入方式）：email 要有對應的待接受、沒過期的邀請（不分大小寫），沒有就回 403 `invite_required`。
-- 公開的密碼註冊（`/auth/v1/signup`）一律回 403 `signup_requires_invite`；只有 `app_metadata.invite_signup = true` 的放行（`accept-invite` 建立使用者時帶）。
+- Google 登入（任何非密碼的登入方式）：放行。邀請不綁 email，hook 看不到邀請連結的 token，所以認領邀請在登入後由 `complete_google_signup` 做；沒認領到邀請的帳號沒有註冊資料，`private.is_active_user()` 為假，讀寫不到任何資料，每日維護刪掉建立超過 24 小時、還沒有註冊資料的帳號。
+- 公開的密碼註冊（`/auth/v1/signup`）一律回 403 `signup_requires_invite`。本機與測試站的密碼測試帳號由 `seed.sql` 或 Dashboard 建立，不經過這裡。
 - 為什麼要這樣：Google 登入要開 Auth 的「允許新使用者註冊」，開了之後 `/auth/v1/signup` 也跟著開放，所以由 hook 把公開的密碼註冊擋回去。
-- hook 只檢查、不改資料；邀請的認領與初始化在第一次登入後由 `complete_google_signup` 一次做完。
+- hook 只檢查、不改資料。
 - hook 的設定不在 migration 裡：本機看 `supabase/config.toml`；雲端專案在 Dashboard 的 Authentication → Auth Hooks 設定。步驟見 [spikes/README.md](../spikes/README.md#05-auth建立使用者前hook-在免費方案能用2026-11-21測試專案)。
 
 ## 七、觸發器
@@ -309,7 +309,7 @@
 | 排程 | 頻率 | 做什麼 |
 |------|------|-------|
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
-| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
+| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日 | 產生上個月的 `product_metrics_monthly`（階段二） |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
 

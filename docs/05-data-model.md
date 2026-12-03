@@ -586,32 +586,21 @@ interface UserProfile {               // 帳號狀態
 
 interface Invite {
   id: string;
-  email: string;                      // 存小寫
-  note?: string;
+  note?: string;                      // 管理員發的才有
   plan: 'free' | 'plus';              // 使用者發的邀請固定 'free'
   tokenHash: string;                  // 只存雜湊；連結只在產生當下顯示一次
   status: 'pending' | 'accepted' | 'revoked';   // 過期由 expiresAt 判斷，不存
   invitedBy: string;                  // 產生邀請的人（管理員或使用者）
+  countsTowardQuota: boolean;         // 使用者發的為 true；管理員在後台發的為 false
   befriendInviter: boolean;           // 預設 true：註冊完和邀請者成為好友
-  expiresAt: Instant;                 // 預設 14 天後
-  linkRegeneratedAt?: Instant;
+  expiresAt: Instant;                 // 14 天後
   installCode?: { codeHash: string; expiresAt: Instant };   // iPhone 先安裝時用的 6 碼邀請碼（1 小時）；錯誤次數記在 invite_code_attempts
   acceptedAt?: Instant;
   acceptedUserId?: string;
-  acceptedVia?: 'password' | 'google';
   createdAt: Instant;
 }
-// 群組邀請連結（一個連結讓好幾個人註冊）的形式還沒定，見 08 一 #2；定案後再決定是改 Invite 還是另開一張表
-
-interface PasswordResetLink {
-  id: string;
-  userId: string;
-  tokenHash: string;
-  createdBy: string;                  // 產生的管理員
-  expiresAt: Instant;                 // 24 小時後
-  usedAt?: Instant;
-  createdAt: Instant;
-}
+// 不綁 email：誰拿到連結都能用 Google 註冊（見 04 ADR-14）。
+// 名額：invitedBy 的 countsTowardQuota 邀請裡，accepted 加上 pending 且沒過期的，不能超過 AppConfig.inviteQuota。
 
 interface WaitlistEntry {
   id: string;
@@ -624,6 +613,7 @@ interface WaitlistEntry {
 interface AppConfig {                 // 在管理後台的「系統設定」修改
   registrationMode: 'invite_only' | 'waitlist' | 'open';
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
+  inviteQuota: number;                // 每人的邀請名額，預設 5
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
   maxPhotosPerCook: number;           // 10
   textLimits: {                       // 資料庫與 API 都檢查
@@ -878,7 +868,6 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 兩個版本的比較只有一筆 | `version_comparisons (version_a_id, version_b_id)`，並檢查 `version_a_id < version_b_id` |
 | 一組好友只有一筆 | `friendships (user_low_id, user_high_id)`，並檢查 `user_low_id < user_high_id` |
 | 封鎖只有一筆 | `blocks (user_id, blocked_user_id)` |
-| 同一個 email 同時只有一筆待接受的邀請 | `invites (email) WHERE status = 'pending'` |
 | 照片的順序不重複 | `photos (owner_type, owner_id, sort_order)` 唯一，延到交易結束才檢查（換順序時兩張同時改） |
 
 **欄位檢查**
