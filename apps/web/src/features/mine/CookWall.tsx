@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { WallSkeleton } from '../../ui/Skeleton.tsx';
 import { usePublishedCooks } from './PublishedCooks.tsx';
 import { RecordEmpty } from './RecordEmpty.tsx';
 
@@ -12,7 +13,7 @@ export function CookWall() {
   const urls = usePhotoUrls(items.flatMap((i) => (i.thumb_path ? [i.thumb_path] : [])));
 
   if (cooks.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
-  if (!cooks.data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (!cooks.data) return <WallSkeleton />;
   if (items.length === 0) return <RecordEmpty />;
 
   return (

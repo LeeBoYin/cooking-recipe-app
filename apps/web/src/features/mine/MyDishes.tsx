@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { listMyDishes, type MyDish } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { DishGridSkeleton } from '../../ui/Skeleton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { dishSubtitle, isStarredCover } from './model.ts';
 import { RecordEmpty } from './RecordEmpty.tsx';
@@ -14,7 +15,7 @@ export function MyDishes() {
   const urls = usePhotoUrls(paths);
 
   if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
-  if (!dishes.data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (!dishes.data) return <DishGridSkeleton />;
   if (dishes.data.length === 0) return <RecordEmpty />;
 
   return (

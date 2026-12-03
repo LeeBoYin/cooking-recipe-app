@@ -78,7 +78,6 @@ export const zhTW = {
   "googleGate.network": "網路好像斷了，連上之後再試一次。",
   "googleGate.retry": "再試一次",
   "googleGate.signOut": "換一個帳號",
-  "googleGate.working": "正在準備你的帳號…",
   "signOut": "登出",
   "common.back": "返回",
   "placeholder.soon": "這裡接下來會做好。",
