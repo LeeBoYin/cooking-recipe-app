@@ -33,6 +33,7 @@ export function SignupForm({ token, inviterName = null }: { token: string; invit
       </button>
       {failed && <ErrorLine id="signIn.error.googleOther" />}
       <p className="m-0 text-center text-small text-ink-muted">{t('signup.googleHint')}</p>
+      {inviterName && <p className="m-0 text-center text-small text-ink-muted">{t('signup.welcomeNote', { name: inviterName })}</p>}
     </AuthLayout>
   );
 }
