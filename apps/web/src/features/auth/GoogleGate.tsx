@@ -23,9 +23,17 @@ function setConfirmed(userId: string, on: boolean) {
   }
 }
 
+// 要不要放行：確認結果出來前，認過的帳號先放行；認過的帳號只有 no_invite（真的確認失敗）才擋下，
+// network 照常放行（下次打開會再確認）。第一次登入（沒認過）要等到確認 ready 才放行。
+export function gateState(result: GoogleCompleteResult | null, confirmed: boolean): 'pass' | 'wait' | 'block' {
+  if (result === 'ready') return 'pass';
+  if (confirmed) return result === 'no_invite' ? 'block' : 'pass';
+  return result === null ? 'wait' : 'block';
+}
+
 // 登入後確認註冊資料存在。Google 第一次登入還沒有，這裡呼叫 complete_google_signup 認領邀請並建立；
 // 密碼登入的人一定已經有，只多一次讀取。
-// 這台手機確認過的帳號直接放行、確認在背景做，背景確認失敗時才擋下；第一次要等確認，等的時候顯示動態的骨架（17 第七節）。
+// 這台手機確認過的帳號直接放行、確認在背景做，背景確認失敗（no_invite）時才擋下；第一次要等確認，等的時候顯示動態的骨架（17 第七節）。
 export function GoogleGate({ userId, children }: { userId: string; children: ReactNode }) {
   const [result, setResult] = useState<GoogleCompleteResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -43,8 +51,9 @@ export function GoogleGate({ userId, children }: { userId: string; children: Rea
     };
   }, [userId, attempt]);
 
-  if (result === 'ready') return <>{children}</>;
-  if (!result) return wasConfirmed(userId) ? <>{children}</> : <AppLoadingScreen />;
+  const state = gateState(result, wasConfirmed(userId));
+  if (state === 'pass') return <>{children}</>;
+  if (state === 'wait' || !result) return <AppLoadingScreen />;
   return (
     <AuthLayout title={t('googleGate.title')}>
       <p className="m-0 text-center text-list leading-relaxed text-ink-muted">
