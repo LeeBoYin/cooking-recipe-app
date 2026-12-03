@@ -1,0 +1,24 @@
+// 精選的料理反應（02 J 節）：24 個，代碼用英文，之後只加不刪。
+// 順序就是「＋」面板的順序；資料庫 `reactions.kind` 的檢查要和這份一致（有測試比對）。
+export const REACTION_KINDS = [
+  'yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'heart_eyes', 'love', 'warm',
+  'chef_kiss', 'perfect_score', 'thumbs_up', 'wow', 'lol', 'pretty', 'cheers', 'goes_with_rice',
+  'spicy', 'want_to_eat', 'comfort_food', 'bento', 'hug', 'well_done', 'thanks', 'cool',
+] as const;
+export type ReactionKind = (typeof REACTION_KINDS)[number];
+
+export const REACTION_EMOJI: Record<ReactionKind, string> = {
+  yummy: '😋', want_to_learn: '🤩', amazing: '👏', fire: '🔥', drooling: '🤤', heart_eyes: '😍',
+  love: '❤️', warm: '🥰', chef_kiss: '🤌', perfect_score: '💯', thumbs_up: '👍', wow: '😮',
+  lol: '😂', pretty: '✨', cheers: '🥂', goes_with_rice: '🍚', spicy: '🌶️', want_to_eat: '🍽️',
+  comfort_food: '🍲', bento: '🍱', hug: '🫂', well_done: '💪', thanks: '🙏', cool: '😎',
+};
+
+// 一直顯示在第一個的反應：紀錄（與歡迎卡片）是「好好吃」，分享出去的想做是「流口水」
+export function pinnedReaction(postKind: 'cook' | 'wish' | 'member_joined'): ReactionKind {
+  return postKind === 'wish' ? 'drooling' : 'yummy';
+}
+
+export function isReactionKind(v: string): v is ReactionKind {
+  return (REACTION_KINDS as readonly string[]).includes(v);
+}

@@ -714,6 +714,24 @@ isOneToOne: false
             "accept_friend_link":
 { Args: { "p_token": string }; Returns: string
                            },
+"add_comment":
+{ Args: { "p_id": string,"p_parent_id"?: string,"p_post_id": string,"p_text": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"deleted_by": string | null,
+"id": string,
+"parent_comment_id": string | null,
+"post_id": string,
+"text": string,
+"updated_at": string,
+"user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "comments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "add_wish":
 { Args: { "p_ancestor_id"?: string,"p_dish_id"?: string,"p_id": string,"p_note"?: string,"p_share_text"?: string,"p_shared"?: boolean,"p_source_cook_id"?: string,"p_title": string }; Returns: {
               "ancestor_id": string | null,
@@ -837,6 +855,9 @@ isOneToOne: false
               "expires_at": string,"invite_id": string,"token": string
             }[]
                            },
+"delete_comment":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "delete_cook":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -932,6 +953,11 @@ isOneToOne: false
                            },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
+                           },
+"post_social":
+{ Args: { "p_post_ids": (string)[] }; Returns: {
+              "comment_count": number,"latest_comment": Json,"post_id": string,"reactions": Json
+            }[]
                            },
 "publish_cook":
 { Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: {
@@ -1138,6 +1164,9 @@ isOneToOne: false
                            },
 "text_limits":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"toggle_reaction":
+{ Args: { "p_kind": string,"p_post_id": string }; Returns: boolean
                            },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number

@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getIdentityName } from '../../data/account.ts';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
@@ -17,11 +18,13 @@ import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
+import { CommentsSheet } from '../social/Comments.tsx';
+import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 
 type Urls = Record<string, string> | undefined;
 
 // 17 畫面 1 的動態卡片：依 kind 分開（之後多一種動態就在這裡多一種）。
-// 反應列、留言、「想做」在 2-05、2-06 加。
+// 每張卡片底下是反應列與留言數（點了開留言面板）。
 export function FeedCard({ item, urls }: { item: FeedItem; urls: Urls }) {
   switch (item.kind) {
     case 'cook':
@@ -31,6 +34,35 @@ export function FeedCard({ item, urls }: { item: FeedItem; urls: Urls }) {
     case 'member_joined':
       return <WelcomeCard item={item} />;
   }
+}
+
+// 卡片底下的反應列；留言數與最新一則留言（分享的想做才顯示預覽）點了都開留言面板
+function CardSocial({ item, preview }: { item: FeedItem; preview?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const social = usePostSocial(item.postId);
+  const latest = social.data?.latestComment;
+  return (
+    <>
+      <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} />
+      {preview && latest && (
+        <button type="button" onClick={() => setOpen(true)} className="min-w-0 border-0 bg-transparent p-0 text-left text-caption text-ink-muted">
+          <LatestComment userId={latest.userId} text={latest.text} />
+        </button>
+      )}
+      {open && <CommentsSheet postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function LatestComment({ userId, text }: { userId: string | null; text: string }) {
+  const name = useQuery({ queryKey: ['identity-name', userId], queryFn: () => getIdentityName(userId as string), enabled: !!userId });
+  return (
+    <span className="line-clamp-2 break-words">
+      <b className="text-ink">{userId ? (name.data ?? '') : t('social.someone')}</b>
+      {'：'}
+      {text}
+    </span>
+  );
 }
 
 function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) {
@@ -46,7 +78,7 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   return (
-    <article>
+    <article className="flex flex-col">
       <Link to={`/cook/${item.postId}`} className="flex flex-col gap-2 text-ink no-underline">
         <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
         <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
@@ -56,6 +88,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         </span>
         <CookBodySummary body={item.body} className="text-caption text-ink-muted" />
       </Link>
+      <CardSocial item={item} />
     </article>
   );
 }
@@ -74,6 +107,7 @@ function WishCard({ item }: { item: FeedWishItem }) {
           <b>{t('feed.wish.cooked', { dish: item.cooked.title })}</b>
         </Link>
       )}
+      <CardSocial item={item} preview />
     </article>
   );
 }
@@ -132,6 +166,7 @@ function WelcomeCard({ item }: { item: FeedWelcomeItem }) {
       {card && !self && (
         <PersonCard userId={item.authorId} name={item.authorName} already={sent ? 'sent' : undefined} via="person" onSent={() => setSent(true)} onClose={() => setCard(false)} />
       )}
+      <CardSocial item={item} />
       {menu && <HideWelcomeSheet postId={item.postId} onClose={() => setMenu(false)} />}
     </article>
   );

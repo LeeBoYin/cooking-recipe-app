@@ -34,6 +34,8 @@ export function MultilineInput(props: {
   placeholder: string;
   // 輸入框右下角的按鈕（用說的）
   corner?: ReactNode;
+  // 最小高度（預設 96px；留言用單行的高度）
+  minHeight?: number;
 }) {
   const autoId = useId();
   const id = props.id ?? autoId;
@@ -56,8 +58,8 @@ export function MultilineInput(props: {
     el.style.height = 'auto';
     // scrollHeight 不含邊框，border-box 要補上
     const border = el.offsetHeight - el.clientHeight;
-    el.style.height = `${fitHeight(el.scrollHeight + border, MIN_HEIGHT, MAX_HEIGHT)}px`;
-  }, [props.value]);
+    el.style.height = `${fitHeight(el.scrollHeight + border, props.minHeight ?? MIN_HEIGHT, MAX_HEIGHT)}px`;
+  }, [props.value, props.minHeight]);
 
   // 套用清單編輯的結果。先用 execCommand 在輸入框裡「打」出差異，這樣會進瀏覽器原生的復原堆疊；
   // 不支援或沒成功時才退回用 React 狀態改值（原生復原會斷掉）。
@@ -80,6 +82,7 @@ export function MultilineInput(props: {
         id={id}
         className="w-full resize-none overflow-y-auto rounded-card border border-solid border-line bg-surface px-3 py-3 pr-12 text-body text-ink font-[inherit] placeholder:text-ink-muted"
         value={props.value}
+        rows={props.minHeight ? 1 : undefined}
         maxLength={props.maxLength}
         placeholder={props.placeholder}
         onChange={(e) => props.onChange(e.target.value)}

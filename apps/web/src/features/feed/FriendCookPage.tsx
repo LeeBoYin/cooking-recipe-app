@@ -21,10 +21,11 @@ import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
+import { SocialSection } from '../social/SocialSection.tsx';
 import { CookOrigin } from './CookOrigin.tsx';
 
 // 17 畫面 2：朋友的一筆紀錄，唯讀。照片輪播、作者列、菜名與副標題、完整的做法和心得、用了、參考的祖先卡片。
-// 底部「我也想做」（收進想做，來源是這一筆）與「我做了」（發紀錄，接著這一筆做）；「反應與留言」在 2-06 加。
+// 底部「我也想做」（收進想做，來源是這一筆）與「我做了」（發紀錄，接著這一筆做）；底下是反應列與留言。
 export function FriendCookPage({ cook }: { cook: Cook }) {
   const authorId = cook.user_id as string;
   const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
@@ -62,6 +63,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
           {ancestors.map((s) => s.ancestors && <AncestorCard key={s.id} ancestor={s.ancestors} reference />)}
         </div>
       )}
+      <SocialSection postId={cook.id} postKind="cook" postAuthorId={authorId} />
       <BottomActionBar
         secondary={<Button variant="secondary" onClick={() => setWishing(true)}>{t('cook.friend.wish')}</Button>}
         primary={

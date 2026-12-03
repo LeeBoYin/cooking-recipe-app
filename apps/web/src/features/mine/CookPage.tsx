@@ -36,6 +36,7 @@ import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
+import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -175,6 +176,9 @@ export function OwnCookPage() {
         <div className="mt-4 flex flex-col gap-2">
           {(sources.data ?? []).map((s) => s.ancestors && <AncestorCard key={s.id} ancestor={s.ancestors} reference />)}
         </div>
+      )}
+      {cook.status === 'published' && cook.visibility !== 'private' && (
+        <SocialSection postId={cook.id} postKind="cook" postAuthorId={cook.user_id as string} />
       )}
       <BottomActionBar primary={<Button onClick={() => startAgain(navigate, versionId, cook.title)}>{t('history.again')}</Button>} />
       {menu && (

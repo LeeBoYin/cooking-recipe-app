@@ -3,6 +3,8 @@
 // 屬性只能是列舉、整數或布林，不能是自由文字——不記任何內容。
 // 新增事件或屬性時，要同時更新 14 的事件清單，和資料庫的 `private.product_event_names()`（有測試比對）。
 
+import { REACTION_KINDS } from '../reactions/kinds.ts';
+
 // 畫面清單：`screen` 只能是這些代碼，由路由表對應（apps/web 的 trackScreen）
 export const TRACK_SCREENS = [
   'home', // 動態
@@ -84,6 +86,10 @@ export const TRACK_EVENTS = {
   // 「可能認識的人」按 ×；新朋友自己拿掉歡迎卡片
   'friend.suggestion_dismissed': {},
   'welcome.hidden': {},
+  // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
+  'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
+  'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
+  'social.comment_deleted': { by: e(['commenter', 'post_author']) },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},
