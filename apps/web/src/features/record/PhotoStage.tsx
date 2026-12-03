@@ -317,7 +317,7 @@ function Thumbs({
               data-remove
               aria-label={t('record.photos.remove', { index: i + 1 })}
               onClick={() => onRemove(item.id)}
-              className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border-0 bg-ink text-surface before:absolute before:-inset-2.5 before:content-['']"
+              className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border border-solid border-ink bg-bg p-0 text-ink before:absolute before:-inset-2.5 before:content-['']"
             >
               <Icon name="close" size={14} />
             </button>
