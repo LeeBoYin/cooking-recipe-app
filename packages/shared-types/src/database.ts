@@ -829,7 +829,7 @@ isOneToOne: false
                            },
 "cook_uses":
 { Args: { "p_cook_id": string }; Returns: {
-              "cook_id": string,"cooked_on": string,"direction": string,"is_deleted": boolean,"source_id": string,"subtitle": string,"thumb_path": string,"title": string
+              "author_id": string,"cook_id": string,"cooked_on": string,"direction": string,"is_deleted": boolean,"source_id": string,"subtitle": string,"thumb_path": string,"title": string
             }[]
                            },
 "create_invite":

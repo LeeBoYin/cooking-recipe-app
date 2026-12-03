@@ -28,6 +28,7 @@ import { Tag } from '../../ui/Tag.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { CookBody } from '../body/CookBody.tsx';
+import { CookOrigin } from '../feed/CookOrigin.tsx';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { fromCookUse, usesInput, type UsedItem } from '../uses/model.ts';
 import { UsesSection } from '../uses/UsesSection.tsx';
@@ -167,6 +168,7 @@ export function OwnCookPage() {
         {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
       </div>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
+      <CookOrigin sources={sources.data ?? []} />
       <CookBody body={cook.body} className="mt-3 text-body" />
       <UsesSection uses={uses.data ?? []} />
       {(sources.data ?? []).some((s) => s.ancestors) && (

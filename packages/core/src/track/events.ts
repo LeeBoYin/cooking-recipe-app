@@ -72,7 +72,7 @@ export const TRACK_EVENTS = {
   'link.pasted': { kind: e(LINK_KINDS), result: e(LINK_RESULTS), where: e(['cook', 'wish']) },
   'share_in.received': { kind: e(LINK_KINDS), result: e(LINK_RESULTS) },
   // 想做
-  'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']) },
+  'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']), shared: b },
   'wish.cooked': {},
   'wish.deleted': {},
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的

@@ -21,13 +21,18 @@ export interface FeedCookItem extends FeedBase {
   title: string;
   subtitle: string | null;
   body: string | null;
+  cookedOn: string;
   photos: FeedPhoto[];
 }
 
 export interface FeedWishItem extends FeedBase {
   kind: 'wish';
   title: string;
+  // 動態的話（沒寫是 null）；備註永遠不給朋友
+  shareText: string | null;
   ancestor: Ancestor | null;
+  // 做出來了：那一筆紀錄（看得到才有）
+  cooked: { cookId: string; title: string } | null;
 }
 
 // 歡迎新朋友：作者是新朋友，relation 是看的人和新朋友的關係
@@ -59,12 +64,16 @@ interface CookPayload {
   title: string;
   subtitle: string | null;
   body: string | null;
+  cooked_on: string;
   photos: FeedPhoto[];
 }
 
 interface WishPayload {
   title: string;
+  share_text: string | null;
   ancestor: Ancestor | null;
+  cooked_cook_id: string | null;
+  cooked_title: string | null;
 }
 
 interface WelcomePayload {
@@ -91,10 +100,17 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, photos: c.photos });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos });
     } else if (r.kind === 'wish' && r.wish) {
       const w = r.wish as unknown as WishPayload;
-      items.push({ ...base, kind: 'wish', title: w.title, ancestor: w.ancestor });
+      items.push({
+        ...base,
+        kind: 'wish',
+        title: w.title,
+        shareText: w.share_text,
+        ancestor: w.ancestor,
+        cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
+      });
     } else if (r.kind === 'member_joined' && r.member_joined) {
       const m = r.member_joined as unknown as WelcomePayload;
       items.push({ ...base, kind: 'member_joined', inviterId: m.inviter_id, inviterName: m.inviter_name ?? '', relation: m.relation });

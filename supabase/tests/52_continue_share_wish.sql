@@ -2,7 +2,7 @@
 -- 想做接上做出來的紀錄、用了挑朋友的紀錄、接著做（continue、adopt、版本的場地）
 -- A 起頭；好友 A–B、A–C（B、C 互相不認識）；D 誰都不認識。
 begin;
-select plan(64);
+select plan(65);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -147,6 +147,7 @@ select is(tests.error_of(format($$select public.save_cook('%s', null, '{}', null
 select is(tests.error_of(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'ca_priv')),
   '23514: source_invalid / not_found', '朋友只有自己看的紀錄不能用');
 select is((select count(*)::int from public.cook_uses(:'cb1') where direction = 'uses' and cook_id = :'ca'), 1, 'cook_uses 列出朋友的紀錄');
+select is((select author_id from public.cook_uses(:'cb1') where direction = 'uses' and cook_id = :'ca'), :'a'::uuid, 'cook_uses 帶來源的作者');
 select tests.logout();
 
 ---------------------------------------------------------------------------

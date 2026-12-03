@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canPickUse, todayLocal, usesInput, type UsedItem } from './model.ts';
 
-const item = (cookId: string | null): UsedItem => ({ key: cookId ?? 'k', cookId, title: 't', subtitle: null, cookedOn: '2026-11-01', thumbPath: null, deleted: cookId === null });
+const item = (cookId: string | null): UsedItem => ({ key: cookId ?? 'k', cookId, title: 't', subtitle: null, cookedOn: '2026-11-01', thumbPath: null, deleted: cookId === null, authorId: null });
 
 describe('usesInput', () => {
   it('整筆刪除的來源（沒有 ID）不送', () => {

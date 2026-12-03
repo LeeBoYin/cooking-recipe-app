@@ -19,7 +19,7 @@ export function useMySettings() {
 }
 
 // 字數上限：讀回來之前先用預設值，讀失敗也一樣（資料庫另外會擋）
-export const DEFAULT_TEXT_LIMITS = { body: 3000, wish_note: 500 } as const;
+export const DEFAULT_TEXT_LIMITS = { body: 3000, wish_note: 500, wish_share_text: 500 } as const;
 
 export function useTextLimit(key: keyof typeof DEFAULT_TEXT_LIMITS): number {
   const q = useQuery({ queryKey: ['text-limits'], queryFn: getTextLimits, staleTime: Infinity });

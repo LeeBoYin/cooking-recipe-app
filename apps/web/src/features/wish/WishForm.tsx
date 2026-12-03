@@ -10,6 +10,7 @@ import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
@@ -19,16 +20,24 @@ import { pastedUrl } from './model.ts';
 
 export const TITLE_MAX = 60;
 
-// 收進想做的表單（02 C、D；17 畫面 3，階段一沒有「同時分享到動態」）。
+export interface WishInitial {
+  title?: string;
+  // 從朋友的哪一筆紀錄收進來
+  sourceCookId?: string;
+}
+
+// 收進想做的表單（02 C、D；17 畫面 3）：備註只有自己看得到；「同時分享到動態」預設打勾，勾著時多一格「動態的話」，朋友看到的是這一段。
 // 網址可以不填：貼上網址（iPhone 複製後回來貼）或從分享選單進來時會先解析成祖先卡片；
 // 抓不到卡片也沒關係，只顯示網域，菜名自己填。
 // withRecord：從分享進來時多一顆「直接發紀錄」，帶著菜名與來源進發紀錄。
 export function WishForm({
   initialUrl,
+  initial,
   withRecord = false,
   onSaved,
 }: {
   initialUrl?: string | null;
+  initial?: WishInitial;
   withRecord?: boolean;
   onSaved: () => void;
 }) {
@@ -37,12 +46,15 @@ export function WishForm({
   const queryClient = useQueryClient();
   const resolve = useResolveLink('wish');
   const noteMax = useTextLimit('wish_note');
+  const shareTextMax = useTextLimit('wish_share_text');
   const wishId = useRef(newId());
   const [url, setUrl] = useState(initialUrl ?? '');
   const [ancestor, setAncestor] = useState<Ancestor | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initial?.title ?? '');
   const [note, setNote] = useState('');
+  const [shared, setShared] = useState(true);
+  const [shareText, setShareText] = useState('');
   const [saving, setSaving] = useState(false);
 
   // 抓到標題後，菜名還空著就用標題裡最長的字典菜名自動填；使用者已經打字就不動。找不到或出錯都算了
@@ -103,8 +115,14 @@ export function WishForm({
         title: title.trim(),
         note: note.trim() || null,
         ancestorId: ancestor?.id,
+        sourceCookId: initial?.sourceCookId,
+        shared,
+        shareText: shareText.trim() || null,
       });
-      track('wish.add', { entry: initialUrl ? 'share_in' : ancestor ? 'link' : 'manual' });
+      track('wish.add', {
+        entry: initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : ancestor ? 'link' : 'manual',
+        shared,
+      });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       onSaved();
       toast(t('wish.saved'), {
@@ -188,6 +206,18 @@ export function WishForm({
         placeholder={t('wish.note.placeholder')}
         onChange={setNote}
       />
+      <div className="flex flex-col gap-1">
+        <Checkbox label={t('wish.share.label')} hint={t('wish.share.hint')} checked={shared} onChange={setShared} />
+        {shared && (
+          <MultilineInput
+            label={t('wish.shareText.label')}
+            value={shareText}
+            maxLength={shareTextMax}
+            placeholder={t('wish.shareText.placeholder')}
+            onChange={setShareText}
+          />
+        )}
+      </div>
 
       <div className="flex flex-col gap-2">
         <Button disabled={!canSave} onClick={() => void save()}>

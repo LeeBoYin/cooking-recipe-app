@@ -609,3 +609,69 @@ begin
   order by r.day desc, r.demoted, r.related desc, r.published_at desc, r.id desc;
 end;
 $$;
+
+---------------------------------------------------------------------------
+-- 4. cook_uses：多回傳作者（朋友的紀錄顯示「誰做的」；來源已刪除時是空的）
+---------------------------------------------------------------------------
+
+drop function public.cook_uses(uuid);
+create function public.cook_uses(p_cook_id uuid)
+returns table (
+  direction text,
+  source_id uuid,
+  cook_id uuid,
+  title text,
+  subtitle text,
+  cooked_on date,
+  thumb_path text,
+  is_deleted boolean,
+  author_id uuid
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.direction, r.source_id, r.cook_id, r.title, r.subtitle, r.cooked_on, r.thumb_path, r.is_deleted, r.author_id from (
+    select 'uses'::text as direction, s.id as source_id, u.id as cook_id,
+           case when d.dead then null else u.title end as title,
+           case when d.dead then null else u.subtitle end as subtitle,
+           case when d.dead then null else u.cooked_on end as cooked_on,
+           ph.thumb_path, d.dead as is_deleted,
+           case when d.dead then null else u.user_id end as author_id,
+           s.created_at as ord1, null::date as ord2, null::timestamptz as ord3, s.id as ord4
+    from public.cook_sources s
+    left join public.cooks u on u.id = s.source_cook_id
+    cross join lateral (
+      select (u.id is null or u.deleted_at is not null or u.purged_at is not null or u.status <> 'published') as dead
+    ) d
+    left join lateral (
+      select p.thumb_path from public.photos p
+      where p.owner_type = 'cook' and p.owner_id = u.id and not d.dead order by p.sort_order limit 1
+    ) ph on true
+    where s.cook_id = p_cook_id and s.kind = 'uses'
+      and private.can_view_cook((select auth.uid()), p_cook_id)
+      and (d.dead or private.can_view_cook((select auth.uid()), u.id))
+    union all
+    select * from (
+      select 'used_in'::text, s.id, c.id, c.title, c.subtitle, c.cooked_on, ph.thumb_path, false, c.user_id,
+             null::timestamptz, c.cooked_on, c.published_at, c.id
+      from public.cook_sources s
+      join public.cooks c on c.id = s.cook_id
+      left join lateral (
+        select p.thumb_path from public.photos p
+        where p.owner_type = 'cook' and p.owner_id = c.id order by p.sort_order limit 1
+      ) ph on true
+      where s.source_cook_id = p_cook_id and s.kind = 'uses'
+        and c.status = 'published' and c.deleted_at is null and c.purged_at is null
+        and private.can_view_cook((select auth.uid()), p_cook_id)
+        and private.can_view_cook((select auth.uid()), c.id)
+      order by c.cooked_on desc, c.published_at desc, c.id desc
+      limit 100
+    ) used_in
+  ) r
+  order by (r.direction = 'used_in'), r.ord1, r.ord2 desc, r.ord3 desc, r.ord4;
+$$;
+
+revoke execute on function public.cook_uses(uuid) from public, anon, service_role;
+grant execute on function public.cook_uses(uuid) to authenticated;

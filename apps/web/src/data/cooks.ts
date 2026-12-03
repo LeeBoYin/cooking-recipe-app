@@ -42,10 +42,12 @@ export interface PhotoInput {
   taken_at?: string | null;
 }
 
-// 參考了的完整清單。階段一有外面的連結（ancestor）與用了自己做過的某一批（uses）
+// 參考了的完整清單：外面的連結（ancestor）、用了某一批（uses，自己的或看得到的朋友的）、
+// 接著朋友的某一筆做（continue，只有草稿能改；發佈後由資料庫決定記成 continue 或 adopt）
 export type SourceInput =
   | { kind: 'ancestor'; ancestor_id: string }
-  | { kind: 'uses'; source_cook_id: string };
+  | { kind: 'uses'; source_cook_id: string }
+  | { kind: 'continue'; source_cook_id: string };
 
 export interface SaveCookInput {
   id: string;
@@ -339,6 +341,8 @@ export interface CookUse {
   cooked_on: string | null;
   thumb_path: string | null;
   is_deleted: boolean;
+  // 來源（用在）的作者；來源已刪除時是 null
+  author_id: string | null;
 }
 
 export async function getCookUses(cookId: string): Promise<CookUse[]> {

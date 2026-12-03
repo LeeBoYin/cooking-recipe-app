@@ -1,4 +1,4 @@
-// 想做（16 第五節〈想做與下次試試〉）。階段一不含分享與朋友的來源。
+// 想做（16 第五節〈想做與下次試試〉）。想做這張表只有本人讀得到；朋友分享出去的想做由動態（feed_page）拿，不含備註。
 import { currentUserId } from './account.ts';
 import { supabase } from './supabase.ts';
 import { toCookError } from './cooks.ts';
@@ -16,7 +16,11 @@ export interface AddWishInput {
   note?: string | null;
   ancestorId?: string;
   dishId?: string;
+  // 從朋友的哪一筆紀錄收進來
   sourceCookId?: string;
+  // 同時分享到動態，與動態的話（分享時才用）
+  shared?: boolean;
+  shareText?: string | null;
 }
 
 export async function addWish(input: AddWishInput): Promise<Wish> {
@@ -27,6 +31,19 @@ export async function addWish(input: AddWishInput): Promise<Wish> {
     p_ancestor_id: input.ancestorId,
     p_dish_id: input.dishId,
     p_source_cook_id: input.sourceCookId,
+    p_shared: input.shared ?? false,
+    p_share_text: input.shared ? (input.shareText ?? undefined) : undefined,
+  });
+  if (error) throw toCookError(error);
+  return data as Wish;
+}
+
+// 之後才分享、取消分享、改動態的話。shareText 沒給就沿用原本的，給空字串是清掉
+export async function setWishShared(id: string, shared: boolean, shareText?: string): Promise<Wish> {
+  const { data, error } = await supabase().rpc('set_wish_shared', {
+    p_id: id,
+    p_shared: shared,
+    p_share_text: shareText,
   });
   if (error) throw toCookError(error);
   return data as Wish;
@@ -45,7 +62,6 @@ export async function restoreWish(id: string): Promise<Wish> {
 
 // 想做的清單（新的在前）。deleted = true 是「最近刪除」
 export async function listWishes(options: { deleted?: boolean } = {}): Promise<WishWithAncestor[]> {
-  // 朋友分享出去的想做也讀得到，所以要明確限定自己的
   const userId = await currentUserId();
   let query = supabase().from('wishes').select('*, ancestors(*)').eq('user_id', userId);
   query = options.deleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
