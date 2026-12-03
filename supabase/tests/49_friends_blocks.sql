@@ -1,7 +1,7 @@
 -- 2-03 好友與封鎖：好友清單、收到的好友邀請、不看動態、移除好友、封鎖與解除封鎖、確認或拒絕好友邀請
 -- 好友 A–B、A–C；D 想加 A（還沒確認）；E 想加 A、被封鎖；F 和誰都不認識。
 begin;
-select plan(126);
+select plan(135);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -209,11 +209,25 @@ select public.my_friend_link() as a_tok \gset
 select ok(char_length(:'a_tok'::text) >= 32, 'A 有好友連結');
 select is(public.my_friend_link(), :'a_tok', '再讀還是同一條（任何裝置看到的都一樣）');
 select throws_ok($$select * from public.user_profiles$$, '42501', null, 'App 不能直接讀帳號狀態（連結的 token 只經函式）');
+select is((select count(*)::int from public.friend_links), 1, 'A 讀得到自己的好友連結');
+select is((select token from public.friend_links), :'a_tok'::text, '就是函式給的那一條');
+select throws_ok($$insert into public.friend_links (user_id, token) values (auth.uid(), repeat('x', 40))$$, '42501', null, 'App 不能直接寫好友連結');
+select throws_ok($$update public.friend_links set token = repeat('x', 40)$$, '42501', null, 'App 不能直接改好友連結');
 select tests.login_as(:'b');
 select public.my_friend_link() as b_tok \gset
 select isnt(:'b_tok'::text, :'a_tok'::text, '每人不一樣');
 select tests.login_as(:'f');
 select public.my_friend_link() as f_tok \gset
+select is((select count(*)::int from public.friend_links where user_id = :'a'), 0, '陌生人讀不到別人的好友連結');
+select is((select count(*)::int from public.friend_links), 1, '只讀得到自己的');
+select tests.login_as(:'d');
+select is((select count(*)::int from public.friend_links), 0, '好友讀不到別人的好友連結（自己還沒產生也是空的）');
+select is((select count(*)::int from public.friend_links where token = :'a_tok'), 0, '拿 token 查也查不到');
+select tests.logout();
+set local role anon;
+select throws_ok($$select * from public.friend_links$$, '42501', null, '匿名讀不到好友連結');
+reset role;
+select tests.login_as(:'f');
 
 -- 預覽
 select is((select result from public.friend_link_preview(:'a_tok')), 'ok', 'F 看 A 的連結：可以加');

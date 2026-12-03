@@ -395,6 +395,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"friend_links": {
+                  Row: {
+                    "created_at": string,"token": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"token"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friend_preferences": {
                   Row: {
                     "created_at": string,"friend_id": string,"mute_feed": boolean,"updated_at": string,"user_id": string
@@ -555,14 +569,14 @@ isOneToOne: false
                   ]
                 },"user_profiles": {
                   Row: {
-                    "ai_paused": boolean,"created_at": string,"friend_link_token": string | null,"invite_id": string | null,"last_active_at": string | null,"role": string,"status": string,"updated_at": string,"user_id": string
+                    "ai_paused": boolean,"created_at": string,"invite_id": string | null,"last_active_at": string | null,"role": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_paused"?: boolean,"created_at"?: string,"friend_link_token"?: string | null,"invite_id"?: string | null,"last_active_at"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"user_id": string
+                    "ai_paused"?: boolean,"created_at"?: string,"invite_id"?: string | null,"last_active_at"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ai_paused"?: boolean,"created_at"?: string,"friend_link_token"?: string | null,"invite_id"?: string | null,"last_active_at"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "ai_paused"?: boolean,"created_at"?: string,"invite_id"?: string | null,"last_active_at"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

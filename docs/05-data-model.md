@@ -456,7 +456,18 @@ interface Block {
 
 - **封鎖**時同時刪除兩人的好友關係（含還沒接受的）；之後對方不能再加好友。被封鎖的人不會收到通知。
 - **移除好友**直接刪除那一筆，不通知對方；看得到什麼由可見範圍的函式重新判斷，不用另外處理資料。
-- 好友連結的 token 存在後端的 `UserProfile`（App 不能直接讀，只經函式），不放在好友讀得到的表；每人一條固定的連結，任何裝置看到的都一樣，QR Code 也是同一條。
+- 好友連結的 token 存在獨立的 `FriendLink`，只有本人讀得到自己的那一列，朋友、陌生人、後台都讀不到；每人一條固定的連結，任何裝置看到的都一樣，QR Code 也是同一條。
+
+```ts
+interface FriendLink {               // 好友連結，每人一條
+  userId: string;
+  token: string;                      // 存本身、不只存雜湊（任何裝置都要看得到同一條連結與 QR Code）；重新產生時換新的、舊的立刻失效
+  createdAt: Instant;
+  updatedAt: Instant;
+}
+```
+
+連結只能送出好友邀請，對方還要確認，所以 token 不另外雜湊。
 
 ### Notification — 通知（階段二）
 
@@ -579,7 +590,6 @@ interface UserProfile {               // 帳號狀態
   status: 'active' | 'suspended';     // suspended：停用，無法登入，資料保留
   aiPaused: boolean;                  // 只暫停這個人的 AI 背景整理，其他功能照常
   inviteId?: string;                  // 經由哪一筆邀請註冊
-  friendLinkToken?: string;           // 好友連結的 token，可以重新產生（舊的同時失效）；連結只能送出好友邀請，對方還要確認
   createdAt: Instant;
   lastActiveAt?: Instant;
 }

@@ -95,6 +95,7 @@
 | `friendships` | `id` | 兩位使用者（連動） | 二 |
 | `friend_preferences` | `(user_id, friend_id)` | 兩位使用者（連動） | 二 |
 | `blocks` | `(user_id, blocked_user_id)` | 兩位使用者（連動） | 二 |
+| `friend_links` | `user_id` | 本人（連動） | 二 |
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`，不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪 |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
@@ -162,6 +163,7 @@
 | `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`） | — | 函式（`delete_comment`：留言的人、動態的作者） |
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
+| `friend_links` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
 | `notifications` | 本人 | 函式與觸發器 | 本人（只能改已讀） | 本人 |
 | `share_links` | 作者（公開頁由 `share` 函式以服務權限讀） | 作者 | 作者（撤銷） | 連動 |
 | 只在後端的表 | 沒有（只有 Edge Function 以服務權限經函式存取） | — | — | — |
@@ -214,7 +216,7 @@
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |
-| `my_friend_link`、`regenerate_friend_link` | 本人 | 好友連結：token 存在 `user_profiles.friend_link_token`（App 不能直接讀這張表），沒有就產生，任何裝置讀到同一條；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
+| `my_friend_link`、`regenerate_friend_link` | 本人 | 好友連結：token 存在 `friend_links`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，任何裝置讀到同一條；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
 | `friend_link_preview` | 已登入的人 | 打開別人的好友連結時：`ok`、`self`、`friends`、`pending_sent`、`pending_received`、`invalid`（連結不存在、已換新、主人停用、有封鎖，一律 `invalid`，不讓人從結果猜出封鎖）；`invalid` 不給暱稱 |
 | `accept_friend_link` | 已登入的人 | 用連結加好友：建立 `pending`（`via = 'friend_link'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）；已經是好友、已經送出、自己的連結、無效各有結果代碼。被封鎖的人得到 `invalid`、不留下任何資料 |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送）；找不到、已處理、自己送出的、有封鎖都回 `gone` |

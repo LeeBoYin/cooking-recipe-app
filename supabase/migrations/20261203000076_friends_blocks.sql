@@ -259,11 +259,24 @@ $$;
 -- 6. 好友連結（已經是使用者的人之間加好友）
 ---------------------------------------------------------------------------
 
--- 每人一條好友連結的 token：存在帳號狀態裡（App 不能直接讀 user_profiles，只經下面的函式），
--- 任何裝置都看得到同一條連結與 QR Code；重新產生時換新的、舊的立刻失效。
--- 連結只能送出好友邀請，對方還要確認，所以不另外只存雜湊。
-alter table public.user_profiles
-  add column friend_link_token text unique check (char_length(friend_link_token) >= 32);
+-- 每人一條好友連結的 token：任何裝置都看得到同一條連結與 QR Code；重新產生時換新的、舊的立刻失效。
+-- 連結只能送出好友邀請，對方還要確認，所以存 token 本身、不只存雜湊。
+-- 單獨一張表，只有本人讀得到自己的那一列（朋友、陌生人、後台都讀不到）；寫入只經下面的函式
+create table public.friend_links (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  token text not null unique check (char_length(token) >= 32),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create trigger set_timestamps before update on public.friend_links
+  for each row execute function private.set_timestamps();
+
+alter table public.friend_links enable row level security;
+revoke all on public.friend_links from anon, authenticated, service_role;
+grant select on public.friend_links to authenticated;
+create policy "本人讀自己的好友連結" on public.friend_links for select to authenticated
+  using (user_id = (select auth.uid()));
 
 -- 自己的好友連結 token；還沒有就產生一個
 create function public.my_friend_link()
@@ -276,10 +289,12 @@ declare
   v_user uuid := private.require_active_user();
   v_token text;
 begin
-  select p.friend_link_token into v_token from public.user_profiles p where p.user_id = v_user for update;
+  select l.token into v_token from public.friend_links l where l.user_id = v_user;
   if v_token is null then
-    v_token := private.new_invite_token();
-    update public.user_profiles p set friend_link_token = v_token where p.user_id = v_user;
+    -- 兩個裝置同時第一次打開：後到的沿用先建立的那一條
+    insert into public.friend_links (user_id, token) values (v_user, private.new_invite_token())
+      on conflict (user_id) do nothing;
+    select l.token into v_token from public.friend_links l where l.user_id = v_user;
   end if;
   return v_token;
 end;
@@ -296,7 +311,8 @@ declare
   v_user uuid := private.require_active_user();
   v_token text := private.new_invite_token();
 begin
-  update public.user_profiles p set friend_link_token = v_token where p.user_id = v_user;
+  insert into public.friend_links (user_id, token) values (v_user, v_token)
+    on conflict (user_id) do update set token = excluded.token;
   return v_token;
 end;
 $$;
@@ -319,8 +335,9 @@ declare
   v_status text;
   v_requested_by uuid;
 begin
-  select p.user_id into v_owner from public.user_profiles p
-    where p.friend_link_token = coalesce(p_token, '') and p.status = 'active';
+  select l.user_id into v_owner from public.friend_links l
+    join public.user_profiles p on p.user_id = l.user_id
+    where l.token = coalesce(p_token, '') and p.status = 'active';
   if v_owner is null or private.is_blocked(v_user, v_owner) then
     return query select 'invalid'::text, null::uuid, null::text;
     return;
@@ -359,8 +376,9 @@ declare
   v_status text;
   v_requested_by uuid;
 begin
-  select p.user_id into v_owner from public.user_profiles p
-    where p.friend_link_token = coalesce(p_token, '') and p.status = 'active';
+  select l.user_id into v_owner from public.friend_links l
+    join public.user_profiles p on p.user_id = l.user_id
+    where l.token = coalesce(p_token, '') and p.status = 'active';
   if v_owner is null or private.is_blocked(v_user, v_owner) then
     return 'invalid';
   end if;
