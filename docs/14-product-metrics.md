@@ -95,7 +95,7 @@
 | 下次試試 | `try_later.add`、`try_later.asked`、`try_later.adopted`、`try_later.dismissed` | `try_later.add` 帶 `from`（`cook`＝整筆、`compare`＝比較的差異標籤）；`try_later.asked` 是發紀錄時問了「有用上嗎？」，帶 `count` | 三 |
 | 比較版本 | `compare.shown`、`compare.full_opened` | `compare.shown` 帶 `kind`（`friend`、`own`）與 `changeCount`；`compare.full_opened` 是按了「看兩份完整做法」 | 三 |
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
-| 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
+| 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 二／三 |
 | 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created` | `via`（`invite`、`friend_link`、`qr`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |

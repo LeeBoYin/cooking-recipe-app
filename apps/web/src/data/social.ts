@@ -1,0 +1,108 @@
+// 留言與反應（02 J）。權限與封鎖都在資料庫；這裡只負責呼叫與轉換。
+import type { ReactionKind } from '@zhusha/core';
+import { supabase } from './supabase.ts';
+
+export interface ReactionSummary {
+  kind: ReactionKind;
+  // 只用來排序（多人按的在前），畫面不顯示次數
+  count: number;
+  mine: boolean;
+}
+
+export interface LatestComment {
+  id: string;
+  userId: string | null;
+  text: string;
+}
+
+export interface PostSocial {
+  reactions: ReactionSummary[];
+  commentCount: number;
+  latestComment: LatestComment | null;
+}
+
+export interface CommentRow {
+  id: string;
+  userId: string | null;
+  parentId: string | null;
+  text: string;
+  createdAt: string;
+}
+
+export class SocialError extends Error {
+  constructor(
+    public code: 'post_not_found' | 'comment_not_found' | 'comment_reply_invalid' | 'text_too_long' | 'unknown',
+  ) {
+    super(code);
+  }
+}
+
+function toError(e: { code?: string; message?: string }): SocialError {
+  if (e.code === 'P0002') return new SocialError(e.message === 'comment_not_found' ? 'comment_not_found' : 'post_not_found');
+  if (e.code === '23514' && e.message === 'comment_reply_invalid') return new SocialError('comment_reply_invalid');
+  if (e.code === '22001') return new SocialError('text_too_long');
+  return new SocialError('unknown');
+}
+
+interface SocialRow {
+  post_id: string | null;
+  reactions: unknown;
+  comment_count: number | null;
+  latest_comment: unknown;
+}
+
+export async function loadPostSocial(postIds: string[]): Promise<Record<string, PostSocial>> {
+  if (postIds.length === 0) return {};
+  const { data, error } = await supabase().rpc('post_social', { p_post_ids: postIds });
+  if (error) throw error;
+  const out: Record<string, PostSocial> = {};
+  for (const r of data as SocialRow[]) {
+    if (!r.post_id) continue;
+    const latest = r.latest_comment as { id: string; user_id: string | null; text: string } | null;
+    out[r.post_id] = {
+      reactions: (r.reactions as ReactionSummary[] | null) ?? [],
+      commentCount: r.comment_count ?? 0,
+      latestComment: latest ? { id: latest.id, userId: latest.user_id, text: latest.text } : null,
+    };
+  }
+  return out;
+}
+
+export async function loadOnePostSocial(postId: string): Promise<PostSocial> {
+  const all = await loadPostSocial([postId]);
+  return all[postId] ?? { reactions: [], commentCount: 0, latestComment: null };
+}
+
+// 一則動態的留言，舊的在前。刪除的與互相封鎖的人的留言讀不到（資料庫的 RLS）
+export async function listComments(postId: string): Promise<CommentRow[]> {
+  const { data, error } = await supabase()
+    .from('comments')
+    .select('id, user_id, parent_comment_id, text, created_at')
+    .eq('post_id', postId)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true });
+  if (error) throw error;
+  return data.map((r) => ({ id: r.id, userId: r.user_id, parentId: r.parent_comment_id, text: r.text, createdAt: r.created_at }));
+}
+
+export async function addComment(input: { id: string; postId: string; text: string; parentId: string | null }): Promise<void> {
+  const { error } = await supabase().rpc('add_comment', {
+    p_id: input.id,
+    p_post_id: input.postId,
+    p_text: input.text,
+    p_parent_id: input.parentId ?? undefined,
+  });
+  if (error) throw toError(error);
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  const { error } = await supabase().rpc('delete_comment', { p_id: id });
+  if (error) throw toError(error);
+}
+
+// 回傳按完之後是不是按著
+export async function toggleReaction(postId: string, kind: ReactionKind): Promise<boolean> {
+  const { data, error } = await supabase().rpc('toggle_reaction', { p_post_id: postId, p_kind: kind });
+  if (error) throw toError(error);
+  return data;
+}

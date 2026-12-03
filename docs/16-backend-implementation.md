@@ -216,6 +216,7 @@
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
 | `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則；通知動態的作者（`comment`，依 `notification_merge_minutes` 合併進還沒讀的同一則）或被回覆的人（`comment_reply`）；自己留言不通知自己 |
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
+| `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、留言數、最新一則留言；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |

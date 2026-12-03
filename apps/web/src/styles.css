@@ -214,3 +214,14 @@ html[data-vt='back']::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; display: none; }
 }
+
+/* 按反應時輕輕彈一下（17 第七節）；減少動態時不彈 */
+@keyframes reaction-pop {
+  50% { transform: scale(1.18); }
+}
+.reaction-pop {
+  animation: reaction-pop 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop { animation: none; }
+}
