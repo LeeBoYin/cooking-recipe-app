@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { t } from '../../i18n/index.ts';
+import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 
 // 照片橫向滑動：一次停一張（scroll-snap），只有一張時不能滑；右上角「1 / N」跟著目前這張。
-// touch-action: pan-x pan-y 讓直向捲動照常。滑動結束的那一下不算點擊，不會誤進紀錄頁。
+// touch-action: pan-x pan-y 讓直向捲動照常；兩指捏照片是放大（PinchZoomImage）。滑動結束的那一下不算點擊，不會誤進紀錄頁。
 export function PhotoSwiper({ paths, urls }: { paths: string[]; urls: Record<string, string> | undefined }) {
   const [index, setIndex] = useState(0);
   const moved = useRef(false);
@@ -35,7 +36,7 @@ export function PhotoSwiper({ paths, urls }: { paths: string[]; urls: Record<str
       >
         {paths.map((path) => (
           <span key={path} className="block size-full shrink-0 snap-center snap-always">
-            {urls?.[path] && <img src={urls[path]} alt="" loading="lazy" draggable={false} className="size-full object-cover" />}
+            {urls?.[path] && <PinchZoomImage src={urls[path]} alt="" loading="lazy" draggable={false} className="size-full object-cover" />}
           </span>
         ))}
       </span>
