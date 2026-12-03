@@ -225,3 +225,20 @@ html[data-vt='back']::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .reaction-pop { animation: none; }
 }
+
+/* 捲動時收起導覽（17 第四節）：200ms，收起 ease-in、出現 ease-out；
+   transition 用的是「目標狀態」的曲線，所以把 ease-in 掛在收起的狀態上 */
+.nav-motion {
+  transition: translate 200ms ease-out;
+}
+.toast-motion {
+  transition: bottom 200ms ease-out;
+}
+:root[data-nav-hidden='true'] .nav-motion,
+:root[data-nav-hidden='true'] .toast-motion {
+  transition-timing-function: ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-motion,
+  .toast-motion { transition: none; }
+}

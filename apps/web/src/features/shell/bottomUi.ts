@@ -11,7 +11,10 @@ function apply() {
     root.style.removeProperty('--bottom-ui');
     return;
   }
-  root.style.setProperty('--bottom-ui', `${Math.max(...entries.values())}px`);
+  const max = Math.max(...entries.values());
+  // 0 表示分頁列收起來了：和沒有任何東西一樣，提示回到離底部安全區域的位置
+  if (max <= 0) root.style.removeProperty('--bottom-ui');
+  else root.style.setProperty('--bottom-ui', `${max}px`);
 }
 
 export function useBottomUi(ref: { current: HTMLElement | null }, fixedHeight?: number) {
