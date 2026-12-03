@@ -111,12 +111,12 @@
 | `error_logs` | 一 | ADR-21 |
 | `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
 | `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉）／`blocked` |
-| `unmatched_dish_names` | 二 | 後台字典審查用；只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
+| `unmatched_dish_names` | 二 | 後台字典審查用：每天從沒有 `dish_id` 的版本的已發佈紀錄，依菜名（去空白、轉小寫）匯總寫入人數與筆數，不存是誰寫的；`review_status`（`new`、`seen`、`skip`）由管理員標記，重新匯總時保留。只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
-| `product_metrics_monthly` | 二 | 每月匯總的產品數據 |
-| `feedback` | 二 | |
+| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用，以及每個產品事件的次數與人數），不含任何內容 |
+| `feedback` | 之後 | 回報問題／給建議（階段二上線後） |
 | `announcements` | 三 | |
 | `feature_flags` | 需要時 | |
 | `content_reports` | 公開上線前 | 檢舉 |
@@ -269,7 +269,7 @@
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
-| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名 |
+| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |
 
 ## 六、Edge Functions
@@ -330,8 +330,8 @@
 | 排程 | 頻率 | 做什麼 |
 |------|------|-------|
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
-| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
-| 每月匯總 | 每月 1 日 | 產生上個月的 `product_metrics_monthly`（階段二） |
+| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
+| 每月匯總 | 每月 1 日（台灣時間 3:30） | 產生上個月的 `product_metrics_monthly`（階段二）；每日維護也會重算，所以月底後一定有完整的一份 |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
 
 每次執行的結果寫進 `error_logs`（`source: 'cron'`），後台總覽顯示。

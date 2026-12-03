@@ -7,6 +7,9 @@ import { adminApi, adminErrorOf, verifiedTotpFactorId } from '../../data/admin.t
 import { supabase } from '../../data/supabase.ts';
 import { t } from '../../i18n/index.ts';
 import { AuthLayout, ErrorLine, linkButton } from '../auth/AuthLayout.tsx';
+import { DictionaryPage } from './DictionaryPage.tsx';
+import { MetricsPage } from './MetricsPage.tsx';
+import { OverviewPage } from './OverviewPage.tsx';
 import { AiUsagePage } from './AiUsagePage.tsx';
 import { InvitesPage } from './InvitesPage.tsx';
 import { LogsPage } from './LogsPage.tsx';
@@ -41,8 +44,11 @@ function useGate(): [Gate, () => void] {
 }
 
 const NAV = [
-  { to: '/admin', end: true, id: 'admin.nav.invites' },
+  { to: '/admin', end: true, id: 'admin.nav.overview' },
+  { to: '/admin/invites', end: false, id: 'admin.nav.invites' },
   { to: '/admin/users', end: false, id: 'admin.nav.users' },
+  { to: '/admin/metrics', end: false, id: 'admin.nav.metrics' },
+  { to: '/admin/dictionary', end: false, id: 'admin.nav.dictionary' },
   { to: '/admin/ai', end: false, id: 'admin.nav.ai' },
   { to: '/admin/settings', end: false, id: 'admin.nav.settings' },
   { to: '/admin/logs', end: false, id: 'admin.nav.logs' },
@@ -128,7 +134,10 @@ export function AdminApp() {
       return (
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<InvitesPage />} />
+            <Route index element={<OverviewPage />} />
+            <Route path="invites" element={<InvitesPage />} />
+            <Route path="metrics" element={<MetricsPage />} />
+            <Route path="dictionary" element={<DictionaryPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="ai" element={<AiUsagePage />} />
             <Route path="settings" element={<SettingsPage />} />

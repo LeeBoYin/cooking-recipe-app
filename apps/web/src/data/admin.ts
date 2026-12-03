@@ -17,6 +17,7 @@ export type AdminError =
   | 'cannot_target_admin'
   | 'user_not_found'
   | 'alert_not_found'
+  | 'dish_name_not_found'
   | 'network'
   | 'server_error';
 
@@ -35,6 +36,7 @@ const KNOWN: ReadonlySet<string> = new Set<AdminError>([
   'cannot_target_admin',
   'user_not_found',
   'alert_not_found',
+  'dish_name_not_found',
   'server_error',
 ]);
 
@@ -94,6 +96,46 @@ export interface AdminUser {
   ai_paused: boolean;
   // 管理員個別調整的合理使用上限；沒有覆寫是 null，只覆寫一邊時另一邊沒有欄位
   fair_use_override: { daily_usd?: number; monthly_usd?: number } | null;
+}
+
+export interface AdminOverview {
+  registered_users: number;
+  active_users_30d: number;
+  pending_invites: number;
+  ai_spent_usd: number;
+  ai_budget_usd: number;
+  storage_bytes: number;
+  database_bytes: number;
+  errors_7d: number;
+  critical_errors_7d: number;
+}
+
+export type DishReviewStatus = 'new' | 'seen' | 'skip';
+
+export interface UnmatchedDish {
+  name_key: string;
+  name: string;
+  user_count: number;
+  cook_count: number;
+  last_seen_at: string;
+  review_status: DishReviewStatus;
+}
+
+export interface AiMatchedDish {
+  name: string;
+  dish_id: string;
+  dish_name: string;
+  user_count: number;
+  cook_count: number;
+}
+
+// 每月匯總的一列；segment 空字串＝全站
+export interface MetricRow {
+  month: string;
+  metric: string;
+  segment: string;
+  value: number;
+  sample_size: number;
 }
 
 export type InviteState = 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -297,6 +339,11 @@ export interface LinkResult {
 
 export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
+  overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
+  productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
+  unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
+  reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),
+  aiMatchedDishes: () => adminCall<AiMatchedDish[]>({ action: 'list_ai_matched_dishes' }),
   users: () => adminCall<AdminUser[]>({ action: 'list_users' }),
   invites: () => adminCall<AdminInvite[]>({ action: 'list_invites' }),
   auditLogs: (before?: string) => adminCall<AuditLog[]>({ action: 'list_audit_logs', limit: 50, before }),

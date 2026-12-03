@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { track } from '../../data/track.ts';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -45,6 +46,7 @@ export function InviteFriendsPage() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(message);
+      track('invite.created', { channel: 'copy' });
       toast(t('inviteFriends.copied'));
     } catch {
       toast(t('inviteFriends.copyFailed'));
@@ -53,7 +55,10 @@ export function InviteFriendsPage() {
   // 系統分享選單；不支援時退回複製
   const share = async () => {
     const r = await shareOrCopy(message);
-    if (r === 'copied') toast(t('inviteFriends.copied'));
+    if (r === 'copied') {
+      track('invite.created', { channel: 'copy' });
+      toast(t('inviteFriends.copied'));
+    } else if (r === 'shared') track('invite.created', { channel: 'share' });
     else if (r === 'failed') toast(t('inviteFriends.copyFailed'));
   };
 

@@ -39,7 +39,9 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 }
 
 export type AdminRequest =
-  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' }
+  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'list_ai_matched_dishes' }
+  | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
+  | { action: 'review_dish_name'; nameKey: string; status: 'new' | 'seen' | 'skip' }
   | { action: 'get_ai_usage'; month: string | null }
   | { action: 'update_ai_protection'; protection: Record<string, unknown> }
   | { action: 'set_user_fair_use'; userId: string; dailyUsd: number | null; monthlyUsd: number | null; clear: boolean }
@@ -80,7 +82,20 @@ export function parseRequest(body: unknown): ParseResult {
     case 'list_invites':
     case 'get_ai_models':
     case 'get_ai_protection':
+    case 'get_overview':
+    case 'get_product_metrics':
+    case 'list_ai_matched_dishes':
       return { ok: true, value: { action: b.action } };
+    case 'list_unmatched_dishes': {
+      const status = b.status === undefined ? 'new' : b.status;
+      return status === 'new' || status === 'seen' || status === 'skip' || status === 'all'
+        ? { ok: true, value: { action: 'list_unmatched_dishes', status } }
+        : bad;
+    }
+    case 'review_dish_name':
+      return typeof b.nameKey === 'string' && b.nameKey.length > 0 && b.nameKey.length <= 200 && (b.status === 'new' || b.status === 'seen' || b.status === 'skip')
+        ? { ok: true, value: { action: 'review_dish_name', nameKey: b.nameKey, status: b.status } }
+        : bad;
     case 'get_ai_usage': {
       // month：'YYYY-MM'（UTC 的月份），不帶就是本月
       const month = b.month === undefined || b.month === null ? null : typeof b.month === 'string' && /^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(b.month) ? b.month : false;
@@ -181,6 +196,7 @@ const DB_ERRORS: ReadonlyArray<readonly [string, number]> = [
   ['cannot_target_admin', 400],
   ['user_not_found', 404],
   ['alert_not_found', 404],
+  ['dish_name_not_found', 404],
 ];
 
 export function mapDbError(message: string | undefined): { error: string; status: number } {

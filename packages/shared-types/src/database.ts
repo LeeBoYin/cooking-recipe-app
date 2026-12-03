@@ -561,6 +561,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"product_metrics_monthly": {
+                  Row: {
+                    "metric": string,"month": string,"sample_size": number,"segment": string,"updated_at": string,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "metric": string,"month": string,"sample_size": number,"segment"?: string,"updated_at"?: string,"value": number
+                  }
+                  Update: {
+                    "metric"?: string,"month"?: string,"sample_size"?: number,"segment"?: string,"updated_at"?: string,"value"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reactions": {
                   Row: {
                     "created_at": string,"id": string,"kind": string,"post_id": string,"user_id": string
@@ -580,6 +594,20 @@ isOneToOne: false
       referencedRelation: "posts"
       referencedColumns: ["id"]
     }
+                  ]
+                },"unmatched_dish_names": {
+                  Row: {
+                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status": string,"updated_at": string,"user_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status"?: string,"updated_at"?: string,"user_count": number
+                  }
+                  Update: {
+                    "cook_count"?: number,"last_seen_at"?: string,"name"?: string,"name_key"?: string,"review_status"?: string,"updated_at"?: string,"user_count"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"user_identities": {
                   Row: {
@@ -771,17 +799,29 @@ isOneToOne: false
 "admin_get_config":
 { Args: { "p_admin": string }; Returns: Json
                            },
+"admin_get_overview":
+{ Args: { "p_admin": string }; Returns: Json
+                           },
+"admin_get_product_metrics":
+{ Args: { "p_admin": string }; Returns: Json
+                           },
 "admin_is_admin":
 { Args: { "p_user": string }; Returns: boolean
                            },
 "admin_list_ai_alerts":
 { Args: { "p_admin": string,"p_before"?: string,"p_limit"?: number,"p_status"?: string }; Returns: Json
                            },
+"admin_list_ai_matched_dishes":
+{ Args: { "p_admin": string,"p_limit"?: number }; Returns: Json
+                           },
 "admin_list_audit_logs":
 { Args: { "p_admin": string,"p_before"?: string,"p_limit"?: number }; Returns: Json
                            },
 "admin_list_invites":
 { Args: { "p_admin": string }; Returns: Json
+                           },
+"admin_list_unmatched_dishes":
+{ Args: { "p_admin": string,"p_status"?: string }; Returns: Json
                            },
 "admin_list_users":
 { Args: { "p_admin": string }; Returns: Json
@@ -793,6 +833,9 @@ isOneToOne: false
                            },
 "admin_resolve_ai_alert":
 { Args: { "p_admin": string,"p_alert_id": string,"p_resolution": string }; Returns: undefined
+                           },
+"admin_review_dish_name":
+{ Args: { "p_admin": string,"p_name_key": string,"p_status": string }; Returns: undefined
                            },
 "admin_revoke_invite":
 { Args: { "p_admin": string,"p_invite_id": string }; Returns: undefined
