@@ -10,7 +10,8 @@ import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
-import { TextArea, TextField } from '../../ui/TextField.tsx';
+import { MultilineInput, NOTE_MAX } from '../../ui/MultilineInput.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -179,12 +180,12 @@ export function WishForm({
       {ancestor && ancestor.fetch_status === 'failed' && title.trim() === '' && (
         <p className="m-0 -mt-2 text-small text-ink-muted">{t('wish.title.hintNoCard')}</p>
       )}
-      <TextArea
+      <MultilineInput
         label={t('wish.note.label')}
         value={note}
-        rows={2}
+        maxLength={NOTE_MAX}
         placeholder={t('wish.note.placeholder')}
-        onChange={(e) => setNote(e.target.value)}
+        onChange={setNote}
       />
 
       <div className="flex flex-col gap-2">

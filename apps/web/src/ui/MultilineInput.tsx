@@ -1,5 +1,14 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { fitHeight } from './autoGrow.ts';
 import { continueList } from './listEdit.ts';
+
+// 做法和心得、補寫的字數上限
+export const BODY_MAX = 4000;
+// 想做的備註
+export const NOTE_MAX = 1000;
+
+const MIN_HEIGHT = 96;
+const MAX_HEIGHT = 480;
 
 // 把輸入框的內容換成 next：只選取不一樣的那一段，用 execCommand 插入或刪除。回傳有沒有成功
 function applyNative(el: HTMLTextAreaElement, next: string): boolean {
@@ -19,10 +28,11 @@ function applyNative(el: HTMLTextAreaElement, next: string): boolean {
   }
 }
 
-// 做法和心得的輸入框：原生 textarea（注音選字、用說的都最穩），沒有工具列；
-// 在清單行按換行自動接下一項（17 第五節〈內文格式〉）。
-export function BodyEditor(props: {
-  id: string;
+// 共用的多行輸入框（17 第五節）：原生 textarea（注音選字、用說的都最穩），沒有工具列；
+// 隨內容長高、在清單行按換行自動接下一項（02 A〈內文格式〉）、可以帶字數上限。
+export function MultilineInput(props: {
+  id?: string;
+  label?: string;
   value: string;
   onChange: (v: string) => void;
   maxLength: number;
@@ -30,6 +40,8 @@ export function BodyEditor(props: {
   // 輸入框右下角的按鈕（用說的）
   corner?: ReactNode;
 }) {
+  const autoId = useId();
+  const id = props.id ?? autoId;
   const ref = useRef<HTMLTextAreaElement>(null);
   const pendingCaret = useRef<number | null>(null);
 
@@ -40,6 +52,16 @@ export function BodyEditor(props: {
       el.setSelectionRange(pendingCaret.current, pendingCaret.current);
       pendingCaret.current = null;
     }
+  }, [props.value]);
+
+  // 隨內容長高
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    // scrollHeight 不含邊框，border-box 要補上
+    const border = el.offsetHeight - el.clientHeight;
+    el.style.height = `${fitHeight(el.scrollHeight + border, MIN_HEIGHT, MAX_HEIGHT)}px`;
   }, [props.value]);
 
   // 套用清單編輯的結果。先用 execCommand 在輸入框裡「打」出差異，這樣會進瀏覽器原生的復原堆疊；
@@ -55,11 +77,13 @@ export function BodyEditor(props: {
   };
 
   return (
-    <div className="relative flex flex-col">
+    <div className="flex flex-col gap-1">
+      {props.label && <label htmlFor={id} className="text-caption text-ink-muted">{props.label}</label>}
+      <div className="relative flex flex-col">
       <textarea
         ref={ref}
-        id={props.id}
-        className="min-h-36 w-full resize-y rounded-card border border-solid border-line bg-surface px-3 py-3 pr-12 text-body text-ink font-[inherit] placeholder:text-ink-muted"
+        id={id}
+        className="w-full resize-none overflow-y-auto rounded-card border border-solid border-line bg-surface px-3 py-3 pr-12 text-body text-ink font-[inherit] placeholder:text-ink-muted"
         value={props.value}
         maxLength={props.maxLength}
         placeholder={props.placeholder}
@@ -77,6 +101,7 @@ export function BodyEditor(props: {
         }}
       />
       {props.corner}
+      </div>
     </div>
   );
 }
