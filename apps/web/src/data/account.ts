@@ -43,6 +43,13 @@ export async function getMyIdentity(): Promise<UserIdentity> {
   return data;
 }
 
+// 朋友的暱稱（可見範圍由 RLS 判斷；看不到時是 null）
+export async function getIdentityName(userId: string): Promise<string | null> {
+  const { data, error } = await supabase().from('user_identities').select('display_name').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.display_name ?? null;
+}
+
 // 暱稱與一句自我介紹一起存；空的自我介紹存成 null
 export async function updateProfile(input: { displayName: string; bio: string }): Promise<UserIdentity> {
   const userId = await currentUserId();

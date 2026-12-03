@@ -1,0 +1,56 @@
+import { useEffect, useRef } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from '../../data/auth.ts';
+import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
+import { track } from '../../data/track.ts';
+
+// 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
+const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
+const LATEST_POLL_MS = 60_000;
+
+// 自己和朋友的動態，一頁一頁往下載入
+export function useFeed() {
+  const userId = useSession()?.user.id;
+  return useInfiniteQuery({
+    queryKey: feedKey(userId),
+    enabled: !!userId,
+    initialPageParam: null as FeedPage['next'],
+    queryFn: ({ pageParam }) => loadFeedPage(pageParam),
+    getNextPageParam: (last) => last.next,
+  });
+}
+
+// 「有新的分享」：每分鐘（和回到 App 時）看一眼最新的一則；比目前載入的都新才提示，點了才載入（不在捲動時跳動）
+export function useFeedFresh(items: FeedItem[], loaded: boolean) {
+  const userId = useSession()?.user.id;
+  const queryClient = useQueryClient();
+  const latest = useQuery({
+    queryKey: ['published-cooks', 'feed-latest', userId],
+    enabled: !!userId && loaded,
+    queryFn: () => loadFeedPage(null, 1),
+    refetchInterval: LATEST_POLL_MS,
+  });
+  const top = latest.data?.items[0];
+  const newest = items.reduce<string | null>((m, i) => (m === null || i.publishedAt > m ? i.publishedAt : m), null);
+  const hasNew = !!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest);
+  return {
+    hasNew,
+    load: () => {
+      track('feed.new_loaded');
+      void queryClient.resetQueries({ queryKey: feedKey(userId) });
+      void queryClient.invalidateQueries({ queryKey: ['published-cooks', 'feed-latest', userId] });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+  };
+}
+
+// 看完時記一次（只記有看完這件事）
+export function useTrackEndReached(reached: boolean) {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (reached && !sent.current) {
+      sent.current = true;
+      track('feed.end_reached');
+    }
+  }, [reached]);
+}

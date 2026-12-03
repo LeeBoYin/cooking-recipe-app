@@ -823,6 +823,11 @@ isOneToOne: false
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
+"feed_page":
+{ Args: { "p_before_id"?: string,"p_before_published_at"?: string,"p_limit"?: number }; Returns: {
+              "author_id": string,"author_name": string,"cook": Json,"has_more": boolean,"kind": string,"post_id": string,"published_at": string,"wish": Json
+            }[]
+                           },
 "find_ancestor":
 { Args: { "p_key": string }; Returns: {
               "created_at": string,

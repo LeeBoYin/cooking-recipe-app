@@ -45,7 +45,7 @@ const FIELD = 'w-full rounded-card border border-solid border-line bg-surface px
 
 // 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
 // 「⋯」開面板：標星、補寫、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
-export function CookPage() {
+export function OwnCookPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -191,7 +191,7 @@ export function CookPage() {
 }
 
 // 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）
-function Carousel({ photos }: { photos: CookPhoto[] }) {
+export function Carousel({ photos }: { photos: CookPhoto[] }) {
   const urls = usePhotoUrls(photos.map((p) => p.feed_path));
   const [index, setIndex] = useState(0);
   const first = photos[0];
