@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
@@ -23,8 +23,16 @@ function SideTab({
   end?: boolean;
   avatar?: ReactNode;
 }) {
+  const { pathname } = useLocation();
+  // 已經在這個分頁的首頁：不導頁，平滑捲回最上面（減少動態時直接跳）
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== to) return;
+    e.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
   return (
-    <NavLink to={to} end={end} aria-label={label} className={SIDE_TAB}>
+    <NavLink to={to} end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
         <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-muted'}`}>
           {avatar ?? <Icon name={icon} />}
@@ -42,11 +50,11 @@ export function AppShell() {
   const userId = useSession()?.user.id;
   const avatar = useAvatar(userId);
   return (
-    <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+12px+16px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
       <Outlet />
       <nav
         aria-label="main"
-        className="fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
+        className="fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
       >
         <SideTab to="/" icon="home" label={t('tab.feed')} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
