@@ -1,12 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { newId } from '@zhusha/core';
 import { useNavigate } from 'react-router';
 import { track } from '../../data/track.ts';
 import { deleteWish, listWishes, restoreWish, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
-import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -35,16 +33,9 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['wishes'] });
 
-  // 要在點擊的事件裡同步開照片選擇器，iPhone 才肯開。菜名與來源帶進發紀錄，發佈時把這筆想做標成做出來了
+  // 先進 5a-0，菜名與來源帶進發紀錄，發佈時把這筆想做標成做出來了
   const cook = () => {
-    const state = { from: { title: wish.title, ancestor: wish.ancestors, wishId: wish.id } };
-    openPhotoPicker(
-      (files) => {
-        setPickedFiles(files);
-        void navigate(`/record/${newId()}`, { state });
-      },
-      () => void navigate('/record', { state }),
-    );
+    void navigate('/record', { state: { from: { title: wish.title, ancestor: wish.ancestors, wishId: wish.id } } });
   };
 
   const remove = async () => {

@@ -9,7 +9,7 @@ const dish = (over: Partial<MyDish> = {}): MyDish => ({
   versions: [{ version_id: 'v1', label: null, name: '紅燒肉', starred: false, cook_count: 3, branched: false }], ...over,
 });
 const entry = (id: string, over: Partial<VersionHistoryEntry> = {}): VersionHistoryEntry => ({
-  cook_id: id, title: '紅燒肉', occasion: null, body: null, cooked_on: '2026-12-01', distance: null, visibility: 'friends', published_at: '',
+  cook_id: id, title: '紅燒肉', subtitle: null, body: null, cooked_on: '2026-12-01', distance: null, visibility: 'friends', published_at: '',
   edited_at: null, is_starred: false, photo_count: 1, cover_photo_id: null, cover_thumb_path: null, cover_feed_path: null,
   sources: [], diff: null, ...over,
 });

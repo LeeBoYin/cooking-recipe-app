@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { newId } from '@zhusha/core';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { CookError, getVersionHistory, listMyDishes, setVersionLabel, type VersionHistoryEntry } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
@@ -11,23 +10,14 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { dayLabel, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
 
-// 「又做了一次」：開系統的照片選擇器，接到發紀錄；帶著菜名與版本，發紀錄時接在這個版本後面。
-// 要在點擊的事件裡同步開選擇器，iPhone 才肯開
+// 「又做了一次」：先進 5a-0；帶著菜名與版本，發紀錄時接在這個版本後面
 export function startAgain(navigate: ReturnType<typeof useNavigate>, versionId: string, title: string) {
-  const state = { versionId, title };
-  openPhotoPicker(
-    (files) => {
-      setPickedFiles(files);
-      void navigate(`/record/${newId()}`, { state });
-    },
-    () => void navigate('/record', { state }),
-  );
+  void navigate('/record', { state: { versionId, title } });
 }
 
 // 整理過的差異標籤（背景整理的結果，03）：時間軸每一筆最多顯示幾個
@@ -158,8 +148,8 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
             {dayLabel(entry.cooked_on)}
             {entry.is_starred && <Icon name="star" size={14} className="fill-current text-brand-text" />}
           </span>
-          {entry.occasion && (
-            <span className="flex"><Tag kind="type" className="max-w-full truncate">{entry.occasion}</Tag></span>
+          {entry.subtitle && (
+            <span className="flex"><Tag kind="type" className="max-w-full truncate">{entry.subtitle}</Tag></span>
           )}
           <span className="line-clamp-2 text-list">{oneLiner(entry)}</span>
           {entry.diff && entry.diff.labels.length > 0 && (

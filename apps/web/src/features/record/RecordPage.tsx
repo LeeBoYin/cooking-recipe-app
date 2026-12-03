@@ -61,7 +61,7 @@ export function RecordPage() {
   const [checked, setChecked] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [title, setTitle] = useState('');
-  const [occasion, setOccasion] = useState('');
+  const [subtitle, setSubtitle] = useState('');
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<Visibility | null>(null);
   const [sources, setSources] = useState<Ancestor[]>([]);
@@ -126,7 +126,7 @@ export function RecordPage() {
         resumedRef.current = true;
         if (cook.wish_id) wishLinked.current = true;
         setTitle(cook.title);
-        setOccasion(cook.occasion ?? '');
+        setSubtitle(cook.subtitle ?? '');
         setBody(cook.body ?? '');
         setVisibility(cook.visibility as Visibility);
         setSources(srcs.flatMap((s) => (s.ancestors ? [s.ancestors] : [])));
@@ -192,7 +192,7 @@ export function RecordPage() {
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
   const payload = {
-    fields: { title, occasion, body, ...(visibility ? { visibility } : {}) },
+    fields: { title, subtitle, body, ...(visibility ? { visibility } : {}) },
     version,
     photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
     sources: [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
@@ -207,7 +207,7 @@ export function RecordPage() {
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<number | undefined>(undefined);
 
-  const hasContent = payload.photos.length > 0 || title.trim() !== '' || occasion.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0;
+  const hasContent = payload.photos.length > 0 || title.trim() !== '' || subtitle.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0;
 
   const runSave = useCallback(async (): Promise<boolean> => {
     const { payload: p, signature: sig } = latest.current;
@@ -232,6 +232,8 @@ export function RecordPage() {
       wishPending.current = null;
       savedSignature.current = sig;
       setSaveStatus('saved');
+      // 「＋」面板與「我的菜」的草稿列要看到最新的菜名
+      void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       return true;
     } catch (e) {
       if (e instanceof CookError && e.code === 'wish_not_found' && wishPending.current) {
@@ -247,7 +249,7 @@ export function RecordPage() {
       setSaveStatus('failed');
       return false;
     }
-  }, [cookId]);
+  }, [cookId, queryClient]);
 
   const saveNow = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -310,7 +312,7 @@ export function RecordPage() {
       setCelebrating(true);
     } catch (e) {
       if (e instanceof CookError && e.code === 'text_too_long') {
-        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'occasion' ? 'record.write.field.occasion' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
+        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else if (e instanceof CookError && e.code === 'cook_incomplete') {
         toast(t('record.write.needTitle'));
       } else if (e instanceof CookError && e.code === 'photo_file_missing') {
@@ -361,8 +363,8 @@ export function RecordPage() {
           photos={photos.items}
           title={title}
           onTitle={setTitle}
-          occasion={occasion}
-          onOccasion={setOccasion}
+          subtitle={subtitle}
+          onSubtitle={setSubtitle}
           body={body}
           onBody={setBody}
           sources={sources}

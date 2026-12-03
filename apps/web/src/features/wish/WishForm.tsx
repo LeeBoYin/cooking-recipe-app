@@ -11,7 +11,6 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { TextArea, TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
-import { openPhotoPicker, setPickedFiles } from '../record/pickPhotos.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { pastedUrl } from './model.ts';
@@ -109,16 +108,9 @@ export function WishForm({
     }
   };
 
-  // 要在點擊的事件裡同步開照片選擇器，iPhone 才肯開
+  // 先進 5a-0；換頁時面板會自己關掉
   const record = () => {
-    const state = { from: { title: title.trim(), ancestor } };
-    openPhotoPicker(
-      (files) => {
-        setPickedFiles(files);
-        void navigate(`/record/${newId()}`, { state });
-      },
-      () => void navigate('/record', { state }),
-    );
+    void navigate('/record', { state: { from: { title: title.trim(), ancestor } } });
   };
 
   return (
