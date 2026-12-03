@@ -4,6 +4,7 @@ import type { PublishedCook } from '../../data/cooks.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { CookBodySummary } from '../body/CookBody.tsx';
@@ -41,7 +42,7 @@ export function FeedPage() {
       {cooks.isError ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
       ) : !cooks.data ? (
-        <p className="m-0 pt-6 text-caption text-ink-muted">{t('common.loading')}</p>
+        <FeedSkeleton />
       ) : items.length === 0 ? (
         <EmptyState
           title={t('feed.empty.title')}

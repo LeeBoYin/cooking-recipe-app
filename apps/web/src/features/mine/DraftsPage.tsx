@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -27,7 +28,7 @@ export function DraftsPage() {
       {drafts.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('drafts.loadError')}</p>
       ) : !drafts.data ? (
-        <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
+        <RowsSkeleton thumb />
       ) : drafts.data.length === 0 ? (
         <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('drafts.empty')}</p>
       ) : (

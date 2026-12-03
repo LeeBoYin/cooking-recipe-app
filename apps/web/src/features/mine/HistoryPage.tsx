@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { TextField } from '../../ui/TextField.tsx';
@@ -64,7 +65,7 @@ export function HistoryPage() {
       {history.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('history.loadError')}</p>
       ) : !history.data ? (
-        <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
+        <FeedSkeleton count={1} />
       ) : (
         <div className="flex flex-col gap-4">
           {group && group.versions.length > 1 && (

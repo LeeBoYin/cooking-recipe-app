@@ -24,6 +24,7 @@ import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
 import { TransitionRouter } from './features/shell/TransitionRouter.tsx';
+import { AppLoadingScreen } from './ui/Skeleton.tsx';
 import { PhotoSync } from './photos/PhotoSync.tsx';
 import { OfflineBanner } from './pwa/OfflineBanner.tsx';
 import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
@@ -37,7 +38,7 @@ const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'));
 function OnboardingGate() {
   const settings = useMySettings();
   const { pathname } = useLocation();
-  if (settings.isPending) return null;
+  if (settings.isPending) return <AppLoadingScreen />;
   // 新手引導的「發第一道菜」會走到發紀錄的畫面；發完或離開，回到動態時接著走收尾
   if (settings.data && !settings.data.onboarding_completed_at && !pathname.startsWith('/record')) return <Onboarding />;
   return <Outlet />;
@@ -88,8 +89,8 @@ export function App() {
 
   return (
     <>
-      {/* 還在讀取登入狀態時只顯示底色，避免登入頁閃一下 */}
-      {session === undefined ? null : session ? (
+      {/* 還在還原登入狀態時顯示動態的骨架，避免登入頁閃一下 */}
+      {session === undefined ? <AppLoadingScreen /> : session ? (
         <GoogleGate userId={session.user.id}>
         <TransitionRouter isInner={isInnerPath}>
           <PhotoSync />
