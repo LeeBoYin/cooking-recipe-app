@@ -16,7 +16,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
-import { dayLabelFromTimestamp } from '../mine/model.ts';
+import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { CommentsSheet } from '../social/Comments.tsx';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
@@ -71,7 +71,7 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
     <span className="flex items-center gap-2">
       <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
       <span className="min-w-0 flex-1 truncate text-list">{children}</span>
-      <span className="text-small text-ink-muted">{dayLabelFromTimestamp(item.publishedAt)}</span>
+      <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
     </span>
   );
 }
@@ -139,7 +139,7 @@ function WelcomeCard({ item }: { item: FeedWelcomeItem }) {
           <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
           <span className="min-w-0 flex-1 text-list">{text}</span>
         </button>
-        <span className="text-small text-ink-muted">{dayLabelFromTimestamp(item.publishedAt)}</span>
+        <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
         {self && (
           <button
             type="button"

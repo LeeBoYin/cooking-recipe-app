@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { adminApi, inviteUrl, type AdminInvite, type InviteState } from '../../data/admin.ts';
 import { formatDate, t } from '../../i18n/index.ts';
+import { publicOrigin } from '../../data/publicOrigin.ts';
 import { btn, btnDanger, btnPrimary, Card, ErrorText, field, LinkResult } from './ui.tsx';
 
 interface Shown {
@@ -24,7 +25,7 @@ function CreateForm({ onCreated }: { onCreated: (shown: Shown) => void }) {
   const create = useMutation({
     mutationFn: () => adminApi.createInvite({ note, plan, befriendInviter: befriend }),
     onSuccess: (r) => {
-      onCreated({ url: inviteUrl(window.location.origin, r.token), expiresAt: r.expires_at });
+      onCreated({ url: inviteUrl(publicOrigin(), r.token), expiresAt: r.expires_at });
       setNote('');
       void qc.invalidateQueries({ queryKey: ['admin'] });
     },
@@ -78,7 +79,7 @@ function InviteRow({ invite, onLink }: { invite: AdminInvite; onLink: (shown: Sh
   const regenerate = useMutation({
     mutationFn: () => adminApi.regenerateInvite(invite.id),
     onSuccess: (r) => {
-      onLink({ url: inviteUrl(window.location.origin, r.token), expiresAt: r.expires_at });
+      onLink({ url: inviteUrl(publicOrigin(), r.token), expiresAt: r.expires_at });
       done();
     },
   });

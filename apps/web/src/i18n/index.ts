@@ -27,3 +27,29 @@ export function formatDate(value: string | number | Date, options?: Intl.DateTim
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(locale, options).format(value);
 }
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** 兩個時間相差幾個日曆日（照使用者所在的時區，不是滿 24 小時）；value 比 now 晚就是負的 */
+export function calendarDaysBetween(value: Date, now: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((day(now) - day(value)) / (24 * HOUR));
+}
+
+/** 發生某件事的時間點：剛剛、5 分鐘前、3 小時前、昨天、3 天前、12月3日、2025年12月3日 */
+export function relativeTime(value: string | number | Date, now: Date = new Date()): string {
+  const date = new Date(value);
+  const diff = now.getTime() - date.getTime();
+  if (diff < MINUTE) return t('time.justNow');
+  if (diff < HOUR) return t('time.minutesAgo', { n: Math.floor(diff / MINUTE) });
+  const days = calendarDaysBetween(date, now);
+  if (days <= 0) return t('time.hoursAgo', { n: Math.floor(diff / HOUR) });
+  if (days === 1) return t('time.yesterday');
+  if (days < 7) return t('time.daysAgo', { n: days });
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  return date.getFullYear() === now.getFullYear()
+    ? t('time.monthDay', { month, day })
+    : t('time.yearMonthDay', { year: date.getFullYear(), month, day });
+}

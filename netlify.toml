@@ -9,6 +9,11 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# 要給別人的網址（邀請、好友連結、分享的紀錄）一律用這個，不用瀏覽器目前的網址：
+# 舊網址加到主畫面的 App、部署預覽打開時，目前的網址可能是 netlify。
+[context.production.environment]
+  VITE_PUBLIC_ORIGIN = "https://tsu-siann.today"
+
 # 單頁應用：找不到的網址都交給 index.html，由前端路由處理
 [[redirects]]
   from = "/*"
@@ -19,6 +24,8 @@
 # 測試站（staging 分支部署）與預覽網址開啟，正式網站（production）不設，所以不顯示。
 [context.branch-deploy.environment]
   VITE_ENABLE_PASSWORD_LOGIN = "true"
+  VITE_PUBLIC_ORIGIN = "https://staging.tsu-siann.today"
 
 [context.deploy-preview.environment]
   VITE_ENABLE_PASSWORD_LOGIN = "true"
+  VITE_PUBLIC_ORIGIN = "https://staging.tsu-siann.today"

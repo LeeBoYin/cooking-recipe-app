@@ -13,7 +13,7 @@ import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { CookBody } from '../body/CookBody.tsx';
-import { dayLabelFromTimestamp } from '../mine/model.ts';
+import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { socialKey, type PostKind } from './ReactionBar.tsx';
 
@@ -79,7 +79,7 @@ function CommentItem({
           <b className="truncate text-caption">
             <CommenterName userId={row.userId} />
           </b>
-          <span className="shrink-0 text-small text-ink-muted">{dayLabelFromTimestamp(row.createdAt)}</span>
+          <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
         </span>
         <CookBody body={row.text} className="text-caption" />
         <span className="flex gap-1">
