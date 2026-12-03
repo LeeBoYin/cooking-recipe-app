@@ -1,31 +1,30 @@
-import { Link, useNavigate } from 'react-router';
-import { useSession } from '../../data/auth.ts';
-import type { PublishedCook } from '../../data/cooks.ts';
-import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { listFriends } from '../../data/friends.ts';
+import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
-import { Avatar } from '../me/Avatar.tsx';
-import { CookBodySummary } from '../body/CookBody.tsx';
+import { FeedCard } from '../feed/FeedCards.tsx';
+import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
+import { FRIENDS_KEY } from '../friends/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
 import { EmptyState } from './EmptyState.tsx';
-import { dayLabelFromTimestamp } from '../mine/model.ts';
-import { usePublishedCooks } from '../mine/PublishedCooks.tsx';
 import { Icon } from './Icon.tsx';
-import { PhotoSwiper } from './PhotoSwiper.tsx';
 
-// 動態：階段一還沒有朋友，列出自己最近發佈的紀錄，新的在前，往下捲載入更多（02 G）。
-// 頂端左邊是字標，右邊是搜尋（階段二才有功能）。
+// 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
+// 沒有朋友的內容時只有自己的紀錄；往下按「載入更多」，不做無限捲動。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
 export function FeedPage() {
   const navigate = useNavigate();
-  const cooks = usePublishedCooks();
-  const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
-  const urls = usePhotoUrls(items.flatMap((i) => i.photos.map((p) => p.feed_path)));
-  const userId = useSession()?.user.id;
-  const identity = useMyIdentity();
-  const avatar = useAvatar(userId);
-  const name = identity.data?.display_name ?? '';
+  const feed = useFeed();
+  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
+  const fresh = useFeedFresh(items, !!feed.data);
+  const hasFriends = (friends.data?.length ?? 0) > 0;
+  const finished = !!feed.data && items.length > 0 && !feed.hasNextPage && hasFriends;
+  useTrackEndReached(finished);
 
   return (
     <section>
@@ -40,68 +39,52 @@ export function FeedPage() {
           <Icon name="search" />
         </button>
       </div>
-      {cooks.isError ? (
+      {fresh.hasNew && (
+        <div className="sticky top-2 z-10 flex justify-center">
+          <button
+            type="button"
+            onClick={fresh.load}
+            className="rounded-full border border-solid border-line bg-surface px-4 py-2 text-caption font-bold text-ink shadow-sm"
+          >
+            {t('feed.new')}
+          </button>
+        </div>
+      )}
+      {feed.isError ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
-      ) : !cooks.data ? (
+      ) : !feed.data || friends.isPending ? (
         <FeedSkeleton />
       ) : items.length === 0 ? (
         <EmptyState
-          title={t('feed.empty.title')}
-          action={<Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>}
+          title={hasFriends ? undefined : t('feed.empty.title')}
+          body={hasFriends ? t('feed.empty.friends') : undefined}
+          action={
+            <div className="flex flex-col items-center gap-2">
+              <Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>
+              {!hasFriends && <Button variant="secondary" onClick={() => void navigate('/invite-friends')}>{t('feed.invite')}</Button>}
+            </div>
+          }
         />
       ) : (
         <div className="flex flex-col gap-6 pt-2">
           <ul className="m-0 flex list-none flex-col gap-6 p-0">
             {items.map((item) => (
-              <li key={item.cook.id}>
-                <FeedCard
-                  item={item}
-                  name={name}
-                  avatar={avatar.data}
-                  urls={urls.data}
-                />
+              <li key={item.postId}>
+                <FeedCard item={item} urls={urls.data} />
               </li>
             ))}
           </ul>
-          {cooks.hasNextPage && (
-            <Button variant="secondary" disabled={cooks.isFetchingNextPage} onClick={() => void cooks.fetchNextPage()}>
+          {feed.hasNextPage && (
+            <Button variant="secondary" disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>
               {t('feed.more')}
             </Button>
+          )}
+          {finished && <p className="m-0 py-4 text-center text-caption text-ink-muted">{t('feed.end')}</p>}
+          {!hasFriends && (
+            <Button variant="secondary" onClick={() => void navigate('/invite-friends')}>{t('feed.invite')}</Button>
           )}
         </div>
       )}
     </section>
-  );
-}
-
-// 17 畫面 1 的動態卡片，只有自己的紀錄時沒有動作列與朋友的部分
-function FeedCard({
-  item,
-  name,
-  avatar,
-  urls,
-}: {
-  item: PublishedCook;
-  name: string;
-  avatar: Parameters<typeof Avatar>[0]['photo'];
-  urls: Record<string, string> | undefined;
-}) {
-  const { cook } = item;
-  return (
-    <article>
-      <Link to={`/cook/${cook.id}`} className="flex flex-col gap-2 text-ink no-underline">
-        <span className="flex items-center gap-2">
-          <Avatar photo={avatar} name={name || '?'} size={30} />
-          <b className="min-w-0 flex-1 truncate text-list">{name}</b>
-          <span className="text-small text-ink-muted">{dayLabelFromTimestamp(cook.published_at ?? cook.created_at)}</span>
-        </span>
-        <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
-        <span className="break-words">
-          <b className="text-card-title">{cook.title}</b>
-          {cook.subtitle && <span className="text-caption text-ink-muted">{`・${cook.subtitle}`}</span>}
-        </span>
-        <CookBodySummary body={cook.body} className="text-caption text-ink-muted" />
-      </Link>
-    </article>
   );
 }

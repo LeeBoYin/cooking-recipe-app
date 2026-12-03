@@ -14,7 +14,7 @@ import { PendingFriendLink, SignInForFriendLink } from './features/friends/Pendi
 import { InviteFriendsPage } from './features/invite/InviteFriendsPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
-import { CookPage } from './features/mine/CookPage.tsx';
+import { CookRoute } from './features/feed/CookRoute.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
@@ -74,7 +74,7 @@ const signedInRoutes = (
         <Route path="blocks" element={<BlocksPage />} />
         <Route path="invite-friends" element={<InviteFriendsPage />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
-        <Route path="cook/:id" element={<CookPage />} />
+        <Route path="cook/:id" element={<CookRoute />} />
       </Route>
       <Route element={<AppShell />}>
         <Route index element={<FeedPage />} />
