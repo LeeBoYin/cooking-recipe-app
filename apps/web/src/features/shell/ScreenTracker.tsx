@@ -13,7 +13,7 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/trash$/, 'trash'],
   [/^\/drafts$/, 'drafts'],
   [/^\/notifications$/, 'notifications'],
-  [/^\/(friends|friend-link|blocks|invite-friends|friend\/[^/]+)$/, 'friends'],
+  [/^\/(add-friend|blocks|friend\/[^/]+)$/, 'friends'],
   [/^\/record(\/[^/]+(\/write)?)?$/, 'record'],
   [/^\/cook\/[^/]+$/, 'cook'],
   [/^\/history\/[^/]+$/, 'history'],

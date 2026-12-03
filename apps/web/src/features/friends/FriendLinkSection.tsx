@@ -3,14 +3,13 @@ import { friendLinkUrl, getMyFriendLinkToken, regenerateFriendLink } from '../..
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { QrImage } from '../../ui/QrImage.tsx';
-import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
 const LINK_KEY = ['friend-link'] as const;
 
-// 「我 → 好友 → 好友連結與 QR Code」（02 I）：已經是使用者的人之間加好友。
+// 「加好友」頁的上半段（02 I）：朋友已經在用煮啥，給好友連結與 QR Code。
 // 連結固定（任何裝置看到的都一樣）；重新產生時舊的立刻失效。QR Code 聚餐時讓朋友直接掃。
-export function FriendLinkPage() {
+export function FriendLinkSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const link = useQuery({ queryKey: LINK_KEY, queryFn: getMyFriendLinkToken });
@@ -39,15 +38,13 @@ export function FriendLinkPage() {
   const share = () => void navigator.share({ text: message }).catch(() => undefined);
 
   return (
-    <SubPage title={t('friendLink.title')}>
+    <>
       {link.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('friendLink.loadError')}</p>
       ) : !token ? (
         <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('friendLink.hint')}</p>
-
           <div className="flex flex-col items-center gap-2 rounded-card bg-surface p-4">
             <QrImage text={friendLinkUrl(origin, token, 'qr')} label={t('friendLink.qr')} size={224} />
             <p className="m-0 text-small text-ink-muted">{t('friendLink.qrHint')}</p>
@@ -76,6 +73,6 @@ export function FriendLinkPage() {
           </Button>
         </div>
       )}
-    </SubPage>
+    </>
   );
 }

@@ -29,9 +29,9 @@ export function notificationText(n: NotificationItem): string {
   }
 }
 
-// 點了去哪裡：朋友相關進好友頁；紀錄進一筆紀錄；其他回動態
+// 點了去哪裡：朋友相關進「我」的好友區塊；紀錄進一筆紀錄；其他回動態
 export function notificationTarget(n: NotificationItem): string {
-  if (n.type === 'friend_request' || n.type === 'invitee_joined') return '/friends';
+  if (n.type === 'friend_request' || n.type === 'invitee_joined') return '/me#friends';
   if (n.postId && n.postKind === 'cook') return `/cook/${n.postId}`;
   return '/';
 }

@@ -39,7 +39,7 @@ export function AddFriendPage() {
   const name = preview.data.displayName ?? '';
   // 送出之後換成結果畫面
   if (accept.data) return <Done result={accept.data} name={name} onHome={home} />;
-  return <Choice preview={preview.data} name={name} busy={accept.isPending} onAccept={() => accept.mutate()} onHome={home} onMine={() => void navigate('/friend-link', { replace: true })} />;
+  return <Choice preview={preview.data} name={name} busy={accept.isPending} onAccept={() => accept.mutate()} onHome={home} onMine={() => void navigate('/add-friend', { replace: true })} />;
 }
 
 function Choice({

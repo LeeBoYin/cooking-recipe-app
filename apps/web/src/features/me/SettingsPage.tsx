@@ -13,7 +13,7 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
-// 設定（02 H）：外觀、分享的預設值、通知開關、參與使用統計、最近刪除、帳號與登出。
+// 設定（02 H）：外觀、分享的預設值、通知開關、參與使用統計、封鎖清單、最近刪除、帳號與登出。
 // 通知開關：畫面上一列對應一或兩個通知類型（接著做與收下、留言與回覆合成一列）；沒設定的預設開啟
 const NOTIFY_ROWS = [
   { label: 'settings.notify.wish', keys: ['wish_your_cook'] },
@@ -101,6 +101,7 @@ export function SettingsPage() {
         </div>
 
         <ListGroup>
+          <ListRow label={t('blocks.title')} icon="lock" onClick={() => void navigate('/blocks')} />
           <ListRow label={t('trash.title')} icon="trash" onClick={() => void navigate('/trash')} />
         </ListGroup>
 

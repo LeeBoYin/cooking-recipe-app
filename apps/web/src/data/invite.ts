@@ -166,7 +166,7 @@ export async function befriendViaInvite(token: string): Promise<BefriendResult> 
   }
 }
 
-// ---- 我發出去的邀請（我 → 好友 → 邀請朋友）----
+// ---- 我發出去的邀請（加好友 → 朋友還沒加入）----
 
 export interface MyInvites {
   quota: number;

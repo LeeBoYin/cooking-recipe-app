@@ -21,7 +21,7 @@ describe('通知文字', () => {
   });
   it('點了去哪裡', () => {
     expect(notificationTarget(base)).toBe('/cook/p1');
-    expect(notificationTarget({ ...base, type: 'friend_request', postId: null, postKind: null })).toBe('/friends');
+    expect(notificationTarget({ ...base, type: 'friend_request', postId: null, postKind: null })).toBe('/me#friends');
     expect(notificationTarget({ ...base, postKind: 'wish' })).toBe('/');
   });
 });

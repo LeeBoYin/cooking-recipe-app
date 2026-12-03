@@ -113,7 +113,7 @@ export async function dismissFriendSuggestion(userId: string): Promise<void> {
 
 export type SendFriendRequestResult = AcceptFriendLinkResult | 'too_many_pending';
 
-// 對朋友的朋友直接送好友邀請；對方要在好友頁確認（對方已經邀請過我時直接成為好友）
+// 對朋友的朋友直接送好友邀請；對方要在「我」的好友區塊確認（對方已經邀請過我時直接成為好友）
 export async function sendFriendRequest(userId: string): Promise<SendFriendRequestResult> {
   const { data, error } = await supabase().rpc('send_friend_request', { p_user_id: userId });
   if (error) throw error;
