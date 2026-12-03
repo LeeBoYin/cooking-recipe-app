@@ -40,6 +40,22 @@ export interface UpsertInput {
   fetchStatus: AncestorRow['fetch_status'];
 }
 
+// upsert_ancestor 的參數。空值一定要傳 null：PostgREST 以參數名稱找函式，
+// 省略的參數（undefined）而函式沒有預設值時會找不到函式（PGRST202）。
+export function upsertAncestorArgs(i: UpsertInput) {
+  return {
+    p_key: i.key,
+    p_url: i.url,
+    p_kind: i.kind,
+    p_title: i.title,
+    p_thumbnail_url: i.thumbnailUrl,
+    p_site_name: i.siteName,
+    p_domain: i.domain,
+    p_embeddable: i.embeddable,
+    p_fetch_status: i.fetchStatus,
+  };
+}
+
 export interface LinkDeps extends FetchDeps {
   now(): number;
   // 回 'inactive' = 帳號不是啟用中
