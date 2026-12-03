@@ -4,6 +4,7 @@ import { track } from '../../data/track.ts';
 import { deleteWish, listWishes, restoreWish, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -14,7 +15,7 @@ import { useToast } from '../shell/Toast.tsx';
 export function WishList() {
   const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
   if (wishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
-  if (!wishes.data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (!wishes.data) return <RowsSkeleton />;
   if (wishes.data.length === 0) return <EmptyState body={t('wish.empty')} />;
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
