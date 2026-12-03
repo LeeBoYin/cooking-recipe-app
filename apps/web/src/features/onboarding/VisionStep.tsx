@@ -53,7 +53,7 @@ export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () 
         <button
           type="button"
           onClick={() => (last ? onDone() : goTo(index + 1))}
-          className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand"
+          className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand"
         >
           {t(last ? 'onboarding.vision.start' : 'onboarding.vision.next')}
         </button>

@@ -6,8 +6,8 @@ type Variant = 'primary' | 'secondary' | 'outline' | 'text';
 
 const BASE = 'inline-flex items-center justify-center gap-2 font-[inherit] disabled:opacity-50';
 const STYLE: Record<Variant, string> = {
-  primary: 'h-12 rounded-card border-0 bg-brand px-4 text-body font-bold text-on-brand',
-  secondary: 'h-12 rounded-card border-0 bg-surface-2 px-4 text-body font-bold text-ink',
+  primary: 'h-12 rounded-full border-0 bg-brand px-4 text-body font-bold text-on-brand',
+  secondary: 'h-12 rounded-full border-0 bg-surface-2 px-4 text-body font-bold text-ink',
   // 看起來 32px 高，可以按的範圍用 before 延伸到 44px
   outline: 'relative h-8 rounded-full border border-solid border-brand bg-transparent px-3.5 text-caption font-bold text-brand-text before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[""]',
   text: 'min-h-11 border-0 bg-transparent px-1 text-caption text-ink-muted',

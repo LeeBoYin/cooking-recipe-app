@@ -88,7 +88,7 @@ export function SignInPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-12 rounded-card border-0 bg-bg px-3 text-body text-ink"
+              className="h-12 rounded-full border-0 bg-bg px-3 text-body text-ink"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function SignInPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-12 rounded-card border-0 bg-bg px-3 text-body text-ink"
+              className="h-12 rounded-full border-0 bg-bg px-3 text-body text-ink"
             />
           </label>
 
@@ -111,7 +111,7 @@ export function SignInPage() {
           <button
             type="submit"
             disabled={pending || email.trim() === '' || password === ''}
-            className="mt-1 h-12 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60"
+            className="mt-1 h-12 rounded-full border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60"
           >
             {t(pending ? 'signIn.submitting' : 'signIn.submit')}
           </button>

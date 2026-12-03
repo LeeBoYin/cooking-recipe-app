@@ -59,7 +59,7 @@ export function FriendLinkPage() {
             value={message}
             aria-label={t('friendLink.title')}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-card border border-line bg-surface p-3 text-caption leading-relaxed text-ink"
+            className="w-full resize-none rounded-[24px] border border-line bg-surface px-4 py-3 text-body leading-relaxed text-ink"
           />
           <div className="flex gap-2">
             <Button className="flex-1" onClick={() => void copy()}>{t('friendLink.copy')}</Button>
