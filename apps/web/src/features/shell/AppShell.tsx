@@ -46,7 +46,7 @@ export function AppShell() {
       <Outlet />
       <nav
         aria-label="main"
-        className="fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-bg/85 shadow-sm backdrop-blur-md"
+        className="fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
       >
         <SideTab to="/" icon="home" label={t('tab.feed')} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
