@@ -6,7 +6,7 @@ import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
-import { BodyEditor } from '../body/BodyEditor.tsx';
+import { BODY_MAX, MultilineInput } from '../../ui/MultilineInput.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -157,13 +157,13 @@ export function WriteStage(props: {
           )}
         </div>
 
-        <div ref={bodyBox} className="flex flex-col gap-1">
-          <label htmlFor={bodyId} className="text-caption text-ink-muted">{t('record.write.body')}</label>
-          <BodyEditor
+        <div ref={bodyBox}>
+          <MultilineInput
             id={bodyId}
+            label={t('record.write.body')}
             value={props.body}
             onChange={props.onBody}
-            maxLength={4000}
+            maxLength={BODY_MAX}
             placeholder={t('record.write.bodyPlaceholder')}
             corner={
               <button

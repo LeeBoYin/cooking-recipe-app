@@ -5,6 +5,7 @@ import { deleteWish, listWishes, restoreWish, type WishWithAncestor } from '../.
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
+import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -60,7 +61,7 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   return (
     <div className="flex flex-col gap-2 rounded-card bg-surface p-3">
       <b className="break-words text-list">{wish.title}</b>
-      {wish.note && <p className="m-0 whitespace-pre-wrap break-words text-caption text-ink-muted">{wish.note}</p>}
+      {wish.note && <CookBody body={wish.note} className="text-caption text-ink-muted" />}
       {wish.ancestors && <AncestorCard ancestor={wish.ancestors} />}
       <div className="flex items-center justify-between gap-2">
         <Button variant="secondary" className="h-11 flex-1" onClick={cook}>{t('wish.cook')}</Button>

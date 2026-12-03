@@ -4,7 +4,8 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
-import { TextArea, TextField } from '../../ui/TextField.tsx';
+import { MultilineInput } from '../../ui/MultilineInput.tsx';
+import { TextField } from '../../ui/TextField.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { BottomActionBar } from './BottomActionBar.tsx';
@@ -51,7 +52,7 @@ export default function UiGallery() {
       </ListGroup>
       <Checkbox checked={checked} onChange={setChecked} label="同時分享到動態" hint="朋友會在動態看到" />
       <TextField label="菜名" placeholder="紅燒肉" />
-      <TextArea label="做法和心得" placeholder="說點什麼…" />
+      <MultilineInput label="做法和心得" placeholder="說點什麼…" value="" onChange={() => {}} maxLength={4000} />
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => toast('這是提示')}>提示</Button>
         <Button variant="secondary" onClick={() => toast('已刪除', { action: { label: '復原', onClick: () => undefined } })}>有動作的提示</Button>
