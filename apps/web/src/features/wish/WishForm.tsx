@@ -3,6 +3,7 @@ import { newId } from '@zhusha/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { CookError } from '../../data/cooks.ts';
+import { dishNameInText } from '../../data/dishes.ts';
 import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
 import { useResolveLink } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
@@ -42,13 +43,26 @@ export function WishForm({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // 抓到標題後，菜名還空著就用標題裡最長的字典菜名自動填；使用者已經打字就不動。找不到或出錯都算了
+  const fillTitleFrom = async (text: string | null | undefined) => {
+    if (!text) return;
+    try {
+      const name = await dishNameInText(text);
+      if (name) setTitle((current) => (current.trim() === '' ? name.slice(0, TITLE_MAX) : current));
+    } catch {
+      /* 自動填只是幫忙，失敗就讓使用者自己填 */
+    }
+  };
+
   const attach = async (raw: string, shareIn = false) => {
     const value = pastedUrl(raw);
     if (!value) return;
     setLinkError(null);
     try {
-      setAncestor(await resolve.mutateAsync({ url: value, shareIn }));
+      const resolved = await resolve.mutateAsync({ url: value, shareIn });
+      setAncestor(resolved);
       setUrl('');
+      void fillTitleFrom(resolved.title);
     } catch (e) {
       setLinkError(t(LINK_I18N_KEY[e instanceof LinkError ? e.code : 'unknown']));
     }

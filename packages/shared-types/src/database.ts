@@ -827,6 +827,9 @@ isOneToOne: false
 "deletion_retention_days":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"dish_name_in_text":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
@@ -1031,6 +1034,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"suggest_dish_names":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: string[]
+                           },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number
                            },
