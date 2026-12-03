@@ -401,3 +401,31 @@ ANTHROPIC_API_KEY=... deno run --no-lock --no-config -A supabase/functions/ai/pa
 | 動態：先取好友清單，候選依時間排好（`materialized`），再逐筆判斷、取滿 20 則就停 | 3.6 ms | 2-04 `feed_page` 用這個寫法 |
 
 **結論**：RLS 加判斷函式在 30 人規模綽綽有餘，500 人也夠快；唯一要注意的是動態不能交給 RLS 逐列判斷，`feed_page` 要先取好友清單、排好再判斷。用戶多了再考慮預先展開動態（04 ADR-16）。
+
+
+## 16 邀請連結貼到 LINE 的預覽卡片（2-02，本機）
+
+**做法**：`apps/web/index.html` 的靜態 `<meta>`：`og:title`、`og:description`、`og:site_name`、`og:type`、`og:image`（絕對網址，用正式站的 `icon-512.png`）、`og:locale`。LINE 的爬蟲不跑 JavaScript，只讀 HTML；`netlify.toml` 的 `/* → /index.html`（200）讓每個網址（含 `/invite/<token>`）都回這份 HTML，所以不用另外做函式。卡片內容固定，**不放邀請者的名字或 token**（爬蟲抓到的內容會被 LINE 快取，也可能被別人貼出去）。
+
+| 項目 | 結果 |
+|------|------|
+| 本機開發伺服器：`/invite/<token>?openExternalBrowser=1` 回的 HTML 含 7 個 `og:`／`description` 標籤，用 `Line-Poker` 的 User-Agent 抓也一樣 | ✅ |
+| `pnpm build` 之後 `dist/index.html` 有 `og:title` | ✅ |
+| `og:image` 指到的正式站 `icon-512.png` 回 200 | ✅ |
+| 網址帶 `?openExternalBrowser=1` 不影響前端路由（`/invite/:token` 只取路徑參數） | ✅ 本機開啟邀請頁正常 |
+| LINE 貼上後預覽卡片的實際樣子（標題、說明、圖片有沒有出來、圖片裁切） | ⏳ **本機做不到**：LINE 的爬蟲連不到 `localhost`，要用真的 LINE 貼測試站（`staging.tsu-siann.today`）的邀請連結看。圖片是 512×512 的正方形圖示，如果 LINE 的預覽裁得不好看，再做一張 1200×630 的 `og:image` |
+| 點開連結時 LINE 用手機瀏覽器開（`openExternalBrowser=1`）、Google 登入不被擋 | ⏳ 要用真的 LINE 測；iOS 與 Android 各測一次 |
+| LINE 預覽的快取：同一條網址更新 OG 標籤後，舊預覽可能還在 | 每條邀請連結的 token 不同，所以不會互相影響；改卡片內容之後只有新連結會看到新的 |
+
+**真機測試步驟**（要用測試站，連測試專案；測試站和正式站的 OG 標籤一樣）
+
+| 步驟 | 做什麼 | 要看什麼 |
+|------|--------|----------|
+| 1 | 用測試站的管理員帳號，在後台「邀請」產生一條連結 | 連結結尾是 `?openExternalBrowser=1` |
+| 2 | 在 iPhone 與 Android 的 LINE，把連結貼給自己（或一個測試群組） | 有預覽卡片、標題是「一起用『今仔日煮啥』」、有圖 |
+| 3 | 點卡片 | 在 Safari／Chrome 開，不是在 LINE 內建的瀏覽器；畫面是「建立你的帳號」 |
+| 4 | 按「用 Google 登入」，用一個還沒註冊的 Google 帳號 | 註冊完成、進新手引導、和邀請者成為好友（邀請者收到「加入了」的通知資料） |
+| 5 | 同一條連結再用另一個 Google 帳號 | 登入後被擋在「這個 Google 帳號還沒有接受邀請」，24 小時後由每日維護刪掉那個帳號 |
+| 6 | 已經有帳號的人點同一條連結（連結沒被用掉時） | 顯示「你們已經是好友了」，連結還能給別人用 |
+
+**邀請碼兌換的做法**：資料庫只存 token 的雜湊，沒辦法把原本的 token 還給主畫面的 App。所以 `redeem_invite_code` 兌換成功時**換發一個新的 token**（雜湊換掉、舊連結同時失效、邀請碼用掉、期限不變），手機拿新的 token 接著用 Google 註冊。代價：iPhone 在 Safari 打開連結拿到邀請碼、從主畫面兌換之後，Safari 裡那條連結就不能用了（本來也只該有一個人用）。

@@ -249,7 +249,7 @@
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
 | `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）並通知邀請者（`invitee_joined`）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
-| `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘 |
+| `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
 | `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |

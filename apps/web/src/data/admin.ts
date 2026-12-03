@@ -1,5 +1,5 @@
 // 管理後台的資料存取（呼叫 `admin` Edge Function，見 16 第六節）與兩步驟驗證（Supabase Auth 的 TOTP）。
-// 後台只拿得到帳號資料與統計；回應與畫面都不把 email、token 寫進紀錄或網址。
+// 後台只拿得到帳號資料與統計；回應與畫面都不把 token 寫進紀錄或網址。
 import { supabase } from './supabase.ts';
 
 export type AdminError =
@@ -70,6 +70,7 @@ export function adminErrorOf(e: unknown): AdminError {
 
 export interface AdminConfig {
   max_users: number;
+  invite_quota: number;
   soft_delete_retention_days: number;
   ai_enabled: boolean;
   ai_monthly_budget_usd: number;
@@ -89,6 +90,7 @@ export interface AdminUser {
   created_at: string;
   last_active_at: string | null;
   accepted_via: 'password' | 'google' | null;
+  invite_remaining: number; // 還剩幾個邀請名額
   ai_paused: boolean;
   // 管理員個別調整的合理使用上限；沒有覆寫是 null，只覆寫一邊時另一邊沒有欄位
   fair_use_override: { daily_usd?: number; monthly_usd?: number } | null;
@@ -98,11 +100,11 @@ export type InviteState = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 export interface AdminInvite {
   id: string;
-  email: string;
   note: string | null;
   plan: 'free' | 'plus';
   state: InviteState;
   befriend_inviter: boolean;
+  counts_toward_quota: boolean; // 使用者發的占名額；後台發的不占
   inviter_name: string | null;
   expires_at: string;
   created_at: string;
@@ -298,15 +300,13 @@ export const adminApi = {
   users: () => adminCall<AdminUser[]>({ action: 'list_users' }),
   invites: () => adminCall<AdminInvite[]>({ action: 'list_invites' }),
   auditLogs: (before?: string) => adminCall<AuditLog[]>({ action: 'list_audit_logs', limit: 50, before }),
-  createInvite: (input: { email: string; note: string; plan: 'free' | 'plus'; befriendInviter: boolean }) =>
+  createInvite: (input: { note: string; plan: 'free' | 'plus'; befriendInviter: boolean }) =>
     adminCall<{ invite_id: string; token: string; expires_at: string }>({ action: 'create_invite', ...input }),
   regenerateInvite: (inviteId: string) =>
     adminCall<{ invite_id: string; token: string; expires_at: string }>({ action: 'regenerate_invite', inviteId }),
   revokeInvite: (inviteId: string) => adminCall<null>({ action: 'revoke_invite', inviteId }),
   extendInvite: (inviteId: string, days: number) => adminCall<string>({ action: 'extend_invite', inviteId, days }),
-  updateInviteEmail: (inviteId: string, email: string) => adminCall<null>({ action: 'update_invite_email', inviteId, email }),
   setUserStatus: (userId: string, status: 'active' | 'suspended') => adminCall<null>({ action: 'set_user_status', userId, status }),
-  createResetLink: (userId: string) => adminCall<{ link_id: string; token: string; expires_at: string }>({ action: 'create_reset_link', userId }),
   aiUsage: (month?: string) => adminCall<AiUsage>({ action: 'get_ai_usage', month }),
   aiAlerts: (status: AiAlertStatus, before?: string) =>
     adminCall<AiAlert[]>({ action: 'list_ai_alerts', status, limit: 50, before }),
@@ -318,24 +318,15 @@ export const adminApi = {
   updateAiProtection: (protection: AiProtection) => adminCall<AiProtection>({ action: 'update_ai_protection', protection }),
   aiModels: () => adminCall<AiModelRow[]>({ action: 'get_ai_models' }),
   setUserPlan: (userId: string, plan: Plan) => adminCall<null>({ action: 'set_user_plan', userId, plan }),
-  updateConfig: (input: { maxUsers?: number; softDeleteRetentionDays?: number; aiEnabled?: boolean; aiMonthlyBudgetUsd?: number }) =>
-    adminCall<{ max_users: number; soft_delete_retention_days: number; ai_enabled: boolean; ai_monthly_budget_usd: number }>({
+  updateConfig: (input: { maxUsers?: number; inviteQuota?: number; softDeleteRetentionDays?: number; aiEnabled?: boolean; aiMonthlyBudgetUsd?: number }) =>
+    adminCall<{ max_users: number; invite_quota: number; soft_delete_retention_days: number; ai_enabled: boolean; ai_monthly_budget_usd: number }>({
       action: 'update_config',
       ...input,
     }),
 };
 
-// 連結格式（02 K）：邀請 /invite/<token>、重設密碼 /reset/<token>。token 是 base64url，不需要再編碼。
-export function inviteUrl(origin: string, token: string): string {
-  return `${origin}/invite/${token}`;
-}
-export function resetUrl(origin: string, token: string): string {
-  return `${origin}/reset/${token}`;
-}
-
-export function mailtoUrl(to: string, subject: string, body: string): string {
-  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+// 連結格式（02 M）：邀請 /invite/<token>?openExternalBrowser=1。token 是 base64url，不需要再編碼。
+export { inviteUrl } from './invite.ts';
 
 // ── 兩步驟驗證（TOTP）──
 

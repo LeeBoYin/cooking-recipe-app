@@ -1,83 +1,106 @@
--- 邀請：資料表權限、create_invite、complete_invite_signup
+-- 邀請：資料表權限、create_invite（使用者與服務權限兩條路、名額、人數上限）、revoke_invite、my_invites
 begin;
-select plan(28);
+select plan(36);
 
 select tests.create_user('admin@zhusha.test');
 select tests.create_user('someone@zhusha.test');
-select tests.create_user('existing@zhusha.test');
+select tests.create_user('other@zhusha.test');
 update public.user_profiles set role = 'system_admin'
   where user_id = (select id from auth.users where email = 'admin@zhusha.test');
+create temp table u as select
+  (select id from auth.users where email = 'admin@zhusha.test') as admin,
+  (select id from auth.users where email = 'someone@zhusha.test') as someone,
+  (select id from auth.users where email = 'other@zhusha.test') as other;
+grant select on u to public;
 
--- 一般使用者讀不到、寫不了邀請表，也不能發邀請
-select tests.login_as((select id from auth.users where email = 'someone@zhusha.test'));
+-- 邀請表本身誰都不能讀寫
+select tests.login_as((select someone from u));
 select throws_ok($$select * from public.invites$$, '42501', null, '一般使用者不能讀邀請表');
-select throws_ok($$insert into public.invites (id, email, token_hash) values (private.uuid_v7(), 'x@zhusha.test', repeat('a', 64))$$, '42501', null, '一般使用者不能寫邀請表');
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'friend@zhusha.test')$$, '42501', null, '一般使用者不能發邀請');
+select throws_ok($$insert into public.invites (id, token_hash) values (private.uuid_v7(), repeat('a', 64))$$, '42501', null, '一般使用者不能寫邀請表');
 select tests.logout();
-
--- 匿名不能呼叫
 set local role anon;
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'friend@zhusha.test')$$, '42501', null, '匿名不能發邀請');
-select throws_ok($$select public.complete_invite_signup(private.uuid_v7(), private.uuid_v7())$$, '42501', null, '匿名不能完成註冊');
+select throws_ok($$select * from public.create_invite(private.uuid_v7())$$, '42501', null, '匿名不能發邀請');
+select throws_ok($$select public.my_invites()$$, '42501', null, '匿名不能看邀請名額');
+select throws_ok($$select public.revoke_invite(private.uuid_v7())$$, '42501', null, '匿名不能撤銷邀請');
+select throws_ok($$select public.befriend_via_invite('x')$$, '42501', null, '匿名不能用邀請連結加好友');
 reset role;
 
--- 系統管理員可以發；email 存小寫、邀請者是他、14 天有效、只存雜湊
-select tests.login_as((select id from auth.users where email = 'admin@zhusha.test'), 'aal2');
+-- 使用者可以發：占名額、備註與方案用預設值、14 天、只存雜湊
+update public.app_config set invite_quota = 2;
+select tests.login_as((select someone from u));
 create temp table made as
-  select * from public.create_invite(private.uuid_v7(), '  Friend@Zhusha.Test ', ' 小美，大學同學 ');
+  select * from public.create_invite(private.uuid_v7(), '偷偷寫備註', 'plus', false);
 grant select on made to public;
+select is((select (public.my_invites() ->> 'remaining')::int), 1, '發一個，還剩 1 個名額');
 select tests.logout();
 
-select is((select email from public.invites), 'friend@zhusha.test', 'email 存小寫並去掉空白');
-select is((select note from public.invites), '小美，大學同學', '備註去掉空白');
-select is((select invited_by from public.invites), (select id from auth.users where email = 'admin@zhusha.test'), '邀請者是系統管理員');
+select is((select note from public.invites), null, '使用者發的邀請不能有備註');
+select is((select plan from public.invites), 'free', '使用者發的邀請固定 free');
+select is((select befriend_inviter from public.invites), true, '使用者發的邀請固定和邀請者成為好友');
+select is((select counts_toward_quota from public.invites), true, '使用者發的占名額');
+select is((select invited_by from public.invites), (select someone from u), '邀請者是發的人');
 select is((select token_hash from public.invites), encode(extensions.digest((select token from made), 'sha256'), 'hex'), '只存 token 的雜湊');
-select isnt((select token_hash from public.invites), (select token from made), '不存原始 token');
 select ok((select expires_at between now() + interval '13 days 23 hours' and now() + interval '14 days 1 hour' from public.invites), '14 天有效');
-select is((select befriend_inviter from public.invites), true, '預設和邀請者成為好友（旗標）');
-select is((select status from public.invites), 'pending', '狀態是待接受');
 
--- 服務權限（沒有登入身分）可以發，邀請者可指定或留空
+-- 名額用完
+select tests.login_as((select someone from u));
+select lives_ok($$select * from public.create_invite(private.uuid_v7())$$, '第二個還有名額');
+select throws_ok($$select * from public.create_invite(private.uuid_v7())$$, 'P0001', 'invite_quota_used', '名額用完不能再發');
+select is((select (public.my_invites() ->> 'remaining')::int), 0, '剩 0 個');
+select is((select jsonb_array_length(public.my_invites() -> 'invites')), 2, '列出兩個還沒用的連結');
+select ok(not (public.my_invites() -> 'invites' -> 0) ? 'token', '清單不含 token');
+
+-- 撤銷：名額還回來；不能撤銷別人的、不能重複撤銷
+select lives_ok($$select public.revoke_invite((select invite_id from made))$$, '撤銷自己的邀請');
+select is((select (public.my_invites() ->> 'remaining')::int), 1, '撤銷後名額還回來');
+select throws_ok($$select public.revoke_invite((select invite_id from made))$$, 'P0001', 'invite_not_usable', '不能重複撤銷');
+select tests.logout();
+create temp table second as select id from public.invites where id <> (select invite_id from made);
+grant select on second to public;
+select tests.login_as((select other from u));
+select throws_ok($$select public.revoke_invite((select id from second))$$, 'P0001', 'invite_not_usable', '不能撤銷別人的邀請');
+select tests.logout();
+
+-- 過期的待接受邀請不占名額；已接受的占名額
+update public.invites set expires_at = now() - interval '1 minute' where status = 'pending';
+select tests.login_as((select someone from u));
+select is((select (public.my_invites() ->> 'remaining')::int), 2, '過期的不占名額');
+select tests.logout();
+update public.invites set status = 'accepted', accepted_at = now(), accepted_user_id = (select other from u) where status = 'pending';
+select tests.login_as((select someone from u));
+select is((select (public.my_invites() ->> 'remaining')::int), 1, '已接受的占名額（兩個名額，一個已撤銷、一個已接受）');
+select tests.logout();
+
+-- 停用的帳號不能發
+update public.user_profiles set status = 'suspended' where user_id = (select other from u);
+select tests.login_as((select other from u));
+select throws_ok($$select * from public.create_invite(private.uuid_v7())$$, '42501', null, '停用的帳號不能發邀請');
+select throws_ok($$select public.my_invites()$$, '42501', null, '停用的帳號不能看邀請名額');
+select tests.logout();
+update public.user_profiles set status = 'active' where user_id = (select other from u);
+
+-- 服務權限：不占名額、可以寫備註與方案、邀請者可指定或留空
 create temp table made2 as
-  select * from public.create_invite(private.uuid_v7(), 'second@zhusha.test', null, 'plus', false);
+  select * from public.create_invite(private.uuid_v7(), '  小美，大學同學 ', 'plus', false, (select admin from u));
 grant select on made2 to public;
-select is((select plan from public.invites where email = 'second@zhusha.test'), 'plus', '服務權限可以發，方案 plus');
-select is((select befriend_inviter from public.invites where email = 'second@zhusha.test'), false, '可以取消好友旗標');
-
--- 擋下的情況
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'FRIEND@zhusha.test')$$, '23505', 'invite_pending_exists', '同一個 email 不能有兩筆待接受（不分大小寫）');
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'existing@zhusha.test')$$, '23505', 'already_registered', '已經註冊的 email 不能邀請');
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'not-an-email')$$, '22023', 'invalid_invite_input', 'email 格式不對');
-
--- 過期的待接受邀請讓出位置（舊的變成已撤銷）
-update public.invites set expires_at = now() - interval '1 minute' where email = 'friend@zhusha.test';
-select lives_ok($$select * from public.create_invite(private.uuid_v7(), 'friend@zhusha.test')$$, '舊邀請過期後可以重發');
-select is((select count(*)::int from public.invites where email = 'friend@zhusha.test' and status = 'revoked'), 1, '過期的舊邀請標成已撤銷');
+select is((select note from public.invites where id = (select invite_id from made2)), '小美，大學同學', '備註去掉空白');
+select is((select plan from public.invites where id = (select invite_id from made2)), 'plus', '服務權限可以選方案');
+select is((select counts_toward_quota from public.invites where id = (select invite_id from made2)), false, '服務權限發的不占名額');
+select is((select befriend_inviter from public.invites where id = (select invite_id from made2)), false, '可以取消好友旗標');
+select throws_ok($$select * from public.create_invite(private.uuid_v7(), null, 'vip')$$, '22023', 'invalid_invite_input', '方案不合法');
+select lives_ok($$select * from public.create_invite(private.uuid_v7(), null, 'free', true, null)$$, '邀請者可以留空（本機用）');
 
 -- 人數上限：已註冊的人加上還沒過期的待接受邀請
 update public.app_config set max_users = (select count(*) from public.user_profiles) + (select count(*) from public.invites where status = 'pending' and expires_at > now());
-select throws_ok($$select * from public.create_invite(private.uuid_v7(), 'full@zhusha.test')$$, '53400', 'invite_capacity', '額滿時不能再邀請');
-update public.app_config set max_users = max_users + 1;
-select lives_ok($$select * from public.create_invite(private.uuid_v7(), 'full@zhusha.test')$$, '放寬上限後可以邀請');
+select throws_ok($$select * from public.create_invite(private.uuid_v7())$$, '53400', 'invite_capacity', '額滿時不能再邀請');
+update public.app_config set max_users = max_users + 1, invite_quota = 5;
+select lives_ok($$select * from public.create_invite(private.uuid_v7())$$, '放寬上限後可以邀請');
 
--- 雲端的服務權限對資料表沒有預設的讀寫權限（本機比較寬鬆），這裡收回來模擬
-revoke all on public.invites, public.user_profiles from service_role;
-grant select on public.invites to service_role;
-
--- complete_invite_signup：只有服務權限；認領邀請並建立註冊資料
-select tests.login_as((select id from auth.users where email = 'someone@zhusha.test'));
-select throws_ok($$select public.complete_invite_signup(private.uuid_v7(), private.uuid_v7())$$, '42501', null, '一般使用者不能完成註冊');
+-- 全站額滿時 my_invites 會告訴畫面
+update public.app_config set max_users = (select count(*) from public.user_profiles) + (select count(*) from public.invites where status = 'pending' and expires_at > now());
+select tests.login_as((select someone from u));
+select is((public.my_invites() ->> 'site_full')::boolean, true, '全站額滿');
 select tests.logout();
-
-insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  values ('00000000-0000-0000-0000-000000000000', '019a9f00-0000-7000-8000-0000000000aa', 'authenticated', 'authenticated', 'second@zhusha.test', '{}', '{}', now(), now());
-set local role service_role;
-select lives_ok($$select public.complete_invite_signup((select invite_id from made2), '019a9f00-0000-7000-8000-0000000000aa', '小美', 'Asia/Tokyo')$$, '服務權限完成註冊');
-reset role;
-select is((select status from public.invites where id = (select invite_id from made2)), 'accepted', '邀請變成已接受');
-select is((select invite_id from public.user_profiles where user_id = '019a9f00-0000-7000-8000-0000000000aa'), (select invite_id from made2), '帳號記下是哪一筆邀請');
-select is((select timezone from public.user_settings where user_id = '019a9f00-0000-7000-8000-0000000000aa'), 'Asia/Tokyo', '時區用手機送來的值');
-select throws_ok($$select public.complete_invite_signup((select invite_id from made2), '019a9f00-0000-7000-8000-0000000000aa')$$, 'P0001', 'invite_not_usable', '邀請不能用第二次');
 
 select * from finish();
 rollback;

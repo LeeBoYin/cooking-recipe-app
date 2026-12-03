@@ -1,7 +1,7 @@
 // 後台共用的小元件與樣式。電腦優先，手機也能看（02 L）。
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { adminErrorOf, mailtoUrl, type AdminError } from '../../data/admin.ts';
+import { adminErrorOf, type AdminError } from '../../data/admin.ts';
 import { formatDate, t, tOr } from '../../i18n/index.ts';
 
 export const btn = 'h-10 rounded-card border-2 border-ink bg-transparent px-3 text-caption font-bold text-ink disabled:opacity-60';
@@ -57,21 +57,17 @@ export function QrImage({ text, label }: { text: string; label: string }) {
   return src ? <img src={src} width={192} height={192} alt={label} className="rounded-card border border-line" /> : null;
 }
 
-// 產生連結後的結果：連結、可以直接貼上的訊息、複製、分享、用我的信箱寄、QR Code。
+// 產生連結後的結果：連結、可以直接貼上的訊息、複製、分享、QR Code。
 // 連結只顯示這一次（資料庫只存雜湊），所以關掉就看不到了。
 export function LinkResult({
   url,
   message,
   expiresAt,
-  email,
-  mailSubject,
   onClose,
 }: {
   url: string;
   message: string;
   expiresAt: string;
-  email?: string;
-  mailSubject?: string;
   onClose: () => void;
 }) {
   const { copied, copy } = useCopy();
@@ -104,11 +100,6 @@ export function LinkResult({
               <button type="button" className={btn} onClick={() => void navigator.share({ text: message }).catch(() => undefined)}>
                 {t('admin.link.share')}
               </button>
-            )}
-            {email && mailSubject && (
-              <a href={mailtoUrl(email, mailSubject, message)} className={`${btn} inline-flex items-center no-underline`}>
-                {t('admin.link.mail')}
-              </a>
             )}
           </div>
         </div>

@@ -52,7 +52,7 @@ export function SignInPage() {
   }
 
   const showPassword = passwordLoginEnabled();
-  const googleError = googleFailed ? 'signIn.error.googleOther' : googleReturnError === 'invite_required' ? 'signIn.error.googleInviteRequired' : googleReturnError ? 'signIn.error.googleOther' : null;
+  const googleError = googleFailed ? 'signIn.error.googleOther' : googleReturnError ? 'signIn.error.googleOther' : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">

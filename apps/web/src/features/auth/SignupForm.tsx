@@ -1,97 +1,37 @@
-import { useState, type FormEvent } from 'react';
-import { signInWithGoogle, signUpWithPassword, type Credential, type InviteError } from '../../data/invite.ts';
-import { t, type PlainTextKey } from '../../i18n/index.ts';
-import { passwordLoginEnabled } from './loginMethods.ts';
+import { useState } from 'react';
+import { rememberInviteToken, signInWithGoogle } from '../../data/invite.ts';
+import { t } from '../../i18n/index.ts';
 import { InAppBrowserNotice } from './InAppBrowserNotice.tsx';
-import { AuthLayout, ErrorLine, inputClass, primaryButton, secondaryButton } from './AuthLayout.tsx';
+import { AuthLayout, ErrorLine, primaryButton } from './AuthLayout.tsx';
 
-const ERROR_MESSAGE: Partial<Record<InviteError, PlainTextKey>> = {
-  weak_password: 'signup.error.weakPassword',
-  already_registered: 'signup.error.alreadyRegistered',
-  email_mismatch: 'signup.error.emailMismatch',
-  invalid_invite: 'signup.error.invalidInvite',
-  invite_used: 'signup.error.invalidInvite',
-  invite_expired: 'signup.error.invalidInvite',
-  invalid_code: 'signup.error.invalidInvite',
-  code_locked: 'invite.error.codeLocked',
-  network: 'signIn.error.network',
-};
-
-// ③ 建立帳號（12 ③、02 K）：email 已帶入、不能改；設定密碼，或用 Google 登入。
-// 成功後登入狀態改變，App 自動換成新手引導。
-export function SignupForm({ email, credential, inviterName = null }: { email: string; credential: Credential; inviterName?: string | null }) {
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [error, setError] = useState<InviteError | null>(null);
+// ③ 建立帳號（12 ③、02 M）：只有「用 Google 登入」。連結的 token 先記在這台手機，
+// 登入後由 complete_google_signup 憑它認領邀請。成功後登入狀態改變，App 自動換成新手引導。
+export function SignupForm({ token, inviterName = null }: { token: string; inviterName?: string | null }) {
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    const result = await signUpWithPassword(credential, email, password);
-    if (result) {
-      setError(result);
-      setPending(false);
-    }
-  }
 
   async function onGoogle() {
     if (pending) return;
     setPending(true);
-    setError(null);
-    const result = await signInWithGoogle(email);
+    setFailed(false);
+    rememberInviteToken(token);
+    const result = await signInWithGoogle();
     // 成功時瀏覽器會轉到 Google，回來後由 App 接續
     if (result) {
-      setError(result);
+      setFailed(true);
       setPending(false);
     }
   }
 
   return (
     <AuthLayout title={t('signup.title')}>
-      {inviterName && (
-        <p className="m-0 text-center text-body font-bold">
-          {t('signup.invitedBy', { name: inviterName })}
-        </p>
-      )}
+      {inviterName && <p className="m-0 text-center text-body font-bold">{t('signup.invitedBy', { name: inviterName })}</p>}
       <p className="m-0 text-center text-caption text-ink-muted">{t('signup.lead')}</p>
       <InAppBrowserNotice />
-      {passwordLoginEnabled() && (
-      <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-card bg-surface p-4" noValidate>
-        <label className="flex flex-col gap-1">
-          <span className="text-caption font-bold">{t('signIn.email')}</span>
-          <input type="email" name="email" autoComplete="username" value={email} readOnly className={`${inputClass} text-ink-muted`} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-caption font-bold">{t('signup.password')}</span>
-          <input
-            type={show ? 'text' : 'password'}
-            name="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
-          />
-          <span className="text-small text-ink-muted">{t('signup.passwordHint')}</span>
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-caption">
-          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-5" />
-          {t('signup.showPassword')}
-        </label>
-        {error && <ErrorLine id={ERROR_MESSAGE[error] ?? 'signup.error.unknown'} />}
-        <button type="submit" disabled={pending || [...password].length < 8} className={primaryButton}>
-          {t(pending ? 'signup.submitting' : 'signup.submit')}
-        </button>
-      </form>
-      )}
-      {passwordLoginEnabled() && <p className="m-0 text-center text-small text-ink-muted">{t('signup.or')}</p>}
-      <button type="button" disabled={pending} onClick={() => void onGoogle()} className={secondaryButton}>
+      <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
         {t('signup.google')}
       </button>
+      {failed && <ErrorLine id="signIn.error.googleOther" />}
       <p className="m-0 text-center text-small text-ink-muted">{t('signup.googleHint')}</p>
     </AuthLayout>
   );

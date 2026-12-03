@@ -33,17 +33,18 @@ select throws_ok($$update public.entitlements set plan = 'vip'$$, '23514', null,
 select throws_ok($$update public.entitlements set fair_use_override = '{"daily_usd": -1}'$$, '23514', null, '個別上限不能是負的');
 select lives_ok($$update public.entitlements set fair_use_override = '{"daily_usd": 1.5, "monthly_usd": 9}' where user_id = (select b from u)$$, '個別上限的格式');
 
--- 邀請的方案帶進註冊（密碼與 Google 共用 accept_invite）
+-- 邀請的方案帶進註冊（complete_google_signup 認領時）
 set local role service_role;
 create temp table inv as
-  select * from public.admin_create_invite((select admin from u), private.uuid_v7(), 'plus@zhusha.test', null, 'plus', false);
+  select * from public.admin_create_invite((select admin from u), private.uuid_v7(), null, 'plus', false);
 grant select on inv to public;
 reset role;
-insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  values ('00000000-0000-0000-0000-000000000000', '019a9f00-0000-7000-8000-0000000000bb', 'authenticated', 'authenticated', 'plus@zhusha.test', '{}', '{}', now(), now());
-set local role service_role;
-select lives_ok($$select public.complete_invite_signup((select invite_id from inv), '019a9f00-0000-7000-8000-0000000000bb', '小加')$$, '用 plus 邀請註冊');
-reset role;
+insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', '019a9f00-0000-7000-8000-0000000000bb', 'authenticated', 'authenticated', 'plus@zhusha.test', now(),
+          '{"provider":"google","providers":["google"]}', '{}', now(), now());
+select tests.login_as('019a9f00-0000-7000-8000-0000000000bb');
+select lives_ok(format('select public.complete_google_signup(%L, %L)', (select token from inv), '小加'), '用 plus 邀請註冊');
+select tests.logout();
 select is((select plan from public.entitlements where user_id = '019a9f00-0000-7000-8000-0000000000bb'), 'plus', '方案跟著邀請走');
 
 -- 後台調整方案
