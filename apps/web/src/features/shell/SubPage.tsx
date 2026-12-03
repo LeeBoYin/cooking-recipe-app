@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
 import { Icon } from './Icon.tsx';
+import { useNavHidden } from './navVisibility.ts';
 
 // 內頁的頂端列：返回（沒有背景色）→ 標題（靠左、單行截斷）→ 右邊的按鈕。
 // 有可見標題用 title；沒有就用 srTitle，只給讀屏軟體（17 第四節）。
@@ -19,8 +20,13 @@ export function TopBar({
   className?: string;
 }) {
   const navigate = useNavigate();
+  const hidden = useNavHidden();
+  // sticky 貼在畫面頂端，往上拉進外層的上方留白，這樣沒捲動時位置不變、貼住時蓋住狀態列的安全區域
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div
+      inert={hidden}
+      className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center gap-2 bg-bg/85 px-4 pt-[calc(16px+env(safe-area-inset-top))] backdrop-blur-md ${hidden ? '-translate-y-full' : ''} ${className}`}
+    >
       <button
         type="button"
         aria-label={t('common.back')}

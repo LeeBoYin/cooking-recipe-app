@@ -7,6 +7,7 @@ import { Avatar } from '../me/Avatar.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { useBottomUi } from './bottomUi.ts';
 import { Icon, type IconName } from './Icon.tsx';
+import { useNavHidden } from './navVisibility.ts';
 
 const SIDE_TAB = 'flex size-11 items-center justify-center justify-self-center rounded-full border-0 bg-transparent p-0 no-underline';
 
@@ -51,14 +52,16 @@ export function AppShell() {
   const userId = useSession()?.user.id;
   const avatar = useAvatar(userId);
   const navRef = useRef<HTMLElement>(null);
-  useBottomUi(navRef, 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面
+  const hidden = useNavHidden();
+  useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
       <Outlet />
       <nav
         ref={navRef}
         aria-label="main"
-        className="fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
+        inert={hidden}
+        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
         <SideTab to="/" icon="home" label={t('tab.feed')} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
