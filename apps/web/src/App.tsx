@@ -8,10 +8,8 @@ import { JoinInvitePage } from './features/auth/JoinInvitePage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
 import { AddFriendPage } from './features/friends/AddFriendPage.tsx';
 import { BlocksPage } from './features/friends/BlocksPage.tsx';
-import { FriendLinkPage } from './features/friends/FriendLinkPage.tsx';
-import { FriendsPage } from './features/friends/FriendsPage.tsx';
+import { AddFriendsPage } from './features/friends/AddFriendsPage.tsx';
 import { PendingFriendLink, SignInForFriendLink } from './features/friends/PendingFriendLink.tsx';
-import { InviteFriendsPage } from './features/invite/InviteFriendsPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
 import { NotificationsPage } from './features/notifications/NotificationsPage.tsx';
@@ -71,10 +69,12 @@ const signedInRoutes = (
         <Route path="settings" element={<SettingsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="trash" element={<TrashPage />} />
-        <Route path="friends" element={<FriendsPage />} />
-        <Route path="friend-link" element={<FriendLinkPage />} />
+        <Route path="add-friend" element={<AddFriendsPage />} />
         <Route path="blocks" element={<BlocksPage />} />
-        <Route path="invite-friends" element={<InviteFriendsPage />} />
+        {/* 舊網址：好友頁搬到「我」，邀請朋友與好友連結合成「加好友」 */}
+        <Route path="friends" element={<Navigate to="/me#friends" replace />} />
+        <Route path="friend-link" element={<Navigate to="/add-friend" replace />} />
+        <Route path="invite-friends" element={<Navigate to="/add-friend" replace />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookRoute />} />
       </Route>

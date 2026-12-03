@@ -81,7 +81,7 @@ export function FeedPage() {
           action={
             <div className="flex flex-col items-center gap-2">
               <Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>
-              {!hasFriends && <Button variant="secondary" onClick={() => void navigate('/invite-friends')}>{t('feed.invite')}</Button>}
+              {!hasFriends && <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>}
             </div>
           }
         />
@@ -101,7 +101,7 @@ export function FeedPage() {
           )}
           {finished && <p className="m-0 py-4 text-center text-caption text-ink-muted">{t('feed.end')}</p>}
           {!hasFriends && (
-            <Button variant="secondary" onClick={() => void navigate('/invite-friends')}>{t('feed.invite')}</Button>
+            <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>
           )}
         </div>
       )}

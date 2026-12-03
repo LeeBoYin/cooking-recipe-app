@@ -9,7 +9,7 @@ import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { BLOCKS_KEY } from './queries.ts';
 
-// 「我 → 好友 → 封鎖清單」（02 I）：只有封鎖的人看得到這份清單，對方不知道。
+// 「我 → 設定 → 封鎖清單」（02 I）：只有封鎖的人看得到這份清單，對方不知道。
 // 互相封鎖之後看不到對方的頭像，所以只顯示暱稱與第一個字。
 export function BlocksPage() {
   const blocks = useQuery({ queryKey: BLOCKS_KEY, queryFn: listBlocks });

@@ -6,14 +6,13 @@ import { formatDate, t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { shareOrCopy } from '../../share/shareLink.ts';
 import { ListGroup } from '../../ui/ListGroup.tsx';
-import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
 const QUERY_KEY = ['my-invites'];
 
-// 「我 → 好友 → 邀請朋友」（02 M）：還剩幾個名額、產生連結（只顯示這一次）、還沒用的連結與撤銷。
+// 「加好友」頁的下半段（02 M）：朋友還沒加入，還剩幾個名額、產生連結（只顯示這一次）、還沒用的連結與撤銷。
 // 名額少，大家才會只邀真的一起做菜的人，所以這裡刻意顯示數字；全站的人數上限不顯示。
-export function InviteFriendsPage() {
+export function InviteSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const invites = useQuery({ queryKey: QUERY_KEY, queryFn: getMyInvites });
@@ -66,7 +65,7 @@ export function InviteFriendsPage() {
   const blocked = data ? data.siteFull || data.remaining <= 0 : true;
 
   return (
-    <SubPage title={t('inviteFriends.title')}>
+    <>
       {invites.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('inviteFriends.loadError')}</p>
       ) : !data ? (
@@ -84,7 +83,7 @@ export function InviteFriendsPage() {
             <p className="m-0 text-caption text-ink-muted">{t('inviteFriends.hint')}</p>
           </div>
 
-          <Button disabled={blocked || create.isPending} onClick={() => create.mutate()}>
+          <Button variant="secondary" disabled={blocked || create.isPending} onClick={() => create.mutate()}>
             {t(create.isPending ? 'inviteFriends.creating' : 'inviteFriends.create')}
           </Button>
           {createError && (
@@ -134,6 +133,6 @@ export function InviteFriendsPage() {
           )}
         </div>
       )}
-    </SubPage>
+    </>
   );
 }

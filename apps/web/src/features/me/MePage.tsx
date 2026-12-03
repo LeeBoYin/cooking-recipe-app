@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity, useSetAvatar, useUpdateProfile } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
 import { FirstCookCard } from './FirstCookCard.tsx';
@@ -15,13 +16,14 @@ const NAME_MAX = 20;
 const BIO_MAX = 100;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
-// 「我」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、右上角設定入口；還沒安裝成 PWA 時多一列「加到主畫面」
+// 「我」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、右上角設定入口、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
 export function MePage() {
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
   const save = useUpdateProfile();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
@@ -35,6 +37,12 @@ export function MePage() {
   useEffect(() => {
     void preloadWebpEncoder().catch(() => undefined);
   }, []);
+
+  // 舊的好友頁網址（/friends）導到 /me#friends：資料載入完、好友區塊出現後捲過去
+  const ready = Boolean(identity.data);
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [ready, hash]);
 
   if (identity.isError) {
     return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;
@@ -165,9 +173,7 @@ export function MePage() {
 
       <FirstCookCard />
 
-      <ListGroup>
-        <ListRow label={t('me.friends')} icon="people" onClick={() => void navigate('/friends')} />
-      </ListGroup>
+      <FriendsSection />
 
       {canInstall && (
         <ListGroup>

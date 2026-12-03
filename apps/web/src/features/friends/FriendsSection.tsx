@@ -5,11 +5,10 @@ import { useAvatar } from '../../data/hooks.ts';
 import { listFriendRequests, listFriends, respondFriendRequest, type Friend, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
-import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { ListGroup } from '../../ui/ListGroup.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
-import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
@@ -17,65 +16,57 @@ import { FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean };
 
-// 「我 → 好友」（02 I）：收到的好友邀請、好友清單（頭像、暱稱、最近做的一道菜）、邀請朋友、好友連結與 QR Code、封鎖清單。
+// 「我」頁的好友區塊（02 I）：加好友、收到的好友邀請、可能認識的人、好友清單（頭像、暱稱、最近做的一道菜）。
 // 不顯示好友人數、下廚頻率。
-export function FriendsPage() {
+export function FriendsSection() {
   const navigate = useNavigate();
   const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
   const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
   const [target, setTarget] = useState<Target | null>(null);
 
   return (
-    <SubPage title={t('friends.title')}>
-      <div className="flex flex-col gap-4">
-        {requests.data && requests.data.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="m-0 text-caption font-bold text-ink-muted">{t('friends.requests.title')}</h2>
-            <ListGroup>
-              {requests.data.map((r) => (
-                <RequestRow
-                  key={r.friendshipId}
-                  request={r}
-                  onMore={() => setTarget({ userId: r.userId, name: r.displayName, kind: 'request', muted: false })}
-                />
-              ))}
-            </ListGroup>
-          </section>
-        )}
-
-        <FriendSuggestions />
-
-        <section className="flex flex-col gap-2">
-          {friends.isError ? (
-            <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
-          ) : !friends.data ? (
-            <RowsSkeleton />
-          ) : friends.data.length === 0 ? (
-            <p className="m-0 py-4 text-center text-caption leading-relaxed text-ink-muted">{t('friends.empty')}</p>
-          ) : (
-            <>
-              <h2 className="m-0 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h2>
-              <ListGroup>
-                {friends.data.map((f) => (
-                  <FriendRow
-                    key={f.friendId}
-                    friend={f}
-                    onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted })}
-                  />
-                ))}
-              </ListGroup>
-            </>
-          )}
-        </section>
-
-        <ListGroup>
-          <ListRow label={t('friends.entry.invite')} icon="people" onClick={() => void navigate('/invite-friends')} />
-          <ListRow label={t('friends.entry.link')} icon="link" onClick={() => void navigate('/friend-link')} />
-          <ListRow label={t('friends.entry.blocks')} icon="lock" onClick={() => void navigate('/blocks')} />
-        </ListGroup>
+    <section id="friends" aria-labelledby="friends-heading" className="flex scroll-mt-4 flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="friends-heading" className="m-0 text-bar font-bold">{t('friends.title')}</h2>
+        <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('friends.add')}</Button>
       </div>
+
+      {requests.data && requests.data.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.requests.title')}</h3>
+          <ListGroup>
+            {requests.data.map((r) => (
+              <RequestRow
+                key={r.friendshipId}
+                request={r}
+                onMore={() => setTarget({ userId: r.userId, name: r.displayName, kind: 'request', muted: false })}
+              />
+            ))}
+          </ListGroup>
+        </div>
+      )}
+
+      <FriendSuggestions />
+
+      {friends.isError ? (
+        <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
+      ) : !friends.data ? (
+        <RowsSkeleton />
+      ) : friends.data.length === 0 ? (
+        <p className="m-0 py-2 text-center text-caption leading-relaxed text-ink-muted">{t('friends.empty')}</p>
+      ) : (
+        <ListGroup>
+          {friends.data.map((f) => (
+            <FriendRow
+              key={f.friendId}
+              friend={f}
+              onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted })}
+            />
+          ))}
+        </ListGroup>
+      )}
       {target && <PersonSheet {...target} onClose={() => setTarget(null)} />}
-    </SubPage>
+    </section>
   );
 }
 
