@@ -153,7 +153,7 @@
 | `cooks` | `can_view_cook`；草稿只有作者 | 函式（`save_cook`） | 函式（`save_cook`、`update_cook`） | 函式（`delete_cook` 軟刪除） |
 | `cook_sources` | 看得到那筆紀錄的人（來源紀錄看不到時，只回傳「有一筆來源」，不帶來源 ID，由函式組） | 函式 | — | 函式 |
 | `ancestors` | 自己的紀錄或想做用到的；看得到的紀錄或想做用到的 | 函式（`upsert_ancestor`，只給 `service_role`） | 同新增 | — |
-| `wishes` | 本人；分享出去的另外給 `can_view_post` | 本人（經 `add_wish`） | 本人（只能改 `note`；分享經 `set_wish_shared`） | 函式（軟刪除） |
+| `wishes` | 本人（備註只有本人看得到，所以朋友不直接讀這張表；分享出去的想做由動態的讀取函式只回傳菜名、動態的話、祖先、做出來的紀錄） | 本人（經 `add_wish`） | 本人（只能改 `note`；分享與動態的話經 `set_wish_shared`） | 函式（軟刪除） |
 | `try_laters` | 本人 | 函式（`add_try_later`，來源要看得到） | 函式 | 本人 |
 | `version_comparisons` | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 | 函式 | 函式 | 函式 |
 | `photos` | 紀錄的照片跟著 `can_view_cook`；大頭貼跟著 `user_identities` | 函式（`save_cook` 的 `p_photos`、`set_avatar`） | 函式 | 函式 |
@@ -196,8 +196,8 @@
 
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
-| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
-| `set_wish_shared` | 本人 | 之後才分享或取消分享：建立 `posts` 或把它改成 `private`；第一次分享才通知 | 二 |
+| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
+| `set_wish_shared` | 本人 | 之後才分享、取消分享、改動態的話：`p_id`、`p_shared`、`p_share_text`（沒給就沿用原本的）；建立 `posts` 或把它改成 `private`，取消分享時動態的話保留；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`p_change_key` 選填（從比較的差異標籤按的，要在那組比較的改動裡，`label` 由函式從比較抄過來）；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
 | `comparison_for_cook` | 已登入的人 | 看一筆紀錄時：如果看的人有同一道菜的版本、而且有算好的比較，回傳差異標籤（方向已經換成「比你…」）與兩筆紀錄的 ID；沒有就回空 | 三 |
