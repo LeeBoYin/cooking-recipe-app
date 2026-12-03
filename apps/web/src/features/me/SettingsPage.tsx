@@ -13,7 +13,16 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
-// 設定（02 H）：外觀、分享的預設值、參與使用統計、最近刪除、帳號與登出。通知開關在階段二。
+// 設定（02 H）：外觀、分享的預設值、通知開關、參與使用統計、最近刪除、帳號與登出。
+// 通知開關：畫面上一列對應一或兩個通知類型（接著做與收下、留言與回覆合成一列）；沒設定的預設開啟
+const NOTIFY_ROWS = [
+  { label: 'settings.notify.wish', keys: ['wish_your_cook'] },
+  { label: 'settings.notify.continued', keys: ['continued_your_cook', 'adopted_your_cook'] },
+  { label: 'settings.notify.comment', keys: ['comment', 'comment_reply'] },
+  { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
+  { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
+] as const;
+
 export function SettingsPage() {
   const navigate = useNavigate();
   const settings = useMySettings();
@@ -24,6 +33,7 @@ export function SettingsPage() {
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
+  const notify = (s?.notify ?? { schemaVersion: 1 }) as Record<string, boolean | number>;
 
   return (
     <SubPage title={t('settings.title')}>
@@ -56,6 +66,23 @@ export function SettingsPage() {
             />
           </ListGroup>
           <p className="m-0 text-small text-ink-muted">{t('settings.defaultVisibility.hint')}</p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption text-ink-muted">{t('settings.notify')}</span>
+          {s &&
+            NOTIFY_ROWS.map((row) => (
+              <Checkbox
+                key={row.label}
+                checked={notify[row.keys[0]] !== false}
+                onChange={(v) => {
+                  update.mutate({ notify: { ...notify, schemaVersion: 1, ...Object.fromEntries(row.keys.map((k) => [k, v])) } });
+                  track('settings.changed', { key: 'notify' });
+                }}
+                label={t(row.label)}
+              />
+            ))}
+          <p className="m-0 text-small text-ink-muted">{t('settings.notify.hint')}</p>
         </div>
 
         <div className="flex flex-col gap-1.5">

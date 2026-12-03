@@ -913,6 +913,9 @@ isOneToOne: false
               "display_name": string,"more_mutuals": boolean,"mutual_names": (string)[],"user_id": string
             }[]
                            },
+"has_unread_notifications":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "hide_welcome_post":
 { Args: { "p_post_id": string }; Returns: undefined
                            },
@@ -924,6 +927,9 @@ isOneToOne: false
                            },
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
+                           },
+"mark_notifications_read":
+{ Args: { "p_ids"?: (string)[] }; Returns: undefined
                            },
 "my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -950,6 +956,11 @@ isOneToOne: false
                            },
 "my_invites":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_notifications":
+{ Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
+              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"read_at": string,"type": string,"updated_at": string
+            }[]
                            },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json

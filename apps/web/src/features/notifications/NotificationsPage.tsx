@@ -1,0 +1,105 @@
+import { useNavigate } from 'react-router';
+import type { NotificationItem } from '../../data/notifications.ts';
+import { track } from '../../data/track.ts';
+import { formatDate, t } from '../../i18n/index.ts';
+import { Button } from '../../ui/Button.tsx';
+import { RowsSkeleton } from '../../ui/Skeleton.tsx';
+import { EmptyState } from '../shell/EmptyState.tsx';
+import { SubPage } from '../shell/SubPage.tsx';
+import { useMarkRead, useNotificationList, useNotificationsLive } from './queries.ts';
+
+// 誰：看得到的暱稱，人數比暱稱多就加「等人」，一個都看不到就是「一位朋友」
+export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'>): string {
+  if (n.actorNames.length === 0) return t('notifications.someone');
+  const names = n.actorNames.join('、');
+  return n.actorCount > n.actorNames.length ? t('notifications.andOthers', { names }) : names;
+}
+
+export function notificationText(n: NotificationItem): string {
+  const who = actorLabel(n);
+  const dish = n.postTitle ?? t('notifications.thisDish');
+  switch (n.type) {
+    case 'wish_your_cook': return t('notifications.wish_your_cook', { who, dish });
+    case 'continued_your_cook': return t('notifications.continued_your_cook', { who, dish });
+    case 'adopted_your_cook': return t('notifications.adopted_your_cook', { who, dish });
+    case 'comment': return t('notifications.comment', { who, dish });
+    case 'comment_reply': return t('notifications.comment_reply', { who, dish });
+    case 'invitee_joined': return t('notifications.invitee_joined', { who });
+    case 'friend_request': return t('notifications.friend_request', { who });
+  }
+}
+
+// 點了去哪裡：朋友相關進好友頁；紀錄進一筆紀錄；其他回動態
+export function notificationTarget(n: NotificationItem): string {
+  if (n.type === 'friend_request' || n.type === 'invitee_joined') return '/friends';
+  if (n.postId && n.postKind === 'cook') return `/cook/${n.postId}`;
+  return '/';
+}
+
+// 通知中心（02 K）：新的在前；沒讀的有 brand 圓點，不顯示數字。點一則就標成已讀並前往
+export function NotificationsPage() {
+  const navigate = useNavigate();
+  const list = useNotificationList();
+  const markRead = useMarkRead();
+  const { connected } = useNotificationsLive();
+  const items = list.data?.pages.flat() ?? [];
+  const hasUnread = items.some((n) => !n.read);
+
+  function open(n: NotificationItem) {
+    track('notification.opened', { type: n.type });
+    if (!n.read) markRead.mutate([n.id]);
+    void navigate(notificationTarget(n));
+  }
+
+  return (
+    <SubPage
+      title={t('notifications.title')}
+      right={
+        hasUnread ? (
+          <Button variant="text" disabled={markRead.isPending} onClick={() => markRead.mutate(undefined)}>
+            {t('notifications.markAllRead')}
+          </Button>
+        ) : undefined
+      }
+    >
+      {!connected && <p role="status" className="m-0 pb-2 text-caption text-ink-muted">{t('notifications.offline')}</p>}
+      {list.isError ? (
+        <p role="alert" className="m-0 text-caption text-error">{t('notifications.loadError')}</p>
+      ) : !list.data ? (
+        <RowsSkeleton />
+      ) : items.length === 0 ? (
+        <EmptyState body={t('notifications.empty')} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <ul className="m-0 flex list-none flex-col overflow-hidden rounded-card bg-surface p-0 [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
+            {items.map((n) => (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  onClick={() => open(n)}
+                  className="flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list text-ink"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-2.5 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-brand'}`}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={n.read ? '' : 'font-bold'}>{notificationText(n)}</span>
+                    <span className="text-small text-ink-muted">
+                      {formatDate(n.updatedAt, { month: 'numeric', day: 'numeric' })}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {list.hasNextPage && (
+            <Button variant="secondary" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+              {t('feed.more')}
+            </Button>
+          )}
+        </div>
+      )}
+    </SubPage>
+  );
+}
