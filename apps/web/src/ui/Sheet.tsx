@@ -243,7 +243,7 @@ export function Sheet({
         {header?.(closeNow)}
         <div
           ref={body}
-          className={`flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain ${size ? 'flex-1 px-4 py-3' : 'px-5 pb-[calc(28px+env(safe-area-inset-bottom))]'}`}
+          className={`flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain ${size ? 'flex-1 px-4 py-3' : 'px-5 pb-[max(env(safe-area-inset-bottom),16px)]'}`}
         >
           {typeof children === 'function' ? children(closeNow) : children}
         </div>

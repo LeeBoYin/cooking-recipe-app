@@ -1,10 +1,11 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Avatar } from '../me/Avatar.tsx';
 import { AddSheet } from './AddSheet.tsx';
+import { useBottomUi } from './bottomUi.ts';
 import { Icon, type IconName } from './Icon.tsx';
 
 const SIDE_TAB = 'flex size-11 items-center justify-center justify-self-center rounded-full border-0 bg-transparent p-0 no-underline';
@@ -49,10 +50,13 @@ export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
   const userId = useSession()?.user.id;
   const avatar = useAvatar(userId);
+  const navRef = useRef<HTMLElement>(null);
+  useBottomUi(navRef, 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
       <Outlet />
       <nav
+        ref={navRef}
         aria-label="main"
         className="fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
       >

@@ -1,0 +1,39 @@
+import { useEffect } from 'react';
+
+// 固定在畫面底部的東西（分頁列、動作列）各自登記自己占的高度，
+// 取最大的設成 CSS 變數 --bottom-ui，提示（Toast）靠它決定要放在哪裡。
+// 用登記表而不是直接覆寫：換頁時先掛新的再卸舊的，也不會互相清掉。
+const entries = new Map<symbol, number>();
+
+function apply() {
+  const root = document.documentElement;
+  if (entries.size === 0) {
+    root.style.removeProperty('--bottom-ui');
+    return;
+  }
+  root.style.setProperty('--bottom-ui', `${Math.max(...entries.values())}px`);
+}
+
+export function useBottomUi(ref: { current: HTMLElement | null }, fixedHeight?: number) {
+  useEffect(() => {
+    const key = Symbol('bottom-ui');
+    const set = (h: number) => {
+      entries.set(key, h);
+      apply();
+    };
+    const el = ref.current;
+    let observer: ResizeObserver | undefined;
+    if (fixedHeight !== undefined) {
+      set(fixedHeight);
+    } else if (el) {
+      set(el.getBoundingClientRect().height);
+      observer = new ResizeObserver(() => set(el.getBoundingClientRect().height));
+      observer.observe(el);
+    }
+    return () => {
+      observer?.disconnect();
+      entries.delete(key);
+      apply();
+    };
+  }, [ref, fixedHeight]);
+}

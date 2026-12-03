@@ -52,7 +52,7 @@ function Steps({ completed }: { completed: string[] }) {
 
   if (current === null) return null;
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col gap-4 px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col gap-4 px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
       {current === 'vision' && <VisionStep onDone={() => advance('vision', true)} onSkip={() => advance('vision', true, 'skip')} />}
       {current === 'install' && <InstallStep onDone={() => advance('install', true)} onAutoSkip={() => advance('install', false)} />}
       {current === 'first_cook' && (
