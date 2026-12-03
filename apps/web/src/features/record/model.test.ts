@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
-import { bodyLengthClass, canPublish, findDishGroup, MAX_PHOTOS, movePhoto, resolveVersion, takePicked } from './model.ts';
+import { bodyLengthClass, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -61,5 +61,27 @@ describe('bodyLengthClass', () => {
     expect(bodyLengthClass('好吃')).toBe('short');
     expect(bodyLengthClass('字'.repeat(49))).toBe('short');
     expect(bodyLengthClass('字'.repeat(50))).toBe('long');
+  });
+});
+
+describe('離開發紀錄', () => {
+  it('第一步：之前就存在的草稿直接離開', () => {
+    expect(leaveFirstStep({ isNewDraft: false, hasContent: true })).toBe('leave_saved');
+    expect(leaveFirstStep({ isNewDraft: false, hasContent: false })).toBe('leave_saved');
+  });
+  it('第一步：新草稿有內容要問，沒內容直接離開', () => {
+    expect(leaveFirstStep({ isNewDraft: true, hasContent: true })).toBe('ask');
+    expect(leaveFirstStep({ isNewDraft: true, hasContent: false })).toBe('leave');
+  });
+  it('退幾頁：有墊頁就退，沒有就回 null', () => {
+    expect(exitDelta(3, 1)).toBe(-1);
+    expect(exitDelta(0, 1)).toBeNull();
+    expect(exitDelta(2, 2)).toBe(-2);
+    expect(exitDelta(1, 2)).toBeNull();
+    expect(exitDelta(0, 2)).toBeNull();
+  });
+  it('網址', () => {
+    expect(recordStepPath('a')).toBe('/record/a');
+    expect(recordWritePath('a')).toBe('/record/a/write');
   });
 });

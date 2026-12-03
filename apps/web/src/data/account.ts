@@ -63,3 +63,10 @@ export async function getRetentionDays(): Promise<number> {
   if (error) throw error;
   return data;
 }
+
+// 各欄位的字數上限（系統設定 app_config.text_limits）
+export async function getTextLimits(): Promise<Record<string, number>> {
+  const { data, error } = await supabase().rpc('text_limits');
+  if (error) throw error;
+  return data as Record<string, number>;
+}

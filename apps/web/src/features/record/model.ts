@@ -55,3 +55,25 @@ export function bodyLengthClass(body: string): 'none' | 'short' | 'long' {
   const n = Array.from(body.trim()).length;
   return n === 0 ? 'none' : n < 50 ? 'short' : 'long';
 }
+
+// ── 發紀錄的兩步：從哪一步怎麼離開（17 第五節〈發紀錄的兩步〉）──
+
+export const recordStepPath = (id: string) => `/record/${id}`;
+export const recordWritePath = (id: string) => `/record/${id}/write`;
+
+// 第一步按「‹」：
+// - 之前就存在的草稿：直接離開（每次改動都已自動存好）
+// - 這次才開的新草稿，有照片或文字：問要不要存
+// - 這次才開、什麼都沒有：直接離開，不留草稿
+export type LeaveAction = 'ask' | 'leave' | 'leave_saved';
+
+export function leaveFirstStep(i: { isNewDraft: boolean; hasContent: boolean }): LeaveAction {
+  if (!i.isNewDraft) return 'leave_saved';
+  return i.hasContent ? 'ask' : 'leave';
+}
+
+// 離開發紀錄要在瀏覽紀錄裡退幾頁（idx 是現在這一頁在這個分頁裡的第幾筆，從 0 開始）。
+// depth 是這次疊了幾頁（第一步 1、第二步 2）。下面沒有墊頁（例如直接打開網址）就回傳 null，由呼叫的人換到動態。
+export function exitDelta(idx: number, depth: 1 | 2): number | null {
+  return idx >= depth ? -depth : null;
+}

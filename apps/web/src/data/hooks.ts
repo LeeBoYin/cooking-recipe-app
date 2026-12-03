@@ -1,7 +1,7 @@
 // TanStack Query 的讀取。資料一律即時向雲端讀取，不做離線快取（04 ADR-02）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
-import { currentUserId, getMyIdentity, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
+import { currentUserId, getMyIdentity, getTextLimits, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
 import { LinkError, resolveLink } from './links.ts';
 import { track } from './track.ts';
 import { trackError } from './trackError.ts';
@@ -16,6 +16,14 @@ export const queryKeys = {
 
 export function useMySettings() {
   return useQuery({ queryKey: queryKeys.settings, queryFn: getMySettings });
+}
+
+// 字數上限：讀回來之前先用預設值，讀失敗也一樣（資料庫另外會擋）
+export const DEFAULT_TEXT_LIMITS = { body: 3000, wish_note: 500 } as const;
+
+export function useTextLimit(key: keyof typeof DEFAULT_TEXT_LIMITS): number {
+  const q = useQuery({ queryKey: ['text-limits'], queryFn: getTextLimits, staleTime: Infinity });
+  return q.data?.[key] ?? DEFAULT_TEXT_LIMITS[key];
 }
 
 export function useMyIdentity() {

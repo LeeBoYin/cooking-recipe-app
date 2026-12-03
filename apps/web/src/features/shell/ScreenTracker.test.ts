@@ -12,6 +12,7 @@ describe('screenOf', () => {
     expect(screenOf('/drafts')).toBe('drafts');
     expect(screenOf('/record')).toBe('record');
     expect(screenOf('/record/0190-abc')).toBe('record');
+    expect(screenOf('/record/0190-abc/write')).toBe('record');
     expect(screenOf('/cook/0190-abc')).toBe('cook');
     expect(screenOf('/history/0190-abc')).toBe('history');
     expect(screenOf('/share')).toBe('share');

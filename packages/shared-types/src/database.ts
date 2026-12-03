@@ -1037,6 +1037,9 @@ isOneToOne: false
 "suggest_dish_names":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: string[]
                            },
+"text_limits":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number
                            },
