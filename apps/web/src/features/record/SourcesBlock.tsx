@@ -11,7 +11,7 @@ import { MAX_USES, type UsedItem } from '../uses/model.ts';
 import { UsedCookRow } from '../uses/UsedCookRow.tsx';
 import { UsesSheet } from '../uses/UsesSheet.tsx';
 
-const FIELD = 'h-12 min-w-0 flex-1 rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
+const FIELD = 'h-12 min-w-0 flex-1 rounded-full border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
 // 17〈「參考了」區塊〉：階段一有連結與用了。每個來源一列（左邊標「連結」或「用了」、右邊 ✕），最後兩列「＋ 貼參考連結」「＋ 用了我做的…」（用了滿 5 個時後者隱藏）。
 // 沒有任何來源時只剩標題與那一列，說明文字隱藏。

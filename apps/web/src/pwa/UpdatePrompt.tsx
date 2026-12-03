@@ -47,7 +47,7 @@ export function UpdatePrompt() {
         </p>
         <button
           type="button"
-          className="h-11 rounded-card border-0 bg-transparent px-3 text-caption text-ink-muted"
+          className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
           onClick={() => {
             setWarn(false);
             setNeedRefresh(false);
@@ -55,7 +55,7 @@ export function UpdatePrompt() {
         >
           {t(warn ? 'pwa.saveFirst' : 'pwa.later')}
         </button>
-        <button type="button" className="h-11 rounded-card border-0 bg-brand px-4 text-caption font-bold text-on-brand" onClick={reload}>
+        <button type="button" className="h-11 rounded-full border-0 bg-brand px-4 text-caption font-bold text-on-brand" onClick={reload}>
           {t(warn ? 'pwa.reloadAnyway' : 'pwa.reload')}
         </button>
       </div>

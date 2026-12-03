@@ -34,7 +34,7 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
           type="button"
           disabled={busy}
           onClick={() => (mode === 'ios' ? onDone() : void install())}
-          className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand disabled:opacity-50"
+          className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand disabled:opacity-50"
         >
           {t(mode === 'ios' ? 'onboarding.install.added' : 'onboarding.install.button')}
         </button>

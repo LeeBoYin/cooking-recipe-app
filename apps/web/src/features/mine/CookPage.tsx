@@ -45,7 +45,7 @@ import { useShareCook } from '../../share/useShareCook.ts';
 import { startAgain } from './HistoryPage.tsx';
 import { cookOrdinal, dayLabel } from './model.ts';
 
-const FIELD = 'w-full rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
+const FIELD = 'w-full rounded-full border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
 // 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
 // 「⋯」開面板：標星、補寫、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。

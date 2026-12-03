@@ -651,7 +651,7 @@ export const zhTW = {
   "record.write.dishName": "菜名",
   "record.write.dishNamePlaceholder": "菜名",
   "record.write.subtitle": "副標題",
-  "record.write.subtitlePlaceholder": "副標題（選填）：颱風天、外婆的做法、Coq au vin",
+  "record.write.subtitlePlaceholder": "副標題",
   "record.write.body": "做法和心得",
   "record.write.bodyPlaceholder": "說說這道菜怎麼做的、吃起來怎麼樣…",
   "record.write.mic": "用說的",

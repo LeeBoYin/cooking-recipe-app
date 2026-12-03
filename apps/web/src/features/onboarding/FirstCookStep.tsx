@@ -27,7 +27,7 @@ export function FirstCookStep({ onPicked, onSkip }: { onPicked: () => void; onSk
       <h1 className="m-0 pt-4 text-title leading-[1.4]">{t('onboarding.firstCook.title')}</h1>
       <p className="m-0 text-list leading-relaxed text-ink-muted">{t('onboarding.firstCook.body')}</p>
       <div className="mt-auto flex flex-col gap-1">
-        <button type="button" onClick={pick} className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
+        <button type="button" onClick={pick} className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
           {t('onboarding.firstCook.pick')}
         </button>
         <button type="button" onClick={onSkip} className="h-11 border-0 bg-transparent font-[inherit] text-list text-ink-muted">
