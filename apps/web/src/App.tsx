@@ -4,8 +4,9 @@ import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
 import { GoogleGate } from './features/auth/GoogleGate.tsx';
 import { InvitePage } from './features/auth/InvitePage.tsx';
-import { ResetPage } from './features/auth/ResetPage.tsx';
+import { JoinInvitePage } from './features/auth/JoinInvitePage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
+import { InviteFriendsPage } from './features/invite/InviteFriendsPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
 import { CookPage } from './features/mine/CookPage.tsx';
@@ -63,6 +64,7 @@ const signedInRoutes = (
         <Route path="drafts" element={<DraftsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="trash" element={<TrashPage />} />
+        <Route path="invite-friends" element={<InviteFriendsPage />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookPage />} />
       </Route>
@@ -74,9 +76,9 @@ const signedInRoutes = (
         <Route path="*" element={<Placeholder />} />
       </Route>
     </Route>
-    {/* 已經登入還點到邀請或重設連結：回首頁 */}
+    {/* 已經登入還點到邀請連結：和邀請的人成為好友（02 M） */}
+    <Route path="invite/:token" element={<JoinInvitePage />} />
     <Route path="invite/*" element={<Navigate to="/" replace />} />
-    <Route path="reset/*" element={<Navigate to="/" replace />} />
   </>
 );
 const signedInRouteObjects = createRoutesFromChildren(signedInRoutes);
@@ -104,7 +106,6 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="invite/:token" element={<InvitePage />} />
-            <Route path="reset/:token" element={<ResetPage />} />
             <Route path="*" element={<SignInPage />} />
           </Routes>
         </BrowserRouter>

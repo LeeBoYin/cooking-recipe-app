@@ -47,12 +47,10 @@ export type AdminRequest =
   | { action: 'list_ai_alerts'; status: 'open' | 'resolved' | 'all'; limit: number; before: string | null }
   | { action: 'resolve_ai_alert'; alertId: string; resolution: 'ok' | 'override_raised' | 'ai_paused' }
   | { action: 'list_audit_logs'; limit: number; before: string | null }
-  | { action: 'create_invite'; email: string; note: string | null; plan: 'free' | 'plus'; befriendInviter: boolean }
+  | { action: 'create_invite'; note: string | null; plan: 'free' | 'plus'; befriendInviter: boolean }
   | { action: 'regenerate_invite' | 'revoke_invite'; inviteId: string }
   | { action: 'extend_invite'; inviteId: string; days: number }
-  | { action: 'update_invite_email'; inviteId: string; email: string }
   | { action: 'set_user_status'; userId: string; status: 'active' | 'suspended' }
-  | { action: 'create_reset_link'; userId: string }
   | { action: 'set_user_plan'; userId: string; plan: 'free' | 'plus' }
   | {
       action: 'update_config';
@@ -60,6 +58,7 @@ export type AdminRequest =
       softDeleteRetentionDays: number | null;
       aiEnabled: boolean | null;
       aiMonthlyBudgetUsd: number | null;
+      inviteQuota: number | null;
     };
 
 export type ParseResult = { ok: true; value: AdminRequest } | { ok: false; error: string };
@@ -123,15 +122,13 @@ export function parseRequest(body: unknown): ParseResult {
       return { ok: true, value: { action: 'list_audit_logs', limit, before } };
     }
     case 'create_invite': {
-      const email = typeof b.email === 'string' ? b.email.trim() : '';
-      if (!/^[^@\s]+@[^@\s]+$/.test(email) || email.length > 254) return { ok: false, error: 'invalid_invite_input' };
       const note = b.note === undefined || b.note === null ? null : typeof b.note === 'string' ? b.note.trim() || null : false;
       if (note === false || (note !== null && [...note].length > 100)) return { ok: false, error: 'invalid_invite_input' };
       const plan = b.plan === undefined ? 'free' : b.plan;
       if (plan !== 'free' && plan !== 'plus') return { ok: false, error: 'invalid_invite_input' };
       const befriend = b.befriendInviter === undefined ? true : b.befriendInviter;
       if (typeof befriend !== 'boolean') return bad;
-      return { ok: true, value: { action: 'create_invite', email, note, plan, befriendInviter: befriend } };
+      return { ok: true, value: { action: 'create_invite', note, plan, befriendInviter: befriend } };
     }
     case 'regenerate_invite':
     case 'revoke_invite':
@@ -140,18 +137,10 @@ export function parseRequest(body: unknown): ParseResult {
       const days = int(b.days, 1, 60);
       return id(b.inviteId) && days !== null ? { ok: true, value: { action: 'extend_invite', inviteId: b.inviteId, days } } : bad;
     }
-    case 'update_invite_email': {
-      const email = typeof b.email === 'string' ? b.email.trim() : '';
-      if (!id(b.inviteId)) return bad;
-      if (!/^[^@\s]+@[^@\s]+$/.test(email) || email.length > 254) return { ok: false, error: 'invalid_invite_input' };
-      return { ok: true, value: { action: 'update_invite_email', inviteId: b.inviteId, email } };
-    }
     case 'set_user_status':
       return id(b.userId) && (b.status === 'active' || b.status === 'suspended')
         ? { ok: true, value: { action: 'set_user_status', userId: b.userId, status: b.status } }
         : bad;
-    case 'create_reset_link':
-      return id(b.userId) ? { ok: true, value: { action: 'create_reset_link', userId: b.userId } } : bad;
     case 'set_user_plan':
       return id(b.userId) && (b.plan === 'free' || b.plan === 'plus')
         ? { ok: true, value: { action: 'set_user_plan', userId: b.userId, plan: b.plan } }
@@ -167,12 +156,13 @@ export function parseRequest(body: unknown): ParseResult {
           : typeof b.aiMonthlyBudgetUsd === 'number' && Number.isFinite(b.aiMonthlyBudgetUsd) && b.aiMonthlyBudgetUsd >= 0 && b.aiMonthlyBudgetUsd <= 10000
             ? Math.round(b.aiMonthlyBudgetUsd * 100) / 100
             : undefined;
-      if ((b.maxUsers != null && maxUsers === null) || (b.softDeleteRetentionDays != null && days === null)) return bad;
+      const quota = b.inviteQuota === undefined || b.inviteQuota === null ? null : int(b.inviteQuota, 0, 100);
+      if ((b.maxUsers != null && maxUsers === null) || (b.softDeleteRetentionDays != null && days === null) || (b.inviteQuota != null && quota === null)) return bad;
       if (aiEnabled === undefined || budget === undefined) return bad;
-      if (maxUsers === null && days === null && aiEnabled === null && budget === null) return bad;
+      if (maxUsers === null && days === null && aiEnabled === null && budget === null && quota === null) return bad;
       return {
         ok: true,
-        value: { action: 'update_config', maxUsers, softDeleteRetentionDays: days, aiEnabled, aiMonthlyBudgetUsd: budget },
+        value: { action: 'update_config', maxUsers, softDeleteRetentionDays: days, aiEnabled, aiMonthlyBudgetUsd: budget, inviteQuota: quota },
       };
     }
     default:
@@ -184,8 +174,6 @@ export function parseRequest(body: unknown): ParseResult {
 const DB_ERRORS: ReadonlyArray<readonly [string, number]> = [
   ['forbidden', 403],
   ['invite_not_usable', 409],
-  ['invite_pending_exists', 409],
-  ['already_registered', 409],
   ['invite_capacity', 409],
   ['invalid_invite_input', 400],
   ['invalid_input', 400],

@@ -64,7 +64,6 @@
 
 | 項目 | 說明 |
 |---|---|
-| Google 登入設定 | 程式已完成。要使用者自己在 Google Cloud 建 OAuth 用戶端（授權的來源 `https://tsu-siann.today`，測試專案加 `https://staging.tsu-siann.today`），並在 Supabase Auth 開啟 Google。正式站改成只用 Google 登入（18 的 1-28）之前一定要做好，並在 iPhone 主畫面的 App 與 Android 實際登入一次 |
 | 外觀存到雲端 | `user_settings.theme` 欄位已建立，但目前「我」的外觀切換只存在這支手機（`localStorage`，開啟時才不會閃一下）；要換手機也一致時，讀寫改成存雲端、`localStorage` 當開機時的快取 |
 | 「不參與使用統計」的開關 | 設定裡加一個開關，改 `user_settings.analytics_opt_out`；**正式邀請朋友前要補上** |
 | 產品數據的每月匯總與刪除 | 每月匯總、13 個月前的原始事件刪除，刪除一定要排在匯總之後 |

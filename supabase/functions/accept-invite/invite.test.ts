@@ -1,6 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import {
-  checkInvite,
   checkInviteState,
   clientIp,
   CODE_ALPHABET,
@@ -12,60 +11,24 @@ import {
   parseAction,
   parseOpenBody,
   parseRedeemBody,
-  parseResetBody,
-  parseSignupBody,
   type InviteRow,
 } from './invite.ts';
 
 const NOW = new Date('2026-11-21T00:00:00Z');
 const invite = (over: Partial<InviteRow> = {}): InviteRow => ({
-  id: 'i', email: 'a@x.test', status: 'pending', expires_at: '2026-12-01T00:00:00Z', ...over,
+  id: 'i', status: 'pending', expires_at: '2026-12-01T00:00:00Z', ...over,
 });
 
 Deno.test('hashToken 是小寫十六進位的 SHA-256', async () => {
   assertEquals(await hashToken('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 });
 
-Deno.test('checkInvite', () => {
-  assertEquals(checkInvite(invite(), ' A@X.test ', NOW), null);
-  assertEquals(checkInvite(null, 'a@x.test', NOW), 'invalid_invite');
-  assertEquals(checkInvite(invite({ status: 'revoked' }), 'a@x.test', NOW), 'invalid_invite');
-  assertEquals(checkInvite(invite({ status: 'accepted' }), 'a@x.test', NOW), 'invite_used');
-  assertEquals(checkInvite(invite({ expires_at: '2026-11-20T00:00:00Z' }), 'a@x.test', NOW), 'invite_expired');
-  assertEquals(checkInvite(invite(), 'b@x.test', NOW), 'email_mismatch');
-});
-
-const body = (over: Record<string, unknown> = {}) => ({
-  token: 'x'.repeat(43), email: ' A@X.test ', password: 'longenough1', ...over,
-});
-
-Deno.test('parseSignupBody：正常與預設值', () => {
-  const r = parseSignupBody(body());
-  assertEquals(r.ok && r.value.email, 'a@x.test');
-  assertEquals(r.ok && r.value.displayName, '我');
-  assertEquals(r.ok && r.value.timezone, 'Asia/Taipei');
-  const r2 = parseSignupBody(body({ displayName: ' 小美 ', timezone: 'America/Los_Angeles' }));
-  assertEquals(r2.ok && [r2.value.displayName, r2.value.timezone], ['小美', 'America/Los_Angeles']);
-});
-
-Deno.test('parseSignupBody：不合格的時區、暱稱用預設值', () => {
-  const r = parseSignupBody(body({ displayName: 'x'.repeat(21), timezone: 'Mars/Base' }));
-  assertEquals(r.ok && [r.value.displayName, r.value.timezone], ['我', 'Asia/Taipei']);
-});
-
-Deno.test('parseSignupBody：錯誤', () => {
-  assertEquals(parseSignupBody(null), { ok: false, error: 'invalid_request' });
-  assertEquals(parseSignupBody(body({ token: 'short' })), { ok: false, error: 'invalid_invite' });
-  assertEquals(parseSignupBody(body({ email: 'nope' })), { ok: false, error: 'invalid_request' });
-  assertEquals(parseSignupBody(body({ password: 'short' })), { ok: false, error: 'weak_password' });
-  assertEquals(parseSignupBody(body({ password: 'a'.repeat(73) })), { ok: false, error: 'weak_password' });
-});
-
-Deno.test('parseAction：沒填當作 signup', () => {
-  assertEquals(parseAction({}), 'signup');
+Deno.test('parseAction：只有 open 與 redeem_code', () => {
   assertEquals(parseAction({ action: 'open' }), 'open');
   assertEquals(parseAction({ action: 'redeem_code' }), 'redeem_code');
-  assertEquals(parseAction({ action: 'reset_password' }), 'reset_password');
+  assertEquals(parseAction({ action: 'signup' }), null);
+  assertEquals(parseAction({ action: 'reset_password' }), null);
+  assertEquals(parseAction({}), null);
   assertEquals(parseAction({ action: 'nope' }), null);
   assertEquals(parseAction(null), null);
 });
@@ -108,22 +71,11 @@ Deno.test('clientIp：優先 cf-connecting-ip，其次 x-forwarded-for 第一個
   assertEquals(clientIp(new Headers()), 'unknown');
 });
 
-Deno.test('parseSignupBody：邀請碼與連結 token 擇一', () => {
-  const r = parseSignupBody({ code: 'k7q 2mx', email: 'a@x.test', password: 'longenough1' });
-  assertEquals(r.ok && r.value.code, 'K7Q2MX');
-  assertEquals(r.ok && r.value.token, undefined);
-  assertEquals(parseSignupBody({ code: 'bad', email: 'a@x.test', password: 'longenough1' }), { ok: false, error: 'invalid_invite' });
-  assertEquals(parseSignupBody({ email: 'a@x.test', password: 'longenough1' }), { ok: false, error: 'invalid_invite' });
-});
-
-Deno.test('parseOpenBody、parseRedeemBody、parseResetBody', () => {
+Deno.test('parseOpenBody、parseRedeemBody', () => {
   assertEquals(parseOpenBody({ token: 'x'.repeat(43) }), { ok: true, token: 'x'.repeat(43) });
   assertEquals(parseOpenBody({ token: 'short' }), { ok: false, error: 'invalid_invite' });
   assertEquals(parseRedeemBody({ code: 'k7q-2mx' }), { ok: true, code: 'K7Q2MX' });
   assertEquals(parseRedeemBody({ code: '' }), { ok: false, error: 'invalid_code' });
-  assertEquals(parseResetBody({ token: 'x'.repeat(43), password: 'longenough1' }), { ok: true, token: 'x'.repeat(43), password: 'longenough1' });
-  assertEquals(parseResetBody({ token: 'short', password: 'longenough1' }), { ok: false, error: 'invalid_link' });
-  assertEquals(parseResetBody({ token: 'x'.repeat(43), password: 'short' }), { ok: false, error: 'weak_password' });
 });
 
 Deno.test('checkInviteState 不看 email', () => {

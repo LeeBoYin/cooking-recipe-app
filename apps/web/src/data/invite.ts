@@ -1,5 +1,7 @@
 // 邀請與註冊（呼叫 `accept-invite` Edge Function，見 16 第六節）。
-// 連結格式：邀請 `/invite/<token>`、重設密碼 `/reset/<token>`。回應與紀錄都不放 email、token、邀請碼。
+// 連結格式：`/invite/<token>`（不綁 email）。註冊一律用 Google：登入前先記下連結的 token，登入後由
+// `complete_google_signup` 憑 token 認領邀請。回應與紀錄都不放 token、邀請碼。
+import { newId } from '@zhusha/core';
 import { supabase } from './supabase.ts';
 
 export type InviteError =
@@ -8,10 +10,6 @@ export type InviteError =
   | 'invite_expired'
   | 'invalid_code'
   | 'code_locked'
-  | 'email_mismatch'
-  | 'already_registered'
-  | 'weak_password'
-  | 'invalid_link'
   | 'network'
   | 'unknown';
 
@@ -21,10 +19,6 @@ const KNOWN: ReadonlySet<string> = new Set<InviteError>([
   'invite_expired',
   'invalid_code',
   'code_locked',
-  'email_mismatch',
-  'already_registered',
-  'weak_password',
-  'invalid_link',
 ]);
 
 // 後端回的 `{ error }` 轉成畫面用的代碼；沒見過的都算 unknown
@@ -50,7 +44,6 @@ async function call<T>(body: Record<string, unknown>): Promise<Result<T>> {
 }
 
 export interface OpenedInvite {
-  email: string;
   code: string; // 6 碼，1 小時內有效
   expiresAt: string;
   inviterName: string | null; // 邀請者的暱稱；沒有就不顯示「〇〇邀請你」
@@ -67,11 +60,10 @@ export function openInvite(token: string): Promise<Result<OpenedInvite>> {
   return p;
 }
 
-export function redeemInviteCode(code: string): Promise<Result<{ email: string; inviterName: string | null }>> {
-  return call<{ email: string; inviterName: string | null }>({ action: 'redeem_code', code });
+// 兌換邀請碼：換回邀請連結的 token（資料庫只存雜湊，所以是兌換時換發的新 token，舊連結同時失效）
+export function redeemInviteCode(code: string): Promise<Result<{ token: string; inviterName: string | null }>> {
+  return call<{ token: string; inviterName: string | null }>({ action: 'redeem_code', code });
 }
-
-export type Credential = { token: string } | { code: string };
 
 function deviceDefaults() {
   let timezone = 'Asia/Taipei';
@@ -83,35 +75,40 @@ function deviceDefaults() {
   return { timezone };
 }
 
-// 密碼註冊成功後接著登入；登入狀態改變，畫面自動換成新手引導
-export async function signUpWithPassword(credential: Credential, email: string, password: string): Promise<InviteError | null> {
-  const r = await call<{ ok: true }>({ action: 'signup', ...credential, email, password, ...deviceDefaults() });
-  if (!r.ok) return r.error;
-  try {
-    const { error } = await supabase().auth.signInWithPassword({ email, password });
-    return error ? 'unknown' : null;
-  } catch {
-    return 'network';
-  }
-}
-
-export async function resetPassword(token: string, password: string): Promise<InviteError | null> {
-  const r = await call<{ ok: true }>({ action: 'reset_password', token, password });
-  return r.ok ? null : r.error;
-}
-
 // ---- Google ----
 
 export const GOOGLE_RETURN_PATH = '/';
 
-export async function signInWithGoogle(email?: string): Promise<InviteError | null> {
+// 邀請連結的 token：登入（會離開頁面、轉去 Google 再回來）前先記在這台手機，登入後認領邀請時用。
+// 只記 token（本來就在網址裡）；認領成功或確定不能用時清掉。
+const PENDING_TOKEN_KEY = 'pending-invite-token';
+export function rememberInviteToken(token: string): void {
+  try {
+    localStorage.setItem(PENDING_TOKEN_KEY, token);
+  } catch {
+    // 讀寫不到就沒辦法接續，登入後會顯示「沒有收到邀請」
+  }
+}
+export function pendingInviteToken(): string | null {
+  try {
+    return localStorage.getItem(PENDING_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+export function forgetInviteToken(): void {
+  try {
+    localStorage.removeItem(PENDING_TOKEN_KEY);
+  } catch {
+    // 沒有也無所謂
+  }
+}
+
+export async function signInWithGoogle(): Promise<InviteError | null> {
   try {
     const { error } = await supabase().auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}${GOOGLE_RETURN_PATH}`,
-        queryParams: email ? { login_hint: email } : undefined,
-      },
+      options: { redirectTo: `${window.location.origin}${GOOGLE_RETURN_PATH}` },
     });
     return error ? 'unknown' : null;
   } catch {
@@ -119,19 +116,18 @@ export async function signInWithGoogle(email?: string): Promise<InviteError | nu
   }
 }
 
-// 被 Auth 的「建立使用者前」hook 擋下時，Supabase 會帶著錯誤回到網址（query 或 hash）。
-// 讀出來後把網址清乾淨，不留在瀏覽紀錄裡。
-export function takeGoogleReturnError(): 'invite_required' | 'other' | null {
+// Google 登入失敗時，Supabase 會帶著錯誤回到網址（query 或 hash）。讀出來後把網址清乾淨，不留在瀏覽紀錄裡。
+export function takeGoogleReturnError(): 'other' | null {
   const url = new URL(window.location.href);
   const params = new URLSearchParams(url.search);
   new URLSearchParams(url.hash.replace(/^#/, '')).forEach((v, k) => params.set(k, v));
-  const description = `${params.get('error_description') ?? ''} ${params.get('error_code') ?? ''}`;
   if (!params.has('error') && !params.has('error_description')) return null;
   window.history.replaceState(null, '', url.pathname);
-  return /invite_required|signup_requires_invite/.test(description) ? 'invite_required' : 'other';
+  return 'other';
 }
 
-// Google 第一次登入後還沒有註冊資料：認領邀請並建立（同一個交易）。已經有資料就什麼也不做。
+// Google 第一次登入後還沒有註冊資料：憑登入前記下的邀請連結 token 認領邀請並建立（同一個交易）。
+// 已經有資料就什麼也不做；沒有資料、也沒有 token（或 token 不能用）就是 no_invite。
 export type GoogleCompleteResult = 'ready' | 'no_invite' | 'network';
 
 export async function completeGoogleSignupIfNeeded(userId: string): Promise<GoogleCompleteResult> {
@@ -139,10 +135,83 @@ export async function completeGoogleSignupIfNeeded(userId: string): Promise<Goog
     const { data, error } = await supabase().from('user_settings').select('user_id').eq('user_id', userId).maybeSingle();
     if (error) return 'network';
     if (data) return 'ready';
-    const { error: rpcError } = await supabase().rpc('complete_google_signup', { p_timezone: deviceDefaults().timezone });
-    if (!rpcError) return 'ready';
-    return rpcError.message.includes('invite_not_usable') || rpcError.message.includes('not_google_user') ? 'no_invite' : 'network';
+    const token = pendingInviteToken();
+    if (!token) return 'no_invite';
+    const { error: rpcError } = await supabase().rpc('complete_google_signup', { p_token: token, p_timezone: deviceDefaults().timezone });
+    if (!rpcError) {
+      forgetInviteToken();
+      return 'ready';
+    }
+    if (rpcError.message.includes('invite_not_usable') || rpcError.message.includes('not_google_user')) {
+      forgetInviteToken();
+      return 'no_invite';
+    }
+    return 'network';
   } catch {
     return 'network';
   }
+}
+
+// ---- 已經有帳號的人打開邀請連結 ----
+
+export type BefriendResult = 'befriended' | 'noop' | 'invalid' | 'network';
+
+export async function befriendViaInvite(token: string): Promise<BefriendResult> {
+  try {
+    const { data, error } = await supabase().rpc('befriend_via_invite', { p_token: token });
+    if (error) return 'network';
+    return data === 'befriended' || data === 'noop' ? data : 'invalid';
+  } catch {
+    return 'network';
+  }
+}
+
+// ---- 我發出去的邀請（我 → 好友 → 邀請朋友）----
+
+export interface MyInvites {
+  quota: number;
+  remaining: number;
+  siteFull: boolean; // 全站額滿：就算還有名額也不能邀請
+  invites: { id: string; createdAt: string; expiresAt: string }[];
+}
+
+export async function getMyInvites(): Promise<MyInvites> {
+  const { data, error } = await supabase().rpc('my_invites');
+  if (error) throw error;
+  const d = data as { quota: number; remaining: number; site_full: boolean; invites: { id: string; created_at: string; expires_at: string }[] };
+  return {
+    quota: d.quota,
+    remaining: d.remaining,
+    siteFull: d.site_full,
+    invites: d.invites.map((i) => ({ id: i.id, createdAt: i.created_at, expiresAt: i.expires_at })),
+  };
+}
+
+export type CreateInviteError = 'quota_used' | 'capacity' | 'network';
+
+// 產生邀請連結；連結只會在這一次回傳
+export async function createMyInvite(): Promise<{ ok: true; url: string } | { ok: false; error: CreateInviteError }> {
+  try {
+    const { data, error } = await supabase().rpc('create_invite', { p_id: newId() });
+    if (error) {
+      if (error.message.includes('invite_quota_used')) return { ok: false, error: 'quota_used' };
+      if (error.message.includes('invite_capacity')) return { ok: false, error: 'capacity' };
+      return { ok: false, error: 'network' };
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as { token: string } | undefined;
+    if (!row) return { ok: false, error: 'network' };
+    return { ok: true, url: inviteUrl(window.location.origin, row.token) };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function revokeMyInvite(id: string): Promise<void> {
+  const { error } = await supabase().rpc('revoke_invite', { p_invite_id: id });
+  if (error) throw error;
+}
+
+// 邀請連結。最後的參數讓 LINE 用手機的瀏覽器打開（Google 不允許在 LINE 內建的瀏覽器登入）
+export function inviteUrl(origin: string, token: string): string {
+  return `${origin}/invite/${token}?openExternalBrowser=1`;
 }

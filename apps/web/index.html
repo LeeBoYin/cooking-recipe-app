@@ -8,6 +8,16 @@
     <meta name="apple-mobile-web-app-title" content="煮啥" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>今仔日煮啥</title>
+    <!-- 連結預覽卡片（LINE、Messenger 貼邀請連結時）：爬蟲不跑 JavaScript，所以寫在靜態的 HTML。
+         每個網址（含 /invite/<token>）都會回這份 index.html，卡片內容固定，不含邀請者或 token。
+         og:image 用絕對網址（爬蟲不收相對路徑）。 -->
+    <meta name="description" content="親友之間一起把菜越做越好的地方。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="今仔日煮啥" />
+    <meta property="og:title" content="一起用「今仔日煮啥」" />
+    <meta property="og:description" content="記下自己做的每一次，也看朋友做了什麼。" />
+    <meta property="og:image" content="https://tsu-siann.today/icon-512.png" />
+    <meta property="og:locale" content="zh_TW" />
     <script>
       // 先設好深色／淺色，避免畫面閃一下（邏輯同 src/ui/theme.ts）
       (function () {

@@ -23,14 +23,13 @@ Deno.test('uuidV7：格式與時間', () => {
 const ID = '019a9f00-0000-7000-8000-000000000001';
 
 Deno.test('parseRequest：產生邀請', () => {
-  assertEquals(parseRequest({ action: 'create_invite', email: ' a@b.c ', note: ' hi ' }), {
+  assertEquals(parseRequest({ action: 'create_invite', note: ' hi ' }), {
     ok: true,
-    value: { action: 'create_invite', email: 'a@b.c', note: 'hi', plan: 'free', befriendInviter: true },
+    value: { action: 'create_invite', note: 'hi', plan: 'free', befriendInviter: true },
   });
-  assertEquals(parseRequest({ action: 'create_invite', email: 'nope' }).ok, false);
-  assertEquals(parseRequest({ action: 'create_invite', email: 'a@b.c', plan: 'pro' }).ok, false);
-  assertEquals(parseRequest({ action: 'create_invite', email: 'a@b.c', note: 'x'.repeat(101) }).ok, false);
-  assertEquals(parseRequest({ action: 'create_invite', email: 'a@b.c', befriendInviter: 'yes' }).ok, false);
+  assertEquals(parseRequest({ action: 'create_invite', plan: 'pro' }).ok, false);
+  assertEquals(parseRequest({ action: 'create_invite', note: 'x'.repeat(101) }).ok, false);
+  assertEquals(parseRequest({ action: 'create_invite', befriendInviter: 'yes' }).ok, false);
 });
 
 Deno.test('parseRequest：其他動作', () => {
@@ -44,6 +43,8 @@ Deno.test('parseRequest：其他動作', () => {
   assertEquals(parseRequest({ action: 'update_config' }).ok, false);
   assertEquals(parseRequest({ action: 'update_config', maxUsers: 0 }).ok, false);
   assertEquals(parseRequest({ action: 'update_config', maxUsers: 40 }).ok, true);
+  assertEquals(parseRequest({ action: 'update_config', inviteQuota: 101 }).ok, false);
+  assertEquals(parseRequest({ action: 'update_config', inviteQuota: 0 }).ok, true);
   assertEquals(parseRequest({ action: 'list_audit_logs', limit: 500 }).ok, false);
   assertEquals(parseRequest({ action: 'list_audit_logs', before: 'not a date' }).ok, false);
   assertEquals(parseRequest({ action: 'read_recipes' }).ok, false);
@@ -66,7 +67,7 @@ Deno.test('parseRequest：方案與 AI 設定', () => {
   assertEquals(parseRequest({ action: 'update_config', aiEnabled: 'no' }).ok, false);
   assertEquals(parseRequest({ action: 'update_config', aiMonthlyBudgetUsd: 12.345 }), {
     ok: true,
-    value: { action: 'update_config', maxUsers: null, softDeleteRetentionDays: null, aiEnabled: null, aiMonthlyBudgetUsd: 12.35 },
+    value: { action: 'update_config', maxUsers: null, softDeleteRetentionDays: null, aiEnabled: null, aiMonthlyBudgetUsd: 12.35, inviteQuota: null },
   });
   assertEquals(parseRequest({ action: 'update_config', aiMonthlyBudgetUsd: -1 }).ok, false);
   assertEquals(parseRequest({ action: 'update_config', aiMonthlyBudgetUsd: '18' }).ok, false);

@@ -69,7 +69,6 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return first(
         await rpc('admin_create_invite', {
           p_id: uuidV7(),
-          p_email: req.email,
           p_note: req.note,
           p_plan: req.plan,
           p_befriend_inviter: req.befriendInviter,
@@ -81,16 +80,13 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_revoke_invite', { p_invite_id: req.inviteId });
     case 'extend_invite':
       return await rpc('admin_extend_invite', { p_invite_id: req.inviteId, p_days: req.days });
-    case 'update_invite_email':
-      return await rpc('admin_update_invite_email', { p_invite_id: req.inviteId, p_email: req.email });
-    case 'create_reset_link':
-      return first(await rpc('admin_create_reset_link', { p_id: uuidV7(), p_user_id: req.userId }));
     case 'update_config':
       return await rpc('admin_update_config', {
         p_max_users: req.maxUsers,
         p_soft_delete_retention_days: req.softDeleteRetentionDays,
         p_ai_enabled: req.aiEnabled,
         p_ai_monthly_budget_usd: req.aiMonthlyBudgetUsd,
+        p_invite_quota: req.inviteQuota,
       });
     case 'set_user_status': {
       // 先改 Auth 的封鎖，再改資料庫（含紀錄）；資料庫那步失敗就把封鎖還原

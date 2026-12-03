@@ -1,70 +1,6 @@
-// accept-invite 的純邏輯（不碰網路與資料庫，方便測試）。動作：signup（密碼註冊）、open（打開邀請連結，產生 6 碼邀請碼）、
-// redeem_code（用邀請碼換回邀請）、reset_password（用重設連結改密碼）。
+// accept-invite 的純邏輯（不碰網路與資料庫，方便測試）。動作：open（打開邀請連結，產生 6 碼邀請碼）、
+// redeem_code（用邀請碼換回新的邀請連結 token）。註冊本身是登入後由 complete_google_signup 做，不經過這裡。
 // 只用標準 Web API，Deno 2.1 相容。
-
-export interface SignupInput {
-  // 邀請連結的 token 或 6 碼邀請碼，擇一（iPhone 從主畫面打開 App 時用邀請碼）
-  token?: string;
-  code?: string;
-  email: string;
-  password: string;
-  displayName: string;
-  timezone: string;
-}
-
-export type ParseResult = { ok: true; value: SignupInput } | { ok: false; error: string };
-
-export const MIN_PASSWORD_LENGTH = 8;
-export const MAX_PASSWORD_LENGTH = 72; // bcrypt 只看前 72 bytes，超過的部分不會被驗證
-
-const DEFAULT_TIMEZONE = 'Asia/Taipei';
-
-function validTimezone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function validToken(v: unknown): v is string {
-  return typeof v === 'string' && v.length >= 16 && v.length <= 200;
-}
-
-function parseCredential(b: Record<string, unknown>): { token: string } | { code: string } | null {
-  if (b.token !== undefined) return validToken(b.token) ? { token: b.token } : null;
-  const code = normalizeCode(b.code);
-  return code ? { code } : null;
-}
-
-// 手機送來的時區只是預設值，不合格就用預設，不讓註冊失敗
-export function parseSignupBody(body: unknown): ParseResult {
-  if (typeof body !== 'object' || body === null) return { ok: false, error: 'invalid_request' };
-  const b = body as Record<string, unknown>;
-  const credential = parseCredential(b);
-  if (!credential) return { ok: false, error: 'invalid_invite' };
-  if (typeof b.email !== 'string' || !/^[^@\s]+@[^@\s]+$/.test(b.email.trim())) {
-    return { ok: false, error: 'invalid_request' };
-  }
-  if (typeof b.password !== 'string' || new TextEncoder().encode(b.password).length > MAX_PASSWORD_LENGTH) {
-    return { ok: false, error: 'weak_password' };
-  }
-  if ([...b.password].length < MIN_PASSWORD_LENGTH) return { ok: false, error: 'weak_password' };
-
-  const name = typeof b.displayName === 'string' ? b.displayName.trim() : '';
-  const timezone = typeof b.timezone === 'string' && validTimezone(b.timezone) ? b.timezone : DEFAULT_TIMEZONE;
-  return {
-    ok: true,
-    value: {
-      ...credential,
-      email: b.email.trim().toLowerCase(),
-      password: b.password,
-      displayName: [...name].length >= 1 && [...name].length <= 20 ? name : '我',
-      timezone,
-    },
-  };
-}
 
 // 與資料庫 create_invite 一致：token 的 SHA-256，小寫十六進位
 export async function hashToken(token: string): Promise<string> {
@@ -72,32 +8,24 @@ export async function hashToken(token: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function validToken(v: unknown): v is string {
+  return typeof v === 'string' && v.length >= 16 && v.length <= 200;
+}
+
 export interface InviteRow {
   id: string;
-  email: string;
   status: string;
   expires_at: string;
 }
 
-// 驗證邀請：存在、沒撤銷、還沒接受、沒過期、email 相符。
-// 回傳錯誤代碼（給畫面決定說明文字），沒有問題回傳 null。
-export function checkInvite(invite: InviteRow | null, email: string, now: Date): string | null {
-  const state = checkInviteState(invite, now);
-  if (state) return state;
-  if (invite!.email !== email.trim().toLowerCase()) return 'email_mismatch';
-  return null;
-}
+// ---- 動作：open（打開邀請連結）、redeem_code（兌換邀請碼）----
 
-// ---- 動作：open（打開邀請連結）、redeem_code（兌換邀請碼）、reset_password（重設密碼）----
+export type Action = 'open' | 'redeem_code';
 
-export type Action = 'signup' | 'open' | 'redeem_code' | 'reset_password';
-
-// 沒有 action 欄位時當作 signup（M1a-01a 的呼叫方式）
 export function parseAction(body: unknown): Action | null {
   if (typeof body !== 'object' || body === null) return null;
   const a = (body as Record<string, unknown>).action;
-  if (a === undefined) return 'signup';
-  return a === 'signup' || a === 'open' || a === 'redeem_code' || a === 'reset_password' ? a : null;
+  return a === 'open' || a === 'redeem_code' ? a : null;
 }
 
 // 去掉容易看錯的 0/O、1/I/L
@@ -150,20 +78,7 @@ export function parseRedeemBody(body: unknown): { ok: true; code: string } | { o
   return code ? { ok: true, code } : { ok: false, error: 'invalid_code' };
 }
 
-export function validatePassword(password: unknown): password is string {
-  return typeof password === 'string'
-    && new TextEncoder().encode(password).length <= MAX_PASSWORD_LENGTH
-    && [...password].length >= MIN_PASSWORD_LENGTH;
-}
-
-export function parseResetBody(body: unknown): { ok: true; token: string; password: string } | { ok: false; error: string } {
-  const b = (body ?? {}) as Record<string, unknown>;
-  if (!validToken(b.token)) return { ok: false, error: 'invalid_link' };
-  if (!validatePassword(b.password)) return { ok: false, error: 'weak_password' };
-  return { ok: true, token: b.token, password: b.password };
-}
-
-// 打開邀請連結時只看邀請本身的狀態（不需要 email）
+// 邀請本身的狀態：存在、沒撤銷、還沒接受、沒過期。回傳錯誤代碼（給畫面決定說明文字），沒有問題回傳 null。
 export function checkInviteState(invite: InviteRow | null, now: Date): string | null {
   if (!invite) return 'invalid_invite';
   if (invite.status === 'revoked') return 'invalid_invite';

@@ -1,4 +1,4 @@
-// 系統設定：人數上限、刪除後可以復原的天數、AI 總開關與每月預算、用量保護的數值（速率、合理使用上限、異常偵測門檻、Console 硬上限）；各任務的模型唯讀顯示。
+// 系統設定：人數上限、每人的邀請名額、刪除後可以復原的天數、AI 總開關與每月預算、用量保護的數值（速率、合理使用上限、異常偵測門檻、Console 硬上限）；各任務的模型唯讀顯示。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { adminApi, protectionIssue, type AiProtection, type ProtectionIssue } from '../../data/admin.ts';
@@ -155,6 +155,7 @@ export function SettingsPage() {
   const qc = useQueryClient();
   const config = useQuery({ queryKey: ['admin', 'config'], queryFn: adminApi.config });
   const [maxUsers, setMaxUsers] = useState('');
+  const [quota, setQuota] = useState('');
   const [days, setDays] = useState('');
   const [aiEnabled, setAiEnabled] = useState(true);
   const [budget, setBudget] = useState('');
@@ -164,6 +165,7 @@ export function SettingsPage() {
   useEffect(() => {
     if (config.data) {
       setMaxUsers(String(config.data.max_users));
+      setQuota(String(config.data.invite_quota));
       setDays(String(config.data.soft_delete_retention_days));
       setAiEnabled(config.data.ai_enabled);
       setBudget(String(config.data.ai_monthly_budget_usd));
@@ -171,7 +173,7 @@ export function SettingsPage() {
   }, [config.data]);
 
   const save = useMutation({
-    mutationFn: () => adminApi.updateConfig({ maxUsers: Number(maxUsers), softDeleteRetentionDays: Number(days), aiEnabled, aiMonthlyBudgetUsd: Number(budget) }),
+    mutationFn: () => adminApi.updateConfig({ maxUsers: Number(maxUsers), inviteQuota: Number(quota), softDeleteRetentionDays: Number(days), aiEnabled, aiMonthlyBudgetUsd: Number(budget) }),
     onSuccess: () => {
       setSaved(true);
       void qc.invalidateQueries({ queryKey: ['admin'] });
@@ -203,6 +205,11 @@ export function SettingsPage() {
           <label className="flex flex-col gap-1">
             <span className="text-caption font-bold">{t('admin.settings.maxUsers')}</span>
             <input type="number" min={1} max={1000} required value={maxUsers} onChange={(e) => setMaxUsers(e.target.value)} className={`${field} w-32`} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-caption font-bold">{t('admin.settings.inviteQuota')}</span>
+            <input type="number" min={0} max={100} required value={quota} onChange={(e) => setQuota(e.target.value)} className={`${field} w-32`} />
+            <span className="text-small text-ink-muted">{t('admin.settings.inviteQuotaHint')}</span>
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-caption font-bold">{t('admin.settings.retention')}</span>

@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -439,14 +439,14 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_user_id": string | null,"accepted_via": string | null,"befriend_inviter": boolean,"code_expires_at": string | null,"code_hash": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"link_regenerated_at": string | null,"note": string | null,"plan": string,"status": string,"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_user_id": string | null,"accepted_via": string | null,"befriend_inviter": boolean,"code_expires_at": string | null,"code_hash": string | null,"counts_toward_quota": boolean,"created_at": string,"expires_at": string,"id": string,"invited_by": string | null,"link_regenerated_at": string | null,"note": string | null,"plan": string,"status": string,"token_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id": string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash": string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id": string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -470,20 +470,6 @@ isOneToOne: false
       referencedRelation: "posts"
       referencedColumns: ["id"]
     }
-                  ]
-                },"password_reset_links": {
-                  Row: {
-                    "created_at": string,"created_by": string | null,"expires_at": string,"id": string,"token_hash": string,"updated_at": string,"used_at": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id": string,"token_hash": string,"updated_at"?: string,"used_at"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"token_hash"?: string,"updated_at"?: string,"used_at"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"photos": {
                   Row: {
@@ -705,13 +691,8 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "admin_create_invite":
-{ Args: { "p_admin": string,"p_befriend_inviter"?: boolean,"p_email": string,"p_id": string,"p_note"?: string,"p_plan"?: string }; Returns: {
+{ Args: { "p_admin": string,"p_befriend_inviter"?: boolean,"p_id": string,"p_note"?: string,"p_plan"?: string }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
-            }[]
-                           },
-"admin_create_reset_link":
-{ Args: { "p_admin": string,"p_id": string,"p_user_id": string }; Returns: {
-              "expires_at": string,"link_id": string,"token": string
             }[]
                            },
 "admin_extend_invite":
@@ -768,10 +749,7 @@ isOneToOne: false
 { Args: { "p_admin": string,"p_protection": Json }; Returns: Json
                            },
 "admin_update_config":
-{ Args: { "p_admin": string,"p_ai_enabled"?: boolean,"p_ai_monthly_budget_usd"?: number,"p_max_users"?: number,"p_soft_delete_retention_days"?: number }; Returns: Json
-                           },
-"admin_update_invite_email":
-{ Args: { "p_admin": string,"p_email": string,"p_invite_id": string }; Returns: undefined
+{ Args: { "p_admin": string,"p_ai_enabled"?: boolean,"p_ai_monthly_budget_usd"?: number,"p_invite_quota"?: number,"p_max_users"?: number,"p_soft_delete_retention_days"?: number }; Returns: Json
                            },
 "ai_budget_state":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -788,17 +766,14 @@ isOneToOne: false
 "ai_record_usage":
 { Args: { "p_cache_read_tokens": number,"p_cache_write_tokens": number,"p_cost_usd": number,"p_input_hash"?: string,"p_input_ratio"?: number,"p_input_tokens": number,"p_latency_ms"?: number,"p_model": string,"p_now"?: string,"p_ok": boolean,"p_output_tokens": number,"p_session_id"?: string,"p_task": string,"p_user": string }; Returns: undefined
                            },
+"befriend_via_invite":
+{ Args: { "p_token": string }; Returns: string
+                           },
 "claim_background_jobs":
 { Args: { "p_kind": string,"p_limit"?: number }; Returns: Json
                            },
-"claim_password_reset_link":
-{ Args: { "p_token_hash": string }; Returns: string
-                           },
 "complete_google_signup":
-{ Args: { "p_display_name"?: string,"p_timezone"?: string }; Returns: undefined
-                           },
-"complete_invite_signup":
-{ Args: { "p_display_name"?: string,"p_invite_id": string,"p_timezone"?: string,"p_user_id": string }; Returns: undefined
+{ Args: { "p_display_name"?: string,"p_timezone"?: string,"p_token": string }; Returns: undefined
                            },
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
@@ -809,13 +784,8 @@ isOneToOne: false
             }[]
                            },
 "create_invite":
-{ Args: { "p_befriend_inviter"?: boolean,"p_email": string,"p_id": string,"p_invited_by"?: string,"p_note"?: string,"p_plan"?: string }; Returns: {
+{ Args: { "p_befriend_inviter"?: boolean,"p_id": string,"p_invited_by"?: string,"p_note"?: string,"p_plan"?: string }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
-            }[]
-                           },
-"create_password_reset_link":
-{ Args: { "p_created_by"?: string,"p_id": string,"p_user_id": string }; Returns: {
-              "expires_at": string,"link_id": string,"token": string
             }[]
                            },
 "delete_cook":
@@ -869,6 +839,9 @@ isOneToOne: false
               "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
             }[]
                            },
+"my_invites":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
                            },
@@ -903,14 +876,11 @@ isOneToOne: false
                            },
 "redeem_invite_code":
 { Args: { "p_code_hash": string,"p_source_hash": string }; Returns: {
-              "email": string,"invite_id": string,"locked_until": string,"result": string
+              "invite_id": string,"locked_until": string,"result": string,"token": string
             }[]
                            },
 "release_background_jobs":
 { Args: { "p_delay_seconds"?: number,"p_ids": (string)[] }; Returns: undefined
-                           },
-"release_password_reset_link":
-{ Args: { "p_token_hash": string }; Returns: undefined
                            },
 "restore_cook":
 { Args: { "p_id": string }; Returns: {
@@ -959,6 +929,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"revoke_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
+                           },
 "save_cook":
 { Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {
               "body": string | null,

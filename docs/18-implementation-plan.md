@@ -28,7 +28,7 @@
 這些留著用，各段只在需要時調整：
 
 - **專案骨架**：monorepo、PWA 外殼（安裝引導、更新提示、網路斷線提示）、CI、資料庫與 Edge Functions 的部署、每週喚醒與孤兒照片檔清理。
-- **帳號**：受邀制註冊（邀請連結、iPhone 的 6 碼邀請碼）、密碼與 Google 登入、重設密碼連結、「建立使用者前」hook、`setup_new_user`。
+- **帳號**：受邀制註冊（邀請連結、iPhone 的 6 碼邀請碼）、Google 登入（密碼只在本機與測試站）、「建立使用者前」hook、`setup_new_user`。
 - **管理後台**：使用者與邀請、AI 用量與保護、系統設定、操作紀錄、錯誤紀錄，管理員兩步驟驗證。
 - **照片**：手機端轉 WebP 三種尺寸、讀拍攝時間並拿掉 EXIF、上傳佇列與重試、大頭貼裁切。
 - **AI 的共用程式**：Claude 用戶端、用量保護（`ai_guard_check`、`rate_check`）、背景任務佇列（`background_jobs`、`background-jobs`）。
@@ -99,7 +99,7 @@
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
 | [x] 2-01 | **社群資料表與可見範圍**：先做技術驗證（場地與二層內顯示名字用 RLS 怎麼寫、查詢夠不夠快、封鎖後在任何地方都互不可見），結果寫進 `spikes/README.md`；`friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`is_friend`、`is_blocked`、`is_friend_of_friend`、`can_view_cook` 的場地規則、`can_view_post`、`identity_level`；權限測試涵蓋 02 I 節例子表的每一列，加上封鎖、解除好友、刪除、墓碑 | Opus・high | 02 I；04 ADR-16；05 可見範圍、Post、好友與封鎖；16 第三、四節 |
-| [ ] 2-02 | **邀請朋友**：邀請連結不綁 email、一個連結一個人、14 天；每人的邀請名額（`app_config.invite_quota`，預設 5）；`invites` 拿掉 `email`、加 `counts_toward_quota`；`create_invite` 開放給使用者（名額與人數上限）、`revoke_invite`、`my_invites`；`complete_google_signup` 改成憑 token 認領，hook 放行 Google、繼續擋公開的密碼註冊；`befriend_via_invite`（已經有帳號的人打開邀請連結）；每日維護刪掉沒認領到邀請的帳號；拿掉密碼註冊與重設密碼連結（`accept-invite` 只留 `open`、`redeem_code`，刪 `password_reset_links`）；「我 → 好友 → 邀請朋友」（還剩幾個名額、產生與分享連結、還沒用的連結與撤銷）；後台的邀請名額設定、使用者清單的剩餘名額、產生邀請不填 email；邀請連結帶 `openExternalBrowser=1`；邀請連結貼到 LINE 的預覽卡片（OG 預覽的技術驗證）。動手前先告訴使用者：`invites` 的結構改動要清掉現有的邀請 | Sonnet・high | 02 I、M；04 ADR-14；05 Invite、AppConfig；12 第二節；16 第五節〈帳號、邀請與後台〉、第六節 |
+| [x] 2-02 | **邀請朋友**：邀請連結不綁 email、一個連結一個人、14 天；每人的邀請名額（`app_config.invite_quota`，預設 5）；`invites` 拿掉 `email`、加 `counts_toward_quota`；`create_invite` 開放給使用者（名額與人數上限）、`revoke_invite`、`my_invites`；`complete_google_signup` 改成憑 token 認領，hook 放行 Google、繼續擋公開的密碼註冊；`befriend_via_invite`（已經有帳號的人打開邀請連結）；每日維護刪掉沒認領到邀請的帳號；拿掉密碼註冊與重設密碼連結（`accept-invite` 只留 `open`、`redeem_code`，刪 `password_reset_links`）；「我 → 好友 → 邀請朋友」（還剩幾個名額、產生與分享連結、還沒用的連結與撤銷）；後台的邀請名額設定、使用者清單的剩餘名額、產生邀請不填 email；邀請連結帶 `openExternalBrowser=1`；邀請連結貼到 LINE 的預覽卡片（OG 預覽的技術驗證）。動手前先告訴使用者：`invites` 的結構改動要清掉現有的邀請 | Sonnet・high | 02 I、M；04 ADR-14；05 Invite、AppConfig；12 第二節；16 第五節〈帳號、邀請與後台〉、第六節 |
 | [ ] 2-03 | **好友與封鎖**：「我的」的好友分頁、好友連結與 QR Code、確認好友邀請、不看動態、移除好友、封鎖與封鎖清單 | Sonnet・high | 02 I；16 第五節〈社群〉 |
 | [ ] 2-04 | **動態與搜尋**：`feed_page` 與排序規則、動態卡片（紀錄、分享出去的想做）、「有新的分享」提示、看完的提示、沒有朋友與朋友還沒發文的空畫面；朋友的一筆紀錄頁 | Sonnet・medium | 02 G；03 排序與挑時機；17 第四節（1、2）、第八節 |
 | [ ] 2-05 | **接著做與分享想做**：收進想做的「同時分享到動態」與動態的話（`wishes.share_text`，和只有自己看得到的備註分開）、`set_wish_shared`；想做這張表改回只有本人能讀，朋友經函式拿分享出去的想做（不含備註）；「用了」可以挑看得到的朋友的紀錄（可見範圍、看不到時的顯示）；在朋友的紀錄上按「我也想做」「我做了」，發紀錄時接上朋友那一筆（`cook_sources` 的 `continue`、版本的場地）；想做的動態接上做出來的紀錄 | Sonnet・high | 02 C、E；05 CookSource、Version；16 第五節 |

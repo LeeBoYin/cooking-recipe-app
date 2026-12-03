@@ -61,6 +61,6 @@ export function InvitePage() {
       </AuthLayout>
     );
   }
-  return <SignupForm email={invite.email} credential={{ token }} inviterName={invite.inviterName ?? null} />;
+  return <SignupForm token={token} inviterName={invite.inviterName ?? null} />;
 }
 

@@ -2,15 +2,9 @@
 // 方案可以調整（M1a-03）；可以暫停某人的 AI、設定個人的合理使用上限（M1a-13）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { adminApi, fairUseIssue, resetUrl, type AdminUser, type FairUseIssue } from '../../data/admin.ts';
+import { adminApi, fairUseIssue, type AdminUser, type FairUseIssue } from '../../data/admin.ts';
 import { formatDate, formatNumber, t } from '../../i18n/index.ts';
-import { btn, btnDanger, btnPrimary, Card, ErrorText, field, LinkResult } from './ui.tsx';
-
-interface Shown {
-  url: string;
-  expiresAt: string;
-  name: string;
-}
+import { btn, btnDanger, btnPrimary, Card, ErrorText, field } from './ui.tsx';
 
 function parseUsd(v: string): number | null {
   const t = v.trim();
@@ -72,7 +66,7 @@ function FairUseEditor({ user, onDone }: { user: AdminUser; onDone: () => void }
   );
 }
 
-function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => void }) {
+function UserRow({ user }: { user: AdminUser }) {
   const qc = useQueryClient();
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] });
   const suspended = user.status === 'suspended';
@@ -81,16 +75,12 @@ function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => 
     mutationFn: () => adminApi.setUserPlan(user.user_id, user.plan === 'plus' ? 'free' : 'plus'),
     onSuccess: refresh,
   });
-  const reset = useMutation({
-    mutationFn: () => adminApi.createResetLink(user.user_id),
-    onSuccess: (r) => onLink({ url: resetUrl(window.location.origin, r.token), expiresAt: r.expires_at, name: user.display_name ?? '' }),
-  });
   const limitText = (v: number | undefined) =>
     v === undefined ? t('admin.ai.fairUse.planValue') : formatNumber(v, { style: 'currency', currency: 'USD' });
   const aiPause = useMutation({ mutationFn: () => adminApi.setUserAiPaused(user.user_id, !user.ai_paused), onSuccess: refresh });
   const [editingLimit, setEditingLimit] = useState(false);
   const isAdmin = user.role === 'system_admin';
-  const failure = [status, reset, plan, aiPause].find((m) => m.isError)?.error;
+  const failure = [status, plan, aiPause].find((m) => m.isError)?.error;
 
   return (
     <li className="flex flex-col gap-2 border-t border-divider py-3 first:border-t-0">
@@ -116,6 +106,7 @@ function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => 
           )}
         </span>
         {user.accepted_via && <span>{t(`admin.user.via.${user.accepted_via}`)}</span>}
+        <span>{t('admin.user.inviteRemaining', { count: user.invite_remaining })}</span>
         <span>
           {user.fair_use_override ? (
             t('admin.ai.fairUse.current', { daily: limitText(user.fair_use_override.daily_usd), monthly: limitText(user.fair_use_override.monthly_usd) })
@@ -135,11 +126,6 @@ function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => 
           <button type="button" className={btn} aria-expanded={editingLimit} onClick={() => setEditingLimit((v) => !v)}>
             {t('admin.ai.fairUse.edit')}
           </button>
-          {!suspended && (
-            <button type="button" className={btn} disabled={reset.isPending} onClick={() => reset.mutate()}>
-              {t('admin.user.resetLink')}
-            </button>
-          )}
           {suspended ? (
             <button type="button" className={btn} disabled={status.isPending} onClick={() => status.mutate()}>
               {t('admin.user.restore')}
@@ -163,19 +149,10 @@ function UserRow({ user, onLink }: { user: AdminUser; onLink: (shown: Shown) => 
 }
 
 export function UsersPage() {
-  const [shown, setShown] = useState<Shown | null>(null);
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: adminApi.users });
 
   return (
     <div className="flex flex-col gap-4">
-      {shown && (
-        <LinkResult
-          url={shown.url}
-          message={t('admin.user.resetMessage', { url: shown.url })}
-          expiresAt={shown.expiresAt}
-          onClose={() => setShown(null)}
-        />
-      )}
       <Card title={t('admin.user.list.title')}>
         {users.isError ? (
           <ErrorText error={users.error} />
@@ -184,7 +161,7 @@ export function UsersPage() {
         ) : (
           <ul className="m-0 list-none p-0">
             {users.data.map((u) => (
-              <UserRow key={u.user_id} user={u} onLink={setShown} />
+              <UserRow key={u.user_id} user={u} />
             ))}
           </ul>
         )}
