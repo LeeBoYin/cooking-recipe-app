@@ -17,7 +17,7 @@ import {
   type CookPhoto,
   type Visibility,
 } from '../../data/cooks.ts';
-import { useAvatar, useMyIdentity, usePhotoUrls } from '../../data/hooks.ts';
+import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
@@ -26,7 +26,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Avatar } from '../me/Avatar.tsx';
-import { BODY_MAX, MultilineInput } from '../../ui/MultilineInput.tsx';
+import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { fromCookUse, usesInput, type UsedItem } from '../uses/model.ts';
@@ -249,6 +249,7 @@ function EditView({
   onSaved: () => void;
 }) {
   const toast = useToast();
+  const bodyMax = useTextLimit('body');
   const [title, setTitle] = useState(cook.title);
   const [subtitle, setSubtitle] = useState(cook.subtitle ?? '');
   const [body, setBody] = useState(cook.body ?? '');
@@ -315,7 +316,7 @@ function EditView({
         </label>
         <div className="flex flex-col gap-1">
           <label htmlFor="cook-edit-body" className="text-caption text-ink-muted">{t('record.write.body')}</label>
-          <MultilineInput id="cook-edit-body" value={body} onChange={setBody} maxLength={BODY_MAX} placeholder={t('record.write.bodyPlaceholder')} />
+          <MultilineInput id="cook-edit-body" value={body} onChange={setBody} maxLength={bodyMax} placeholder={t('record.write.bodyPlaceholder')} />
         </div>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
           {t('cook.edit.date')}

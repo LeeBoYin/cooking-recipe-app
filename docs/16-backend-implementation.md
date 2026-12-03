@@ -191,6 +191,7 @@
 | `dish_name_in_text` | 已登入的人 | `p_text`。收進想做時從祖先的標題找菜名：正規化後，找出 `match_terms` 有哪一個詞出現在文字裡，取最長的那個詞的字典菜，回傳 `dishes.name`；沒有就回 `null`。不含淘汰的，不叫 AI |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
 | `deletion_retention_days` | 登入的人 | 回傳 `app_config.soft_delete_retention_days`（App 不能直接讀 `app_config`），最近刪除用它算到期日 |
+| `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`） |
 
 ### 想做與下次試試
 

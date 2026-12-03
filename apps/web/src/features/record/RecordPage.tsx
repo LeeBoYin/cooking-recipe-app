@@ -4,6 +4,7 @@ import { newId } from '@zhusha/core';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   CookError,
+  deleteCook,
   getCook,
   getCookPhotos,
   getCookSources,
@@ -21,7 +22,7 @@ import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
-import { bodyLengthClass, canPublish, findDishGroup, MAX_PHOTOS, resolveVersion, type VersionPick } from './model.ts';
+import { bodyLengthClass, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, type VersionPick } from './model.ts';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
 import { usePhotos } from './usePhotos.ts';
@@ -29,8 +30,16 @@ import { VersionSheet } from './VersionSheet.tsx';
 import { VisibilitySheet } from './VisibilitySheet.tsx';
 import { WriteStage, type SaveStatus } from './WriteStage.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
+import { Button } from '../../ui/Button.tsx';
 
 const SAVE_DELAY_MS = 900;
+
+// 這個頁面是重新整理或從瀏覽器的上一頁回來的
+function isReload(): boolean {
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  return nav?.type === 'reload' || nav?.type === 'back_forward';
+}
 
 export interface StartFrom {
   title: string;
@@ -38,11 +47,14 @@ export interface StartFrom {
   wishId?: string;
 }
 
-// 發一筆紀錄：5a 整理照片 → 5b 寫內容。草稿每次有改動就存到雲端（save_cook），
+// 發一筆紀錄：第一步 /record/:id（5a-0／5a 選照片與整理）→ 第二步 /record/:id/write（5b 寫內容）。草稿每次有改動就存到雲端（save_cook），
 // 照片檔先傳到 Storage，傳完的才寫進草稿；沒傳完的暫存在手機（04 ADR-06）。
 export function RecordPage() {
-  const { id: cookId = '' } = useParams();
+  const { id: cookId = '', '*': sub } = useParams();
   const navigate = useNavigate();
+  const isWrite = sub === 'write';
+  const isWriteRef = useRef(isWrite);
+  isWriteRef.current = isWrite;
   // 「又做了一次」帶進來的菜名與版本：這次接在那個版本後面
   const locationState = (useLocation().state as { versionId?: string; title?: string; from?: StartFrom } | null) ?? null;
   const again = locationState;
@@ -56,7 +68,6 @@ export function RecordPage() {
   const dishes = useMemo(() => dishesQuery.data ?? [], [dishesQuery.data]);
   const dishesReady = dishesQuery.isSuccess || dishesQuery.isError;
 
-  const [stage, setStage] = useState<'photos' | 'write'>('photos');
   const [ready, setReady] = useState(false);
   const [checked, setChecked] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -72,6 +83,9 @@ export function RecordPage() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
 
   const photos = usePhotos(cookId, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
@@ -86,14 +100,25 @@ export function RecordPage() {
     fromRef.current?.wishId ? 'wish' : fromRef.current ? 'share_in' : againRef.current ? 'dish_page' : 'plus',
   );
   const resumedRef = useRef(false);
+  // 這次才開的新草稿（選了照片進來，或網址的草稿還不存在）；之前就存在的草稿不是
+  const isNewDraft = useRef(false);
   const wishLinked = useRef(Boolean(fromRef.current?.wishId));
 
   // ── 開始：剛選好的照片，或讀回草稿 ──
   useEffect(() => {
     if (started.current || !cookId) return;
     started.current = true;
+    // 直接打開第二步的網址（重新整理等）：先換成第一步，再往前開第二步，下面才墊著第一步
+    // 重新整理（reload）時下面本來就墊著第一步，不用再換。要等下一個 tick：換頁會同步重畫，不能在 effect 裡做
+    if (isWriteRef.current && !isReload()) {
+      setTimeout(() => {
+        void navigate(recordStepPath(cookId), { replace: true, state: locationState });
+        void navigate(recordWritePath(cookId));
+      }, 0);
+    }
     const picked = takePickedFiles();
     if (picked.length > 0) {
+      isNewDraft.current = true;
       photos.add(picked);
       track('cook.start', { entry: entryRef.current });
       if (againRef.current) {
@@ -113,8 +138,9 @@ export function RecordPage() {
         const cook = await getCook(cookId);
         if (!cook) {
           // 草稿還沒存過、也沒有照片：回到選照片
-          const pending = await photos.load([]);
-          void pending;
+          isNewDraft.current = true;
+          await photos.load([]);
+          setChecked(true);
           return;
         }
         if (cook.status !== 'draft') {
@@ -135,9 +161,10 @@ export function RecordPage() {
         updatedAt.current = cook.updated_at;
         loadedVersionId.current = cook.version_id;
         if (cook.version_id) newVersionId.current = cook.version_id;
-        setStage(rows.length > 0 && cook.title ? 'write' : 'photos');
         setReady(true);
         setChecked(true);
+        // 已經寫了菜名的草稿直接進第二步，下面墊著第一步
+        if (rows.length > 0 && cook.title && !isWriteRef.current) void navigate(recordWritePath(cookId));
       } catch {
         setLoadFailed(true);
       }
@@ -147,6 +174,7 @@ export function RecordPage() {
   }, [cookId]);
 
   // 離開時還沒發佈、也有內容：記一次放棄（只記停在哪一步）
+  const stage: 'photos' | 'write' = isWrite && ready && photos.items.length > 0 ? 'write' : 'photos';
   const stageRef = useRef(stage);
   stageRef.current = stage;
   useEffect(
@@ -160,6 +188,13 @@ export function RecordPage() {
   useEffect(() => {
     if (!ready && started.current && photos.items.length > 0) setReady(true);
   }, [ready, photos.items.length]);
+
+  // 第二步的網址但沒有照片可寫（草稿不存在、或照片都不在了）：換回第一步
+  useEffect(() => {
+    if (!isWrite || !checked || photos.items.length > 0) return;
+    const timer = setTimeout(() => void navigate(recordStepPath(cookId), { replace: true }), 0);
+    return () => clearTimeout(timer);
+  }, [isWrite, checked, photos.items.length, cookId, navigate]);
 
   // 讀回來的草稿如果接在已經有紀錄的版本，記成使用者選的
   useEffect(() => {
@@ -334,15 +369,93 @@ export function RecordPage() {
     toast(t('record.photos.removed'), { action: { label: t('record.photos.undo'), onClick: photos.undo } });
   };
 
+  // ── 離開（17 第五節〈發紀錄的兩步〉）──
+  const historyIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
+  const exit = (depth: 1 | 2) => {
+    const delta = exitDelta(historyIdx(), depth);
+    void (delta === null ? navigate('/', { replace: true }) : navigate(delta));
+  };
+  const anyContent = hasContent || photos.items.length > 0;
+  const savedToast = () => toast(t('record.draft.saved'));
+
+  // 沒存的草稿整筆刪掉（草稿本來就是真的刪除），再離開
+  const discardAndLeave = async () => {
+    setLeaving(true);
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    try {
+      await chain.current;
+      closed.current = true;
+      if (created.current) await deleteCook(cookId);
+      track('cook.abandon', { step: 'photos' });
+      void queryClient.invalidateQueries({ queryKey: ['drafts'] });
+      exit(1);
+    } catch {
+      closed.current = false;
+      setLeaving(false);
+      toast(t('record.leave.discardFailed'));
+    }
+  };
+
+  // 存好再離開：還沒存完的先存；照片還在傳就不能離開
+  const saveAndLeave = async (depth: 1 | 2) => {
+    setSavingDraft(true);
+    try {
+      const saved = await saveNow();
+      if (!saved) {
+        toast(t(allUploaded ? 'record.write.saveFailed' : 'record.photos.waiting'));
+        return;
+      }
+      setLeaveAsk(false);
+      exit(depth);
+      savedToast();
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  // 第一步的「‹」
+  const backFromFirst = () => {
+    const action = leaveFirstStep({ isNewDraft: isNewDraft.current, hasContent: anyContent });
+    if (action === 'ask') setLeaveAsk(true);
+    else if (action === 'leave_saved') {
+      exit(1);
+      savedToast();
+    } else if (created.current) void discardAndLeave();
+    else exit(1);
+  };
+
+  const busy = leaving || savingDraft;
+  const leaveSheet = leaveAsk && (
+    <Sheet label={t('record.leave.title')} onClose={() => setLeaveAsk(false)} locked={busy}>
+      {(close) => (
+        <div className="flex flex-col gap-3">
+          <h2 className="m-0 text-card-title font-bold">{t('record.leave.title')}</h2>
+          <Button disabled={busy} onClick={() => void saveAndLeave(1)}>{t('record.leave.save')}</Button>
+          <Button variant="secondary" className="!text-error" disabled={busy} onClick={() => void discardAndLeave()}>
+            {t('record.leave.discard')}
+          </Button>
+          <Button variant="text" disabled={busy} onClick={close}>{t('record.leave.keep')}</Button>
+        </div>
+      )}
+    </Sheet>
+  );
+
   if (loadFailed) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('record.loadFailed')}</p>;
   if (celebrating) return <Celebrate onDone={() => void navigate('/', { replace: true })} />;
   if (!checked) return null;
   if (!ready) {
     // 草稿不存在、也沒有照片可以接：當成還沒選照片
-    return <EmptyPick onBack={() => void navigate('/', { replace: true })} onPick={() => openPhotoPicker((f) => photos.add(f))} />;
+    return <>
+      <EmptyPick onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
+      {leaveSheet}
+    </>;
   }
   if (photos.items.length === 0) {
-    return <EmptyPick onBack={() => void navigate(-1)} onPick={() => openPhotoPicker((f) => photos.add(f))} />;
+    return <>
+      <EmptyPick onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
+      {leaveSheet}
+    </>;
   }
 
   return (
@@ -355,8 +468,8 @@ export function RecordPage() {
           onRemove={removePhoto}
           onMove={photos.move}
           onRetry={photos.retry}
-          onBack={() => void navigate(-1)}
-          onNext={() => setStage('write')}
+          onBack={backFromFirst}
+          onNext={() => void navigate(recordWritePath(cookId))}
         />
       ) : (
         <WriteStage
@@ -379,14 +492,18 @@ export function RecordPage() {
           versionName={versionName}
           onVersion={() => setSheet('version')}
           saveStatus={saveStatus}
+          canSaveDraft={anyContent}
+          savingDraft={savingDraft}
+          onSaveDraft={() => void saveAndLeave(2)}
           canPublish={publishable}
           waitingUpload={!allUploaded}
           publishing={publishing}
           onPublish={() => void publish()}
-          onEditPhotos={() => setStage('photos')}
-          onBack={() => setStage('photos')}
+          onEditPhotos={() => void navigate(-1)}
+          onBack={() => void navigate(-1)}
         />
       )}
+      {leaveSheet}
       {sheet === 'version' && group && (
         <VersionSheet group={group} value={version?.id ?? null} onPick={setPick} onClose={() => setSheet(null)} />
       )}

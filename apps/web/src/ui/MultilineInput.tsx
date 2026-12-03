@@ -2,11 +2,6 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { fitHeight } from './autoGrow.ts';
 import { continueList } from './listEdit.ts';
 
-// 做法和心得、補寫的字數上限
-export const BODY_MAX = 4000;
-// 想做的備註
-export const NOTE_MAX = 1000;
-
 const MIN_HEIGHT = 96;
 const MAX_HEIGHT = 480;
 

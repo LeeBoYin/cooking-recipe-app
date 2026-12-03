@@ -58,7 +58,7 @@ const signedInRoutes = (
       )}
       <Route element={<InnerLayout />} handle={{ inner: true }}>
         <Route path="record" element={<RecordEntry />} />
-        <Route path="record/:id" element={<RecordPage />} />
+        <Route path="record/:id/*" element={<RecordPage />} />
         <Route path="share" element={<SharePage />} />
         <Route path="drafts" element={<DraftsPage />} />
         <Route path="settings" element={<SettingsPage />} />

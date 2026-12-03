@@ -5,12 +5,12 @@ import { useNavigate } from 'react-router';
 import { CookError } from '../../data/cooks.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
-import { useResolveLink } from '../../data/hooks.ts';
+import { useResolveLink, useTextLimit } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
-import { MultilineInput, NOTE_MAX } from '../../ui/MultilineInput.tsx';
+import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -36,6 +36,7 @@ export function WishForm({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const resolve = useResolveLink('wish');
+  const noteMax = useTextLimit('wish_note');
   const wishId = useRef(newId());
   const [url, setUrl] = useState(initialUrl ?? '');
   const [ancestor, setAncestor] = useState<Ancestor | null>(null);
@@ -183,7 +184,7 @@ export function WishForm({
       <MultilineInput
         label={t('wish.note.label')}
         value={note}
-        maxLength={NOTE_MAX}
+        maxLength={noteMax}
         placeholder={t('wish.note.placeholder')}
         onChange={setNote}
       />

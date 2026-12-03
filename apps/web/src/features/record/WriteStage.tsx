@@ -2,11 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { MyDish, Visibility } from '../../data/cooks.ts';
 import { suggestDishNames } from '../../data/dishes.ts';
+import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
-import { BODY_MAX, MultilineInput } from '../../ui/MultilineInput.tsx';
+import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -49,6 +50,10 @@ export function WriteStage(props: {
   versionName: string | null;
   onVersion: () => void;
   saveStatus: SaveStatus;
+  // 右上「存草稿」：有東西可以存才能按；存的時候顯示「儲存中…」
+  canSaveDraft: boolean;
+  savingDraft: boolean;
+  onSaveDraft: () => void;
   canPublish: boolean;
   waitingUpload: boolean;
   publishing: boolean;
@@ -57,6 +62,7 @@ export function WriteStage(props: {
   onBack: () => void;
 }) {
   const toast = useToast();
+  const bodyMax = useTextLimit('body');
   const titleId = useId();
   const subtitleId = useId();
   const bodyId = useId();
@@ -79,18 +85,21 @@ export function WriteStage(props: {
     toast(t('record.write.micHint'));
   };
 
-  const status =
-    props.saveStatus === 'saving' ? t('record.write.saving')
-    : props.saveStatus === 'saved' ? t('record.write.saved')
-    : props.saveStatus === 'failed' ? t('record.write.saveFailed')
-    : '';
-
   return (
     <section className="pb-28">
       <TopBar
         title={t('record.write.title')}
         onBack={props.onBack}
-        right={<span role="status" className={`px-2 text-small ${props.saveStatus === 'failed' ? 'text-error' : 'text-ink-muted'}`}>{status}</span>}
+        right={
+          <button
+            type="button"
+            onClick={props.onSaveDraft}
+            disabled={!props.canSaveDraft || props.savingDraft}
+            className="min-h-11 border-0 bg-transparent px-2 font-[inherit] text-caption font-bold text-brand-text disabled:text-ink-muted disabled:opacity-60"
+          >
+            {props.savingDraft || props.saveStatus === 'saving' ? t('record.write.saving') : t('record.write.saveDraft')}
+          </button>
+        }
       />
 
       <button
@@ -163,7 +172,7 @@ export function WriteStage(props: {
             label={t('record.write.body')}
             value={props.body}
             onChange={props.onBody}
-            maxLength={BODY_MAX}
+            maxLength={bodyMax}
             placeholder={t('record.write.bodyPlaceholder')}
             corner={
               <button
