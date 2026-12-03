@@ -7,7 +7,9 @@ import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -52,10 +54,12 @@ export function WriteStage(props: {
   versionName: string | null;
   onVersion: () => void;
   saveStatus: SaveStatus;
-  // 右上「存草稿」：有東西可以存才能按；存的時候顯示「儲存中…」
+  // 右上「⋯」選單：存草稿並離開（有東西可以存才能按）、刪除這篇
   canSaveDraft: boolean;
   savingDraft: boolean;
   onSaveDraft: () => void;
+  onDelete: () => Promise<void>;
+  busy: boolean;
   canPublish: boolean;
   waitingUpload: boolean;
   publishing: boolean;
@@ -70,6 +74,7 @@ export function WriteStage(props: {
   const bodyId = useId();
   const bodyBox = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
+  const [menu, setMenu] = useState<'more' | 'delete' | null>(null);
   const debounced = useDebounced(props.title.trim(), 250);
   const suggestions = useQuery({
     queryKey: ['dish-suggest', debounced],
@@ -93,16 +98,53 @@ export function WriteStage(props: {
         title={t('record.write.title')}
         onBack={props.onBack}
         right={
-          <button
-            type="button"
-            onClick={props.onSaveDraft}
-            disabled={!props.canSaveDraft || props.savingDraft}
-            className="min-h-11 border-0 bg-transparent px-2 font-[inherit] text-caption font-bold text-brand-text disabled:text-ink-muted disabled:opacity-60"
-          >
-            {props.savingDraft || props.saveStatus === 'saving' ? t('record.write.saving') : t('record.write.saveDraft')}
-          </button>
+          <div className="flex items-center">
+            <span role="status" className={`text-small ${props.saveStatus === 'failed' ? 'text-error' : 'text-ink-muted'}`}>
+              {props.savingDraft || props.saveStatus === 'saving'
+                ? t('record.write.saving')
+                : props.saveStatus === 'saved'
+                  ? t('record.write.savedState')
+                  : props.saveStatus === 'failed'
+                    ? t('record.write.saveFailed')
+                    : ''}
+            </span>
+            <IconButton icon="more" label={t('record.write.more')} onClick={() => setMenu('more')} />
+          </div>
         }
       />
+
+      {menu === 'more' && (
+        <Sheet label={t('record.write.more')} onClose={() => setMenu(null)}>
+          {(close) => (
+            <ListGroup>
+              <ListRow
+                label={t('record.write.saveDraft')}
+                icon="edit"
+                onClick={() => {
+                  if (!props.canSaveDraft || props.savingDraft) return;
+                  close();
+                  props.onSaveDraft();
+                }}
+              />
+              <ListRow label={t('record.write.delete')} icon="trash" danger onClick={() => setMenu('delete')} />
+            </ListGroup>
+          )}
+        </Sheet>
+      )}
+      {menu === 'delete' && (
+        <Sheet label={t('record.write.deleteTitle')} onClose={() => setMenu(null)} locked={props.busy}>
+          {(close) => (
+            <div className="flex flex-col gap-3">
+              <h2 className="m-0 text-card-title font-bold">{t('record.write.deleteTitle')}</h2>
+              <p className="m-0 text-body text-ink-muted">{t('record.write.deleteWarn')}</p>
+              <Button variant="secondary" className="!text-error" disabled={props.busy} onClick={() => void props.onDelete()}>
+                {t('record.write.deleteConfirm')}
+              </Button>
+              <Button variant="text" disabled={props.busy} onClick={close}>{t('record.write.deleteCancel')}</Button>
+            </div>
+          )}
+        </Sheet>
+      )}
 
       <button
         type="button"

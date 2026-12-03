@@ -395,7 +395,7 @@ export function RecordPage() {
   const savedToast = () => toast(t('record.draft.saved'));
 
   // 沒存的草稿整筆刪掉（草稿本來就是真的刪除），再離開
-  const discardAndLeave = async () => {
+  const discardAndLeave = async (depth: 1 | 2 = 1) => {
     setLeaving(true);
     window.clearTimeout(timer.current);
     timer.current = undefined;
@@ -405,7 +405,7 @@ export function RecordPage() {
       if (created.current) await deleteCook(cookId);
       track('cook.abandon', { step: 'photos' });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
-      exit(1);
+      exit(depth);
     } catch {
       closed.current = false;
       setLeaving(false);
@@ -513,6 +513,8 @@ export function RecordPage() {
           canSaveDraft={anyContent}
           savingDraft={savingDraft}
           onSaveDraft={() => void saveAndLeave(2)}
+          onDelete={() => discardAndLeave(2)}
+          busy={busy}
           canPublish={publishable}
           waitingUpload={!allUploaded}
           publishing={publishing}

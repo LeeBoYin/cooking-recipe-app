@@ -8,15 +8,15 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { startRecord } from '../record/startRecord.ts';
 import { WishSheet } from '../wish/WishSheet.tsx';
 
-// 「＋」打開的面板：發一筆紀錄、收進想做（02 資訊架構）。
+// 「＋」打開的面板：發一筆紀錄、新增想做（02 資訊架構）。
 // 按「發一筆紀錄」直接開系統的照片選擇器（02 A）；有寫到一半的草稿時多一列可以接著寫。
 export function AddSheet({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [wishing, setWishing] = useState(false);
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
   const latestDraft = drafts.data?.[0];
-  // 收進想做是另一個面板：換掉這個，關掉時一起回到原本的頁面
-  if (wishing) return <WishSheet onClose={onClose} />;
+  // 新增想做是另一個面板：換掉這個，關掉時一起回到原本的頁面
+  if (wishing) return <WishSheet adding onClose={onClose} />;
   return (
     <Sheet label={t('add.title')} onClose={onClose}>
       {(close) => (
