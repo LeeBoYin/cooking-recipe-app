@@ -88,6 +88,7 @@
 | [x] 1-25 | **底部分頁列的小調整**：分頁列下緣離畫面邊緣 16px（和左右一樣，不另外加安全區域），主要分頁的內容底部空間跟著改；在分頁的首頁再點一次那個分頁就平滑捲回最上面（減少動態時直接跳） | Sonnet・low | 17 第四節（底部分頁列） |
 | [x] 1-26 | **發紀錄的兩步**：第一步 `/record/:id`（5a-0／5a）、第二步 `/record/:id/write`（5b），只能單向進出；`/record` 開新草稿後換掉網址；打開有內容的草稿時下面墊著第一步；第二步的「‹」、返回、「+N 編輯」都退回第一步；第一步「‹」的離開確認（這次才開的新草稿可以「不存」，用 `delete_cook` 整筆刪掉）；第二步右上「存草稿」離開；多行輸入框的字數上限改成照 `app_config.text_limits`（`body`、`wish_note`），不寫死 | Sonnet・medium | 02 A；17 第四節（5a-0、5a、5b）、第五節〈發紀錄的兩步〉 |
 | [x] 1-27 | **螢幕底部的間距**：貼著畫面底部的留白改成「安全區域和最小間距取較大的」（底部面板 16px、內頁動作列 12px、登入與新手引導 24px、內頁內容最後 24px）；提示改成在分頁列或動作列上方 8px（兩者用 CSS 變數告訴提示占了多高，拿掉沒人用的 `--toast-lift`），兩個都沒有時離底部安全區域和 16px 取較大的再加 8px | Sonnet・low | 17 第五節〈螢幕底部的間距〉〈提示〉〈底部面板〉 |
+| [ ] 1-28 | **只用 Google 登入**：登入頁只有「用 Google 登入」，拿掉「忘記密碼」；註冊頁拿掉「設定密碼」；email＋密碼登入只在本機開發與測試站顯示（依建置的環境判斷，正式站不顯示）；在 LINE 等 App 內建的瀏覽器打開時，提示改用 Safari／Chrome 打開並提供複製連結。動手前使用者先確認：正式專案的 Google 登入已設定好、在 iPhone 主畫面的 App 與 Android 實際登入過一次；用密碼註冊的測試者的 Google email 和註冊的 email 相同 | Sonnet・medium | 02 M；04 登入方式；08 三〈Google 登入設定〉 |
 
 ---
 
@@ -98,7 +99,7 @@
 | 編號 | 內容 | 模型・effort | 讀 |
 |------|------|------|-----|
 | [x] 2-01 | **社群資料表與可見範圍**：先做技術驗證（場地與二層內顯示名字用 RLS 怎麼寫、查詢夠不夠快、封鎖後在任何地方都互不可見），結果寫進 `spikes/README.md`；`friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`is_friend`、`is_blocked`、`is_friend_of_friend`、`can_view_cook` 的場地規則、`can_view_post`、`identity_level`；權限測試涵蓋 02 I 節例子表的每一列，加上封鎖、解除好友、刪除、墓碑 | Opus・high | 02 I；04 ADR-16；05 可見範圍、Post、好友與封鎖；16 第三、四節 |
-| [ ] 2-02 | **邀請朋友**：先談定群組邀請連結的形式（08 一 #2）並寫進規格；使用者在「我的 → 好友」發邀請、`create_invite` 開放給使用者、註冊完自動和邀請者成為好友並通知（`befriend_inviter`）；邀請連結貼到 LINE 的預覽卡片（OG 預覽的技術驗證） | Opus 先討論，再 Sonnet・high | 02 I、M；12 第二節；16 第五節〈帳號、邀請與後台〉；08 一 #2 |
+| [ ] 2-02 | **邀請朋友**：邀請連結不綁 email、一個連結一個人、14 天；每人的邀請名額（`app_config.invite_quota`，預設 5）；`invites` 拿掉 `email`、加 `counts_toward_quota`；`create_invite` 開放給使用者（名額與人數上限）、`revoke_invite`、`my_invites`；`complete_google_signup` 改成憑 token 認領，hook 放行 Google、繼續擋公開的密碼註冊；`befriend_via_invite`（已經有帳號的人打開邀請連結）；每日維護刪掉沒認領到邀請的帳號；拿掉密碼註冊與重設密碼連結（`accept-invite` 只留 `open`、`redeem_code`，刪 `password_reset_links`）；「我 → 好友 → 邀請朋友」（還剩幾個名額、產生與分享連結、還沒用的連結與撤銷）；後台的邀請名額設定、使用者清單的剩餘名額、產生邀請不填 email；邀請連結帶 `openExternalBrowser=1`；邀請連結貼到 LINE 的預覽卡片（OG 預覽的技術驗證）。動手前先告訴使用者：`invites` 的結構改動要清掉現有的邀請 | Sonnet・high | 02 I、M；04 ADR-14；05 Invite、AppConfig；12 第二節；16 第五節〈帳號、邀請與後台〉、第六節 |
 | [ ] 2-03 | **好友與封鎖**：「我的」的好友分頁、好友連結與 QR Code、確認好友邀請、不看動態、移除好友、封鎖與封鎖清單 | Sonnet・high | 02 I；16 第五節〈社群〉 |
 | [ ] 2-04 | **動態與搜尋**：`feed_page` 與排序規則、動態卡片（紀錄、分享出去的想做）、「有新的分享」提示、看完的提示、沒有朋友與朋友還沒發文的空畫面；朋友的一筆紀錄頁 | Sonnet・medium | 02 G；03 排序與挑時機；17 第四節（1、2）、第八節 |
 | [ ] 2-05 | **接著做與分享想做**：收進想做的「同時分享到動態」與動態的話（`wishes.share_text`，和只有自己看得到的備註分開）、`set_wish_shared`；想做這張表改回只有本人能讀，朋友經函式拿分享出去的想做（不含備註）；「用了」可以挑看得到的朋友的紀錄（可見範圍、看不到時的顯示）；在朋友的紀錄上按「我也想做」「我做了」，發紀錄時接上朋友那一筆（`cook_sources` 的 `continue`、版本的場地）；想做的動態接上做出來的紀錄 | Sonnet・high | 02 C、E；05 CookSource、Version；16 第五節 |
