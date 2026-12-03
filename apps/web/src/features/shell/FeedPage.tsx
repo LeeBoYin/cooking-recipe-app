@@ -98,7 +98,7 @@ function FeedCard({
         </span>
         <span className="break-words">
           <b className="text-card-title">{cook.title}</b>
-          {cook.occasion && <span className="text-caption text-ink-muted">{`・${cook.occasion}`}</span>}
+          {cook.subtitle && <span className="text-caption text-ink-muted">{`・${cook.subtitle}`}</span>}
         </span>
         <CookBodySummary body={cook.body} className="text-caption text-ink-muted" />
       </Link>

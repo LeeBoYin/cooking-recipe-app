@@ -17,7 +17,6 @@ import type { PhotoItem } from './usePhotos.ts';
 
 export type SaveStatus = 'saving' | 'saved' | 'failed' | 'idle';
 
-const FIELD = 'w-full rounded-card border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 const THUMB_ROW_MAX = 3;
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -34,8 +33,8 @@ export function WriteStage(props: {
   photos: PhotoItem[];
   title: string;
   onTitle: (v: string) => void;
-  occasion: string;
-  onOccasion: (v: string) => void;
+  subtitle: string;
+  onSubtitle: (v: string) => void;
   body: string;
   onBody: (v: string) => void;
   sources: Ancestor[];
@@ -59,7 +58,7 @@ export function WriteStage(props: {
 }) {
   const toast = useToast();
   const titleId = useId();
-  const occasionId = useId();
+  const subtitleId = useId();
   const bodyId = useId();
   const bodyBox = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
@@ -111,19 +110,35 @@ export function WriteStage(props: {
       </button>
 
       <div className="flex flex-col gap-4">
-        <div className="relative flex flex-col gap-1">
-          <label htmlFor={titleId} className="text-caption text-ink-muted">{t('record.write.dishName')}</label>
-          <input
-            id={titleId}
-            className={`${FIELD} h-12`}
-            value={props.title}
-            maxLength={60}
-            placeholder={t('record.write.dishNamePlaceholder')}
-            autoComplete="off"
-            onChange={(e) => props.onTitle(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-          />
+        {/* 菜名與副標題合成一塊：上下兩行、中間一條 divider，不放標籤（17 第四節 5b） */}
+        <div className="relative">
+          <div className="overflow-hidden rounded-card border border-solid border-line bg-surface">
+            <input
+              id={titleId}
+              aria-label={t('record.write.dishName')}
+              className="block h-12 w-full border-0 bg-transparent px-3 font-[inherit] text-card-title font-bold text-ink placeholder:font-normal placeholder:text-ink-muted"
+              value={props.title}
+              maxLength={60}
+              placeholder={t('record.write.dishNamePlaceholder')}
+              autoComplete="off"
+              enterKeyHint="next"
+              onChange={(e) => props.onTitle(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+            />
+            <div className="border-t border-solid border-divider" />
+            <input
+              id={subtitleId}
+              aria-label={t('record.write.subtitle')}
+              className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-small text-ink placeholder:text-ink-muted"
+              value={props.subtitle}
+              maxLength={40}
+              placeholder={t('record.write.subtitlePlaceholder')}
+              autoComplete="off"
+              enterKeyHint="next"
+              onChange={(e) => props.onSubtitle(e.target.value.replace(/[\r\n]+/g, ' '))}
+            />
+          </div>
           {focused && list.length > 0 && (
             <ul className="absolute inset-x-0 top-full z-10 m-0 mt-1 list-none overflow-hidden rounded-card border border-solid border-line bg-surface p-0 shadow-lg">
               {list.map((name) => (
@@ -140,20 +155,6 @@ export function WriteStage(props: {
               ))}
             </ul>
           )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor={occasionId} className="text-caption text-ink-muted">{t('record.write.occasion')}</label>
-          <input
-            id={occasionId}
-            className={`${FIELD} h-12`}
-            value={props.occasion}
-            maxLength={40}
-            placeholder={t('record.write.occasionPlaceholder')}
-            autoComplete="off"
-            enterKeyHint="next"
-            onChange={(e) => props.onOccasion(e.target.value.replace(/[\r\n]+/g, ' '))}
-          />
         </div>
 
         <div ref={bodyBox} className="flex flex-col gap-1">

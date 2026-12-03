@@ -9,7 +9,7 @@ export function RecordEntry() {
   const { state } = useLocation() as { state: unknown };
   return (
     <EmptyPick
-      onBack={() => void navigate('/', { replace: true })}
+      onBack={() => void (window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }))}
       onPick={() =>
         openPhotoPicker((files) => {
           setPickedFiles(files);

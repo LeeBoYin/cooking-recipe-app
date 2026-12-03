@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
@@ -114,6 +115,16 @@ export function Sheet({
   }, []);
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  // 換頁（網址改變）時自動關掉，不播動畫（17 第五節）
+  const { key: locationKey } = useLocation();
+  const firstLocation = useRef(locationKey);
+  useEffect(() => {
+    if (locationKey === firstLocation.current || closing.current) return;
+    closing.current = true;
+    closingRef.current?.();
+    closeRef.current();
+  }, [locationKey]);
 
   useEffect(() => {
     const panelEl = panel.current;

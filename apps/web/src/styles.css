@@ -17,6 +17,7 @@
   --c-brand-text: #b8431f;
   --c-on-brand: #0f0f0f;
   --c-error: #b83a2e;
+  --nav-shadow: 0 2px 12px rgb(0 0 0 / 0.08);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -32,6 +33,7 @@
     --c-brand-soft: color-mix(in srgb, #ff6a3d 14%, transparent);
     --c-brand-text: #ff6a3d;
     --c-error: #ff7a6b;
+    --nav-shadow: none;
   }
 }
 :root[data-theme='dark'] {
@@ -47,6 +49,7 @@
   --c-brand-soft: color-mix(in srgb, #ff6a3d 14%, transparent);
   --c-brand-text: #ff6a3d;
   --c-error: #ff7a6b;
+  --nav-shadow: none;
 }
 
 @theme inline {

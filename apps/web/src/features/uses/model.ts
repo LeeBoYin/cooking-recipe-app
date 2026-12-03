@@ -5,7 +5,7 @@ export interface UsedItem {
   key: string;
   cookId: string | null;
   title: string | null;
-  occasion: string | null;
+  subtitle: string | null;
   cookedOn: string | null;
   thumbPath: string | null;
   deleted: boolean;
@@ -18,7 +18,7 @@ export function fromCookUse(u: CookUse): UsedItem {
     key: u.source_id,
     cookId: u.cook_id,
     title: u.title,
-    occasion: u.occasion,
+    subtitle: u.subtitle,
     cookedOn: u.cooked_on,
     thumbPath: u.thumb_path,
     deleted: u.is_deleted,
@@ -30,7 +30,7 @@ export function fromCook(cook: Cook, thumbPath: string | null): UsedItem {
     key: cook.id,
     cookId: cook.id,
     title: cook.title,
-    occasion: cook.occasion,
+    subtitle: cook.subtitle,
     cookedOn: cook.cooked_on,
     thumbPath,
     deleted: false,

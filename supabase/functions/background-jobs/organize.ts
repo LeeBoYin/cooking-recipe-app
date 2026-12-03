@@ -19,7 +19,7 @@ export interface OrganizeContext {
   user_id: string;
   cook_id: string;
   text_hash: string;
-  cook: { title: string; occasion?: string | null; body: string };
+  cook: { title: string; subtitle?: string | null; body: string };
   ancestors: string[];
   // 這一筆用了的那幾筆的菜名（1-18）；沒有這個鍵就是沒有
   uses?: string[];
@@ -150,8 +150,8 @@ export function buildOrganizePrompt(ctx: OrganizeContext): PromptParts {
     ...candidates,
   ].join('\n\n');
 
-  const occasion = ctx.cook.occasion && ctx.cook.occasion.trim() !== '' ? `這一次的名字：${ctx.cook.occasion}\n` : '';
-  const parts: string[] = [`<這一筆>\n菜名：${ctx.cook.title}\n${occasion}${ctx.cook.body.trim() === '' ? '（沒有寫做法與心得）' : ctx.cook.body}\n</這一筆>`];
+  const subtitle = ctx.cook.subtitle && ctx.cook.subtitle.trim() !== '' ? `副標題：${ctx.cook.subtitle}\n` : '';
+  const parts: string[] = [`<這一筆>\n菜名：${ctx.cook.title}\n${subtitle}${ctx.cook.body.trim() === '' ? '（沒有寫做法與心得）' : ctx.cook.body}\n</這一筆>`];
   ctx.compare.forEach((c, i) => {
     parts.push(`<來源 ${i + 1}>\n菜名：${c.title}\n${c.body.trim() === '' ? '（沒有寫做法與心得）' : c.body}\n</來源 ${i + 1}>`);
   });
@@ -173,7 +173,7 @@ export function parseOrganizeContext(raw: unknown): { ok: true; value: OrganizeC
   const cook = raw.cook;
   if (
     typeof raw.user_id !== 'string' || typeof raw.cook_id !== 'string' || typeof raw.text_hash !== 'string' ||
-    !isObject(cook) || typeof cook.title !== 'string' || !(cook.occasion === undefined || cook.occasion === null || typeof cook.occasion === 'string') || typeof cook.body !== 'string' ||
+    !isObject(cook) || typeof cook.title !== 'string' || !(cook.subtitle === undefined || cook.subtitle === null || typeof cook.subtitle === 'string') || typeof cook.body !== 'string' ||
     !isStringArray(raw.ancestors) || !(raw.uses === undefined || raw.uses === null || isStringArray(raw.uses)) || !isStringArray(raw.compare_ids) || typeof raw.has_dish !== 'boolean' ||
     !Array.isArray(raw.compare) ||
     !raw.compare.every((c) => isObject(c) && typeof c.id === 'string' && typeof c.title === 'string' && typeof c.body === 'string') ||
@@ -235,7 +235,7 @@ export function checkOrganizeOutput(ctx: OrganizeContext, output: unknown): Chec
     equipmentTypeId: new Map(ctx.equipment.map((c) => [c.id, c])),
   };
   // 根據：這一筆與比較對象的文字（不含祖先標題）
-  const haystack = normalizeText([ctx.cook.title, ctx.cook.occasion ?? '', ctx.cook.body, ...ctx.compare.flatMap((c) => [c.title, c.body])].join(' '));
+  const haystack = normalizeText([ctx.cook.title, ctx.cook.subtitle ?? '', ctx.cook.body, ...ctx.compare.flatMap((c) => [c.title, c.body])].join(' '));
   const found = (c: Candidate) => c.terms.some((t) => t !== '' && haystack.includes(t));
 
   const changes: Change[] = [];

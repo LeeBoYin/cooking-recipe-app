@@ -30,8 +30,8 @@ export function MinePage() {
         value={view}
         onChange={setView}
         items={[
-          { id: 'cooks', label: t('mine.view.cooks') },
-          { id: 'dishes', label: t('mine.view.dishes') },
+          { id: 'cooks', label: t('mine.view.cooks'), icon: 'grid3' },
+          { id: 'dishes', label: t('mine.view.dishes'), icon: 'grid2' },
         ]}
       />
       {view === 'cooks' ? <CookWall /> : <MyDishes />}

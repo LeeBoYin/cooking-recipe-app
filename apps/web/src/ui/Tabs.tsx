@@ -1,5 +1,7 @@
 // 17 第五節〈分頁切換〉。segmented：分段切換；underline：底線式。
-type Item<T extends string> = { id: T; label: string };
+import { Icon, type IconName } from '../features/shell/Icon.tsx';
+
+type Item<T extends string> = { id: T; label: string; icon?: IconName };
 
 export function Tabs<T extends string>({
   items,
@@ -35,7 +37,14 @@ export function Tabs<T extends string>({
             onClick={() => onChange(item.id)}
             className={`${cls} border-x-0 border-t-0 font-[inherit] text-list`}
           >
-            {item.label}
+            {item.icon ? (
+              <span className="inline-flex items-center justify-center gap-1.5">
+                <Icon name={item.icon} size={18} />
+                {item.label}
+              </span>
+            ) : (
+              item.label
+            )}
           </button>
         );
       })}

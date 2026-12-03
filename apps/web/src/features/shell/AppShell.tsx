@@ -7,8 +7,9 @@ import { Avatar } from '../me/Avatar.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 
-const SIDE_TAB = 'flex min-h-14 items-center justify-center no-underline';
+const SIDE_TAB = 'flex size-11 items-center justify-center justify-self-center rounded-full border-0 bg-transparent p-0 no-underline';
 
+// 分頁只有圖示，名稱放在 aria-label；選取中是 40px 的 surface-2 圓形底
 function SideTab({
   to,
   icon,
@@ -23,15 +24,10 @@ function SideTab({
   avatar?: ReactNode;
 }) {
   return (
-    <NavLink to={to} end={end} className={SIDE_TAB}>
+    <NavLink to={to} end={end} aria-label={label} className={SIDE_TAB}>
       {({ isActive }) => (
-        <span
-          className={`flex flex-col items-center gap-0.5 rounded-card px-2 py-1.5 ${isActive ? 'bg-surface-2 font-bold text-ink' : 'text-ink-muted'}`}
-        >
-          <span className="relative">
-            {avatar ?? <Icon name={icon} />}
-          </span>
-          <span className="text-tab">{label}</span>
+        <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-muted'}`}>
+          {avatar ?? <Icon name={icon} />}
         </span>
       )}
     </NavLink>
@@ -39,18 +35,18 @@ function SideTab({
 }
 
 // 登入後的外殼：內容在上、底部分頁列在下（17 第四節）。分頁沒有標題列。
-// 底部分頁列：「動態」「我的菜」「＋」「想做」「我」五格等寬，中間是 48px 的 brand 圓形按鈕；
-// 「我」顯示自己的大頭貼（沒有就用預設圖示）。
+// 底部分頁列：浮在內容上面的膠囊，「動態」「我的菜」「＋」「想做」「我」五格等寬、只有圖示；
+// 「＋」和其他分頁同樣式，點了開面板、不會變成選取中；「我」顯示自己的大頭貼（沒有就用預設圖示）。
 export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
   const userId = useSession()?.user.id;
   const avatar = useAvatar(userId);
   return (
-    <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(88px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+12px+16px+env(safe-area-inset-bottom))]">
       <Outlet />
       <nav
         aria-label="main"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-[560px] grid-cols-5 items-center border-t border-solid border-divider bg-bg pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md"
       >
         <SideTab to="/" icon="home" label={t('tab.feed')} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
@@ -59,9 +55,11 @@ export function AppShell() {
           aria-label={t('tab.add')}
           aria-haspopup="dialog"
           onClick={() => setAddOpen(true)}
-          className="mx-auto grid size-12 place-items-center rounded-full border-0 bg-brand text-on-brand"
+          className={SIDE_TAB}
         >
-          <Icon name="plus" size={26} />
+          <span className="flex size-10 items-center justify-center rounded-full text-ink-muted">
+            <Icon name="plus" />
+          </span>
         </button>
         <SideTab to="/wishes" icon="bulb" label={t('tab.wish')} />
         <SideTab

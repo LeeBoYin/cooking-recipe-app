@@ -17,7 +17,7 @@ export function UsedCookRow({ item, url, link = false }: { item: UsedItem; url?:
           <>
             <span className="truncate text-list text-ink">
               {item.title}
-              {item.occasion && <span className="text-small text-ink-muted">・{item.occasion}</span>}
+              {item.subtitle && <span className="text-small text-ink-muted">・{item.subtitle}</span>}
             </span>
             {item.cookedOn && <span className="text-small text-ink-muted">{dayLabel(item.cookedOn)}</span>}
           </>

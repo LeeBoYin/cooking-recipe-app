@@ -166,7 +166,7 @@ export function CookPage() {
         <h2 className="m-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
         {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
       </div>
-      {cook.occasion && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.occasion}</p>}
+      {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
       <CookBody body={cook.body} className="mt-3 text-body" />
       <UsesSection uses={uses.data ?? []} />
       {(sources.data ?? []).some((s) => s.ancestors) && (
@@ -250,7 +250,7 @@ function EditView({
 }) {
   const toast = useToast();
   const [title, setTitle] = useState(cook.title);
-  const [occasion, setOccasion] = useState(cook.occasion ?? '');
+  const [subtitle, setSubtitle] = useState(cook.subtitle ?? '');
   const [body, setBody] = useState(cook.body ?? '');
   const [cookedOn, setCookedOn] = useState(cook.cooked_on);
   const [visibility, setVisibility] = useState<Visibility>(cook.visibility as Visibility);
@@ -276,7 +276,7 @@ function EditView({
       await updateCook(
         cook.id,
         cook.updated_at,
-        { title: title.trim(), occasion: occasion.trim() === '' ? null : occasion, body: nextBody, cooked_on: cookedOn, visibility },
+        { title: title.trim(), subtitle: subtitle.trim() === '' ? null : subtitle, body: nextBody, cooked_on: cookedOn, visibility },
         [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
       );
       // 只記改了哪一類，不記內容
@@ -289,7 +289,7 @@ function EditView({
       if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
       else if (e instanceof CookError && e.code === 'source_invalid') toast(sourceInvalidMessage(e));
       else if (e instanceof CookError && e.code === 'text_too_long') {
-        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'occasion' ? 'record.write.field.occasion' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
+        toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else toast(t('cook.edit.failed'));
       setBusy(false);
     }
@@ -304,13 +304,13 @@ function EditView({
           <input className={`${FIELD} h-12`} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.occasion')}
+          {t('record.write.subtitle')}
           <input
             className={`${FIELD} h-12`}
-            value={occasion}
+            value={subtitle}
             maxLength={40}
-            placeholder={t('record.write.occasionPlaceholder')}
-            onChange={(e) => setOccasion(e.target.value.replace(/[\r\n]+/g, ' '))}
+            placeholder={t('record.write.subtitlePlaceholder')}
+            onChange={(e) => setSubtitle(e.target.value.replace(/[\r\n]+/g, ' '))}
           />
         </label>
         <div className="flex flex-col gap-1">
