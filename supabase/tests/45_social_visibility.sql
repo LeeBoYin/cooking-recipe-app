@@ -307,7 +307,7 @@ select is((select kind from public.posts where id = :'w_shared'), 'wish', '分�
 select is((select count(*)::int from public.posts where id = :'w_private'), 0, '沒分享的想做沒有動態');
 
 select tests.login_as(:'c');
-select is((select count(*)::int from public.wishes where user_id = :'a'), 1, '好友讀得到分享出去的想做，沒分享的讀不到');
+select is((select count(*)::int from public.wishes where user_id = :'a'), 0, '想做這張表只有本人讀得到（朋友經 feed_page 拿分享出去的）');
 select is((select count(*)::int from public.posts where id = :'w_shared'), 1, '好友看得到想做的動態');
 select tests.logout();
 
@@ -320,7 +320,7 @@ update public.wishes set shared_to_feed = false where id = :'w_shared';
 select is((select visibility from public.posts where id = :'w_shared'), 'private', '取消分享：動態改成 private');
 select is((select count(*)::int from public.comments where post_id = :'w_shared'), 1, '取消分享：留言保留');
 select tests.login_as(:'c');
-select is((select count(*)::int from public.wishes where id = :'w_shared'), 0, '取消分享：好友讀不到了');
+select is((select count(*)::int from public.posts where id = :'w_shared' and visibility = 'friends'), 0, '取消分享：動態對好友隱藏');
 select tests.logout();
 
 ---------------------------------------------------------------------------
