@@ -25,9 +25,9 @@ export function ErrorLine({ id }: { id: PlainTextKey }) {
   );
 }
 
-export const primaryButton = 'h-12 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60';
-export const secondaryButton = 'h-12 rounded-card border-2 border-ink bg-transparent text-body font-bold text-ink disabled:opacity-60';
-export const inputClass = 'h-12 rounded-card border-0 bg-bg px-3 text-body text-ink';
+export const primaryButton = 'h-12 rounded-full border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-60';
+export const secondaryButton = 'h-12 rounded-full border-2 border-ink bg-transparent text-body font-bold text-ink disabled:opacity-60';
+export const inputClass = 'h-12 rounded-full border-0 bg-bg px-3 text-body text-ink';
 export const linkButton = 'min-h-11 border-0 bg-transparent px-2 text-caption font-bold text-ink underline underline-offset-4';
 
 // 說明為什麼不能繼續的畫面（邀請連結失效、邀請碼不對…）：說明加「回登入」
@@ -35,7 +35,7 @@ export function Notice({ title, body }: { title: string; body: string }) {
   return (
     <AuthLayout title={title}>
       <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{body}</p>
-      <a href="/" className="mt-2 grid h-12 place-items-center rounded-card border-2 border-ink text-body font-bold text-ink no-underline">
+      <a href="/" className="mt-2 grid h-12 place-items-center rounded-full border-2 border-ink text-body font-bold text-ink no-underline">
         {t('auth.backToSignIn')}
       </a>
     </AuthLayout>

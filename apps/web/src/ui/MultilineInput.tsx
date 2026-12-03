@@ -34,6 +34,8 @@ export function MultilineInput(props: {
   placeholder: string;
   // 輸入框右下角的按鈕（用說的）
   corner?: ReactNode;
+  // 輸入框裡最右邊的 icon button（例：留言的送出）；輸入框右邊留白跟著加大
+  trailing?: ReactNode;
   // 最小高度（預設 96px；留言用單行的高度）
   minHeight?: number;
 }) {
@@ -80,7 +82,7 @@ export function MultilineInput(props: {
       <textarea
         ref={ref}
         id={id}
-        className="w-full resize-none overflow-y-auto rounded-card border border-solid border-line bg-surface px-3 py-3 pr-12 text-body text-ink font-[inherit] placeholder:text-ink-muted"
+        className={`w-full resize-none overflow-y-auto rounded-[24px] border border-solid border-line bg-surface py-3 pl-4 text-body text-ink font-[inherit] placeholder:text-ink-muted ${props.trailing ? 'pr-14' : 'pr-12'}`}
         value={props.value}
         rows={props.minHeight ? 1 : undefined}
         maxLength={props.maxLength}
@@ -99,6 +101,7 @@ export function MultilineInput(props: {
         }}
       />
       {props.corner}
+      {props.trailing && <div className="absolute bottom-2 right-2">{props.trailing}</div>}
       </div>
     </div>
   );

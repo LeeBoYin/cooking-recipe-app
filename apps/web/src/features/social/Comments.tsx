@@ -8,6 +8,7 @@ import { SocialError, addComment, deleteComment, listComments, type CommentRow }
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
@@ -164,19 +165,17 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
         {replyTo && (
           <span className="flex items-center gap-2 text-small text-ink-muted">
             <span className="min-w-0 flex-1 truncate">{t('social.replyingTo', { name: replyTo.userId ? (replyName.data ?? '') : t('social.someone') })}</span>
-            <button type="button" onClick={() => setReplyTo(null)} className="min-h-11 border-0 bg-transparent px-2 text-small text-ink-muted">
-              {t('social.replyCancel')}
-            </button>
+            <IconButton icon="close" label={t('social.replyCancel')} size={18} onClick={() => setReplyTo(null)} />
           </span>
         )}
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <MultilineInput value={text} onChange={setText} maxLength={max} placeholder={t('social.commentPlaceholder')} minHeight={44} />
-          </div>
-          <Button className="shrink-0" disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()}>
-            {t('social.commentSend')}
-          </Button>
-        </div>
+        <MultilineInput
+          value={text}
+          onChange={setText}
+          maxLength={max}
+          placeholder={t('social.commentPlaceholder')}
+          minHeight={48}
+          trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
+        />
       </div>
       {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>

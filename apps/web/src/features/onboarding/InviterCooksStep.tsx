@@ -83,7 +83,7 @@ export function InviterCooksStep({ onDone, onAutoSkip }: { onDone: () => void; o
         })}
       </ul>
       <div className="mt-auto flex flex-col gap-1">
-        <button type="button" onClick={onDone} className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
+        <button type="button" onClick={onDone} className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
           {t('onboarding.inviter.next')}
         </button>
       </div>

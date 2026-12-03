@@ -95,7 +95,7 @@ export function MePage() {
               autoFocus
               onChange={(e) => setDraft(e.target.value)}
               aria-describedby="display-name-hint"
-              className="h-11 w-full rounded-card border border-line bg-surface px-3 text-body text-ink"
+              className="h-11 w-full rounded-full border border-line bg-surface px-3 text-body text-ink"
             />
             <p id="display-name-hint" className="m-0 text-small text-ink-muted">
               {t('me.name.hint', { max: NAME_MAX })}
@@ -108,7 +108,7 @@ export function MePage() {
               placeholder={t('me.bio.placeholder')}
               onChange={(e) => setBioDraft(e.target.value)}
               aria-describedby="bio-hint"
-              className="w-full resize-none rounded-card border border-line bg-surface px-3 py-2 text-body text-ink"
+              className="w-full resize-none rounded-[24px] border border-line bg-surface px-4 py-3 text-body text-ink"
             />
             <p id="bio-hint" className="m-0 text-small text-ink-muted">
               {t('me.bio.hint', { max: BIO_MAX })}
@@ -120,14 +120,14 @@ export function MePage() {
               <button
                 type="submit"
                 disabled={!valid || save.isPending}
-                className="h-11 flex-1 rounded-card border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
+                className="h-11 flex-1 rounded-full border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
               >
                 {t('common.save')}
               </button>
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="h-11 flex-1 rounded-card border border-line bg-surface text-body text-ink"
+                className="h-11 flex-1 rounded-full border border-line bg-surface text-body text-ink"
               >
                 {t('common.cancel')}
               </button>

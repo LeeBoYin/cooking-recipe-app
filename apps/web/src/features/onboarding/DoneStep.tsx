@@ -60,7 +60,7 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
         </button>
       )}
       <div className="mt-auto flex flex-col gap-1">
-        <button type="button" onClick={onStart} className="h-12 rounded-card border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
+        <button type="button" onClick={onStart} className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand">
           {t('onboarding.done.start')}
         </button>
       </div>

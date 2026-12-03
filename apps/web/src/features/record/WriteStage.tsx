@@ -141,7 +141,7 @@ export function WriteStage(props: {
             <input
               id={subtitleId}
               aria-label={t('record.write.subtitle')}
-              className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-small text-ink placeholder:text-ink-muted"
+              className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-body text-ink placeholder:text-ink-muted"
               value={props.subtitle}
               maxLength={40}
               placeholder={t('record.write.subtitlePlaceholder')}

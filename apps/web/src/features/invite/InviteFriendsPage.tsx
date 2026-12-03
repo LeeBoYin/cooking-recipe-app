@@ -100,7 +100,7 @@ export function InviteFriendsPage() {
                 rows={5}
                 value={message}
                 onFocus={(e) => e.currentTarget.select()}
-                className="w-full resize-none rounded-card border border-line bg-bg p-3 text-caption leading-relaxed text-ink"
+                className="w-full resize-none rounded-[24px] border border-line bg-bg px-4 py-3 text-body leading-relaxed text-ink"
               />
               <div className="flex gap-2">
                 <Button className="flex-1" onClick={() => void share()}>{t('inviteFriends.share')}</Button>

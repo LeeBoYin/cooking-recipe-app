@@ -4,6 +4,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
@@ -15,6 +16,7 @@ import { TopBar } from './SubPage.tsx';
 // 只在開發模式（/_ui）出現的元件展示頁，用來檢查淺色／深色與手機寬度。內容不進介面字典。
 export default function UiGallery() {
   const toast = useToast();
+  const [comment, setComment] = useState('');
   const [seg, setSeg] = useState('a');
   const [line, setLine] = useState('a');
   const [checked, setChecked] = useState(true);
@@ -52,6 +54,8 @@ export default function UiGallery() {
       </ListGroup>
       <Checkbox checked={checked} onChange={setChecked} label="同時分享到動態" hint="朋友會在動態看到" />
       <TextField label="菜名" placeholder="紅燒肉" />
+      <TextField label="搜尋" placeholder="找一道菜" trailing={<IconButton icon="send" filled small label="送出" disabled />} />
+      <MultilineInput placeholder="留言⋯⋯" value={comment} onChange={setComment} maxLength={500} minHeight={48} trailing={<IconButton icon="send" filled small label="送出" disabled={comment.trim() === ''} />} />
       <MultilineInput label="做法和心得" placeholder="說點什麼…" value="" onChange={() => {}} maxLength={4000} />
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => toast('這是提示')}>提示</Button>

@@ -89,6 +89,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* 擋點兩下放大；元件自己設的 touch-action 會和它取交集 */
+    touch-action: manipulation;
   }
   body {
     margin: 0;
