@@ -97,7 +97,7 @@
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
 | 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 二／三 |
-| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`invite.created` | `via`（`invite`、`friend_link`、`qr`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
+| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created` | `via`（`invite`、`friend_link`、`qr`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`first_cook`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |

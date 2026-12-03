@@ -243,14 +243,14 @@ interface TryLater extends UserEntity {
 
 ### Post — 動態（階段二）
 
-每一筆發佈的紀錄、每一則分享出去的想做，各有一筆 `Post`。留言、反應、通知都指向它。
+每一筆發佈的紀錄、每一則分享出去的想做、每一位用邀請連結加入的新朋友，各有一筆 `Post`。留言、反應、通知都指向它。
 
 ```ts
 interface Post {
-  id: string;                         // 和本體的 ID 相同（紀錄或想做的 ID）
-  kind: 'cook' | 'wish';              // 以後多一種動態就多一個值
-  authorId?: string;                  // 作者；刪除帳號後為空
-  venueUserId?: string;               // 場地：紀錄讀版本的 venueUserId；想做就是作者自己
+  id: string;                         // 和本體的 ID 相同（紀錄或想做的 ID；歡迎卡片是新朋友的使用者 ID）
+  kind: 'cook' | 'wish' | 'member_joined';   // member_joined：歡迎新朋友；以後多一種動態就多一個值
+  authorId?: string;                  // 作者；歡迎卡片是新朋友；刪除帳號後為空
+  venueUserId?: string;               // 場地：紀錄讀版本的 venueUserId；想做就是作者自己；歡迎卡片是邀請者
   visibility: Visibility;             // 紀錄改成只有自己、想做取消分享時改成 private；留言與反應保留，但別人看不到
   dishId?: string;                    // 搜尋、動態的彙整卡片用
   publishedAt: Instant;               // 動態依它排列
@@ -260,6 +260,7 @@ interface Post {
 
 - `Post` 上的欄位都是從本體抄過來的（見〈衍生欄位〉），App 不能直接寫：紀錄、版本、想做的觸發器在同一個交易裡建立、更新、刪除 `Post`（發佈時建立；改可見範圍、刪除、復原、版本的場地或一道菜改變時跟著改；墓碑與真正刪除時連同留言、反應、通知一起刪）。
 - 看不看得到一則 `Post` 不讀它自己的欄位，而是回頭問本體（紀錄照 `can_view_cook`，想做讀 `Wish`），所以封鎖、解除好友不必搬資料。
+- **歡迎卡片**（`member_joined`）沒有本體：`complete_google_signup` 在新朋友和邀請者成為好友時建立（邀請者沒有要成為好友時不建），`visibility = 'friends'`，`publishedAt` 是加入的時間。看得到的人：新朋友、邀請者、邀請者的朋友（和新朋友或邀請者有封鎖的除外）。新朋友可以拿掉（整筆刪除，連同留言、反應、通知）；新朋友刪除帳號時一起刪除。之後兩人解除好友，卡片照樣留著。
 - 「做出來了」不是新的 `Post`：想做的 `Post` 透過 `Wish.cookedCookId` 接上新的紀錄。
 - 「接著做」「收下了誰的改法」也不是另外的 `Post`：它們是紀錄的 `Post`，畫面依 `CookSource` 顯示成不同的樣子。
 - 動態的排序（階段二）先用程式的規則在查詢時算，不存分數，見 [03](03-ai-design.md#排序與挑時機程式的規則)。
@@ -436,7 +437,7 @@ interface Friendship {                // 雙向好友，一組好友只存一筆
   userHighId: string;
   status: 'pending' | 'accepted';     // 點邀請連結註冊的直接是 accepted
   requestedBy: string;
-  via: 'invite' | 'friend_link';      // 怎麼成為好友的
+  via: 'invite' | 'friend_link' | 'suggestion';   // 怎麼成為好友的；suggestion：直接送給朋友的朋友（可能認識的人、歡迎卡片、個人小卡）
   createdAt: Instant;
   acceptedAt?: Instant;
 }
@@ -468,6 +469,23 @@ interface FriendLink {               // 好友連結，每人一條
 ```
 
 連結只能送出好友邀請，對方還要確認，所以 token 不另外雜湊。
+
+```ts
+interface FriendSuggestionDismissal { // 「可能認識的人」按了 ×：之後不再列出這個人
+  userId: string;
+  dismissedUserId: string;
+  createdAt: Instant;
+}
+
+interface FriendRequestDecline {      // 對方刪除了我直接送的好友邀請
+  requesterId: string;
+  targetId: string;
+  declinedAt: Instant;                // 30 天內同一條路再送不通知對方；也不再出現在對方給我的「可能認識的人」
+}
+```
+
+- 這兩張 App 都不直接讀，寫入與判斷都在函式裡，所以沒有人會知道自己被按了 × 或被刪除邀請。
+- 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友，扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用的人。
 
 ### Notification — 通知（階段二）
 

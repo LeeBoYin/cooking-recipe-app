@@ -96,7 +96,9 @@
 | `friend_preferences` | `(user_id, friend_id)` | 兩位使用者（連動） | 二 |
 | `blocks` | `(user_id, blocked_user_id)` | 兩位使用者（連動） | 二 |
 | `friend_links` | `user_id` | 本人（連動） | 二 |
-| `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`，不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪 |
+| `friend_suggestion_dismissals` | `(user_id, dismissed_user_id)` | 兩位使用者（連動） | 二 |
+| `friend_request_declines` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
+| `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
 | `notifications` | `id` | `user_id`（連動）；`post_id`（連動） | 二 |
@@ -164,6 +166,7 @@
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `friend_links` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
+| `friend_suggestion_dismissals`、`friend_request_declines` | 沒有（只在函式裡判斷） | 函式 | 函式 | 函式 |
 | `notifications` | 本人 | 函式與觸發器 | 本人（只能改已讀） | 本人 |
 | `share_links` | 作者（公開頁由 `share` 函式以服務權限讀） | 作者 | 作者（撤銷） | 連動 |
 | 只在後端的表 | 沒有（只有 Edge Function 以服務權限經函式存取） | — | — | — |
@@ -219,7 +222,11 @@
 | `my_friend_link`、`regenerate_friend_link` | 本人 | 好友連結：token 存在 `friend_links`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，任何裝置讀到同一條；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
 | `friend_link_preview` | 已登入的人 | 打開別人的好友連結時：`ok`、`self`、`friends`、`pending_sent`、`pending_received`、`invalid`（連結不存在、已換新、主人停用、有封鎖，一律 `invalid`，不讓人從結果猜出封鎖）；`invalid` 不給暱稱 |
 | `accept_friend_link` | 已登入的人 | 用連結加好友：建立 `pending`（`via = 'friend_link'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）；已經是好友、已經送出、自己的連結、無效各有結果代碼。被封鎖的人得到 `invalid`、不留下任何資料 |
-| `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
+| `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；依共同好友數排序（人數不回傳）。排除規則見 05 `FriendSuggestionDismissal` |
+| `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼和 `accept_friend_link` 一樣（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
+| `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
+| `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
+| `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
 | `mark_notifications_read` | 本人 | |
@@ -255,7 +262,7 @@
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
 | `my_invites` | 本人 | 自己發出去、還沒過期的待接受邀請（建立時間、到期日，不含 token）與還剩幾個名額 |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
-| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）並通知邀請者（`invitee_joined`）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
+| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）、通知邀請者（`invitee_joined`），並建立歡迎卡片（`posts.kind = 'member_joined'`，作者是新朋友、場地是邀請者）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
