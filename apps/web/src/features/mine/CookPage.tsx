@@ -40,6 +40,7 @@ import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { useShareCook } from '../../share/useShareCook.ts';
 import { startAgain } from './HistoryPage.tsx';
 import { cookOrdinal, dayLabel } from './model.ts';
 
@@ -98,6 +99,7 @@ export function OwnCookPage() {
     );
   }
 
+  const shareCook = useShareCook(cook);
   const toggleStar = async () => {
     try {
       await starCook(versionId, starred ? null : id);
@@ -186,6 +188,7 @@ export function OwnCookPage() {
           {(close) => (
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
+              <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); void shareCook(); }} />
               <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>

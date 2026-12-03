@@ -48,7 +48,7 @@ flowchart TD
 | ⑤ 發第一道菜 | 1 分鐘 | 可以，「之後再說」 |
 | ⑥ 收尾 | 20 秒 | 可以 |
 
-**登入後的引導**：③ 在登入之前完成（邀請連結與註冊），登入後的 App 走 ① → ② → ⑤ → ⑥；④ 在階段二，之前不顯示。步驟代碼是 `vision`、`install`、`first_cook`、`done`。
+**登入後的引導**：③ 在登入之前完成（邀請連結與註冊），登入後的 App 走 ① → ② → ④ → ⑤ → ⑥。步驟代碼是 `vision`、`install`、`inviter_cooks`、`first_cook`、`done`。④ 的邀請者來自 `my_inviter()`（邀請者現在還是好友、沒封鎖才有）；沒有邀請者、沒有紀錄或讀取失敗時自動跳過，不記成已完成。
 
 **什麼時候出現**：登入後 `onboarding_completed_at` 是空的就進新手引導；`onboarding_completed_steps` 記下做完的步驟，再進來時跳過。走完 ⑥ 才填 `onboarding_completed_at`。
 

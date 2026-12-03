@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { shareOrCopy } from '../../share/shareLink.ts';
 import { ListGroup } from '../../ui/ListGroup.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -49,8 +50,12 @@ export function InviteFriendsPage() {
       toast(t('inviteFriends.copyFailed'));
     }
   };
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const share = () => void navigator.share({ text: message }).catch(() => undefined);
+  // 系統分享選單；不支援時退回複製
+  const share = async () => {
+    const r = await shareOrCopy(message);
+    if (r === 'copied') toast(t('inviteFriends.copied'));
+    else if (r === 'failed') toast(t('inviteFriends.copyFailed'));
+  };
 
   const data = invites.data;
   const blocked = data ? data.siteFull || data.remaining <= 0 : true;
@@ -93,8 +98,8 @@ export function InviteFriendsPage() {
                 className="w-full resize-none rounded-card border border-line bg-bg p-3 text-caption leading-relaxed text-ink"
               />
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={() => void copy()}>{t('inviteFriends.copy')}</Button>
-                {canShare && <Button variant="secondary" className="flex-1" onClick={share}>{t('inviteFriends.share')}</Button>}
+                <Button className="flex-1" onClick={() => void share()}>{t('inviteFriends.share')}</Button>
+                <Button variant="secondary" className="flex-1" onClick={() => void copy()}>{t('inviteFriends.copy')}</Button>
               </div>
             </section>
           )}

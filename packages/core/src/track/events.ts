@@ -98,9 +98,9 @@ export const TRACK_EVENTS = {
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},
-  // 新手引導（步驟代碼：歡迎、安裝、發第一道菜、收尾）
+  // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、發第一道菜、收尾）
   'onboarding.step': {
-    step: e(['vision', 'install', 'first_cook', 'done']),
+    step: e(['vision', 'install', 'inviter_cooks', 'first_cook', 'done']),
     action: e(['start', 'complete', 'skip']),
   },
   // 設定：只記改了哪一項，不記值
