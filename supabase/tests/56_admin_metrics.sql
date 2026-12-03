@@ -1,6 +1,6 @@
 -- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
 begin;
-select plan(23);
+select plan(25);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -61,6 +61,23 @@ select private.rollup_product_metrics('2026-10');
 select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'event:app.open' and segment = ''), 7::numeric, '全站總數一律產生（人數少也有）');
 select is((select count(*)::int from public.product_metrics_monthly where month = '2026-10' and segment like 'platform:%'), 1, '分組只有人數夠的平台');
 select ok(not exists (select 1 from public.product_metrics_monthly where metric ~ '(title|body|text)'), '匯總只有計數指標、沒有內容');
+
+-- continue_cooks 只算有 continue 來源的那一筆：接著做一次、之後自己又做兩次，只算 1
+select private.uuid_v7() as v5 \gset
+select private.uuid_v7() as c_src \gset
+select private.uuid_v7() as c_cont \gset
+select private.uuid_v7() as c_again1 \gset
+select private.uuid_v7() as c_again2 \gset
+insert into public.versions (id, user_id) values (:'v5', :'b');
+insert into public.cooks (id, user_id, version_id, title, cooked_on, status, published_at) values
+  (:'c_src', :'a', :'v1', '來源', '2026-10-01', 'published', '2026-09-20T01:00:00Z'),
+  (:'c_cont', :'b', :'v5', '接著做', '2026-10-02', 'published', '2026-10-02T01:00:00Z'),
+  (:'c_again1', :'b', :'v5', '自己又做', '2026-10-09', 'published', '2026-10-09T01:00:00Z'),
+  (:'c_again2', :'b', :'v5', '自己再做', '2026-10-16', 'published', '2026-10-16T01:00:00Z');
+insert into public.cook_sources (cook_id, kind, source_cook_id) values (:'c_cont', 'continue', :'c_src');
+select private.rollup_product_metrics('2026-10');
+select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'continue_cooks'), 1::numeric, '接著做一次、自己又做兩次，continue_cooks 只算 1');
+select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'adopt_cooks'), 0::numeric, '沒有收下改法時 adopt_cooks 是 0');
 
 -- 刪除排在匯總之後：2025-01 的事件超過 13 個月，但那個月還沒匯總（匯總表最新是 2026-10 → 之前的月份算已匯總）
 delete from public.product_metrics_monthly;

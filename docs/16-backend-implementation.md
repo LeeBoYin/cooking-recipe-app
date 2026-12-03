@@ -115,7 +115,7 @@
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
-| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著做、想做、好友、留言、反應、AI 費用，以及每個產品事件的次數與人數），不含任何內容 |
+| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用，以及每個產品事件的次數與人數），不含任何內容 |
 | `feedback` | 之後 | 回報問題／給建議（階段二上線後） |
 | `announcements` | 三 | |
 | `feature_flags` | 需要時 | |

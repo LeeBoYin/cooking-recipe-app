@@ -10,6 +10,7 @@ const SITE_METRICS = [
   'cooks_published',
   'cook_authors_ratio',
   'continue_cooks',
+  'adopt_cooks',
   'wishes_added',
   'friendships_accepted',
   'comments',

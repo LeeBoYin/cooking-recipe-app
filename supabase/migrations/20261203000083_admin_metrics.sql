@@ -213,8 +213,10 @@ begin
     ('users_registered', v_users::numeric, v_users),
     ('cooks_published', (select count(*) from public.cooks c where c.status = 'published' and c.published_at >= v_start and c.published_at < v_end)::numeric, v_users),
     ('cook_authors_ratio', case when v_users > 0 then round(v_authors::numeric / v_users, 4) else 0 end, v_users),
-    ('continue_cooks', (select count(*) from public.cooks c join public.versions v on v.id = c.version_id
-        where c.status = 'published' and c.published_at >= v_start and c.published_at < v_end and v.continued_from_cook_id is not null)::numeric, v_users),
+    ('continue_cooks', (select count(*) from public.cook_sources s join public.cooks c on c.id = s.cook_id
+        where s.kind = 'continue' and c.status = 'published' and c.published_at >= v_start and c.published_at < v_end)::numeric, v_users),
+    ('adopt_cooks', (select count(*) from public.cook_sources s join public.cooks c on c.id = s.cook_id
+        where s.kind = 'adopt' and c.status = 'published' and c.published_at >= v_start and c.published_at < v_end)::numeric, v_users),
     ('wishes_added', (select count(*) from public.wishes w where w.created_at >= v_start and w.created_at < v_end)::numeric, v_users),
     ('friendships_accepted', (select count(*) from public.friendships f where f.status = 'accepted' and f.accepted_at >= v_start and f.accepted_at < v_end)::numeric, v_users),
     ('comments', (select count(*) from public.comments c where c.created_at >= v_start and c.created_at < v_end)::numeric, v_users),
