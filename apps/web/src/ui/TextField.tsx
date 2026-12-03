@@ -11,7 +11,7 @@ export function TextField({ label, trailing, ...rest }: { label: string; trailin
       <label htmlFor={id} className="text-caption text-ink-muted">{label}</label>
       <div className="relative">
         <input id={id} className={`${FIELD} h-12 ${trailing ? 'pr-14' : ''}`} {...rest} />
-        {trailing && <div className="absolute right-0.5 top-1/2 -translate-y-1/2">{trailing}</div>}
+        {trailing && <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>}
       </div>
     </div>
   );

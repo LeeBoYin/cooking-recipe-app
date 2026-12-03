@@ -101,7 +101,7 @@ export function MultilineInput(props: {
         }}
       />
       {props.corner}
-      {props.trailing && <div className="absolute bottom-0.5 right-0.5">{props.trailing}</div>}
+      {props.trailing && <div className="absolute bottom-2 right-2">{props.trailing}</div>}
       </div>
     </div>
   );

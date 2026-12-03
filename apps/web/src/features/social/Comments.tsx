@@ -174,7 +174,7 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
           maxLength={max}
           placeholder={t('social.commentPlaceholder')}
           minHeight={48}
-          trailing={<IconButton icon="send" filled label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
+          trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
         />
       </div>
       {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
