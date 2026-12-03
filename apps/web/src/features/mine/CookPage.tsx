@@ -39,6 +39,7 @@ import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { useShareCook } from '../../share/useShareCook.ts';
 import { startAgain } from './HistoryPage.tsx';
@@ -210,13 +211,13 @@ export function Carousel({ photos }: { photos: CookPhoto[] }) {
     <div className="relative -mx-4">
       <div
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        style={{ aspectRatio: ratio }}
+        style={{ aspectRatio: ratio, touchAction: 'pan-x pan-y' }}
         className="flex snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {photos.map((p, i) => (
           <div key={p.id} className="size-full min-w-full snap-center">
             {urls.data?.[p.feed_path] && (
-              <img
+              <PinchZoomImage
                 src={urls.data[p.feed_path]}
                 alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
                 className="size-full object-contain"
