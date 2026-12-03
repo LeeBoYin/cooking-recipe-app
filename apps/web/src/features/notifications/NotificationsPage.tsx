@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router';
 import type { NotificationItem } from '../../data/notifications.ts';
 import { track } from '../../data/track.ts';
-import { formatDate, t } from '../../i18n/index.ts';
+import { t } from '../../i18n/index.ts';
+import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -86,7 +87,7 @@ export function NotificationsPage() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={n.read ? '' : 'font-bold'}>{notificationText(n)}</span>
                     <span className="text-small text-ink-muted">
-                      {formatDate(n.updatedAt, { month: 'numeric', day: 'numeric' })}
+                      <RelativeTime value={n.updatedAt} />
                     </span>
                   </span>
                 </button>

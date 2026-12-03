@@ -3,6 +3,7 @@
 // `complete_google_signup` 憑 token 認領邀請。回應與紀錄都不放 token、邀請碼。
 import { newId } from '@zhusha/core';
 import { supabase } from './supabase.ts';
+import { publicOrigin } from './publicOrigin.ts';
 
 export type InviteError =
   | 'invalid_invite' // 找不到或已撤銷
@@ -200,7 +201,7 @@ export async function createMyInvite(): Promise<{ ok: true; url: string } | { ok
     }
     const row = (Array.isArray(data) ? data[0] : data) as { token: string } | undefined;
     if (!row) return { ok: false, error: 'network' };
-    return { ok: true, url: inviteUrl(window.location.origin, row.token) };
+    return { ok: true, url: inviteUrl(publicOrigin(), row.token) };
   } catch {
     return { ok: false, error: 'network' };
   }

@@ -5,7 +5,7 @@ import { cookOrdinal, dayLabel, dishSubtitle, findGroupByVersion, oneLiner, pick
 const now = new Date(2026, 11, 2);
 const dish = (over: Partial<MyDish> = {}): MyDish => ({
   group_key: 'g', dish_id: null, dish_name: null, cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
-  last_cook_id: 'c', last_cooked_on: '2026-12-01', last_title: '紅燒肉', first_cooked_on: '2026-11-01', cook_count: 3,
+  last_cook_id: 'c', last_cooked_on: '2026-11-20', last_title: '紅燒肉', first_cooked_on: '2026-11-01', cook_count: 3,
   versions: [{ version_id: 'v1', label: null, name: '紅燒肉', starred: false, cook_count: 3, branched: false }], ...over,
 });
 const entry = (id: string, over: Partial<VersionHistoryEntry> = {}): VersionHistoryEntry => ({
@@ -16,9 +16,16 @@ const entry = (id: string, over: Partial<VersionHistoryEntry> = {}): VersionHist
 
 describe('dayLabel', () => {
   it('今年只寫月日，不是今年加年份', () => {
-    expect(dayLabel('2026-12-01', now)).toBe('12 月 1 日');
+    expect(dayLabel('2026-11-20', now)).toBe('11 月 20 日');
     expect(dayLabel('2025-01-09', now)).toBe('2025 年 1 月 9 日');
   });
+  it('今天、昨天、前天', () => {
+    expect(dayLabel('2026-12-02', now)).toBe('今天');
+    expect(dayLabel('2026-12-01', now)).toBe('昨天');
+    expect(dayLabel('2026-11-30', now)).toBe('前天');
+    expect(dayLabel('2026-11-29', now)).toBe('11 月 29 日');
+  });
+  it('跨年的昨天', () => expect(dayLabel('2025-12-31', new Date(2026, 0, 1))).toBe('昨天'));
 });
 
 describe('dishSubtitle', () => {
@@ -30,7 +37,7 @@ describe('dishSubtitle', () => {
     ];
     expect(dishSubtitle(dish({ versions }), now)).toBe('2 個版本：紅燒肉、快速版');
   });
-  it('一個版本做過好幾次是最近一次的日期', () => expect(dishSubtitle(dish(), now)).toBe('最近：12 月 1 日'));
+  it('一個版本做過好幾次是最近一次的日期', () => expect(dishSubtitle(dish(), now)).toBe('最近：11 月 20 日'));
 });
 
 describe('成長紀錄', () => {

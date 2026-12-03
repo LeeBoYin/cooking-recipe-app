@@ -1,10 +1,15 @@
 // 「我的菜」「成長紀錄」的純邏輯（文字組合、排序）；畫面與資料請求不放這裡，方便測試。
 import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
-import { t } from '../../i18n/index.ts';
+import { calendarDaysBetween, t } from '../../i18n/index.ts';
 
-// 'YYYY-MM-DD' → 「12 月 1 日」；不是今年的加上年份。直接拆字串，不經過 Date，避免時區位移
+// 'YYYY-MM-DD' → 今天、昨天、前天，再早是「12 月 1 日」；不是今年的加上年份。
+// 月日直接拆字串，不經過 Date，避免時區位移
 export function dayLabel(ymd: string, now = new Date()): string {
   const [y, m, d] = ymd.split('-').map(Number);
+  const days = calendarDaysBetween(new Date(y ?? 0, (m ?? 1) - 1, d ?? 1), now);
+  if (days === 0) return t('time.today');
+  if (days === 1) return t('time.yesterday');
+  if (days === 2) return t('time.dayBeforeYesterday');
   const md = t('mine.day', { month: m ?? 0, day: d ?? 0 });
   return y === now.getFullYear() ? md : t('mine.dayWithYear', { year: y ?? 0, day: md });
 }

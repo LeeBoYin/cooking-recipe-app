@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { friendLinkUrl, getMyFriendLinkToken, regenerateFriendLink } from '../../data/friends.ts';
+import { publicOrigin } from '../../data/publicOrigin.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { QrImage } from '../../ui/QrImage.tsx';
@@ -22,7 +23,7 @@ export function FriendLinkSection() {
     onError: () => toast(t('friendLink.regenerateFailed')),
   });
 
-  const origin = window.location.origin;
+  const origin = publicOrigin();
   const token = link.data;
   const url = token ? friendLinkUrl(origin, token) : '';
   const message = url ? t('friendLink.message', { url }) : '';

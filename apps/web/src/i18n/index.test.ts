@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, t, tOr } from './index.ts';
+import { formatNumber, relativeTime, t, tOr } from './index.ts';
 import { zhTW } from './zh-TW.ts';
 
 describe('t', () => {
@@ -24,4 +24,34 @@ describe('formatNumber', () => {
   it('用台灣的格式', () => {
     expect(formatNumber(12345)).toBe('12,345');
   });
+});
+
+describe('relativeTime', () => {
+  const now = new Date(2026, 11, 4, 15, 30, 0);
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const MIN = 60_000;
+  it('1 分鐘內是剛剛，1 小時內是幾分鐘前', () => {
+    expect(relativeTime(ago(30_000), now)).toBe('剛剛');
+    expect(relativeTime(ago(5 * MIN), now)).toBe('5 分鐘前');
+    expect(relativeTime(ago(59 * MIN), now)).toBe('59 分鐘前');
+  });
+  it('晚於現在（時鐘差一點）也是剛剛', () => expect(relativeTime(new Date(now.getTime() + 5000), now)).toBe('剛剛'));
+  it('今天是幾小時前', () => expect(relativeTime(new Date(2026, 11, 4, 12, 0), now)).toBe('3 小時前'));
+  it('跨午夜：1 小時內仍是分鐘，超過 1 小時是昨天', () => {
+    const early = new Date(2026, 11, 4, 0, 20);
+    expect(relativeTime(new Date(2026, 11, 3, 23, 50), early)).toBe('30 分鐘前');
+    expect(relativeTime(new Date(2026, 11, 3, 22, 0), early)).toBe('昨天');
+  });
+  it('7 天內是幾天前，剛好 7 天顯示日期', () => {
+    expect(relativeTime(new Date(2026, 11, 1, 9, 0), now)).toBe('3 天前');
+    expect(relativeTime(new Date(2026, 10, 28, 9, 0), now)).toBe('6 天前');
+    expect(relativeTime(new Date(2026, 10, 27, 9, 0), now)).toBe('11月27日');
+  });
+  it('跨年顯示年份', () => {
+    const jan = new Date(2026, 0, 10, 12, 0);
+    expect(relativeTime(new Date(2025, 11, 3, 9, 0), jan)).toBe('2025年12月3日');
+    expect(relativeTime(new Date(2025, 11, 31, 9, 0), jan)).toBe('2025年12月31日');
+    expect(relativeTime(new Date(2026, 0, 2, 9, 0), jan)).toBe('1月2日');
+  });
+  it('跨年的昨天', () => expect(relativeTime(new Date(2025, 11, 31, 20, 0), new Date(2026, 0, 1, 9, 0))).toBe('昨天'));
 });
