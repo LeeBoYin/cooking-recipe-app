@@ -105,7 +105,7 @@
 | [x] 2-04b | **歡迎新朋友與可能認識的人**：`posts.kind` 加 `member_joined`，`complete_google_signup` 建立歡迎卡片，`can_view_post` 與 `feed_page` 支援它，動態的歡迎卡片（新朋友自己的「⋯ 拿掉」、`hide_welcome_post`）；`friend_suggestions`、`send_friend_request`、`dismiss_friend_suggestion` 與兩張新表；`respond_friend_request` 記拒絕；好友頁的「可能認識的人」、歡迎卡片與個人小卡的「加好友」；`friendships.via` 加 `suggestion`；新手引導 ③ 的小字；產品事件 | Sonnet・high | 02 G、I；05 Post、好友與封鎖；16 第三～五節；12 ③；14 好友 |
 | [x] 2-05 | **接著做與分享想做**：收進想做的「同時分享到動態」與動態的話（`wishes.share_text`，和只有自己看得到的備註分開）、`set_wish_shared`；想做這張表改回只有本人能讀，朋友經函式拿分享出去的想做（不含備註）；「用了」可以挑看得到的朋友的紀錄（可見範圍、看不到時的顯示）；在朋友的紀錄上按「我也想做」「我做了」，發紀錄時接上朋友那一筆（`cook_sources` 的 `continue`、版本的場地）；想做的動態接上做出來的紀錄 | Sonnet・high | 02 C、E；05 CookSource、Version；16 第五節 |
 | [x] 2-06 | **留言與反應**：`add_comment`（回覆一層）、`delete_comment`（留言的人、作者）、`toggle_reaction`；反應列與「＋」選反應、24 個反應圖案（20px 也要清楚） | Sonnet・medium | 02 J；17 反應列；16 第五節〈社群〉 |
-| [ ] 2-07 | **通知中心**：「我的」的通知列與通知中心、圓點（Realtime）、各類通知的建立與同一道菜的留言合併、設定裡的通知開關 | Sonnet・medium | 02 K；05 Notification；16 第七節 |
+| [x] 2-07 | **通知中心**：「我的」的通知列與通知中心、圓點（Realtime）、各類通知的建立與同一道菜的留言合併、設定裡的通知開關 | Sonnet・medium | 02 K；05 Notification；16 第七節 |
 | [ ] 2-08 | **分享到 App 外面與新手引導 ④**：系統分享選單（邀請、一筆紀錄的連結）；新手引導的「看看邀請你的人做了什麼」 | Sonnet・medium | 02 L；12 ④ |
 | [ ] 2-09 | **後台與數據**：字典審查（`unmatched_dish_names` 的每日匯總、只列兩個人以上寫過的）、總覽、產品數據模組與每月匯總、回饋收件匣；階段二的產品事件；微問卷 | Sonnet・medium | 02 N；14 第二～四節、第六節；07 第四節 |
 | [ ] 2-10 | **提及朋友與朋友的紀錄**：先在 iPhone 與 Android 實測所見即所得的編輯器（注音選字、聽寫、提及顯示成名字標籤），決定換不換編輯器；談定提及的可見範圍與通知並寫進規格（02 A〈內文格式〉、I、K）；`@[名字](user:ID)`、`@[菜名](cook:ID)` 的挑選、顯示（依 ID 重查、照可見範圍）、通知；送給 AI 前換掉提及 | Opus 先討論，再 Sonnet・high | 02 A〈內文格式〉、I、K；05 Cook〈內文格式〉；03 送什麼 |

@@ -1,0 +1,66 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { currentUserId } from '../../data/account.ts';
+import {
+  NOTIFICATIONS_PAGE_SIZE,
+  hasUnreadNotifications,
+  listNotifications,
+  markNotificationsRead,
+  subscribeNotifications,
+} from '../../data/notifications.ts';
+
+export const NOTIFICATIONS_KEY = ['notifications'] as const;
+export const UNREAD_KEY = ['notifications-unread'] as const;
+
+export function useUnreadDot() {
+  return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications });
+}
+
+export function useNotificationList() {
+  return useInfiniteQuery({
+    queryKey: NOTIFICATIONS_KEY,
+    queryFn: ({ pageParam }) => listNotifications(pageParam),
+    initialPageParam: undefined as { updatedAt: string; id: string } | undefined,
+    getNextPageParam: (last) =>
+      last.length < NOTIFICATIONS_PAGE_SIZE ? undefined : { updatedAt: last[last.length - 1]!.updatedAt, id: last[last.length - 1]!.id },
+  });
+}
+
+export function useMarkRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => markNotificationsRead(ids),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
+    },
+  });
+}
+
+// Realtime：有變動就重讀圓點與清單。回傳是不是連著；斷線只顯示提示，不做離線
+export function useNotificationsLive(): { connected: boolean } {
+  const queryClient = useQueryClient();
+  const [connected, setConnected] = useState(true);
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let cancelled = false;
+    void currentUserId()
+      .then((userId) => {
+        if (cancelled) return;
+        off = subscribeNotifications(
+          userId,
+          () => {
+            void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
+            void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+          },
+          setConnected,
+        );
+      })
+      .catch(() => setConnected(false));
+    return () => {
+      cancelled = true;
+      off?.();
+    };
+  }, [queryClient]);
+  return { connected };
+}

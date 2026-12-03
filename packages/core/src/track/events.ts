@@ -15,6 +15,7 @@ export const TRACK_SCREENS = [
   'trash',
   'drafts',
   'friends', // 好友、邀請朋友、好友連結、封鎖清單
+  'notifications', // 通知中心
   'record', // 發一筆紀錄（選照片與寫內容）
   'cook', // 一筆紀錄
   'history', // 成長紀錄
@@ -90,6 +91,10 @@ export const TRACK_EVENTS = {
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
   'social.comment_deleted': { by: e(['commenter', 'post_author']) },
+  // 通知：點開一則通知（記哪一類，不記內容）
+  'notification.opened': {
+    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'invitee_joined', 'friend_request']),
+  },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},

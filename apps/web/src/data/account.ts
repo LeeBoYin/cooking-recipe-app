@@ -7,7 +7,7 @@ export type UserIdentity = Row<'user_identities'>;
 
 // App 可以直接改的設定欄位
 export type UserSettingsPatch = Partial<
-  Pick<UserSettings, 'analytics_opt_out' | 'default_visibility' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
+  Pick<UserSettings, 'analytics_opt_out' | 'default_visibility' | 'notify' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
 >;
 
 export async function currentUserId(): Promise<string> {

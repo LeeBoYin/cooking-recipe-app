@@ -9,6 +9,7 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
 import { FRIENDS_KEY } from '../friends/queries.ts';
+import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { Icon } from './Icon.tsx';
@@ -18,6 +19,8 @@ import { Icon } from './Icon.tsx';
 export function FeedPage() {
   const navigate = useNavigate();
   const feed = useFeed();
+  const unread = useUnreadDot();
+  useNotificationsLive();
   const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
@@ -30,14 +33,31 @@ export function FeedPage() {
     <section>
       <div className="flex items-center justify-between">
         <Wordmark label={t('wordmark.label')} />
-        <button
-          type="button"
-          aria-label={t('feed.search')}
-          disabled
-          className="grid size-11 place-items-center border-0 bg-transparent text-ink disabled:opacity-60"
-        >
-          <Icon name="search" />
-        </button>
+        <div className="flex items-center">
+          <button
+            type="button"
+            aria-label={t('feed.search')}
+            disabled
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink disabled:opacity-60"
+          >
+            <Icon name="search" />
+          </button>
+          <button
+            type="button"
+            aria-label={t('notifications.bell')}
+            onClick={() => void navigate('/notifications')}
+            className="relative grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="bell" />
+            {unread.data && (
+              <span
+                data-testid="notification-dot"
+                aria-label={t('notifications.hasNew')}
+                className="absolute top-2.5 right-2.5 size-[9px] rounded-full border-2 border-solid border-bg bg-brand box-content"
+              />
+            )}
+          </button>
+        </div>
       </div>
       {fresh.hasNew && (
         <div className="sticky top-2 z-10 flex justify-center">
