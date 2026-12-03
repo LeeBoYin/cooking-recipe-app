@@ -6,6 +6,11 @@ import { GoogleGate } from './features/auth/GoogleGate.tsx';
 import { InvitePage } from './features/auth/InvitePage.tsx';
 import { JoinInvitePage } from './features/auth/JoinInvitePage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
+import { AddFriendPage } from './features/friends/AddFriendPage.tsx';
+import { BlocksPage } from './features/friends/BlocksPage.tsx';
+import { FriendLinkPage } from './features/friends/FriendLinkPage.tsx';
+import { FriendsPage } from './features/friends/FriendsPage.tsx';
+import { PendingFriendLink, SignInForFriendLink } from './features/friends/PendingFriendLink.tsx';
 import { InviteFriendsPage } from './features/invite/InviteFriendsPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
@@ -64,6 +69,9 @@ const signedInRoutes = (
         <Route path="drafts" element={<DraftsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="trash" element={<TrashPage />} />
+        <Route path="friends" element={<FriendsPage />} />
+        <Route path="friend-link" element={<FriendLinkPage />} />
+        <Route path="blocks" element={<BlocksPage />} />
         <Route path="invite-friends" element={<InviteFriendsPage />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookPage />} />
@@ -79,6 +87,8 @@ const signedInRoutes = (
     {/* 已經登入還點到邀請連結：和邀請的人成為好友（02 M） */}
     <Route path="invite/:token" element={<JoinInvitePage />} />
     <Route path="invite/*" element={<Navigate to="/" replace />} />
+    {/* 已經登入的人打開別人的好友連結：看對方是誰，按了才送出好友邀請（02 I） */}
+    <Route path="friend/:token" element={<AddFriendPage />} />
   </>
 );
 const signedInRouteObjects = createRoutesFromChildren(signedInRoutes);
@@ -97,6 +107,7 @@ export function App() {
         <TransitionRouter isInner={isInnerPath}>
           <PhotoSync />
           <ScreenTracker />
+          <PendingFriendLink />
           <Routes>
             {signedInRoutes}
           </Routes>
@@ -106,6 +117,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="invite/:token" element={<InvitePage />} />
+            <Route path="friend/:token" element={<SignInForFriendLink />} />
             <Route path="*" element={<SignInPage />} />
           </Routes>
         </BrowserRouter>

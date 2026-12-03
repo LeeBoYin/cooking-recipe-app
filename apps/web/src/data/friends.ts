@@ -1,0 +1,155 @@
+// 好友與封鎖（02 I、16 第五節〈社群〉）。權限由資料庫的函式與 RLS 判斷，這裡只負責呼叫與轉換。
+import { supabase } from './supabase.ts';
+
+export interface Friend {
+  friendId: string;
+  displayName: string;
+  // 不看動態：只有自己看得到這個設定
+  muted: boolean;
+  // 好友最近一筆我看得到的紀錄的菜名；沒有就是 null。不給日期與次數（不顯示下廚頻率）
+  latestCookTitle: string | null;
+}
+
+export interface FriendRequest {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface BlockedUser {
+  userId: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export async function listFriends(): Promise<Friend[]> {
+  const { data, error } = await supabase().rpc('my_friends');
+  if (error) throw error;
+  return data.map((r) => ({
+    friendId: r.friend_id,
+    displayName: r.display_name,
+    muted: r.muted,
+    latestCookTitle: r.latest_cook_title,
+  }));
+}
+
+// 收到的、還沒確認的好友邀請
+export async function listFriendRequests(): Promise<FriendRequest[]> {
+  const { data, error } = await supabase().rpc('my_friend_requests');
+  if (error) throw error;
+  return data.map((r) => ({
+    friendshipId: r.friendship_id,
+    userId: r.user_id,
+    displayName: r.display_name,
+    createdAt: r.created_at,
+  }));
+}
+
+export async function listBlocks(): Promise<BlockedUser[]> {
+  const { data, error } = await supabase().rpc('my_blocks');
+  if (error) throw error;
+  return data.map((r) => ({ userId: r.blocked_user_id, displayName: r.display_name, createdAt: r.created_at }));
+}
+
+export async function setFriendMuted(friendId: string, muted: boolean): Promise<void> {
+  const { error } = await supabase().rpc('set_friend_muted', { p_friend_id: friendId, p_muted: muted });
+  if (error) throw error;
+}
+
+export async function removeFriend(friendId: string): Promise<void> {
+  const { error } = await supabase().rpc('remove_friend', { p_friend_id: friendId });
+  if (error) throw error;
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  const { error } = await supabase().rpc('block_user', { p_user_id: userId });
+  if (error) throw error;
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  const { error } = await supabase().rpc('unblock_user', { p_user_id: userId });
+  if (error) throw error;
+}
+
+// accepted＝成為好友；declined＝拒絕（對方不會知道）；gone＝已經處理過或找不到
+export type RespondResult = 'accepted' | 'declined' | 'gone';
+
+export async function respondFriendRequest(friendshipId: string, accept: boolean): Promise<RespondResult> {
+  const { data, error } = await supabase().rpc('respond_friend_request', {
+    p_friendship_id: friendshipId,
+    p_accept: accept,
+  });
+  if (error) throw error;
+  return data as RespondResult;
+}
+
+// ---- 好友連結（已經是使用者的人之間加好友）----
+
+// 自己的好友連結 token：任何裝置讀到的都一樣；還沒有就由後端產生
+export async function getMyFriendLinkToken(): Promise<string> {
+  const { data, error } = await supabase().rpc('my_friend_link');
+  if (error) throw error;
+  return data;
+}
+
+// 重新產生：舊連結立刻失效
+export async function regenerateFriendLink(): Promise<string> {
+  const { data, error } = await supabase().rpc('regenerate_friend_link');
+  if (error) throw error;
+  return data;
+}
+
+// 連結格式：`/friend/<token>`。`openExternalBrowser=1` 讓 LINE 用手機的瀏覽器打開；
+// `via=qr` 只放在 QR Code 的網址裡，讓打開的人知道是掃來的（產品事件 friend.added 的 via）
+export function friendLinkUrl(origin: string, token: string, via?: 'qr'): string {
+  return `${origin}/friend/${token}?${via === 'qr' ? 'via=qr&' : ''}openExternalBrowser=1`;
+}
+
+export type FriendLinkPreviewResult = 'ok' | 'self' | 'friends' | 'pending_sent' | 'pending_received' | 'invalid';
+
+export interface FriendLinkPreview {
+  result: FriendLinkPreviewResult;
+  displayName: string | null;
+}
+
+export async function previewFriendLink(token: string): Promise<FriendLinkPreview> {
+  const { data, error } = await supabase().rpc('friend_link_preview', { p_token: token });
+  if (error) throw error;
+  const row = data[0];
+  return { result: (row?.result ?? 'invalid') as FriendLinkPreviewResult, displayName: row?.display_name ?? null };
+}
+
+export type AcceptFriendLinkResult =
+  | 'requested'
+  | 'befriended'
+  | 'already_friends'
+  | 'already_requested'
+  | 'self'
+  | 'invalid';
+
+export async function acceptFriendLink(token: string): Promise<AcceptFriendLinkResult> {
+  const { data, error } = await supabase().rpc('accept_friend_link', { p_token: token });
+  if (error) throw error;
+  return data as AcceptFriendLinkResult;
+}
+
+// 還沒登入的人打開好友連結：登入（會轉去 Google 再回來）前先把 token 記在這台手機，登入後接著加好友。
+// 只記 token（本來就在網址裡）；用掉就清掉
+const PENDING_FRIEND_LINK_KEY = 'pending-friend-link';
+export function rememberFriendLinkToken(token: string): void {
+  try {
+    localStorage.setItem(PENDING_FRIEND_LINK_KEY, token);
+  } catch {
+    // 讀寫不到就沒辦法接續，登入後請對方再點一次連結
+  }
+}
+export function takePendingFriendLinkToken(): string | null {
+  try {
+    const token = localStorage.getItem(PENDING_FRIEND_LINK_KEY);
+    if (token) localStorage.removeItem(PENDING_FRIEND_LINK_KEY);
+    return token;
+  } catch {
+    return null;
+  }
+}

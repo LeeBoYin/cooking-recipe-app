@@ -166,7 +166,7 @@ export function MePage() {
       <FirstCookCard />
 
       <ListGroup>
-        <ListRow label={t('me.inviteFriends')} icon="people" onClick={() => void navigate('/invite-friends')} />
+        <ListRow label={t('me.friends')} icon="people" onClick={() => void navigate('/friends')} />
       </ListGroup>
 
       {canInstall && (
