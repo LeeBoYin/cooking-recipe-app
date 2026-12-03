@@ -45,6 +45,8 @@ export interface StartFrom {
   title: string;
   ancestor: Ancestor | null;
   wishId?: string;
+  // 接著做：朋友的那一筆紀錄（朋友的紀錄頁的「我做了」、來自朋友紀錄的想做的「我做了」）
+  continueCookId?: string;
 }
 
 // 發一筆紀錄：第一步 /record/:id（5a-0／5a 選照片與整理）→ 第二步 /record/:id/write（5b 寫內容）。草稿每次有改動就存到雲端（save_cook），
@@ -77,6 +79,7 @@ export function RecordPage() {
   const [visibility, setVisibility] = useState<Visibility | null>(null);
   const [sources, setSources] = useState<Ancestor[]>([]);
   const [uses, setUses] = useState<UsedItem[]>([]);
+  const [continueId, setContinueId] = useState<string | null>(null);
   const [cookedOn, setCookedOn] = useState(() => todayLocal());
   const [pick, setPick] = useState<VersionPick>({ kind: 'auto' });
   const [sheet, setSheet] = useState<'version' | 'visibility' | null>(null);
@@ -96,8 +99,8 @@ export function RecordPage() {
   const newVersionId = useRef(newId());
   const started = useRef(false);
   // 產品事件用：這筆從哪裡開始的、是不是從草稿接回來的、有沒有連著想做
-  const entryRef = useRef<'plus' | 'wish' | 'dish_page' | 'share_in'>(
-    fromRef.current?.wishId ? 'wish' : fromRef.current ? 'share_in' : againRef.current ? 'dish_page' : 'plus',
+  const entryRef = useRef<'plus' | 'wish' | 'friend_cook' | 'dish_page' | 'share_in'>(
+    fromRef.current?.wishId ? 'wish' : fromRef.current?.continueCookId ? 'friend_cook' : fromRef.current ? 'share_in' : againRef.current ? 'dish_page' : 'plus',
   );
   const resumedRef = useRef(false);
   // 這次才開的新草稿（選了照片進來，或網址的草稿還不存在）；之前就存在的草稿不是
@@ -128,6 +131,7 @@ export function RecordPage() {
       if (fromRef.current) {
         if (fromRef.current.title) setTitle(fromRef.current.title);
         if (fromRef.current.ancestor) setSources([fromRef.current.ancestor]);
+        if (fromRef.current.continueCookId) setContinueId(fromRef.current.continueCookId);
       }
       setReady(true);
       setChecked(true);
@@ -157,6 +161,7 @@ export function RecordPage() {
         setVisibility(cook.visibility as Visibility);
         setSources(srcs.flatMap((s) => (s.ancestors ? [s.ancestors] : [])));
         setUses(usedRows.filter((u) => u.direction === 'uses').map(fromCookUse));
+        setContinueId(srcs.find((s) => s.kind === 'continue')?.source_cook_id ?? null);
         setCookedOn(cook.cooked_on);
         updatedAt.current = cook.updated_at;
         loadedVersionId.current = cook.version_id;
@@ -230,7 +235,11 @@ export function RecordPage() {
     fields: { title, subtitle, body, ...(visibility ? { visibility } : {}) },
     version,
     photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
-    sources: [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
+    sources: [
+      ...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
+      ...usesInput(uses),
+      ...(continueId ? [{ kind: 'continue' as const, source_cook_id: continueId }] : []),
+    ],
   };
   const signature = JSON.stringify(payload);
   const latest = useRef({ payload, signature });
@@ -242,7 +251,7 @@ export function RecordPage() {
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<number | undefined>(undefined);
 
-  const hasContent = payload.photos.length > 0 || title.trim() !== '' || subtitle.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0;
+  const hasContent = payload.photos.length > 0 || title.trim() !== '' || subtitle.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0 || continueId !== null;
 
   const runSave = useCallback(async (): Promise<boolean> => {
     const { payload: p, signature: sig } = latest.current;
@@ -275,6 +284,13 @@ export function RecordPage() {
         // 那筆想做已經不在了：不記它，照常存草稿
         wishPending.current = null;
         return runSave();
+      }
+      if (e instanceof CookError && e.code === 'source_invalid' && p.sources.some((s) => s.kind === 'continue')) {
+        // 朋友的那一筆現在看不到了：拿掉接著做，變動後會自動再存
+        setContinueId(null);
+        toast(t('record.continue.gone'));
+        setSaveStatus('saving');
+        return false;
       }
       if (e instanceof CookError && e.code === 'photo_file_missing') {
         // 檔案還沒傳完就被列進去了：等下次變動再存
@@ -330,7 +346,7 @@ export function RecordPage() {
         photoCount: Math.min(photos.items.length, 10),
         hasBody: body.trim() !== '',
         bodyLength: bodyLengthClass(body),
-        sourceContinue: false,
+        sourceContinue: continueId !== null,
         sourceAdopt: false,
         sourceAncestor: sources.length > 0,
         visibility: effectiveVisibility,
@@ -484,6 +500,8 @@ export function RecordPage() {
           onSources={setSources}
           uses={uses}
           onUses={setUses}
+          continueCookId={continueId}
+          onContinueRemove={() => setContinueId(null)}
           cookId={cookId}
           cookedOn={cookedOn}
           visibility={effectiveVisibility}

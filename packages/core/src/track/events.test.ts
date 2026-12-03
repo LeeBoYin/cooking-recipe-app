@@ -30,7 +30,8 @@ describe('validateEvent', () => {
     ok('cook.edited', { field: 'links' });
     ok('link.pasted', { kind: 'video', result: 'partial', where: 'wish' });
     bad('link.pasted', { kind: 'video', result: 'partial', where: 'wish', url: 'https://example.com' });
-    ok('wish.add', { entry: 'manual' });
+    ok('wish.add', { entry: 'manual', shared: true });
+    bad('wish.add', { entry: 'manual' });
     ok('settings.changed', { key: 'theme' });
     bad('settings.changed', { key: 'theme', value: 'dark' });
     ok('onboarding.step', { step: 'first_cook', action: 'skip' });

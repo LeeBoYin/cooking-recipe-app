@@ -4,6 +4,7 @@ import { usePhotoUrls, useResolveLink } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Tag } from '../../ui/Tag.tsx';
+import { useOriginInfo } from '../feed/CookOrigin.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { MAX_USES, type UsedItem } from '../uses/model.ts';
@@ -21,6 +22,8 @@ export function SourcesBlock({
   onUsesChange,
   selfId,
   cookedOn,
+  continueCookId = null,
+  onContinueRemove,
 }: {
   sources: Ancestor[];
   onChange: (next: Ancestor[]) => void;
@@ -29,6 +32,9 @@ export function SourcesBlock({
   // 這一筆自己的 ID 與做的日期：挑「用了」時不列自己、不列比這一筆晚做的
   selfId: string;
   cookedOn: string;
+  // 接著做的朋友那一筆（草稿才有；發佈後不能改）
+  continueCookId?: string | null;
+  onContinueRemove?: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -66,6 +72,7 @@ export function SourcesBlock({
     <div>
       <h2 className="m-0 mb-1 text-caption font-normal text-ink-muted">{t('record.sources.title')}</h2>
       <div className="overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
+        {continueCookId && <ContinueRow cookId={continueCookId} onRemove={onContinueRemove} />}
         {sources.map((a) => (
           <div key={a.id} className="flex items-start gap-2 p-2">
             <Tag kind="type" className="mt-1 shrink-0">{t('record.sources.link')}</Tag>
@@ -152,7 +159,31 @@ export function SourcesBlock({
           onClose={() => setPicking(false)}
         />
       )}
-      {sources.length + uses.length > 0 && <p className="m-0 mt-1 text-small text-ink-muted">{t('record.sources.note')}</p>}
+      {sources.length + uses.length + (continueCookId ? 1 : 0) > 0 && <p className="m-0 mt-1 text-small text-ink-muted">{t('record.sources.note')}</p>}
+    </div>
+  );
+}
+
+// 接著做的一列：「阿美的紅燒肉」，看不到那一筆時只寫「朋友的紀錄」
+function ContinueRow({ cookId, onRemove }: { cookId: string; onRemove?: () => void }) {
+  const info = useOriginInfo(cookId);
+  const label = info.cook && info.authorName
+    ? t('record.sources.continueOf', { name: info.authorName, dish: info.cook.title })
+    : t('wish.fromFriend');
+  return (
+    <div className="flex items-center gap-2 p-2">
+      <Tag kind="type" className="shrink-0">{t('record.sources.continue')}</Tag>
+      <span className="min-w-0 flex-1 truncate text-list text-ink">{info.loading ? '' : label}</span>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={t('record.sources.remove')}
+          onClick={onRemove}
+          className="flex size-11 shrink-0 items-center justify-center border-0 bg-transparent text-ink-muted"
+        >
+          <Icon name="close" size={20} />
+        </button>
+      )}
     </div>
   );
 }

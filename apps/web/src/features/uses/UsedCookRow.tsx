@@ -1,10 +1,18 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { getIdentityName } from '../../data/account.ts';
 import { t } from '../../i18n/index.ts';
 import { dayLabel } from '../mine/model.ts';
 import type { UsedItem } from './model.ts';
 
 // 用了、用在的一個小卡：代表照 40px、菜名（這一次的名字）、做的日期。來源已刪除時只有「已刪除的紀錄」
 export function UsedCookRow({ item, url, link = false }: { item: UsedItem; url?: string; link?: boolean }) {
+  // 朋友做的：日期那一行加上名字
+  const author = useQuery({
+    queryKey: ['identity-name', item.authorId],
+    queryFn: () => getIdentityName(item.authorId as string),
+    enabled: !!item.authorId && !item.deleted,
+  });
   const body = (
     <>
       <span className="size-10 shrink-0 overflow-hidden rounded-tag bg-surface-2">
@@ -19,7 +27,12 @@ export function UsedCookRow({ item, url, link = false }: { item: UsedItem; url?:
               {item.title}
               {item.subtitle && <span className="text-small text-ink-muted">・{item.subtitle}</span>}
             </span>
-            {item.cookedOn && <span className="text-small text-ink-muted">{dayLabel(item.cookedOn)}</span>}
+            {item.cookedOn && (
+              <span className="text-small text-ink-muted">
+                {author.data ? `${t('record.uses.by', { name: author.data })}・` : ''}
+                {dayLabel(item.cookedOn)}
+              </span>
+            )}
           </>
         )}
       </span>

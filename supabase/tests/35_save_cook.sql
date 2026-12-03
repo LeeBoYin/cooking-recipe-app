@@ -156,8 +156,8 @@ select lives_ok(format($$select public.save_cook('%s', null, '{}', null, null, '
 select is((select array_agg(ancestor_id) from public.cook_sources where cook_id = :'c1'), array[:'a2']::uuid[], '只剩 a2');
 select throws_ok(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "ancestor", "ancestor_id": "%s"}]')$$, :'c1', private.uuid_v7()),
   'P0002', 'ancestor_not_found', '祖先不存在');
-select throws_ok(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "continue", "source_cook_id": "%s"}]')$$, :'c1', :'c_pub'),
-  '22023', 'source_kind_not_supported', '階段一還沒有 continue 來源');
+select throws_ok(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "adopt", "source_cook_id": "%s"}]')$$, :'c1', :'c_pub'),
+  '22023', 'source_kind_not_supported', 'adopt 由發佈時產生，不接受送進來');
 select lives_ok(format($$select public.save_cook('%s', null, '{}', null, null, null)$$, :'c1'), 'p_sources 是 null：不動');
 select is((select count(*)::int from public.cook_sources where cook_id = :'c1'), 1, '來源沒被動');
 

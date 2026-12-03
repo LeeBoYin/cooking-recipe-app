@@ -42,6 +42,8 @@ export function WriteStage(props: {
   onSources: (v: Ancestor[]) => void;
   uses: UsedItem[];
   onUses: (v: UsedItem[]) => void;
+  continueCookId: string | null;
+  onContinueRemove: () => void;
   cookId: string;
   cookedOn: string;
   visibility: Visibility;
@@ -194,6 +196,8 @@ export function WriteStage(props: {
           onUsesChange={props.onUses}
           selfId={props.cookId}
           cookedOn={props.cookedOn}
+          continueCookId={props.continueCookId}
+          onContinueRemove={props.onContinueRemove}
         />
 
         <ListGroup>

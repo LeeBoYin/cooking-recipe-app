@@ -103,7 +103,7 @@
 | [x] 2-03 | **好友與封鎖**：「我的」的好友分頁、好友連結與 QR Code、確認好友邀請、不看動態、移除好友、封鎖與封鎖清單 | Sonnet・high | 02 I；16 第五節〈社群〉 |
 | [x] 2-04 | **動態與搜尋**：`feed_page` 與排序規則、動態卡片（紀錄、分享出去的想做）、「有新的分享」提示、看完的提示、沒有朋友與朋友還沒發文的空畫面；朋友的一筆紀錄頁 | Sonnet・medium | 02 G；03 排序與挑時機；17 第四節（1、2）、第八節 |
 | [x] 2-04b | **歡迎新朋友與可能認識的人**：`posts.kind` 加 `member_joined`，`complete_google_signup` 建立歡迎卡片，`can_view_post` 與 `feed_page` 支援它，動態的歡迎卡片（新朋友自己的「⋯ 拿掉」、`hide_welcome_post`）；`friend_suggestions`、`send_friend_request`、`dismiss_friend_suggestion` 與兩張新表；`respond_friend_request` 記拒絕；好友頁的「可能認識的人」、歡迎卡片與個人小卡的「加好友」；`friendships.via` 加 `suggestion`；新手引導 ③ 的小字；產品事件 | Sonnet・high | 02 G、I；05 Post、好友與封鎖；16 第三～五節；12 ③；14 好友 |
-| [ ] 2-05 | **接著做與分享想做**：收進想做的「同時分享到動態」與動態的話（`wishes.share_text`，和只有自己看得到的備註分開）、`set_wish_shared`；想做這張表改回只有本人能讀，朋友經函式拿分享出去的想做（不含備註）；「用了」可以挑看得到的朋友的紀錄（可見範圍、看不到時的顯示）；在朋友的紀錄上按「我也想做」「我做了」，發紀錄時接上朋友那一筆（`cook_sources` 的 `continue`、版本的場地）；想做的動態接上做出來的紀錄 | Sonnet・high | 02 C、E；05 CookSource、Version；16 第五節 |
+| [x] 2-05 | **接著做與分享想做**：收進想做的「同時分享到動態」與動態的話（`wishes.share_text`，和只有自己看得到的備註分開）、`set_wish_shared`；想做這張表改回只有本人能讀，朋友經函式拿分享出去的想做（不含備註）；「用了」可以挑看得到的朋友的紀錄（可見範圍、看不到時的顯示）；在朋友的紀錄上按「我也想做」「我做了」，發紀錄時接上朋友那一筆（`cook_sources` 的 `continue`、版本的場地）；想做的動態接上做出來的紀錄 | Sonnet・high | 02 C、E；05 CookSource、Version；16 第五節 |
 | [ ] 2-06 | **留言與反應**：`add_comment`（回覆一層）、`delete_comment`（留言的人、作者）、`toggle_reaction`；反應列與「＋」選反應、24 個反應圖案（20px 也要清楚） | Sonnet・medium | 02 J；17 反應列；16 第五節〈社群〉 |
 | [ ] 2-07 | **通知中心**：「我的」的通知列與通知中心、圓點（Realtime）、各類通知的建立與同一道菜的留言合併、設定裡的通知開關 | Sonnet・medium | 02 K；05 Notification；16 第七節 |
 | [ ] 2-08 | **分享到 App 外面與新手引導 ④**：系統分享選單（邀請、一筆紀錄的連結）；新手引導的「看看邀請你的人做了什麼」 | Sonnet・medium | 02 L；12 ④ |

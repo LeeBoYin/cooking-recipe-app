@@ -85,7 +85,7 @@ reset role;
 -- 檢查約束
 ---------------------------------------------------------------------------
 select throws_ok(format($$insert into public.cook_sources (cook_id, kind, ancestor_id) values ('%s', 'continue', null)$$, :'cb'),
-  '23514', null, '階段一只有 ancestor');
+  '23514', null, 'continue 要有來源紀錄');
 select throws_ok(format($$insert into public.cook_sources (cook_id, kind) values ('%s', 'ancestor')$$, :'cb'),
   '23514', null, 'ancestor 要有祖先');
 select throws_ok(format($$insert into public.cook_sources (cook_id, kind, ancestor_id) values ('%s', 'ancestor', '%s')$$, :'cb', :'an_b'),

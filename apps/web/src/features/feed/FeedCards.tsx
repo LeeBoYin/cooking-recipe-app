@@ -13,7 +13,7 @@ import { PersonCard } from '../friends/PersonCard.tsx';
 import { requestSent, useSendFriendRequest } from '../friends/useSendFriendRequest.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { CookBodySummary } from '../body/CookBody.tsx';
+import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
@@ -60,14 +60,20 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   );
 }
 
-// 分享出去的想做：「阿傑 想做 薑母鴨」加祖先卡片
+// 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後接上那一筆紀錄「做出來了：薑母鴨」
 function WishCard({ item }: { item: FeedWishItem }) {
   return (
     <article className="flex flex-col gap-2">
       <AuthorRow item={item}>
         <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
       </AuthorRow>
+      {item.shareText && <CookBody body={item.shareText} className="text-body" />}
       {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
+      {item.cooked && (
+        <Link to={`/cook/${item.cooked.cookId}`} className="text-caption text-ink no-underline">
+          <b>{t('feed.wish.cooked', { dish: item.cooked.title })}</b>
+        </Link>
+      )}
     </article>
   );
 }

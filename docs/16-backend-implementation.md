@@ -183,7 +183,7 @@
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
 | `save_cook` | 作者 | 新增或更新草稿（`p_id`、`p_expected_updated_at`、`p_fields`、`p_version`、`p_photos`、`p_sources`）。`p_fields` 只送有改的欄位（沒有的鍵不動，`subtitle`、`body`、`distance` 給 `null` 是清掉）：`title`、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`、`wish_id`（從哪一筆想做開始的，只能是自己沒刪除的想做，否則 `wish_not_found`；`null` 是清掉）；新增時沒帶的 `cooked_on` 是使用者時區的今天、`visibility` 讀 `user_settings.default_visibility`。修改帶讀取時的 `updated_at`，不一致回 `cook_conflict`；新增重送（紀錄已經在、建立後沒動過）算成功。`p_version`：`{ id }` 接在自己現有的版本，或 `{ id, new: true, label?, branched_from? }` 建立新版本（ID 由手機產生、已經存在就略過；另開的版本要有名字、`branched_from` 一律改指向最早那個版本、而且那個版本要已經有發佈的紀錄）；草稿改接別的版本時，原本空的新版本一起刪。`p_photos` 是完整的照片清單 `[{ id, width, height, caption?, taken_at? }]`（不在清單裡的刪除、新的建立、順序依清單，路徑由 ID 算出來，三個檔案都已在 Storage 才能建立，1–10 張）；`p_sources` 是參考了的完整清單（階段一收 `ancestor`（ID 要存在）與 `uses`（自己已經發佈、`cooked_on` 不晚於這一筆、不是自己本身、最多 5 個、不重複；階段二起也可以是作者看得到的朋友的紀錄）；`continue`、`adopt` 的檢查階段二、三加）。`p_version`、`p_photos`、`p_sources` 是 `null` 就是不動。只能改草稿（已發佈的回 `cook_not_draft`）。長度依 `app_config.text_limits` 檢查 |
-| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（缺的寫在錯誤的 `detail`：`title`、`version`、`photos`，錯誤是 `cook_incomplete`）。版本的第一筆發佈時算版本的衍生欄位：`dish_id` 用 `private.match_dish(title)` 比對字典（正規化後完全相同；對到淘汰的跟著 `replaced_by`；`dish_matched_by = 'dictionary'`），另開的版本從原本的帶過來；場地 `venue_user_id` 是自己。階段二起：第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`，接在已經有紀錄的版本後面時 `continue` 改記成 `adopt`，同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）、送「有新的分享」訊號；階段三起 `adopt` 帶的下次試試改成 `adopted`。填 `published_at`；草稿的 `wish_id` 有值時把那筆想做的 `cooked_cook_id` 設成這筆（想做已刪除或找不到就略過、照常發佈，不丟錯誤）；已經發佈的重送直接回傳。最後呼叫 `private.enqueue_organize_cook`（發佈時立刻可以領） |
+| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（缺的寫在錯誤的 `detail`：`title`、`version`、`photos`，錯誤是 `cook_incomplete`）。版本的第一筆發佈時算版本的衍生欄位：`dish_id` 用 `private.match_dish(title)` 比對字典（正規化後完全相同；對到淘汰的跟著 `replaced_by`；`dish_matched_by = 'dictionary'`），另開的版本從原本的帶過來；場地 `venue_user_id` 是自己。階段二起：第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`，接在已經有紀錄的版本後面時 `continue` 改記成 `adopt`；發佈時看不到的 `continue`、`uses` 來源（刪除、變墓碑、解除好友、封鎖）直接拿掉，不擋發佈，同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）（通知在 2-07 一起建立）、送「有新的分享」訊號；階段三起 `adopt` 帶的下次試試改成 `adopted`。填 `published_at`；草稿的 `wish_id` 有值時把那筆想做的 `cooked_cook_id` 設成這筆（想做已刪除或找不到就略過、照常發佈，不丟錯誤）；已經發佈的重送直接回傳。最後呼叫 `private.enqueue_organize_cook`（發佈時立刻可以領） |
 | `update_cook` | 作者 | 發佈後補寫：`p_fields`（`title` 不能清空、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`）與 `p_sources`（參考連結與「用了」的完整清單，規則同 `save_cook`；朋友的來源（`continue`、`adopt`）不能改）；一定要帶 `updated_at`，不一致回 `cook_conflict`。菜名或文字改了才填 `edited_at`、把 `cook_diffs.stale` 設成真，並呼叫 `private.enqueue_organize_cook`（延後 5 分鐘，同一筆只排一個）；階段二起同步更新 `posts`。已刪除、墓碑、草稿回 `cook_not_editable` |
 | `star_cook` | 作者 | `p_version`、`p_cook`（不帶或 `null` 是拿掉星）；紀錄要屬於這個版本、已發佈、沒刪除（否則 `cook_not_in_version`） |
 | `set_version_label` | 作者 | 改版本名稱（去頭尾空白；空字串或 `null` 是拿掉名稱）；另開的版本不能改成空的（`version_label_required`） |
@@ -195,13 +195,13 @@
 | `dish_name_in_text` | 已登入的人 | `p_text`。收進想做時從祖先的標題找菜名：正規化後，找出 `match_terms` 有哪一個詞出現在文字裡，取最長的那個詞的字典菜，回傳 `dishes.name`；沒有就回 `null`。不含淘汰的，不叫 AI |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
 | `deletion_retention_days` | 登入的人 | 回傳 `app_config.soft_delete_retention_days`（App 不能直接讀 `app_config`），最近刪除用它算到期日 |
-| `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`） |
+| `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`、`wish_share_text`） |
 
 ### 想做與下次試試
 
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
-| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`） | 一（分享與通知：二） |
+| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
 | `set_wish_shared` | 本人 | 之後才分享、取消分享、改動態的話：`p_id`、`p_shared`、`p_share_text`（沒給就沿用原本的）；建立 `posts` 或把它改成 `private`，取消分享時動態的話保留；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`p_change_key` 選填（從比較的差異標籤按的，要在那組比較的改動裡，`label` 由函式從比較抄過來）；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
