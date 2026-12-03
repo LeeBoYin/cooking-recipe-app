@@ -954,6 +954,11 @@ isOneToOne: false
               "display_name": string,"friend_id": string,"latest_cook_title": string,"muted": boolean
             }[]
                            },
+"my_inviter":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
 "my_invites":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

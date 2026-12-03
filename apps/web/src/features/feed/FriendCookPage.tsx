@@ -12,6 +12,8 @@ import { getIdentityName } from '../../data/account.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { useShareCook } from '../../share/useShareCook.ts';
+import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
@@ -37,6 +39,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
 
   const navigate = useNavigate();
   const [wishing, setWishing] = useState(false);
+  const shareCook = useShareCook(cook);
   const who = name.data ?? '';
   const ordinal = history.data ? cookOrdinal(history.data, cook.id) : null;
   const when = ordinal ? t('cook.when', { day: dayLabel(cook.cooked_on), n: ordinal }) : t('cook.whenOnly', { day: dayLabel(cook.cooked_on) });
@@ -44,7 +47,19 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
 
   return (
     <section className="pb-28">
-      <TopBar title={who ? t('cook.title', { name: who, dish: cook.title }) : cook.title} />
+      <TopBar
+        title={who ? t('cook.title', { name: who, dish: cook.title }) : cook.title}
+        right={
+          <button
+            type="button"
+            aria-label={t('cook.share')}
+            onClick={() => void shareCook()}
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="share" size={22} />
+          </button>
+        }
+      />
       <Carousel photos={photos.data ?? []} />
       <div className="mt-3 flex items-center gap-2.5">
         <Avatar photo={avatar.data} name={who || '?'} size={36} />

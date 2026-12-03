@@ -195,3 +195,11 @@ export function takePendingFriendLinkToken(): string | null {
     return null;
   }
 }
+
+// 我是被誰邀請的（新手引導 ④）；邀請者已不是好友、被封鎖或沒有邀請者時回 null
+export async function getMyInviter(): Promise<{ userId: string; displayName: string } | null> {
+  const { data, error } = await supabase().rpc('my_inviter');
+  if (error) throw error;
+  const row = data[0];
+  return row ? { userId: row.user_id, displayName: row.display_name } : null;
+}
