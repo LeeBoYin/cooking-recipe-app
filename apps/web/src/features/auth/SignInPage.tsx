@@ -37,7 +37,7 @@ export function SignInPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
+    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
       <h1 className="m-0 text-title leading-tight font-bold">
         {t('app.name')}
       </h1>

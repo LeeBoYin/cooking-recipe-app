@@ -4,7 +4,7 @@ import { t, type PlainTextKey } from '../../i18n/index.ts';
 // 登入、註冊、重設密碼共用的版面：標題、內容
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
+    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
       <h1 className="m-0 text-center text-title leading-tight font-bold">{title}</h1>
       <div className="mt-4 flex w-full flex-1 flex-col gap-3">{children}</div>
     </main>
