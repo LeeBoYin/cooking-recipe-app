@@ -87,6 +87,8 @@ export const TRACK_EVENTS = {
   // 「可能認識的人」按 ×；新朋友自己拿掉歡迎卡片
   'friend.suggestion_dismissed': {},
   'welcome.hidden': {},
+  // 邀請朋友：複製或用系統分享送出邀請連結（channel：copy、share、qr）
+  'invite.created': { channel: e(['copy', 'share', 'qr']) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },

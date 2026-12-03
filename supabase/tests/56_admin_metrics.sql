@@ -1,0 +1,74 @@
+-- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
+begin;
+select plan(23);
+
+select tests.create_user('admin@zhusha.test') as admin \gset
+select tests.create_user('a@zhusha.test') as a \gset
+select tests.create_user('b@zhusha.test') as b \gset
+select tests.create_user('c@zhusha.test') as c \gset
+update public.user_profiles set role = 'system_admin' where user_id = :'admin';
+
+select private.uuid_v7() as v1 \gset
+select private.uuid_v7() as v2 \gset
+select private.uuid_v7() as v3 \gset
+select private.uuid_v7() as v4 \gset
+
+-- 沒對到字典的版本：「阿嬤的神秘湯」a、b 兩人寫過；「只有我寫」只有 a；「已對到」有 dish_id
+insert into public.versions (id, user_id) values (:'v1', :'a'), (:'v2', :'b'), (:'v3', :'a');
+insert into public.cooks (id, user_id, version_id, title, body, cooked_on, status, published_at) values
+  (private.uuid_v7(), :'a', :'v1', '阿嬤的神秘湯', '私人內文甲', '2026-11-01', 'published', now()),
+  (private.uuid_v7(), :'b', :'v2', ' 阿嬤的神秘湯 ', '私人內文乙', '2026-11-02', 'published', now()),
+  (private.uuid_v7(), :'a', :'v3', '只有我寫', '私人內文丙', '2026-11-03', 'published', now());
+select private.refresh_unmatched_dish_names();
+
+select is((select count(*)::int from public.unmatched_dish_names), 2, '每日匯總兩個菜名');
+select is((select user_count from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 2, '空白與大小寫合併、算兩個人');
+
+set local role service_role;
+select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 1, '只列兩個人以上寫過的');
+select is((public.admin_list_unmatched_dishes(:'admin') -> 0 ->> 'name'), '阿嬤的神秘湯', '列出的是兩人寫過的菜名');
+select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '私人內文', '字典審查不含紀錄內文');
+select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ (:'a' || '|' || :'b'), '字典審查不含使用者 ID');
+select throws_ok(format($$select public.admin_list_unmatched_dishes(%L)$$, :'a'), '42501', null, '一般使用者當管理員參數也不行');
+select lives_ok(format($$select public.admin_review_dish_name(%L, '阿嬤的神秘湯', 'seen')$$, :'admin'), '標記已看過');
+select throws_ok(format($$select public.admin_review_dish_name(%L, '只有我寫', 'skip')$$, :'admin'), 'P0002', null, '只有一個人寫過的不能審查');
+select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 0, '已看過不在「新的」清單');
+select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin', 'seen'))), 1, '已看過可另外列出');
+reset role;
+select is((select count(*)::int from public.admin_audit_logs where action = 'dish_name.review'), 1, '審查寫進操作紀錄');
+
+-- 每日重算保留審查狀態
+select private.refresh_unmatched_dish_names();
+select is((select review_status from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 'seen', '重新匯總不洗掉審查狀態');
+
+-- 一般使用者、匿名都呼叫不到 admin_*
+select tests.login_as(:'a');
+select throws_ok($$select public.admin_get_overview(null)$$, '42501', null, '一般使用者呼叫不到總覽');
+select throws_ok($$select public.admin_get_product_metrics(null)$$, '42501', null, '一般使用者呼叫不到產品數據');
+select throws_ok($$select public.admin_list_ai_matched_dishes(null)$$, '42501', null, '一般使用者呼叫不到抽查清單');
+select throws_ok($$select * from public.unmatched_dish_names$$, '42501', null, '一般使用者讀不到菜名匯總表');
+select throws_ok($$select * from public.product_metrics_monthly$$, '42501', null, '一般使用者讀不到每月匯總表');
+select tests.logout();
+
+-- 每月匯總：全站總數一律產生；分組少於 5 人不產生
+insert into public.product_events (analytics_id, session_id, name, props, app_version, platform, installed, at)
+select gen_random_uuid(), gen_random_uuid(), 'app.open', '{"schemaVersion":1}'::jsonb, '0.1.0', 'ios', true::boolean, '2026-10-05T01:00:00Z'::timestamptz from generate_series(1, 5)
+union all
+select gen_random_uuid(), gen_random_uuid(), 'app.open', '{"schemaVersion":1}'::jsonb, '0.1.0', 'android', true::boolean, '2026-10-05T01:00:00Z'::timestamptz from generate_series(1, 2)
+union all
+select gen_random_uuid(), gen_random_uuid(), 'app.open', '{"schemaVersion":1}'::jsonb, '0.1.0', 'ios', true::boolean, '2025-01-05T01:00:00Z'::timestamptz;
+select private.rollup_product_metrics('2026-10');
+select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'event:app.open' and segment = ''), 7::numeric, '全站總數一律產生（人數少也有）');
+select is((select count(*)::int from public.product_metrics_monthly where month = '2026-10' and segment like 'platform:%'), 1, '分組只有人數夠的平台');
+select ok(not exists (select 1 from public.product_metrics_monthly where metric ~ '(title|body|text)'), '匯總只有計數指標、沒有內容');
+
+-- 刪除排在匯總之後：2025-01 的事件超過 13 個月，但那個月還沒匯總（匯總表最新是 2026-10 → 之前的月份算已匯總）
+delete from public.product_metrics_monthly;
+select private.purge_old_product_events();
+select is((select count(*)::int from public.product_events where at < '2025-12-01'), 1, '還沒有任何匯總時，舊事件不刪');
+select private.rollup_product_metrics('2026-10');
+select private.purge_old_product_events();
+select is((select count(*)::int from public.product_events where at < '2025-12-01'), 0, '匯總之後才刪 13 個月前的事件');
+
+select * from finish();
+rollback;

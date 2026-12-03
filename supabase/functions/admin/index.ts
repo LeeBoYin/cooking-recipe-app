@@ -57,6 +57,16 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_list_ai_alerts', { p_status: req.status, p_limit: req.limit, p_before: req.before });
     case 'resolve_ai_alert':
       return await rpc('admin_resolve_ai_alert', { p_alert_id: req.alertId, p_resolution: req.resolution });
+    case 'get_overview':
+      return await rpc('admin_get_overview', {});
+    case 'get_product_metrics':
+      return await rpc('admin_get_product_metrics', {});
+    case 'list_unmatched_dishes':
+      return await rpc('admin_list_unmatched_dishes', { p_status: req.status });
+    case 'review_dish_name':
+      return await rpc('admin_review_dish_name', { p_name_key: req.nameKey, p_status: req.status });
+    case 'list_ai_matched_dishes':
+      return await rpc('admin_list_ai_matched_dishes', {});
     case 'list_users':
       return await rpc('admin_list_users', {});
     case 'set_user_plan':

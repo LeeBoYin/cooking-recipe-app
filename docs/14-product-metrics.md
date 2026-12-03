@@ -97,13 +97,12 @@
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
 | 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`invitee_joined`、`friend_request`） | 二 |
 | 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
-| 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 二／三 |
+| 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
 | 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created` | `via`（`invite`、`friend_link`、`qr`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`first_cook`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
-| 微問卷 | `survey.answered` | `question`、`answer`（👍／👎） | 二 |
 
 - 前端送事件時批次送出（每 10 秒、離開畫面時再送一次，一批最多 50 個），不影響操作速度；送不出去就丟掉，不重試、不暫存；沒登入不送。`track` 函式只收白名單裡的事件與值，不合格的丟掉、其他照收。
 - **錯誤紀錄和 `error` 事件分工**：錯誤紀錄（`error_logs`，[04 ADR-21](04-architecture.md#adr-21錯誤紀錄自建在-supabase)）記錯誤的類型與位置，給排查用，不帶分析 ID；`error` 事件只記上面 4 類的次數，給「穩定度」指標用。
@@ -118,7 +117,6 @@
 |------|------|------|
 | 回饋收件匣 | 隨時 | App 內「回報問題／給建議」（階段二） |
 | 訪談 | 每季 3–5 人、每人 20 分鐘 | 特別找**很久沒打開的人**和**新加入的人**；問「上次打開是為了什麼」「看到朋友的哪一道菜想做」 |
-| 微問卷 | 每人每月最多一題 | 完成某件事之後輕輕問一句，例如發完紀錄問「這次發紀錄順手嗎？👍👎」。可以直接關掉；關閉使用統計的人不會出現 |
 
 ---
 
@@ -134,7 +132,6 @@
 | 漏斗 | 發紀錄（開始 → 選好照片 → 發佈）、想做（收進 → 做出來了）、新手引導每一步 |
 | 功能使用率 | 每個功能的到達率與完成率，標出「沒被發現」和「用了但沒完成」 |
 | 留存 | 依註冊月份分組的回訪表（以月為單位） |
-| 微問卷 | 每題的 👍／👎 比例 |
 
 - 一律只顯示匯總；分組少於 5 人時顯示「人數太少」。
 - 不提供查詢單一使用者事件的功能。AI 用量的「每位使用者用量排行」只用於成本與用量保護，不放行為資料。
@@ -169,9 +166,9 @@
 | 階段 | 內容 |
 |------|------|
 | 階段一 | 事件記錄：App、發紀錄、紀錄、參考連結、想做、新手引導、設定、錯誤；「參與使用統計」的開關；隱私說明先口頭告知記錄範圍。驗收門檻直接查資料表 |
-| 階段二 | 補上動態、互動、好友、通知、一道菜的事件；後台「產品數據」模組；微問卷；第一次季訪談 |
+| 階段二 | 補上動態、互動、好友、通知的事件；後台「產品數據」模組；第一次季訪談 |
 | 階段三 | 下次試試的事件；傳下去的指標 |
-| 之後 | 依需要增加事件；唯讀帳號接報表工具；人數夠了開始看主指標的比例 |
+| 之後 | 一道菜的事件（`dish.view`、`lineage.view`、`search.performed`，等一道菜的頁面做好）；微問卷（每人每月最多一題，完成某件事後輕輕問一句 👍／👎，可以直接關掉，關閉使用統計的人不會出現；事件 `survey.answered` 帶 `question`、`answer`）；依需要增加事件；唯讀帳號接報表工具；人數夠了開始看主指標的比例 |
 
 ---
 
