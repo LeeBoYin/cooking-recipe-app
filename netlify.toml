@@ -14,3 +14,11 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# email＋密碼登入只給開發用（apps/web/src/features/auth/loginMethods.ts）：
+# 測試站（staging 分支部署）與預覽網址開啟，正式網站（production）不設，所以不顯示。
+[context.branch-deploy.environment]
+  VITE_ENABLE_PASSWORD_LOGIN = "true"
+
+[context.deploy-preview.environment]
+  VITE_ENABLE_PASSWORD_LOGIN = "true"
