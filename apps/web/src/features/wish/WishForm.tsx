@@ -34,11 +34,14 @@ export function WishForm({
   initialUrl,
   initial,
   withRecord = false,
+  adding = false,
   onSaved,
 }: {
   initialUrl?: string | null;
   initial?: WishInitial;
   withRecord?: boolean;
+  // 從「＋」新增：用「新增」的文案；收下已經存在的內容用「收進想做」
+  adding?: boolean;
   onSaved: () => void;
 }) {
   const toast = useToast();
@@ -125,7 +128,7 @@ export function WishForm({
       });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       onSaved();
-      toast(t('wish.saved'), {
+      toast(t(adding ? 'wish.add.saved' : 'wish.saved'), {
         action: {
           label: t('wish.undo'),
           onClick: () => {
@@ -221,7 +224,7 @@ export function WishForm({
 
       <div className="flex flex-col gap-2">
         <Button disabled={!canSave} onClick={() => void save()}>
-          {saving ? t('common.loading') : t('wish.save')}
+          {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
         </Button>
         {withRecord && (
           <Button variant="secondary" disabled={saving || resolve.isPending} onClick={record}>
