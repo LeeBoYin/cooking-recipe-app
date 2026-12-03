@@ -12,6 +12,7 @@ import { FRIENDS_KEY } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { FeedIllustration } from './illustrations/index.tsx';
 import { Icon } from './Icon.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
@@ -76,6 +77,7 @@ export function FeedPage() {
         <FeedSkeleton />
       ) : items.length === 0 ? (
         <EmptyState
+          illustration={<FeedIllustration />}
           title={hasFriends ? undefined : t('feed.empty.title')}
           body={hasFriends ? t('feed.empty.friends') : undefined}
           action={

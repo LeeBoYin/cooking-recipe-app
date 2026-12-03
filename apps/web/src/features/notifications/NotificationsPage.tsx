@@ -5,6 +5,7 @@ import { formatDate, t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
+import { BellIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useMarkRead, useNotificationList, useNotificationsLive } from './queries.ts';
 
@@ -68,7 +69,7 @@ export function NotificationsPage() {
       ) : !list.data ? (
         <RowsSkeleton />
       ) : items.length === 0 ? (
-        <EmptyState body={t('notifications.empty')} />
+        <EmptyState illustration={<BellIllustration />} body={t('notifications.empty')} />
       ) : (
         <div className="flex flex-col gap-3">
           <ul className="m-0 flex list-none flex-col overflow-hidden rounded-card bg-surface p-0 [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">

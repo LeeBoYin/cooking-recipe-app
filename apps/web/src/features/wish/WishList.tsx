@@ -10,16 +10,31 @@ import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { WishIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { WishSheet } from './WishSheet.tsx';
 import { WishShareSheet } from './WishShareSheet.tsx';
 
 // 「我的」的「想做」分頁：新的在前面；不顯示放了多久、不提醒（02 C）。
 // 每一筆有看得到的「我做了」與「刪除」按鈕；刪除後出現提示可以復原。
 export function WishList() {
   const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
+  const [adding, setAdding] = useState(false);
   if (wishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
   if (!wishes.data) return <RowsSkeleton />;
-  if (wishes.data.length === 0) return <EmptyState body={t('wish.empty')} />;
+  if (wishes.data.length === 0) {
+    // 「新增想做」和「＋」面板裡的是同一個面板
+    return (
+      <>
+        <EmptyState
+          illustration={<WishIllustration />}
+          body={t('wish.empty')}
+          action={<Button variant="secondary" onClick={() => setAdding(true)}>{t('add.wish')}</Button>}
+        />
+        {adding && <WishSheet adding onClose={() => setAdding(false)} />}
+      </>
+    );
+  }
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {wishes.data.map((w) => (

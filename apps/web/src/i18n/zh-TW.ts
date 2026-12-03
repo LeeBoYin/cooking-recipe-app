@@ -753,7 +753,7 @@ export const zhTW = {
   "wish.undo": "復原",
   "wish.cook": "我做了",
   "wish.delete": "刪除這筆想做",
-  "wish.empty": "看到想做的菜，按下方的「＋」收進來；也可以貼上 YouTube 等的網址。",
+  "wish.empty": "看到想做的菜，先收進來；也可以貼上 YouTube 等的網址。",
   "wish.loadError": "讀不到你的想做，等一下再試。",
   "wish.error.generic": "沒辦法完成，等一下再試。",
   "wish.error.tooLong": "字太多了，縮短一點再試。",

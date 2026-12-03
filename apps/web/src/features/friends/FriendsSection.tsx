@@ -8,7 +8,9 @@ import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
@@ -53,7 +55,7 @@ export function FriendsSection() {
       ) : !friends.data ? (
         <RowsSkeleton />
       ) : friends.data.length === 0 ? (
-        <p className="m-0 py-2 text-center text-caption leading-relaxed text-ink-muted">{t('friends.empty')}</p>
+        <EmptyState illustration={<FriendsIllustration />} body={t('friends.empty')} compact />
       ) : (
         <ListGroup>
           {friends.data.map((f) => (
