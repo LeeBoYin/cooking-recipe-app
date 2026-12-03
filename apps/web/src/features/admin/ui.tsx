@@ -1,8 +1,8 @@
 // 後台共用的小元件與樣式。電腦優先，手機也能看（02 L）。
 import { useEffect, useState, type ReactNode } from 'react';
-import QRCode from 'qrcode';
 import { adminErrorOf, type AdminError } from '../../data/admin.ts';
 import { formatDate, t, tOr } from '../../i18n/index.ts';
+import { QrImage } from '../../ui/QrImage.tsx';
 
 export const btn = 'h-10 rounded-card border-2 border-ink bg-transparent px-3 text-caption font-bold text-ink disabled:opacity-60';
 export const btnPrimary = 'h-10 rounded-card border-0 bg-brand px-4 text-caption font-bold text-on-brand disabled:opacity-60';
@@ -43,18 +43,6 @@ export function useCopy(): { copied: string | null; copy: (key: string, text: st
         .catch(() => undefined);
     },
   };
-}
-
-export function QrImage({ text, label }: { text: string; label: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void QRCode.toDataURL(text, { margin: 1, width: 192, errorCorrectionLevel: 'M' }).then((url) => live && setSrc(url));
-    return () => {
-      live = false;
-    };
-  }, [text]);
-  return src ? <img src={src} width={192} height={192} alt={label} className="rounded-card border border-line" /> : null;
 }
 
 // 產生連結後的結果：連結、可以直接貼上的訊息、複製、分享、QR Code。

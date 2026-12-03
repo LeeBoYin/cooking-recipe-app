@@ -395,6 +395,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"friend_links": {
+                  Row: {
+                    "created_at": string,"token": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"token"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friend_preferences": {
                   Row: {
                     "created_at": string,"friend_id": string,"mute_feed": boolean,"updated_at": string,"user_id": string
@@ -669,7 +683,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_wish":
+            "accept_friend_link":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"add_wish":
 { Args: { "p_ancestor_id"?: string,"p_dish_id"?: string,"p_id": string,"p_note"?: string,"p_source_cook_id"?: string,"p_title": string }; Returns: {
               "ancestor_id": string | null,
 "cooked_cook_id": string | null,
@@ -769,6 +786,9 @@ isOneToOne: false
 "befriend_via_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"block_user":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "claim_background_jobs":
 { Args: { "p_kind": string,"p_limit"?: number }; Returns: Json
                            },
@@ -825,6 +845,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"friend_link_preview":
+{ Args: { "p_token": string }; Returns: {
+              "display_name": string,"result": string,"user_id": string
+            }[]
+                           },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
@@ -834,9 +859,27 @@ isOneToOne: false
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },
+"my_blocks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "blocked_user_id": string,"created_at": string,"display_name": string
+            }[]
+                           },
 "my_dishes":
 { Args: Record<PropertyKey, never>; Returns: {
               "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
+            }[]
+                           },
+"my_friend_link":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_friend_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"display_name": string,"friendship_id": string,"user_id": string
+            }[]
+                           },
+"my_friends":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"friend_id": string,"latest_cook_title": string,"muted": boolean
             }[]
                            },
 "my_invites":
@@ -879,8 +922,17 @@ isOneToOne: false
               "invite_id": string,"locked_until": string,"result": string,"token": string
             }[]
                            },
+"regenerate_friend_link":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "release_background_jobs":
 { Args: { "p_delay_seconds"?: number,"p_ids": (string)[] }; Returns: undefined
+                           },
+"remove_friend":
+{ Args: { "p_friend_id": string }; Returns: undefined
+                           },
+"respond_friend_request":
+{ Args: { "p_accept": boolean,"p_friendship_id": string }; Returns: string
                            },
 "restore_cook":
 { Args: { "p_id": string }; Returns: {
@@ -961,6 +1013,9 @@ isOneToOne: false
 "set_avatar":
 { Args: { "p_photo_id": string }; Returns: undefined
                            },
+"set_friend_muted":
+{ Args: { "p_friend_id": string,"p_muted": boolean }; Returns: undefined
+                           },
 "set_invite_code":
 { Args: { "p_code_hash": string,"p_invite_id": string }; Returns: string
                            },
@@ -1015,6 +1070,9 @@ isOneToOne: false
                            },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number
+                           },
+"unblock_user":
+{ Args: { "p_user_id": string }; Returns: undefined
                            },
 "update_cook":
 { Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_sources"?: Json }; Returns: {

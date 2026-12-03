@@ -12,6 +12,7 @@ export const TRACK_SCREENS = [
   'settings',
   'trash',
   'drafts',
+  'friends', // 好友、邀請朋友、好友連結、封鎖清單
   'record', // 發一筆紀錄（選照片與寫內容）
   'cook', // 一筆紀錄
   'history', // 成長紀錄
@@ -74,6 +75,12 @@ export const TRACK_EVENTS = {
   'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']) },
   'wish.cooked': {},
   'wish.deleted': {},
+  // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
+  // （invite＝邀請連結、friend_link＝好友連結、qr＝掃 QR Code）
+  'friend.added': { via: e(['invite', 'friend_link', 'qr']) },
+  'friend.muted': {},
+  'friend.removed': {},
+  'friend.blocked': {},
   // 新手引導（步驟代碼：歡迎、安裝、發第一道菜、收尾）
   'onboarding.step': {
     step: e(['vision', 'install', 'first_cook', 'done']),

@@ -87,7 +87,7 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（好友、邀請朋友、好友連結、封鎖清單）、`onboarding`、`other`）；`installed`、`platform` | 一 |
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`dictationUsed`（「用說的」上線後才有）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled` | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
@@ -97,7 +97,7 @@
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
 | 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 二／三 |
-| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`invite.created` | `via`（`invite`、`friend_link`、`qr`）；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
+| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`invite.created` | `via`（`invite`、`friend_link`、`qr`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`first_cook`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |

@@ -10,6 +10,11 @@ describe('screenOf', () => {
     expect(screenOf('/settings')).toBe('settings');
     expect(screenOf('/trash')).toBe('trash');
     expect(screenOf('/drafts')).toBe('drafts');
+    expect(screenOf('/friends')).toBe('friends');
+    expect(screenOf('/friend-link')).toBe('friends');
+    expect(screenOf('/blocks')).toBe('friends');
+    expect(screenOf('/invite-friends')).toBe('friends');
+    expect(screenOf('/friend/abc-_123')).toBe('friends');
     expect(screenOf('/record')).toBe('record');
     expect(screenOf('/record/0190-abc')).toBe('record');
     expect(screenOf('/record/0190-abc/write')).toBe('record');
