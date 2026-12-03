@@ -12,6 +12,8 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { BottomActionBar } from './BottomActionBar.tsx';
 import { useToast } from './Toast.tsx';
 import { TopBar } from './SubPage.tsx';
+import { EmptyState } from './EmptyState.tsx';
+import { BellIllustration, DraftIllustration, FeedIllustration, FriendsIllustration, PlateIllustration, WishIllustration } from './illustrations/index.tsx';
 
 // 只在開發模式（/_ui）出現的元件展示頁，用來檢查淺色／深色與手機寬度。內容不進介面字典。
 export default function UiGallery() {
@@ -68,6 +70,14 @@ export default function UiGallery() {
           <p className="m-0 text-body">內文。</p>
         </Sheet>
       )}
+      <div className="grid grid-cols-2 gap-2">
+        <EmptyState compact illustration={<FeedIllustration />} body="動態" />
+        <EmptyState compact illustration={<BellIllustration />} body="通知" />
+        <EmptyState compact illustration={<WishIllustration />} body="想做" />
+        <EmptyState compact illustration={<PlateIllustration />} body="我的菜" />
+        <EmptyState compact illustration={<DraftIllustration />} body="草稿" />
+        <EmptyState compact illustration={<FriendsIllustration />} body="好友清單" />
+      </div>
       <BottomActionBar secondary={<Button variant="secondary">想做</Button>} primary={<Button>我也做了</Button>} />
     </section>
   );

@@ -8,7 +8,9 @@ import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
+import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { DraftIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { dayLabelFromTimestamp } from './model.ts';
@@ -30,7 +32,7 @@ export function DraftsPage() {
       ) : !drafts.data ? (
         <RowsSkeleton thumb />
       ) : drafts.data.length === 0 ? (
-        <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('drafts.empty')}</p>
+        <EmptyState illustration={<DraftIllustration />} body={t('drafts.empty')} compact />
       ) : (
         <ListGroup>
           {drafts.data.map((d) => {
