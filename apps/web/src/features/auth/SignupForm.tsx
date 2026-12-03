@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { signInWithGoogle, signUpWithPassword, type Credential, type InviteError } from '../../data/invite.ts';
 import { t, type PlainTextKey } from '../../i18n/index.ts';
+import { passwordLoginEnabled } from './loginMethods.ts';
+import { InAppBrowserNotice } from './InAppBrowserNotice.tsx';
 import { AuthLayout, ErrorLine, inputClass, primaryButton, secondaryButton } from './AuthLayout.tsx';
 
 const ERROR_MESSAGE: Partial<Record<InviteError, PlainTextKey>> = {
@@ -55,6 +57,8 @@ export function SignupForm({ email, credential, inviterName = null }: { email: s
         </p>
       )}
       <p className="m-0 text-center text-caption text-ink-muted">{t('signup.lead')}</p>
+      <InAppBrowserNotice />
+      {passwordLoginEnabled() && (
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-card bg-surface p-4" noValidate>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-bold">{t('signIn.email')}</span>
@@ -83,7 +87,8 @@ export function SignupForm({ email, credential, inviterName = null }: { email: s
           {t(pending ? 'signup.submitting' : 'signup.submit')}
         </button>
       </form>
-      <p className="m-0 text-center text-small text-ink-muted">{t('signup.or')}</p>
+      )}
+      {passwordLoginEnabled() && <p className="m-0 text-center text-small text-ink-muted">{t('signup.or')}</p>}
       <button type="button" disabled={pending} onClick={() => void onGoogle()} className={secondaryButton}>
         {t('signup.google')}
       </button>
