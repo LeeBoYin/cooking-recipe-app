@@ -13,6 +13,7 @@ import { EmptyState } from './EmptyState.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
 import { usePublishedCooks } from '../mine/PublishedCooks.tsx';
 import { Icon } from './Icon.tsx';
+import { PhotoSwiper } from './PhotoSwiper.tsx';
 
 // 動態：階段一還沒有朋友，列出自己最近發佈的紀錄，新的在前，往下捲載入更多（02 G）。
 // 頂端左邊是字標，右邊是搜尋（階段二才有功能）。
@@ -20,7 +21,7 @@ export function FeedPage() {
   const navigate = useNavigate();
   const cooks = usePublishedCooks();
   const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
-  const urls = usePhotoUrls(items.flatMap((i) => (i.feed_path ? [i.feed_path] : [])));
+  const urls = usePhotoUrls(items.flatMap((i) => i.photos.map((p) => p.feed_path)));
   const userId = useSession()?.user.id;
   const identity = useMyIdentity();
   const avatar = useAvatar(userId);
@@ -57,7 +58,7 @@ export function FeedPage() {
                   item={item}
                   name={name}
                   avatar={avatar.data}
-                  photoUrl={item.feed_path ? urls.data?.[item.feed_path] : undefined}
+                  urls={urls.data}
                 />
               </li>
             ))}
@@ -78,12 +79,12 @@ function FeedCard({
   item,
   name,
   avatar,
-  photoUrl,
+  urls,
 }: {
   item: PublishedCook;
   name: string;
   avatar: Parameters<typeof Avatar>[0]['photo'];
-  photoUrl: string | undefined;
+  urls: Record<string, string> | undefined;
 }) {
   const { cook } = item;
   return (
@@ -94,9 +95,7 @@ function FeedCard({
           <b className="min-w-0 flex-1 truncate text-list">{name}</b>
           <span className="text-small text-ink-muted">{dayLabelFromTimestamp(cook.published_at ?? cook.created_at)}</span>
         </span>
-        <span className="block aspect-square overflow-hidden rounded-card bg-surface">
-          {photoUrl && <img src={photoUrl} alt="" loading="lazy" className="size-full object-cover" />}
-        </span>
+        <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
         <span className="break-words">
           <b className="text-card-title">{cook.title}</b>
           {cook.subtitle && <span className="text-caption text-ink-muted">{`・${cook.subtitle}`}</span>}
