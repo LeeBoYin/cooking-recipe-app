@@ -30,8 +30,19 @@ export interface FeedWishItem extends FeedBase {
   ancestor: Ancestor | null;
 }
 
-// 之後加新的 kind（例如 member_joined）就在這裡多一種，畫面依 kind 選卡片
-export type FeedItem = FeedCookItem | FeedWishItem;
+// 歡迎新朋友：作者是新朋友，relation 是看的人和新朋友的關係
+// （self 自己、friend 好友、pending_sent 已送出邀請、pending_received 對方邀請過我、none 還不是好友）
+export type WelcomeRelation = 'self' | 'friend' | 'pending_sent' | 'pending_received' | 'none';
+
+export interface FeedWelcomeItem extends FeedBase {
+  kind: 'member_joined';
+  inviterId: string;
+  inviterName: string;
+  relation: WelcomeRelation;
+}
+
+// 之後加新的 kind 就在這裡多一種，畫面依 kind 選卡片
+export type FeedItem = FeedCookItem | FeedWishItem | FeedWelcomeItem;
 
 export interface FeedCursor {
   publishedAt: string;
@@ -56,6 +67,12 @@ interface WishPayload {
   ancestor: Ancestor | null;
 }
 
+interface WelcomePayload {
+  inviter_id: string;
+  inviter_name: string | null;
+  relation: WelcomeRelation;
+}
+
 export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_SIZE): Promise<FeedPage> {
   const { data, error } = await supabase().rpc('feed_page', {
     p_before_published_at: cursor?.publishedAt,
@@ -78,6 +95,9 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     } else if (r.kind === 'wish' && r.wish) {
       const w = r.wish as unknown as WishPayload;
       items.push({ ...base, kind: 'wish', title: w.title, ancestor: w.ancestor });
+    } else if (r.kind === 'member_joined' && r.member_joined) {
+      const m = r.member_joined as unknown as WelcomePayload;
+      items.push({ ...base, kind: 'member_joined', inviterId: m.inviter_id, inviterName: m.inviter_name ?? '', relation: m.relation });
     }
   }
 

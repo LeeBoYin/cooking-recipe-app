@@ -423,6 +423,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"friend_request_declines": {
+                  Row: {
+                    "declined_at": string,"requester_id": string,"target_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "declined_at"?: string,"requester_id": string,"target_id": string
+                  }
+                  Update: {
+                    "declined_at"?: string,"requester_id"?: string,"target_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"friend_suggestion_dismissals": {
+                  Row: {
+                    "created_at": string,"dismissed_user_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dismissed_user_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dismissed_user_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friendships": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"id": string,"requested_by": string,"status": string,"user_high_id": string,"user_low_id": string,"via": string
@@ -820,12 +848,15 @@ isOneToOne: false
 "dish_name_in_text":
 { Args: { "p_text": string }; Returns: string
                            },
+"dismiss_friend_suggestion":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
 "feed_page":
 { Args: { "p_before_id"?: string,"p_before_published_at"?: string,"p_limit"?: number }; Returns: {
-              "author_id": string,"author_name": string,"cook": Json,"has_more": boolean,"kind": string,"post_id": string,"published_at": string,"wish": Json
+              "author_id": string,"author_name": string,"cook": Json,"has_more": boolean,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
             }[]
                            },
 "find_ancestor":
@@ -854,6 +885,14 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "display_name": string,"result": string,"user_id": string
             }[]
+                           },
+"friend_suggestions":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"more_mutuals": boolean,"mutual_names": (string)[],"user_id": string
+            }[]
+                           },
+"hide_welcome_post":
+{ Args: { "p_post_id": string }; Returns: undefined
                            },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
@@ -1015,6 +1054,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"send_friend_request":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "set_avatar":
 { Args: { "p_photo_id": string }; Returns: undefined
                            },

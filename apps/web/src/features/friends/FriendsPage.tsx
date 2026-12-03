@@ -11,6 +11,7 @@ import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 
@@ -41,6 +42,8 @@ export function FriendsPage() {
             </ListGroup>
           </section>
         )}
+
+        <FriendSuggestions />
 
         <section className="flex flex-col gap-2">
           {friends.isError ? (

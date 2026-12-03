@@ -84,6 +84,48 @@ export async function respondFriendRequest(friendshipId: string, accept: boolean
   return data as RespondResult;
 }
 
+// ---- 可能認識的人、直接送好友邀請（02 I）----
+
+export interface FriendSuggestion {
+  userId: string;
+  displayName: string;
+  // 最多兩位共同好友的暱稱
+  mutualNames: string[];
+  // 共同好友不只兩位：畫面寫「等人」，不給人數
+  moreMutuals: boolean;
+}
+
+export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
+  const { data, error } = await supabase().rpc('friend_suggestions');
+  if (error) throw error;
+  return data.map((r) => ({
+    userId: r.user_id,
+    displayName: r.display_name,
+    mutualNames: r.mutual_names,
+    moreMutuals: r.more_mutuals,
+  }));
+}
+
+export async function dismissFriendSuggestion(userId: string): Promise<void> {
+  const { error } = await supabase().rpc('dismiss_friend_suggestion', { p_user_id: userId });
+  if (error) throw error;
+}
+
+export type SendFriendRequestResult = AcceptFriendLinkResult | 'too_many_pending';
+
+// 對朋友的朋友直接送好友邀請；對方要在好友頁確認（對方已經邀請過我時直接成為好友）
+export async function sendFriendRequest(userId: string): Promise<SendFriendRequestResult> {
+  const { data, error } = await supabase().rpc('send_friend_request', { p_user_id: userId });
+  if (error) throw error;
+  return data as SendFriendRequestResult;
+}
+
+// 新朋友自己拿掉歡迎卡片（連同留言、反應一起刪）
+export async function hideWelcomePost(postId: string): Promise<void> {
+  const { error } = await supabase().rpc('hide_welcome_post', { p_post_id: postId });
+  if (error) throw error;
+}
+
 // ---- 好友連結（已經是使用者的人之間加好友）----
 
 // 自己的好友連結 token：任何裝置讀到的都一樣；還沒有就由後端產生

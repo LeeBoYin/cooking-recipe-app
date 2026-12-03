@@ -76,11 +76,14 @@ export const TRACK_EVENTS = {
   'wish.cooked': {},
   'wish.deleted': {},
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
-  // （invite＝邀請連結、friend_link＝好友連結、qr＝掃 QR Code）
-  'friend.added': { via: e(['invite', 'friend_link', 'qr']) },
+  // （invite＝邀請連結、friend_link＝好友連結、qr＝掃 QR Code、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
+  'friend.added': { via: e(['invite', 'friend_link', 'qr', 'suggestion', 'welcome_card', 'person']) },
   'friend.muted': {},
   'friend.removed': {},
   'friend.blocked': {},
+  // 「可能認識的人」按 ×；新朋友自己拿掉歡迎卡片
+  'friend.suggestion_dismissed': {},
+  'welcome.hidden': {},
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},
