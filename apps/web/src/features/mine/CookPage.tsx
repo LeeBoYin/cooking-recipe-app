@@ -35,6 +35,7 @@ import { UsesBlock } from '../uses/UsesBlock.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { PhotoEditor } from '../record/PhotoEditor.tsx';
+import { TitleBlock } from '../record/TitleBlock.tsx';
 import { MAX_PHOTOS } from '../record/model.ts';
 import { usePhotos } from '../record/usePhotos.ts';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
@@ -431,20 +432,8 @@ function EditView({
         )}
       </div>
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.dishName')}
-          <input className={`${FIELD} h-12`} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.subtitle')}
-          <input
-            className={`${FIELD} h-12`}
-            value={subtitle}
-            maxLength={40}
-            placeholder={t('record.write.subtitlePlaceholder')}
-            onChange={(e) => setSubtitle(e.target.value.replace(/[\r\n]+/g, ' '))}
-          />
-        </label>
+        {/* 和發紀錄 5b 一樣的合併區塊：菜名（打字時有建議）與副標題 */}
+        <TitleBlock title={title} onTitle={setTitle} subtitle={subtitle} onSubtitle={setSubtitle} />
         <div className="flex flex-col gap-1">
           <label htmlFor="cook-edit-body" className="text-caption text-ink-muted">{t('record.write.body')}</label>
           <MultilineInput id="cook-edit-body" value={body} onChange={setBody} maxLength={bodyMax} placeholder={t('record.write.bodyPlaceholder')} />
