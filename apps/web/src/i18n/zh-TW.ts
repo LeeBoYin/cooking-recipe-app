@@ -180,7 +180,6 @@ export const zhTW = {
   "friendCode.rateLimited": "查太多次了，先休息一下，晚一點再試。",
   "friendCode.networkError": "網路好像斷了，等一下再試試看。",
   "friendCode.mine": "我的代號",
-  "friendCode.line": "好友代號",
   "friendCode.copy": "複製",
   "friendCode.copied": "已複製",
   "friendCode.copyFailed": "沒辦法複製，請自己記下來。",
