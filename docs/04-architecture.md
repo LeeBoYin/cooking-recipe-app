@@ -275,6 +275,8 @@ cooking-recipe-app/
   - 同一種錯誤在一小時內只記一筆並累加次數。
   - 排程、喚醒、孤兒照片檔掃描、背景工作放棄的每次結果也寫進來。
   - 保留 90 天。後台總覽列出最近的錯誤。
+  - 手機端分開記：畫面出錯（`render_error`，位置帶錯誤代號如 `boundary:react_300`）、程式檔載入失敗（`module_load_failed`、`module_preload_failed`、`script_load_failed`）、沒接住的錯誤與 Promise 錯誤（`unhandled_error`、`unhandled_rejection`）；位置只放代號，不放錯誤訊息。
+  - 最外層有 error boundary，出錯時顯示「出了點問題」與「重新載入」；啟動畫面超過 8 秒還在，顯示「重新載入」（內嵌在 `index.html`，不依賴 React 的程式檔）。
 - **理由**：Supabase 免費方案的日誌只保留很短的時間，手機端的錯誤也看不到；30 人規模自建一張表就夠，資料不離開自己的資料庫。
 
 ### ADR-22：參考連結由後端解析成統一鍵值

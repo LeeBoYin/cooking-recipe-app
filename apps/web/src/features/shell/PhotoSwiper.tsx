@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { rememberPhotoRatio } from '../../data/photoHints.ts';
 import { t } from '../../i18n/index.ts';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { Tag } from '../../ui/Tag.tsx';
@@ -36,7 +37,14 @@ export function PhotoSwiper({ paths, urls }: { paths: string[]; urls: Record<str
       >
         {paths.map((path) => (
           <span key={path} className="block size-full shrink-0 snap-center snap-always">
-            {urls?.[path] && <PinchZoomImage src={urls[path]} alt="" loading="lazy" draggable={false} className="size-full object-cover" />}
+            {urls?.[path] && <PinchZoomImage
+                src={urls[path]}
+                alt=""
+                loading="lazy"
+                draggable={false}
+                onLoad={(e) => rememberPhotoRatio(path, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                className="size-full object-cover"
+              />}
           </span>
         ))}
       </span>

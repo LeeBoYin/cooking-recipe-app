@@ -1,0 +1,33 @@
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportRenderError } from '../data/errors.ts';
+import { t } from '../i18n/index.ts';
+
+// 最外層的錯誤接住：畫面出錯時不留白頁，顯示「出了點問題」與「重新載入」，並把錯誤的種類記下來（不記內容）。
+// 放在所有 provider 外面，所以這裡不用任何 context。
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown, _info: ErrorInfo) {
+    reportRenderError(error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-bg px-8 text-center text-ink">
+        <p className="m-0 text-title font-bold">{t('error.boundary.title')}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-12 rounded-full border-0 bg-brand px-8 text-body font-bold text-on-brand"
+        >
+          {t('error.boundary.reload')}
+        </button>
+      </div>
+    );
+  }
+}

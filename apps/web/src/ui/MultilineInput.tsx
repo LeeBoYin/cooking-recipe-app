@@ -5,6 +5,15 @@ import { continueList } from './listEdit.ts';
 const MIN_HEIGHT = 96;
 const MAX_HEIGHT = 480;
 
+// 最近的可捲動祖先；找不到就是整個頁面（window）
+function nearestScroller(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+
 // 把輸入框的內容換成 next：只選取不一樣的那一段，用 execCommand 插入或刪除。回傳有沒有成功
 function applyNative(el: HTMLTextAreaElement, next: string): boolean {
   const prev = el.value;
@@ -53,14 +62,21 @@ export function MultilineInput(props: {
     }
   }, [props.value]);
 
-  // 隨內容長高
+  // 隨內容長高。量 scrollHeight 要先把高度設成 auto，那一瞬間頁面變短，瀏覽器會把捲動位置往上夾；
+  // 所以先記下捲動容器的位置，設完高度馬上還原，而且高度沒變就不重設
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const scroller = nearestScroller(el);
+    const top = scroller ? scroller.scrollTop : window.scrollY;
+    const prev = el.style.height;
     el.style.height = 'auto';
     // scrollHeight 不含邊框，border-box 要補上
     const border = el.offsetHeight - el.clientHeight;
-    el.style.height = `${fitHeight(el.scrollHeight + border, props.minHeight ?? MIN_HEIGHT, MAX_HEIGHT)}px`;
+    const next = `${fitHeight(el.scrollHeight + border, props.minHeight ?? MIN_HEIGHT, MAX_HEIGHT)}px`;
+    el.style.height = next === prev ? prev : next;
+    if (scroller) scroller.scrollTop = top;
+    else window.scrollTo(window.scrollX, top);
   }, [props.value, props.minHeight]);
 
   // 套用清單編輯的結果。先用 execCommand 在輸入框裡「打」出差異，這樣會進瀏覽器原生的復原堆疊；

@@ -5,7 +5,7 @@ import { currentUserId, getMyIdentity, getTextLimits, getMySettings, getRetentio
 import { LinkError, resolveLink } from './links.ts';
 import { track } from './track.ts';
 import { trackError } from './trackError.ts';
-import { getAvatar, replaceAvatar, signPhotoUrls } from './photos.ts';
+import { getAvatar, peekPhotoUrls, replaceAvatar, signPhotoUrls } from './photos.ts';
 
 export const queryKeys = {
   settings: ['me', 'settings'] as const,
@@ -30,13 +30,23 @@ export function useMyIdentity() {
   return useQuery({ queryKey: queryKeys.identity, queryFn: getMyIdentity });
 }
 
-// 照片的簽名網址（私有 bucket）。網址在這次開啟 App 期間重複使用
+// 照片的簽名網址（私有 bucket）。每個 path 的網址各自存在 signPhotoUrls 的快取，在這次開啟 App 期間重複使用，
+// 所以不同畫面抓同一張照片的組合不同，也拿到同一個網址（瀏覽器的圖片快取才用得上）。
+// 快取裡已經有的網址第一格就給（全部都有就不發請求），沒有的才批次去簽。
 export function usePhotoUrls(paths: string[]) {
   return useQuery({
     queryKey: queryKeys.photoUrls(paths),
     queryFn: () => signPhotoUrls(paths),
     enabled: paths.length > 0,
     staleTime: 60 * 60 * 1000,
+    initialData: () => {
+      const hit = peekPhotoUrls(paths);
+      return paths.length > 0 && paths.every((p) => hit[p]) ? hit : undefined;
+    },
+    placeholderData: () => {
+      const hit = peekPhotoUrls(paths);
+      return Object.keys(hit).length > 0 ? hit : undefined;
+    },
   });
 }
 
