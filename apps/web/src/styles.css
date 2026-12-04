@@ -244,6 +244,13 @@ html[data-vt='back']::view-transition-new(root) {
 :root[data-nav-hidden='true'] .sticky-motion {
   transition-timing-function: ease-in;
 }
+/* 「我」頁貼頂列的縮放（頭像縮小、簡介淡出）：和收起同一組 200ms */
+.me-bar-motion {
+  transition: height 200ms ease-out, width 200ms ease-out, max-height 200ms ease-out, opacity 200ms ease-out, scale 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-bar-motion { transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nav-motion,
   .toast-motion,

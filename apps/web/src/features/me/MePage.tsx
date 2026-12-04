@@ -10,6 +10,7 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { StickyBar, useScrolledAway } from '../shell/StickyBar.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 
@@ -26,6 +27,7 @@ export function MePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const input = useRef<HTMLInputElement>(null);
+  const compact = useScrolledAway();
   const [picked, setPicked] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -70,52 +72,68 @@ export function MePage() {
   return (
     <section className="flex flex-col gap-3.5">
       <h1 className="sr-only">{t('tab.me')}</h1>
-      <div className="flex items-center gap-3.5">
-        <button
-          type="button"
-          aria-label={t('me.avatar.change')}
-          disabled={setAvatar.isPending}
-          onClick={() => input.current?.click()}
-          className="relative size-[72px] shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60"
+      <StickyBar className="pointer-events-none h-[calc(16px+env(safe-area-inset-top)+72px+4px)]">
+        <div
+          className={`me-bar-motion pointer-events-auto flex items-center gap-3.5 bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${compact ? 'h-[calc(16px+env(safe-area-inset-top)+44px+4px)]' : 'h-[calc(16px+env(safe-area-inset-top)+72px+4px)]'}`}
         >
-          <Avatar photo={avatar.data} name={name} />
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand">
-            <Icon name="camera" size={16} />
-          </span>
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) setPicked(file);
-          }}
-        />
+          <button
+            type="button"
+            aria-label={t('me.avatar.change')}
+            disabled={setAvatar.isPending}
+            onClick={() => input.current?.click()}
+            className={`me-bar-motion relative shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60 ${compact ? 'size-11' : 'size-[72px]'}`}
+          >
+            <span
+              className={`me-bar-motion block size-[72px] origin-top-left ${compact ? 'scale-[0.6111]' : ''}`}
+            >
+              <Avatar photo={avatar.data} name={name} />
+            </span>
+            <span
+              className={`me-bar-motion absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand ${compact ? 'scale-0 opacity-0' : ''}`}
+            >
+              <Icon name="camera" size={16} />
+            </span>
+          </button>
+          <input
+            ref={input}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) setPicked(file);
+            }}
+          />
 
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="break-words text-bar">{name}</b>
-          {bio && <span className="break-words text-caption text-ink-muted">{bio}</span>}
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <b className="truncate text-bar">{name}</b>
+            {bio && (
+              <span
+                className={`me-bar-motion truncate text-caption text-ink-muted ${compact ? 'max-h-0 opacity-0' : 'max-h-5'}`}
+              >
+                {bio}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label={t('me.name.edit')}
+            onClick={startEdit}
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="edit" size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('me.settings')}
+            onClick={() => void navigate('/settings')}
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="gear" size={22} />
+          </button>
         </div>
-        <button
-          type="button"
-          aria-label={t('me.name.edit')}
-          onClick={startEdit}
-          className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-        >
-          <Icon name="edit" size={20} />
-        </button>
-        <button
-          type="button"
-          aria-label={t('me.settings')}
-          onClick={() => void navigate('/settings')}
-          className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-        >
-          <Icon name="gear" size={22} />
-        </button>
-      </div>
+      </StickyBar>
 
       <FriendCodeLine />
 
