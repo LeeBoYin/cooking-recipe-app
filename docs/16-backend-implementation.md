@@ -40,7 +40,7 @@
 | `pg_jsonschema` | 檢查內嵌 JSON 的格式 |
 | `pgroonga` | 搜尋一道菜與菜名的全文搜尋；不能用時退回 `pg_trgm` |
 | `pg_trgm` | 菜名對字典的相似度比對（`match_dish`、挑候選） |
-| `pgcrypto` | 邀請連結、好友連結的雜湊 |
+| `pgcrypto` | 邀請連結、好友代號的亂數；6 碼邀請碼的雜湊 |
 
 **金鑰與設定**
 
@@ -95,7 +95,8 @@
 | `friendships` | `id` | 兩位使用者（連動） | 二 |
 | `friend_preferences` | `(user_id, friend_id)` | 兩位使用者（連動） | 二 |
 | `blocks` | `(user_id, blocked_user_id)` | 兩位使用者（連動） | 二 |
-| `friend_links` | `user_id` | 本人（連動） | 二 |
+| `friend_codes` | `user_id` | 本人（連動） | 二 |
+| `friend_code_lookups` | `user_id` | 本人（連動） | 二 |
 | `friend_suggestion_dismissals` | `(user_id, dismissed_user_id)` | 兩位使用者（連動） | 二 |
 | `friend_request_declines` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
@@ -165,7 +166,8 @@
 | `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`） | — | 函式（`delete_comment`：留言的人、動態的作者） |
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
-| `friend_links` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
+| `friend_codes` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
+| `friend_code_lookups` | 沒有（只在函式裡判斷） | 函式 | — | 函式（查詢時順便清掉一天前的） |
 | `friend_suggestion_dismissals`、`friend_request_declines` | 沒有（只在函式裡判斷） | 函式 | 函式 | 函式 |
 | `notifications` | 本人 | 函式與觸發器 | 本人（只能改已讀） | 本人 |
 | `share_links` | 作者（公開頁由 `share` 函式以服務權限讀） | 作者 | 作者（撤銷） | 連動 |
@@ -220,11 +222,11 @@
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |
-| `my_friend_link`、`regenerate_friend_link` | 本人 | 好友連結：token 存在 `friend_links`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，任何裝置讀到同一條；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
-| `friend_link_preview` | 已登入的人 | 打開別人的好友連結時：`ok`、`self`、`friends`、`pending_sent`、`pending_received`、`invalid`（連結不存在、已換新、主人停用、有封鎖，一律 `invalid`，不讓人從結果猜出封鎖）；`invalid` 不給暱稱 |
-| `accept_friend_link` | 已登入的人 | 用連結加好友：建立 `pending`（`via = 'friend_link'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）；已經是好友、已經送出、自己的連結、無效各有結果代碼。被封鎖的人得到 `invalid`、不留下任何資料 |
+| `my_friend_code`、`regenerate_friend_code` | 本人 | 好友代號：存在 `friend_codes`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，撞號就重抽；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
+| `find_by_friend_code` | 已登入的人 | 用完整的代號找人（去掉空白、轉大寫後完全相同才算）：`ok`（附 `user_id`、暱稱、頭像）、`self`、`friends`、`pending_sent`、`pending_received`、`not_found`（代號不存在、已換新、對方停用、有封鎖，一律 `not_found`，不讓人從結果猜出封鎖）、`rate_limited`（每人每小時 20 次，記在 `friend_code_lookups`，不存查的代號） |
+| `send_friend_request_by_code` | 已登入的人 | 用代號送好友邀請：再查一次代號（不信任手機給的 `user_id`），建立 `pending`（`via = 'friend_code'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）。結果代碼和 `send_friend_request` 一樣，`not_found` 時不留下任何資料；不受「30 天內被刪除過」的限制 |
 | `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；依共同好友數排序（人數不回傳）。排除規則見 05 `FriendSuggestionDismissal` |
-| `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼和 `accept_friend_link` 一樣（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
+| `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
 | `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
 | `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
@@ -261,9 +263,9 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 使用者：檢查自己的邀請名額（自己發的、占名額的邀請裡，已接受加上還沒過期的待接受，不能超過 `app_config.invite_quota`，用完回 `invite_quota_used`）；兩者都檢查人數上限（已註冊加上還沒過期的待接受邀請，額滿回 `invite_capacity`）。建立邀請（管理員發的不占名額），回傳原始 token（只此一次，資料庫只存 SHA-256 雜湊）；14 天有效 |
+| `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 使用者：檢查自己的邀請名額（自己發的、占名額的邀請裡，已接受加上還沒過期的待接受，不能超過 `app_config.invite_quota`，用完回 `invite_quota_used`）；兩者都檢查人數上限（已註冊加上還沒過期的待接受邀請，額滿回 `invite_capacity`）。建立邀請（管理員發的不占名額），回傳 token；token 存在 `invites.token`（不重複），已接受或撤銷時清掉；14 天有效 |
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
-| `my_invites` | 本人 | 自己發出去、還沒過期的待接受邀請（建立時間、到期日，不含 token）與還剩幾個名額 |
+| `my_invites` | 本人 | 「我發出的邀請」的格子：自己發的、占名額的邀請裡，還沒過期的待接受（建立時間、到期日、token）與已接受（加入的日期、對方的 `user_id`、暱稱、頭像，彼此有封鎖時也照樣給名字與頭像，另外回 `blocked` 讓畫面不能點開），依建立時間排序；加上名額總數與全站是否額滿 |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
 | `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）、通知邀請者（`invitee_joined`），並建立歡迎卡片（`posts.kind = 'member_joined'`，作者是新朋友、場地是邀請者）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
@@ -351,6 +353,6 @@
 |------|------|
 | 階段一開始 | **清理**：拿掉食材、廚具、購物清單、廚房與家人、食譜與收藏、大廚的點子與對話、口味地圖、食材正規化相關的表、函式、Edge Functions（`ai` 的使用者任務一起拿掉）、字典（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、美國加州與日本的地區資料）、多語系的結構（字典的 `LocalizedText` 改成一般字串、語言與地區的設定、ICU MessageFormat；介面文字仍集中在一個檔案，不做語言切換）；正式與測試專案的內容清掉（食譜、食材、照片檔等），帳號保留：`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄留著，測試者不用重新註冊（動手前先告訴使用者） |
 | 階段一 | `dishes` 與字典匯入（含 `match_terms`）、`versions`、`cooks`、`cook_sources`（`ancestor`）、`ancestors` 與 `link`、`wishes`、`photos`（新的擁有者）、`cook_diffs` 與 `organize_cook`（AI 共用程式搬到 `_shared/ai/`）、`rate_counters`、`user_settings` 的新欄位；`save_cook`、`publish_cook`、`update_cook`、`star_cook`、`delete_cook`、`add_wish`、`my_dishes`、`version_history`；權限的自動化測試（只有本人的部分） |
-| 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、好友連結、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
+| 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、好友代號、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段四 | `share_links` 與 `share`、`push_subscriptions` 與 `push`、季節卡與食曆 |

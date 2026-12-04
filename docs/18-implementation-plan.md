@@ -115,6 +115,7 @@
 | [x] 2-14 | **好友搬到「我」**：「我」頁的好友區塊（「加好友」、待確認的好友邀請、好友清單，不顯示人數）；邀請朋友和好友連結合併成「加好友」，依朋友有沒有在用煮啥分兩段；沒有帳號的人打開好友連結時的說明；封鎖清單移到設定；舊的好友頁網址導到「我」 | Sonnet・medium | 02 I、M；09；17 第四節 |
 | [x] 2-15 | **正式網址與相對時間**：要給別人的網址（邀請、好友連結、分享紀錄）一律用 `VITE_PUBLIC_ORIGIN`（正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），檢查 Edge Functions 與 Supabase Auth 的網址設定；通知、留言、動態卡片的時間改成相對時間（剛剛、5 分鐘前、昨天、3 天前、12月3日），只有日期的用今天、昨天、前天 | Sonnet・medium | 02 G、J、K、L；17 第四節 |
 | [x] 2-16 | **空畫面的插圖**：先畫樣稿給使用者挑風格，再套用到動態、通知、想做（加「新增想做」的按鈕）、我的菜、草稿、好友清單；用 inline SVG、顏色跟著深淺色 | Opus 畫樣稿，再 Sonnet・medium | 12 第四節；17 |
+| [ ] 2-17 | **好友代號與我發出的邀請**：拿掉好友連結與 QR Code（資料表、函式、頁面，舊的 `/friend/…` 導到加好友頁）；`friend_codes`、`friend_code_lookups` 與 `my_friend_code`、`regenerate_friend_code`、`find_by_friend_code`、`send_friend_request_by_code`（含限速與封鎖當作找不到的權限測試）；邀請改存 token（還沒用的舊邀請沒有 token，整批撤銷），`my_invites` 回傳格子需要的資料；加好友頁改成輸入代號與「我發出的邀請」格子；「我」頁顯示好友代號 | Sonnet・high | 02 I、M；04 ADR-14、16；05；09；14；16；17 |
 
 ---
 

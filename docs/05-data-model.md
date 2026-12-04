@@ -437,7 +437,7 @@ interface Friendship {                // 雙向好友，一組好友只存一筆
   userHighId: string;
   status: 'pending' | 'accepted';     // 點邀請連結註冊的直接是 accepted
   requestedBy: string;
-  via: 'invite' | 'friend_link' | 'suggestion';   // 怎麼成為好友的；suggestion：直接送給朋友的朋友（可能認識的人、歡迎卡片、個人小卡）
+  via: 'invite' | 'friend_code' | 'suggestion';   // 怎麼成為好友的；suggestion：直接送給朋友的朋友（可能認識的人、歡迎卡片、個人小卡）
   createdAt: Instant;
   acceptedAt?: Instant;
 }
@@ -457,18 +457,23 @@ interface Block {
 
 - **封鎖**時同時刪除兩人的好友關係（含還沒接受的）；之後對方不能再加好友。被封鎖的人不會收到通知。
 - **移除好友**直接刪除那一筆，不通知對方；看得到什麼由可見範圍的函式重新判斷，不用另外處理資料。
-- 好友連結的 token 存在獨立的 `FriendLink`，只有本人讀得到自己的那一列，朋友、陌生人、後台都讀不到；每人一條固定的連結，任何裝置看到的都一樣，QR Code 也是同一條。
+- 好友代號存在獨立的 `FriendCode`，只有本人讀得到自己的那一列，朋友、陌生人、後台都讀不到；別人只能經查詢函式用完整的代號找到人，不能列出或比對相近的代號。
 
 ```ts
-interface FriendLink {               // 好友連結，每人一條
+interface FriendCode {               // 好友代號，每人一組
   userId: string;
-  token: string;                      // 存本身、不只存雜湊（任何裝置都要看得到同一條連結與 QR Code）；重新產生時換新的、舊的立刻失效
+  code: string;                       // 6 碼，字元 ABCDEFGHJKMNPQRSTUVWXYZ23456789，存大寫、全站不重複；註冊時產生，重新產生時換新的、舊的立刻失效
   createdAt: Instant;
   updatedAt: Instant;
 }
+
+interface FriendCodeLookup {          // 查代號的紀錄，只用來限速；不存查的代號
+  userId: string;
+  createdAt: Instant;
+}
 ```
 
-連結只能送出好友邀請，對方還要確認，所以 token 不另外雜湊。
+代號只能送出好友邀請，對方還要確認，所以不另外雜湊。查詢限速：每人每小時 20 次，超過的先擋下；紀錄只留一天。
 
 ```ts
 interface FriendSuggestionDismissal { // 「可能認識的人」按了 ×：之後不再列出這個人
@@ -616,7 +621,7 @@ interface Invite {
   id: string;
   note?: string;                      // 管理員發的才有
   plan: 'free' | 'plus';              // 使用者發的邀請固定 'free'
-  tokenHash: string;                  // 只存雜湊；連結只在產生當下顯示一次
+  token: string;                      // 存連結本身，只有發的人讀得到（04 ADR-14）；accepted 或 revoked 後清掉
   status: 'pending' | 'accepted' | 'revoked';   // 過期由 expiresAt 判斷，不存
   invitedBy: string;                  // 產生邀請的人（管理員或使用者）
   countsTowardQuota: boolean;         // 使用者發的為 true；管理員在後台發的為 false
