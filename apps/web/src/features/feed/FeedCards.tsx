@@ -3,12 +3,16 @@ import { getIdentityName } from '../../data/account.ts';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
+import { useSession } from '../../data/auth.ts';
+import { CookError } from '../../data/cooks.ts';
 import { hideWelcomePost } from '../../data/friends.ts';
-import { useAvatar } from '../../data/hooks.ts';
+import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
+import { setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { PersonCard } from '../friends/PersonCard.tsx';
@@ -86,6 +90,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         className="flex flex-col gap-2 text-ink no-underline"
       >
         <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
+        {item.fromWish && <span className="text-small text-ink-muted">{t('feed.wish.cookedFrom')}</span>}
         <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
         <span className="break-words">
           <b className="text-card-title">{item.title}</b>
@@ -98,22 +103,111 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   );
 }
 
-// 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後接上那一筆紀錄「做出來了：薑母鴨」
+// 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後多一個「做出來了 →」連到那一筆紀錄
+// （那一筆在動態上是一般的紀錄卡）。自己的想做動態有「⋯」：編輯動態的話、不分享了
 function WishCard({ item }: { item: FeedWishItem }) {
+  const self = useSession()?.user.id === item.authorId;
+  const [menu, setMenu] = useState(false);
+  const [edit, setEdit] = useState(false);
   return (
     <article className="flex flex-col gap-2">
-      <AuthorRow item={item}>
-        <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
-      </AuthorRow>
+      <span className="flex items-center">
+        <span className="min-w-0 flex-1">
+          <AuthorRow item={item}>
+            <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
+          </AuthorRow>
+        </span>
+        {self && (
+          <button
+            type="button"
+            aria-label={t('feed.wish.more')}
+            onClick={() => setMenu(true)}
+            className="grid size-10 shrink-0 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="more" size={20} />
+          </button>
+        )}
+      </span>
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
       {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
       {item.cooked && (
-        <Link to={`/cook/${item.cooked.cookId}`} className="text-caption text-ink no-underline">
-          <b>{t('feed.wish.cooked', { dish: item.cooked.title })}</b>
+        <Link to={`/cook/${item.cooked.cookId}`} className="self-start py-1 text-list font-bold text-ink no-underline">
+          {t('feed.wish.cooked')}
         </Link>
       )}
       <CardSocial item={item} preview />
+      {menu && (
+        <WishMenuSheet
+          wishId={item.postId}
+          onEdit={() => setEdit(true)}
+          onClose={() => setMenu(false)}
+        />
+      )}
+      {edit && <WishTextSheet wishId={item.postId} initial={item.shareText ?? ''} onClose={() => setEdit(false)} />}
     </article>
+  );
+}
+
+function useWishFeedRefresh() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+    void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+  };
+}
+
+function WishMenuSheet({ wishId, onEdit, onClose }: { wishId: string; onEdit: () => void; onClose: () => void }) {
+  const toast = useToast();
+  const refresh = useWishFeedRefresh();
+  const unshare = useMutation({
+    mutationFn: () => setWishShared(wishId, false),
+    onSuccess: () => {
+      toast(t('feed.wish.unshared'));
+      refresh();
+    },
+    onError: () => toast(t('wish.error.generic')),
+  });
+  return (
+    <Sheet label={t('feed.wish.more')} onClose={onClose} locked={unshare.isPending}>
+      {(close) => (
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" disabled={unshare.isPending} onClick={() => { close(); onEdit(); }}>
+            {t('feed.wish.editText')}
+          </Button>
+          <Button variant="secondary" className="!text-error" disabled={unshare.isPending} onClick={() => unshare.mutate(undefined, { onSuccess: close })}>
+            {t('feed.wish.unshare')}
+          </Button>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: string; onClose: () => void }) {
+  const toast = useToast();
+  const refresh = useWishFeedRefresh();
+  const max = useTextLimit('wish_share_text');
+  const [text, setText] = useState(initial);
+  const save = useMutation({
+    mutationFn: () => setWishShared(wishId, true, text.trim()),
+    onSuccess: () => {
+      toast(t('wish.shareSheet.saved'));
+      refresh();
+    },
+    onError: (e) => toast(e instanceof CookError && e.code === 'text_too_long' ? t('wish.error.tooLong') : t('wish.error.generic')),
+  });
+  return (
+    <Sheet label={t('feed.wish.editTitle')} onClose={onClose} size="tall" locked={save.isPending}>
+      {(close) => (
+        <div className="flex flex-col gap-3">
+          <h2 className="m-0 text-card-title font-bold">{t('feed.wish.editTitle')}</h2>
+          <MultilineInput label={t('wish.shareText.label')} value={text} maxLength={max} placeholder={t('wish.shareText.placeholder')} onChange={setText} />
+          <Button disabled={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: close })}>
+            {save.isPending ? t('common.loading') : t('wish.shareSheet.save')}
+          </Button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
