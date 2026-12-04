@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAvatar } from '../../data/hooks.ts';
-import { listFriendRequests, listFriends, respondFriendRequest, type Friend, type FriendRequest } from '../../data/friends.ts';
+import { listFriendRequests, listFriendSuggestions, listFriends, respondFriendRequest, type Friend, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
@@ -14,7 +14,7 @@ import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
-import { FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
+import { FRIENDS_KEY, REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean };
 
@@ -24,13 +24,16 @@ export function FriendsSection() {
   const navigate = useNavigate();
   const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
   const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
+  const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   const [target, setTarget] = useState<Target | null>(null);
+  // 上面還有「好友邀請」或「可能認識的人」時，好友清單才需要小標題把自己分出來
+  const hasOtherGroups = (requests.data?.length ?? 0) > 0 || (suggestions.data?.length ?? 0) > 0;
 
   return (
     <section id="friends" aria-labelledby="friends-heading" className="flex scroll-mt-4 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id="friends-heading" className="m-0 text-bar font-bold">{t('friends.title')}</h2>
-        <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('friends.add')}</Button>
+        <Button variant="outline" size="md" onClick={() => void navigate('/add-friend')}>{t('friends.add')}</Button>
       </div>
 
       {requests.data && requests.data.length > 0 && (
@@ -51,7 +54,7 @@ export function FriendsSection() {
       <FriendSuggestions />
 
       <div className="mt-3 flex flex-col gap-2">
-        <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h3>
+        {hasOtherGroups && <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h3>}
         {friends.isError ? (
           <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
         ) : !friends.data ? (
