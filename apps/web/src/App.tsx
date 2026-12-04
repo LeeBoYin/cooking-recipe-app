@@ -12,6 +12,7 @@ import { RecordEntry } from './features/record/RecordEntry.tsx';
 import { RecordPage } from './features/record/RecordPage.tsx';
 import { NotificationsPage } from './features/notifications/NotificationsPage.tsx';
 import { CookRoute } from './features/feed/CookRoute.tsx';
+import { PostPage } from './features/feed/PostPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
@@ -74,6 +75,7 @@ const signedInRoutes = (
         <Route path="invite-friends" element={<Navigate to="/add-friend" replace />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookRoute />} />
+        <Route path="post/:id" element={<PostPage />} />
       </Route>
       <Route element={<AppShell />}>
         <Route index element={<FeedPage />} />

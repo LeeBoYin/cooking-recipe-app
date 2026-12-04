@@ -25,27 +25,30 @@ import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { CommentsSheet } from '../social/Comments.tsx';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
+import { SocialSection } from '../social/SocialSection.tsx';
 
 type Urls = Record<string, string> | undefined;
 
 // 17 畫面 1 的動態卡片：依 kind 分開（之後多一種動態就在這裡多一種）。
 // 每張卡片底下是反應列與留言數（點了開留言面板）。
-export function FeedCard({ item, urls }: { item: FeedItem; urls: Urls }) {
+// inPage：單一動態頁（/post/:id）用同一張卡片，底下改成反應列與全部留言
+export function FeedCard({ item, urls, inPage }: { item: FeedItem; urls: Urls; inPage?: boolean }) {
   switch (item.kind) {
     case 'cook':
       return <CookCard item={item} urls={urls} />;
     case 'wish':
-      return <WishCard item={item} />;
+      return <WishCard item={item} inPage={inPage} />;
     case 'member_joined':
-      return <WelcomeCard item={item} />;
+      return <WelcomeCard item={item} inPage={inPage} />;
   }
 }
 
 // 卡片底下的反應列；留言數與最新一則留言（分享的想做才顯示預覽）點了都開留言面板
-function CardSocial({ item, preview }: { item: FeedItem; preview?: boolean }) {
+function CardSocial({ item, preview, inPage }: { item: FeedItem; preview?: boolean; inPage?: boolean }) {
   const [open, setOpen] = useState(false);
   const social = usePostSocial(item.postId);
   const latest = social.data?.latestComment;
+  if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} />;
   return (
     <>
       <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} />
@@ -105,7 +108,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
 
 // 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後多一個「做出來了 →」連到那一筆紀錄
 // （那一筆在動態上是一般的紀錄卡）。自己的想做動態有「⋯」：編輯動態的話、不分享了
-function WishCard({ item }: { item: FeedWishItem }) {
+function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   const self = useSession()?.user.id === item.authorId;
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -135,7 +138,7 @@ function WishCard({ item }: { item: FeedWishItem }) {
           {t('feed.wish.cooked')}
         </Link>
       )}
-      <CardSocial item={item} preview />
+      <CardSocial item={item} preview inPage={inPage} />
       {menu && (
         <WishMenuSheet
           wishId={item.postId}
@@ -153,6 +156,7 @@ function useWishFeedRefresh() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: ['wishes'] });
     void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+    void queryClient.invalidateQueries({ queryKey: ['post-card'] });
   };
 }
 
@@ -213,7 +217,7 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
 
 // 歡迎新朋友（02 G）：「小明加入了，是阿美邀請的」。看的人還不是新朋友的好友時多一句「你也認識小明嗎？」和「加好友」；
 // 新朋友自己看到「你加入了…」，可以從「⋯」拿掉
-function WelcomeCard({ item }: { item: FeedWelcomeItem }) {
+function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean }) {
   const self = item.relation === 'self';
   const avatar = useAvatar(item.authorId);
   const [card, setCard] = useState(false);
@@ -265,7 +269,7 @@ function WelcomeCard({ item }: { item: FeedWelcomeItem }) {
       {card && !self && (
         <PersonCard userId={item.authorId} name={item.authorName} already={sent ? 'sent' : undefined} via="person" onSent={() => setSent(true)} onClose={() => setCard(false)} />
       )}
-      <CardSocial item={item} />
+      <CardSocial item={item} inPage={inPage} />
       {menu && <HideWelcomeSheet postId={item.postId} onClose={() => setMenu(false)} />}
     </article>
   );
@@ -280,6 +284,7 @@ function HideWelcomeSheet({ postId, onClose }: { postId: string; onClose: () => 
       track('welcome.hidden');
       toast(t('feed.welcome.hidden'));
       void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+      void queryClient.invalidateQueries({ queryKey: ['post-card'] });
     },
     onError: () => toast(t('friends.actionFailed')),
   });

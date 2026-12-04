@@ -104,7 +104,8 @@
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
-| `notifications` | `id` | `user_id`（連動）；`post_id`（連動） | 二 |
+| `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆） | 二 |
+| `reaction_notices` | `post_id`、`actor_id` | `post_id`、`actor_id`（連動） | 二。記「誰對哪一則動態通知過反應」，同一個人對同一則只通知一次（取消再按、按別種都不再通知）；App 完全讀不到，只有 `toggle_reaction` 用 |
 
 ### 只在後端
 
@@ -218,6 +219,8 @@
 |------|---------|-------|
 | `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給） |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
+| `toggle_reaction` | 看得到動態的人 | 按或取消一種反應；第一次按（這個人對這則動態從沒通知過）時通知動態的作者（`reaction`，依 `notification_merge_minutes` 合併進還沒讀的同一則）；自己按自己的、有封鎖、作者看不到、作者關掉這一類時不通知（關掉期間不記下，打開之後再按仍會通知） |
+| `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
 | `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則；通知動態的作者（`comment`，依 `notification_merge_minutes` 合併進還沒讀的同一則）或被回覆的人（`comment_reply`）；自己留言不通知自己 |
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
 | `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、留言數、最新一則留言；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
@@ -234,7 +237,7 @@
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
-| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`、`post_title`、`read_at`、`updated_at`；關聯的動態看不到、或動作的人全是被封鎖的通知不回傳 |
+| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
 | `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
 | `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
@@ -288,7 +291,7 @@
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
-| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致。紀錄只有數量 |
+| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`）。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
 | `maintenance` | 只有排程 | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片） |
 
@@ -315,7 +318,8 @@
 | `notifications` 新增 | `notifications_rules`（BEFORE INSERT）：收件人關掉那一類（`user_settings.notify`）、動作的人和收件人封鎖了彼此、自己通知自己，一律不建立 |
 | `notifications` 新增、合併更新 | Realtime 推給收件人，動態頂端的鈴鐺重新判斷圓點（進通知頁後消失） |
 | `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次） |
-| `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者；作者看不到這一筆（私人、場地）時不通知 |
+| `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者，`post_id` 是作者被接著做的那一筆、`target_cook_id` 是新發佈的這一筆；作者看不到這一筆（私人、場地）時不通知 |
+| `reactions` 新增（經 `toggle_reaction`） | `reaction`：通知動態的作者，見 `toggle_reaction` |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
 | `admin_audit_logs` 修改、刪除 | 擋下 |
 

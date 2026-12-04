@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"read_at": string | null,"type": string,"updated_at": string,"user_id": string
+                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -524,6 +524,12 @@ isOneToOne: false
       columns: ["post_id"]
 isOneToOne: false
       referencedRelation: "posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_target_cook_id_fkey"
+      columns: ["target_cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
       referencedColumns: ["id"]
     }
                   ]
@@ -602,6 +608,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reaction_notices": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"post_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"post_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"post_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reaction_notices_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "posts"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reactions": {
                   Row: {
@@ -1038,11 +1064,16 @@ isOneToOne: false
                            },
 "my_notifications":
 { Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
-              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"read_at": string,"type": string,"updated_at": string
+              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
             }[]
                            },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
+                           },
+"post_card":
+{ Args: { "p_post_id": string }; Returns: {
+              "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
+            }[]
                            },
 "post_social":
 { Args: { "p_post_ids": (string)[] }; Returns: {

@@ -4,7 +4,7 @@ import { actorLabel, notificationTarget, notificationText } from './Notification
 
 const base: NotificationItem = {
   id: 'n1', type: 'comment', actorNames: ['阿傑'], actorCount: 1, itemCount: 1,
-  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', read: false, updatedAt: '2026-12-03T00:00:00Z',
+  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, read: false, updatedAt: '2026-12-03T00:00:00Z',
 };
 
 describe('通知文字', () => {
@@ -19,9 +19,16 @@ describe('通知文字', () => {
     expect(notificationText({ ...base, type: 'friend_request', postId: null, postTitle: null })).toBe('阿傑想加你好友');
     expect(notificationText({ ...base, postTitle: null })).toBe('阿傑在你的這道菜留言');
   });
-  it('點了去哪裡', () => {
-    expect(notificationTarget(base)).toBe('/cook/p1');
+  it('反應通知與歡迎卡片的句子', () => {
+    expect(notificationText({ ...base, type: 'reaction', actorNames: ['阿傑', '小明'], actorCount: 3 })).toBe('阿傑、小明等人對你的紅燒肉按了反應');
+    expect(notificationText({ ...base, postKind: 'member_joined', postTitle: null })).toBe('阿傑在你的歡迎卡片留言');
+    expect(notificationText({ ...base, type: 'reaction', postKind: 'member_joined', postTitle: null })).toBe('阿傑對你的歡迎卡片按了反應');
+  });
+  it('點了去哪裡（規則在 packages/core，這裡確認通知中心接對了）', () => {
+    expect(notificationTarget(base)).toBe('/cook/p1#comments');
     expect(notificationTarget({ ...base, type: 'friend_request', postId: null, postKind: null })).toBe('/me#friends');
-    expect(notificationTarget({ ...base, postKind: 'wish' })).toBe('/');
+    expect(notificationTarget({ ...base, postKind: 'wish' })).toBe('/post/p1#comments');
+    expect(notificationTarget({ ...base, type: 'continued_your_cook', targetCookId: 'c9' })).toBe('/cook/c9');
+    expect(notificationTarget({ ...base, type: 'reaction' })).toBe('/cook/p1');
   });
 });

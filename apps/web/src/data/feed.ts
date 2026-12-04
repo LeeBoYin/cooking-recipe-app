@@ -85,6 +85,37 @@ interface WelcomePayload {
   relation: WelcomeRelation;
 }
 
+function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
+  return {
+    ...base,
+    kind: 'wish',
+    title: w.title,
+    shareText: w.share_text,
+    ancestor: w.ancestor,
+    cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
+  };
+}
+
+function toWelcomeItem(base: FeedBase, m: WelcomePayload): FeedWelcomeItem {
+  return { ...base, kind: 'member_joined', inviterId: m.inviter_id, inviterName: m.inviter_name ?? '', relation: m.relation };
+}
+
+// 單一動態頁（02 G）：一則分享的想做、一張歡迎卡片。看不到（刪除、不分享了、封鎖）、不存在、是紀錄，都回 null
+export async function loadPostCard(postId: string): Promise<FeedItem | null> {
+  const { data, error } = await supabase().rpc('post_card', { p_post_id: postId });
+  if (error) {
+    // 網址上的編號格式不對：和不存在一樣
+    if (error.code === '22P02') return null;
+    throw error;
+  }
+  const r = data[0];
+  if (!r) return null;
+  const base = { postId: r.post_id, authorId: r.author_id, authorName: r.author_name ?? '', publishedAt: r.published_at };
+  if (r.kind === 'wish' && r.wish) return toWishItem(base, r.wish as unknown as WishPayload);
+  if (r.kind === 'member_joined' && r.member_joined) return toWelcomeItem(base, r.member_joined as unknown as WelcomePayload);
+  return null;
+}
+
 export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_SIZE): Promise<FeedPage> {
   const { data, error } = await supabase().rpc('feed_page', {
     p_before_published_at: cursor?.publishedAt,
@@ -105,18 +136,9 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
       const c = r.cook as unknown as CookPayload;
       items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true });
     } else if (r.kind === 'wish' && r.wish) {
-      const w = r.wish as unknown as WishPayload;
-      items.push({
-        ...base,
-        kind: 'wish',
-        title: w.title,
-        shareText: w.share_text,
-        ancestor: w.ancestor,
-        cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
-      });
+      items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {
-      const m = r.member_joined as unknown as WelcomePayload;
-      items.push({ ...base, kind: 'member_joined', inviterId: m.inviter_id, inviterName: m.inviter_name ?? '', relation: m.relation });
+      items.push(toWelcomeItem(base, r.member_joined as unknown as WelcomePayload));
     }
   }
 

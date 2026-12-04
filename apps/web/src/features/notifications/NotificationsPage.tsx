@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { notificationPath } from '@zhusha/core';
 import type { NotificationItem } from '../../data/notifications.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
@@ -21,23 +22,23 @@ export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'
 
 export function notificationText(n: NotificationItem): string {
   const who = actorLabel(n);
-  const dish = n.postTitle ?? t('notifications.thisDish');
+  // 歡迎卡片沒有菜名
+  const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : 'notifications.thisDish');
   switch (n.type) {
     case 'wish_your_cook': return t('notifications.wish_your_cook', { who, dish });
     case 'continued_your_cook': return t('notifications.continued_your_cook', { who, dish });
     case 'adopted_your_cook': return t('notifications.adopted_your_cook', { who, dish });
     case 'comment': return t('notifications.comment', { who, dish });
     case 'comment_reply': return t('notifications.comment_reply', { who, dish });
+    case 'reaction': return t('notifications.reaction', { who, dish });
     case 'invitee_joined': return t('notifications.invitee_joined', { who });
     case 'friend_request': return t('notifications.friend_request', { who });
   }
 }
 
-// 點了去哪裡：朋友相關進「我」的好友區塊；紀錄進一筆紀錄；其他回動態
+// 點了去哪裡：和推播共用 packages/core 的規則（02 K〈點了去哪裡〉）
 export function notificationTarget(n: NotificationItem): string {
-  if (n.type === 'friend_request' || n.type === 'invitee_joined') return '/me#friends';
-  if (n.postId && n.postKind === 'cook') return `/cook/${n.postId}`;
-  return '/';
+  return notificationPath(n);
 }
 
 // 通知中心（02 K）：新的在前；沒讀的有 brand 圓點，不顯示數字。點一則就標成已讀並前往
