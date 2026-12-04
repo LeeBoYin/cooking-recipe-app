@@ -63,6 +63,7 @@
 | 推播：iPhone 沒安裝 | iPhone Safari（沒加到主畫面）：說明面板改成引導加到主畫面；設定頁的「在這支手機收通知」點了出現加到主畫面的教學 |
 | 推播：雲端送出 | 測試專案的 `push` 函式實際送出（確認 Apple、Google 的推播服務都回成功）、關掉的類別不推、被封鎖的人不推、`push_subscriptions` 的失效清理（卸載 App 後再觸發一次推播，訂閱被刪） |
 | Google 註冊認領邀請 | 測試站用另一個 Google 帳號從邀請連結註冊，確認成為好友、出現歡迎卡片 |
+| 連結預覽卡片（分享圖） | 部署預覽與測試站用爬蟲會抓的 HTML 確認 `og:image`、`og:url` 是測試站的絕對網址、圖檔 200；正式台上線後真機把連結貼到 LINE：大圖卡片正確、字標沒被裁。LINE 會快取預覽，要重看可用 LINE 的 Page Poker 清快取 |
 | 邀請連結在 LINE 的預覽與開啟 | 真機把邀請連結貼到 LINE：預覽卡片、`openExternalBrowser=1` 改用手機瀏覽器開（步驟在 `spikes/README.md` 第 16 節） |
 | 系統分享選單 | 真機從邀請頁與一筆紀錄的「分享」叫出系統分享選單，傳到 LINE（步驟在 `spikes/README.md` 第 13 節） |
 | 雲端的 Realtime | 測試站兩個帳號互相留言，鈴鐺的圓點即時出現與消失；本機要用 `supabase status` 的 JWT 格式 anon key 才連得上 |

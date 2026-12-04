@@ -1,13 +1,26 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
-export default defineConfig({
+// index.html 的 og:url、og:image 要絕對網址：把 %VITE_PUBLIC_ORIGIN% 換成該部署情境的網址（netlify.toml），
+// 沒設（本機、CI 建置）時用正式網址，免得 HTML 裡留著沒換掉的 %...%。
+const PRODUCTION_ORIGIN = 'https://tsu-siann.today';
+function publicOriginInHtml(mode: string): Plugin {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const origin = (process.env.VITE_PUBLIC_ORIGIN || env.VITE_PUBLIC_ORIGIN || PRODUCTION_ORIGIN).trim().replace(/\/+$/, '');
+  return {
+    name: 'public-origin-in-html',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%VITE_PUBLIC_ORIGIN%', origin) },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   // 錯誤紀錄用：回報時附上 App 版本
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
+    publicOriginInHtml(mode),
     react(),
     tailwindcss(),
     VitePWA({
@@ -37,7 +50,7 @@ export default defineConfig({
         // 只預先快取 App 本身；資料一律即時向雲端讀取，不做離線（04 ADR-02）
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         // 管理後台的程式碼（02 L、04 ADR-15）只有管理員進 /admin 才下載，不放進預先快取
-        globIgnores: ['**/admin-*.js', '**/push-sw.js'],
+        globIgnores: ['**/admin-*.js', '**/og-v*.png', '**/push-sw.js'],
         // 推播：收 push 與 notificationclick（public/push-sw.js）
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
@@ -56,4 +69,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -1,3 +1,7 @@
 # Netlify 預設把 .webmanifest 當成 application/octet-stream，iOS 會讀不到
 /manifest.webmanifest
   Content-Type: application/manifest+json
+
+# 分享圖：檔名帶版本（換圖就換檔名），可以放心長期快取；LINE 與 Facebook 的爬蟲也會抓
+/og-v*.png
+  Cache-Control: public, max-age=31536000, immutable
