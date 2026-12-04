@@ -10,7 +10,6 @@ import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
-import { FirstCookCard } from './FirstCookCard.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 
 const NAME_MAX = 20;
@@ -174,7 +173,6 @@ export function MePage() {
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
 
-      <FirstCookCard />
 
       <FriendsSection />
 

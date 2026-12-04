@@ -34,7 +34,7 @@ describe('validateEvent', () => {
     bad('wish.add', { entry: 'manual' });
     ok('settings.changed', { key: 'theme' });
     bad('settings.changed', { key: 'theme', value: 'dark' });
-    ok('onboarding.step', { step: 'first_cook', action: 'skip' });
+    ok('onboarding.step', { step: 'inviter_cooks', action: 'skip' });
     ok('error', { kind: 'link_fetch' });
     bad('error', { kind: 'ai_blocked' });
   });

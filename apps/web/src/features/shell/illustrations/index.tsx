@@ -92,3 +92,42 @@ export function FriendsIllustration({ className }: IllustrationProps) {
     </Art>
   );
 }
+
+// 歡迎卡 1：朋友真的做過的菜（桌上的菜、碗、旁邊的人頭像、品牌色的書籤）
+export function WelcomeFriendsIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="0 0 160 110" className={className ?? 'w-[60%]'}>
+      <path {...ink} d="M30 18 c26 -1 58 1 86 -1 c1 24 -1 52 1 76 c-28 1 -58 -1 -87 1 c-1 -24 1 -52 0 -76 z" />
+      <path {...ink} d="M46 66 c10 -1 34 1 42 0 c0 14 -8 22 -21 23 c-13 0 -21 -9 -21 -23 z M50 66 c3 -7 10 -9 16 -5 c6 -5 15 -2 18 5" />
+      <path {...ink} d="M60 52 c-3 -4 3 -6 0 -11 M72 52 c-3 -4 3 -6 0 -11" />
+      <circle {...ink} cx={132} cy={34} r={9} />
+      <path {...ink} d="M118 60 c2 -10 26 -10 28 0" />
+      <path {...brand} d="M100 16 l0 22 l7 -6 l7 6 l0 -22" />
+    </Art>
+  );
+}
+
+// 歡迎卡 2：每做一次，就記一筆（疊著的紀錄卡、熱騰騰的碗、品牌色的星星）
+export function WelcomeRecordIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="0 0 160 110" className={className ?? 'w-[60%]'}>
+      <path {...ink} d="M34 30 c22 -3 44 -2 64 -4 c3 20 4 44 6 62 c-20 3 -42 3 -63 5 c-3 -20 -4 -44 -7 -63 z" />
+      <path {...ink} d="M50 24 c22 -1 46 1 66 -1 c1 22 -1 46 1 64 c-22 1 -44 -1 -66 1 c-1 -22 1 -44 -1 -64 z" />
+      <path {...ink} d="M62 62 c10 -1 30 1 38 0 c0 12 -7 19 -19 20 c-12 0 -19 -8 -19 -20 z M66 62 c3 -6 9 -8 14 -4 c5 -4 13 -2 16 4" />
+      <path {...ink} d="M76 48 c-3 -4 3 -6 0 -10 M88 48 c-3 -4 3 -6 0 -10" />
+      <path {...brand} d="M128 22 l4 9 l10 1 l-7 7 l2 10 l-9 -5 l-9 5 l2 -10 l-7 -7 l10 -1 z" />
+    </Art>
+  );
+}
+
+// 歡迎卡 3：接著朋友的版本做（兩碗飯傳下去，第三碗是自己的版本）
+export function WelcomeLineageIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="0 0 160 110" className={className ?? 'w-[60%]'}>
+      <path {...ink} d="M14 60 c8 -1 24 1 30 0 c0 11 -6 17 -15 17 c-9 0 -15 -6 -15 -17 z M64 60 c8 -1 24 1 30 0 c0 11 -6 17 -15 17 c-9 0 -15 -6 -15 -17 z" />
+      <path {...brand} d="M114 60 c8 -1 24 1 30 0 c0 11 -6 17 -15 17 c-9 0 -15 -6 -15 -17 z M124 52 c-3 -4 3 -6 0 -10 M134 52 c-3 -4 3 -6 0 -10" />
+      <path {...ink} d="M34 46 c6 -14 20 -14 26 -2 M84 46 c6 -14 20 -14 26 -2 M56 40 l4 4 l-5 3 M106 40 l4 4 l-5 3" />
+      <path {...ink} d="M10 90 c46 2 94 -1 140 1" />
+    </Art>
+  );
+}
