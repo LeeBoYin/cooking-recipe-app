@@ -111,7 +111,14 @@ export async function dismissFriendSuggestion(userId: string): Promise<void> {
   if (error) throw error;
 }
 
-export type SendFriendRequestResult = AcceptFriendLinkResult | 'too_many_pending';
+export type SendFriendRequestResult =
+  | 'requested'
+  | 'befriended'
+  | 'already_friends'
+  | 'already_requested'
+  | 'self'
+  | 'invalid'
+  | 'too_many_pending';
 
 // 對朋友的朋友直接送好友邀請；對方要在「我」的好友區塊確認（對方已經邀請過我時直接成為好友）
 export async function sendFriendRequest(userId: string): Promise<SendFriendRequestResult> {
@@ -126,74 +133,63 @@ export async function hideWelcomePost(postId: string): Promise<void> {
   if (error) throw error;
 }
 
-// ---- 好友連結（已經是使用者的人之間加好友）----
+// ---- 好友代號（已經是使用者的人之間加好友，02 I）----
 
-// 自己的好友連結 token：任何裝置讀到的都一樣；還沒有就由後端產生
-export async function getMyFriendLinkToken(): Promise<string> {
-  const { data, error } = await supabase().rpc('my_friend_link');
+// 自己的好友代號（6 碼）：任何裝置讀到的都一樣；還沒有就由後端產生
+export async function getMyFriendCode(): Promise<string> {
+  const { data, error } = await supabase().rpc('my_friend_code');
   if (error) throw error;
   return data;
 }
 
-// 重新產生：舊連結立刻失效
-export async function regenerateFriendLink(): Promise<string> {
-  const { data, error } = await supabase().rpc('regenerate_friend_link');
+// 重新產生：舊代號立刻失效
+export async function regenerateFriendCode(): Promise<string> {
+  const { data, error } = await supabase().rpc('regenerate_friend_code');
   if (error) throw error;
   return data;
 }
 
-// 連結格式：`/friend/<token>`。`openExternalBrowser=1` 讓 LINE 用手機的瀏覽器打開；
-// `via=qr` 只放在 QR Code 的網址裡，讓打開的人知道是掃來的（產品事件 friend.added 的 via）
-export function friendLinkUrl(origin: string, token: string, via?: 'qr'): string {
-  return `${origin}/friend/${token}?${via === 'qr' ? 'via=qr&' : ''}openExternalBrowser=1`;
-}
+export type FriendCodeLookupResult =
+  | 'ok'
+  | 'self'
+  | 'friends'
+  | 'pending_sent'
+  | 'pending_received'
+  | 'not_found'
+  | 'rate_limited';
 
-export type FriendLinkPreviewResult = 'ok' | 'self' | 'friends' | 'pending_sent' | 'pending_received' | 'invalid';
-
-export interface FriendLinkPreview {
-  result: FriendLinkPreviewResult;
+export interface FriendCodeLookup {
+  result: FriendCodeLookupResult;
+  userId: string | null;
   displayName: string | null;
 }
 
-export async function previewFriendLink(token: string): Promise<FriendLinkPreview> {
-  const { data, error } = await supabase().rpc('friend_link_preview', { p_token: token });
+// 用完整的代號找人（空白、大小寫由後端處理）
+export async function findByFriendCode(code: string): Promise<FriendCodeLookup> {
+  const { data, error } = await supabase().rpc('find_by_friend_code', { p_code: code });
   if (error) throw error;
   const row = data[0];
-  return { result: (row?.result ?? 'invalid') as FriendLinkPreviewResult, displayName: row?.display_name ?? null };
+  return {
+    result: (row?.result ?? 'not_found') as FriendCodeLookupResult,
+    userId: row?.user_id ?? null,
+    displayName: row?.display_name ?? null,
+  };
 }
 
-export type AcceptFriendLinkResult =
+export type SendFriendRequestByCodeResult =
   | 'requested'
   | 'befriended'
   | 'already_friends'
   | 'already_requested'
   | 'self'
-  | 'invalid';
+  | 'not_found'
+  | 'rate_limited';
 
-export async function acceptFriendLink(token: string): Promise<AcceptFriendLinkResult> {
-  const { data, error } = await supabase().rpc('accept_friend_link', { p_token: token });
+// 用代號送好友邀請：後端再查一次代號；對方已經邀請過我時直接成為好友
+export async function sendFriendRequestByCode(code: string): Promise<SendFriendRequestByCodeResult> {
+  const { data, error } = await supabase().rpc('send_friend_request_by_code', { p_code: code });
   if (error) throw error;
-  return data as AcceptFriendLinkResult;
-}
-
-// 還沒登入的人打開好友連結：登入（會轉去 Google 再回來）前先把 token 記在這台手機，登入後接著加好友。
-// 只記 token（本來就在網址裡）；用掉就清掉
-const PENDING_FRIEND_LINK_KEY = 'pending-friend-link';
-export function rememberFriendLinkToken(token: string): void {
-  try {
-    localStorage.setItem(PENDING_FRIEND_LINK_KEY, token);
-  } catch {
-    // 讀寫不到就沒辦法接續，登入後請對方再點一次連結
-  }
-}
-export function takePendingFriendLinkToken(): string | null {
-  try {
-    const token = localStorage.getItem(PENDING_FRIEND_LINK_KEY);
-    if (token) localStorage.removeItem(PENDING_FRIEND_LINK_KEY);
-    return token;
-  } catch {
-    return null;
-  }
+  return data as SendFriendRequestByCodeResult;
 }
 
 // 我是被誰邀請的（新手引導 ④）；邀請者已不是好友、被封鎖或沒有邀請者時回 null

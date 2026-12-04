@@ -16,7 +16,7 @@ const ERROR_MESSAGE: Record<SignInError, PlainTextKey> = {
   unknown: 'signIn.error.unknown',
 };
 
-export function SignInPage({ notice }: { notice?: string } = {}) {
+export function SignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<SignInError | null>(null);
@@ -64,7 +64,6 @@ export function SignInPage({ notice }: { notice?: string } = {}) {
       </p>
 
       <div className="mt-6 flex w-full flex-col gap-3">
-        {notice && <p role="note" className="m-0 rounded-card bg-surface p-3 text-caption leading-relaxed text-ink">{notice}</p>}
         <InAppBrowserNotice />
         <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
           {t('signIn.google')}

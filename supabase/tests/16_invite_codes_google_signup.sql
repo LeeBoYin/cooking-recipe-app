@@ -48,8 +48,8 @@ select public.set_invite_code((select invite_id from made), pg_temp.h('AAAAAA'))
 select is((select result from public.redeem_invite_code(repeat('1', 64), pg_temp.h('K7Q2MX'))), 'invalid', '舊的邀請碼作廢');
 reset role;
 
--- 兌換成功：換回新的 token，舊連結作廢，邀請碼用掉
-create temp table old_hash as select token_hash h from public.invites;
+-- 兌換成功：換回原本的 token，邀請碼用掉
+create temp table old_hash as select token h from public.invites;
 grant select on old_hash to public;
 set local role service_role;
 create temp table redeemed as select * from public.redeem_invite_code(repeat('2', 64), pg_temp.h('AAAAAA'));
@@ -57,8 +57,8 @@ grant select on redeemed to public;
 reset role;
 select is((select result from redeemed), 'ok', '新的邀請碼可以兌換');
 select is((select invite_id from redeemed), (select invite_id from made), '換回邀請');
-select is((select token_hash from public.invites), pg_temp.h((select token from redeemed)), '資料庫只存新 token 的雜湊');
-select isnt((select token_hash from public.invites), (select h from old_hash), '舊連結的 token 失效');
+select is((select token from redeemed), (select h from old_hash), '換回的是原本連結的 token');
+select is((select token from public.invites), (select h from old_hash), '連結照舊有效');
 select is((select code_hash from public.invites), null, '邀請碼用掉');
 set local role service_role;
 select is((select result from public.redeem_invite_code(repeat('2', 64), pg_temp.h('AAAAAA'))), 'invalid', '邀請碼只能用一次');
@@ -87,12 +87,12 @@ set local role service_role;
 select is((select result from public.redeem_invite_code(repeat('5', 64), pg_temp.h('CCCCCC'))), 'invalid', '邀請碼過期');
 select public.set_invite_code((select invite_id from made), pg_temp.h('BBBBBB'));
 reset role;
-update public.invites set status = 'revoked';
+update public.invites set status = 'revoked', token = null;
 set local role service_role;
 select is((select result from public.redeem_invite_code(repeat('5', 64), pg_temp.h('BBBBBB'))), 'invalid', '邀請撤銷後邀請碼失效');
 select throws_ok($$select public.set_invite_code((select invite_id from made), repeat('a', 64))$$, 'P0001', 'invite_not_usable', '失效的邀請不能產生邀請碼');
 reset role;
-update public.invites set status = 'pending';
+update public.invites set status = 'pending', token = (select h from old_hash);
 
 ---------------------------------------------------------------------------
 -- Auth「建立使用者前」hook

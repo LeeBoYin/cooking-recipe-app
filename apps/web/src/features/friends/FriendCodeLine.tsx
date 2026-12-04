@@ -1,0 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
+import { getMyFriendCode } from '../../data/friends.ts';
+import { t } from '../../i18n/index.ts';
+import { IconButton } from '../../ui/IconButton.tsx';
+import { useToast } from '../shell/Toast.tsx';
+import { FRIEND_CODE_KEY } from './queries.ts';
+
+// 「我」頁頭像下面的一行小字：好友代號加複製（02 I〈好友代號〉、17 的「8 我」）。讀不到就不顯示
+export function FriendCodeLine() {
+  const toast = useToast();
+  const code = useQuery({ queryKey: FRIEND_CODE_KEY, queryFn: getMyFriendCode });
+  if (!code.data) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code.data);
+      toast(t('friendCode.copied'));
+    } catch {
+      toast(t('friendCode.copyFailed'));
+    }
+  };
+  return (
+    <div className="flex items-center gap-1 text-caption text-ink-muted">
+      <span>{t('friendCode.line')}</span>
+      <b className="font-mono tracking-wider text-ink">{code.data}</b>
+      <IconButton icon="copy" label={t('friendCode.copy')} small size={18} onClick={() => void copy()} />
+    </div>
+  );
+}

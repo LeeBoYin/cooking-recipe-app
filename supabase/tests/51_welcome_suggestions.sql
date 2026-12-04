@@ -137,11 +137,11 @@ select tests.logout();
 -- 直接送好友邀請
 ---------------------------------------------------------------------------
 select tests.login_as('019a9f00-0000-7000-8000-0000000000a1');
-select my_friend_link as n_link from public.my_friend_link() as my_friend_link \gset
+select my_friend_code as n_link from public.my_friend_code() as my_friend_code \gset
 select tests.login_as(:'x');
-select my_friend_link as x_link from public.my_friend_link() as my_friend_link \gset
+select my_friend_code as x_link from public.my_friend_code() as my_friend_code \gset
 select tests.login_as(:'c');
-select my_friend_link as c_link from public.my_friend_link() as my_friend_link \gset
+select my_friend_code as c_link from public.my_friend_code() as my_friend_code \gset
 
 select tests.login_as(:'b');
 select is((select public.send_friend_request('019a9f00-0000-7000-8000-0000000000a1')), 'requested', 'B 對朋友的朋友 N 送出好友邀請');
@@ -177,11 +177,11 @@ select tests.logout();
 select is((select count(*)::int from public.friendships where requested_by = :'b' and status = 'pending'), 0, '但沒有建立邀請');
 select is((select count(*)::int from public.notifications where user_id = '019a9f00-0000-7000-8000-0000000000a1'), 0, '也沒有通知對方');
 
--- 好友連結不受這個限制
+-- 好友代號不受這個限制
 select tests.login_as(:'b');
-select is((select public.accept_friend_link(:'n_link')), 'requested', '好友連結照樣送得出去');
+select is((select public.send_friend_request_by_code(:'n_link')), 'requested', '好友代號照樣送得出去');
 select tests.logout();
-select is((select via from public.friendships where requested_by = :'b' and status = 'pending'), 'friend_link', '來源是好友連結');
+select is((select via from public.friendships where requested_by = :'b' and status = 'pending'), 'friend_code', '來源是好友代號');
 
 -- 30 天以前被刪除的不算
 update public.friend_request_declines set declined_at = now() - interval '31 days';
@@ -191,13 +191,13 @@ select is((select public.send_friend_request('019a9f00-0000-7000-8000-0000000000
 select tests.logout();
 select is((select count(*)::int from public.friendships where requested_by = :'b' and status = 'pending'), 1, '這次真的建立了');
 
--- 好友連結的邀請被刪除：不記一筆
+-- 好友代號的邀請被刪除：不記一筆
 select tests.login_as(:'x');
-select is((select public.accept_friend_link(:'c_link')), 'requested', 'X 用好友連結邀請 C');
+select is((select public.send_friend_request_by_code(:'c_link')), 'requested', 'X 用好友代號邀請 C');
 select tests.login_as(:'c');
 select is((select public.respond_friend_request((select friendship_id from public.my_friend_requests()), false)), 'declined', 'C 刪除');
 select tests.logout();
-select is((select count(*)::int from public.friend_request_declines where requester_id = :'x'), 0, '好友連結的邀請被刪除不記錄');
+select is((select count(*)::int from public.friend_request_declines where requester_id = :'x'), 0, '好友代號的邀請被刪除不記錄');
 
 -- 對方已經邀請過我：直接成為好友
 select tests.login_as(:'c');
@@ -285,7 +285,7 @@ select pg_temp.befriend(:'f1', :'dec');
 select pg_temp.befriend(:'f1', :'susp');
 select pg_temp.befriend(:'f1', :'f2');  -- S 的朋友之間互相是好友：不會列成候選
 insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
-  values (least(:'s'::uuid, :'pend'::uuid), greatest(:'s'::uuid, :'pend'::uuid), 'pending', :'pend', 'friend_link');
+  values (least(:'s'::uuid, :'pend'::uuid), greatest(:'s'::uuid, :'pend'::uuid), 'pending', :'pend', 'friend_code');
 insert into public.friend_request_declines (requester_id, target_id, declined_at) values
   (:'s', :'dec', now() - interval '5 days'),
   (:'s', :'old', now() - interval '31 days');

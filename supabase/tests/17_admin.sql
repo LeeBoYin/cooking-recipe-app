@@ -72,15 +72,15 @@ reset role;
 select is((select count(*)::int from public.admin_audit_logs where action = 'invite.send'), 1, '失敗的操作不留紀錄');
 
 -- 重新產生連結：舊的失效、新的有效
-create temp table old_hash as select token_hash h from public.invites where id = (select invite_id from made);
+create temp table old_hash as select token h from public.invites where id = (select invite_id from made);
 grant select on old_hash to public;
 update public.invites set code_hash = repeat('b', 64), code_expires_at = now() + interval '1 hour' where id = (select invite_id from made);
 set local role service_role;
 create temp table regen as select * from public.admin_regenerate_invite((select admin from u), (select invite_id from made));
 grant select on regen to public;
 reset role;
-select isnt((select token_hash from public.invites where id = (select invite_id from made)), (select h from old_hash), '重新產生後 token 雜湊換了');
-select is((select token_hash from public.invites where id = (select invite_id from made)), encode(extensions.digest((select token from regen), 'sha256'), 'hex'), '只存新 token 的雜湊');
+select isnt((select token from public.invites where id = (select invite_id from made)), (select h from old_hash), '重新產生後 token 換了');
+select is((select token from public.invites where id = (select invite_id from made)), (select token from regen), '存的是新 token');
 select is((select code_hash from public.invites where id = (select invite_id from made)), null, '舊的邀請碼一起失效');
 
 -- 延長期限

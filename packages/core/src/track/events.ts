@@ -14,7 +14,7 @@ export const TRACK_SCREENS = [
   'settings',
   'trash',
   'drafts',
-  'friends', // 好友、邀請朋友、好友連結、封鎖清單
+  'friends', // 好友、邀請朋友、好友代號、封鎖清單
   'notifications', // 通知中心
   'record', // 發一筆紀錄（選照片與寫內容）
   'cook', // 一筆紀錄
@@ -79,16 +79,17 @@ export const TRACK_EVENTS = {
   'wish.cooked': {},
   'wish.deleted': {},
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
-  // （invite＝邀請連結、friend_link＝好友連結、qr＝掃 QR Code、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
-  'friend.added': { via: e(['invite', 'friend_link', 'qr', 'suggestion', 'welcome_card', 'person']) },
+  // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
+  'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person']) },
   'friend.muted': {},
   'friend.removed': {},
   'friend.blocked': {},
   // 「可能認識的人」按 ×；新朋友自己拿掉歡迎卡片
   'friend.suggestion_dismissed': {},
   'welcome.hidden': {},
-  // 邀請朋友：複製或用系統分享送出邀請連結（channel：copy、share、qr）
-  'invite.created': { channel: e(['copy', 'share', 'qr']) },
+  // 邀請朋友：產生邀請連結；複製或用系統分享傳出邀請連結（channel：copy、share）
+  'invite.created': {},
+  'invite.shared': { channel: e(['copy', 'share']) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },

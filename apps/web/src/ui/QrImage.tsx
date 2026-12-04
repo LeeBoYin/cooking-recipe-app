@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 
-// QR Code 圖片：後台的邀請連結與「我 → 好友連結」共用。白底黑碼，掃得到比好看重要，所以深色模式也一樣
+// QR Code 圖片：後台的邀請連結與驗證器綁定共用。白底黑碼，掃得到比好看重要，所以深色模式也一樣
 export function QrImage({ text, label, size = 192 }: { text: string; label: string; size?: number }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {

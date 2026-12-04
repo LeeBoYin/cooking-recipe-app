@@ -9,9 +9,9 @@ select tests.create_user('d@zhusha.test') as d \gset
 
 select private.uuid_v7() as i1 \gset
 select private.uuid_v7() as i2 \gset
-insert into public.invites (id, token_hash, invited_by, status, accepted_at, accepted_user_id) values
-  (:'i1', repeat('a', 64), :'a', 'accepted', now(), :'b'),
-  (:'i2', repeat('b', 64), :'a', 'accepted', now(), :'c');
+insert into public.invites (id, invited_by, status, accepted_at, accepted_user_id) values
+  (:'i1', :'a', 'accepted', now(), :'b'),
+  (:'i2', :'a', 'accepted', now(), :'c');
 update public.user_profiles set invite_id = :'i1' where user_id = :'b';
 update public.user_profiles set invite_id = :'i2' where user_id = :'c';
 

@@ -344,7 +344,7 @@ select tests.logout();
 -- App 不能直接寫
 ---------------------------------------------------------------------------
 select tests.login_as(:'a');
-select throws_ok(format($$insert into public.friendships (user_low_id, user_high_id, status, requested_by, via) values ('%s', '%s', 'pending', '%s', 'friend_link')$$,
+select throws_ok(format($$insert into public.friendships (user_low_id, user_high_id, status, requested_by, via) values ('%s', '%s', 'pending', '%s', 'friend_code')$$,
   least(:'a'::uuid, :'f'::uuid), greatest(:'a'::uuid, :'f'::uuid), :'a'), '42501', null, '不能直接加好友');
 select throws_ok(format($$insert into public.blocks (user_id, blocked_user_id) values ('%s', '%s')$$, :'a', :'f'), '42501', null, '不能直接封鎖');
 select throws_ok(format($$insert into public.comments (id, post_id, user_id, text) values ('%s', '%s', '%s', 'x')$$, private.uuid_v7(), :'a1', :'a'),
