@@ -3,6 +3,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { FirstStepMenu, type FirstStepMenuProps } from './FirstStepMenu.tsx';
 
 // 4 格料理線條插圖（碗、鍋、盤子、筷子）：`line` 色、2px 圓頭線條，表示這裡要放照片
 const DRAWINGS: ReactNode[] = [
@@ -17,10 +18,10 @@ const DRAWINGS: ReactNode[] = [
 ];
 
 // 5a-0 還沒選照片：按「發一筆紀錄」「我做了」「又做了一次」先進到這裡，在系統的照片選擇器按了取消也回到這裡（17 第四節）
-export function EmptyPick({ onPick, onBack }: { onPick: () => void; onBack?: () => void }) {
+export function EmptyPick({ onPick, onBack, menu }: { onPick: () => void; onBack?: () => void; menu: FirstStepMenuProps }) {
   return (
     <section>
-      <TopBar title={t('record.write.title')} onBack={onBack} />
+      <TopBar title={t('record.write.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
       <div className="flex flex-col items-center gap-5 px-6 pt-8 text-center">
         <div className="grid w-full max-w-[280px] grid-cols-2 gap-3 text-line" aria-hidden="true">
           {DRAWINGS.map((drawing, i) => (

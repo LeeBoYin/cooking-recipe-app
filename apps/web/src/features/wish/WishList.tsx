@@ -190,7 +190,7 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
       )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-small text-ink-muted">{t('wish.addedOn', { date: dateText(new Date(wish.created_at)) })}</span>
-        <Button variant="secondary" className="h-9 px-4 text-caption" onClick={cook}>
+        <Button variant="outline" size="md" onClick={cook}>
           {t(done ? 'wish.cookAgain' : 'wish.cook')}
         </Button>
       </div>

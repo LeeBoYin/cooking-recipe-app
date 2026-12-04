@@ -19,7 +19,7 @@ export function FriendSuggestions() {
   const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   if (!suggestions.data || suggestions.data.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
+    <section className="mt-3 flex flex-col gap-2">
       <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.suggestions.title')}</h3>
       <ListGroup>
         {suggestions.data.map((s) => (

@@ -22,7 +22,7 @@ import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
-import { bodyLengthClass, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, type VersionPick } from './model.ts';
+import { bodyLengthClass, canPublish, exitDelta, findDishGroup, discardNeedsConfirm, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, type VersionPick } from './model.ts';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
 import { usePhotos } from './usePhotos.ts';
@@ -442,6 +442,14 @@ export function RecordPage() {
   };
 
   const busy = leaving || savingDraft;
+  // 第一步的「⋯」：存草稿並離開（有照片才有）、放棄這篇
+  const firstStepMenu = {
+    canSaveDraft: photos.items.length > 0,
+    needConfirm: discardNeedsConfirm({ isNewDraft: isNewDraft.current, hasPhotos: photos.items.length > 0 }),
+    busy,
+    onSaveDraft: () => void saveAndLeave(1),
+    onDiscard: () => discardAndLeave(1),
+  };
   const leaveSheet = leaveAsk && (
     <Sheet label={t('record.leave.title')} onClose={() => setLeaveAsk(false)} locked={busy}>
       {(close) => (
@@ -463,13 +471,13 @@ export function RecordPage() {
   if (!ready) {
     // 草稿不存在、也沒有照片可以接：當成還沒選照片
     return <>
-      <EmptyPick onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
+      <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
       {leaveSheet}
     </>;
   }
   if (photos.items.length === 0) {
     return <>
-      <EmptyPick onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
+      <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
       {leaveSheet}
     </>;
   }
@@ -484,6 +492,7 @@ export function RecordPage() {
           onRemove={removePhoto}
           onMove={photos.move}
           onRetry={photos.retry}
+          menu={firstStepMenu}
           onBack={backFromFirst}
           onNext={() => void navigate(recordWritePath(cookId))}
         />

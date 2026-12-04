@@ -5,6 +5,7 @@ import { Tag } from '../../ui/Tag.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { FirstStepMenu, type FirstStepMenuProps } from './FirstStepMenu.tsx';
 import { MAX_PHOTOS } from './model.ts';
 import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
 import { openPhotoPicker } from './pickPhotos.ts';
@@ -25,6 +26,7 @@ export function PhotoStage({
   onRetry,
   onBack,
   onNext,
+  menu,
 }: {
   items: PhotoItem[];
   statusOf: (item: PhotoItem) => PhotoStatus;
@@ -34,6 +36,7 @@ export function PhotoStage({
   onRetry: () => void;
   onBack: () => void;
   onNext: () => void;
+  menu: FirstStepMenuProps;
 }) {
   // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
   const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
@@ -73,7 +76,7 @@ export function PhotoStage({
 
   return (
     <section className="pb-24">
-      <TopBar title={t('record.photos.title')} onBack={onBack} />
+      <TopBar title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
       <div className="relative -mx-4">
         <div
           ref={pager}
@@ -277,7 +280,7 @@ function Thumbs({
   const animate = !reducedMotion();
 
   return (
-    <div ref={row} className="mt-1 flex gap-2 overflow-x-auto pt-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div ref={row} className="mt-1 flex touch-pan-x gap-2 overflow-x-auto overflow-y-hidden pt-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((item, i) => {
         const isDragged = drag?.id === item.id;
         let style: React.CSSProperties | undefined;
