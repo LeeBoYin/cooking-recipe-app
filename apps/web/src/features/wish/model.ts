@@ -24,3 +24,38 @@ export function pastedUrl(raw: string): string {
   const text = raw.trim();
   return extractFirstUrl(text) ?? text;
 }
+
+// ── 想做清單的篩選（只是畫面偏好，記在手機）──
+export type WishFilter = 'all' | 'todo' | 'done';
+const FILTER_KEY = 'wish-filter';
+
+export function readWishFilter(): WishFilter {
+  try {
+    const v = localStorage.getItem(FILTER_KEY);
+    return v === 'todo' || v === 'done' ? v : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+export function writeWishFilter(filter: WishFilter): void {
+  try {
+    if (filter === 'all') localStorage.removeItem(FILTER_KEY);
+    else localStorage.setItem(FILTER_KEY, filter);
+  } catch {
+    // 讀寫不到瀏覽器儲存空間時，這次還是照選的顯示
+  }
+}
+
+// 順序不變（新收進來的在前），只是濾掉；做過了 = 做出來的那筆紀錄還在（被刪掉的不算）
+export function filterWishes<T extends { cooked: unknown }>(wishes: T[], filter: WishFilter): T[] {
+  if (filter === 'all') return wishes;
+  return wishes.filter((w) => (filter === 'done') === (w.cooked !== null));
+}
+
+// 「收進來」的日期：今年只寫月/日，往年寫年/月/日（只寫日期，不寫相對時間）
+export function wishDateParts(date: Date, now = new Date()): { year?: number; month: number; day: number } {
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  return date.getFullYear() === now.getFullYear() ? { month, day } : { year: date.getFullYear(), month, day };
+}

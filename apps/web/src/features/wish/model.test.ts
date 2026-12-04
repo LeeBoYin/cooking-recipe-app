@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pastedUrl, sharedUrl } from './model.ts';
+import { filterWishes, pastedUrl, sharedUrl, wishDateParts } from './model.ts';
 
 describe('sharedUrl', () => {
   it('url 欄位是網址就直接用', () => {
@@ -24,4 +24,19 @@ describe('pastedUrl', () => {
   it('沒有網址就原樣（去頭尾空白）', () => {
     expect(pastedUrl('  abc ')).toBe('abc');
   });
+});
+
+describe('filterWishes', () => {
+  const list = [{ id: 'a', cooked: null }, { id: 'b', cooked: { id: 'c1' } }, { id: 'c', cooked: null }];
+  it('全部不動', () => expect(filterWishes(list, 'all')).toBe(list));
+  it('還沒做 / 做過了，順序不變', () => {
+    expect(filterWishes(list, 'todo').map((w) => w.id)).toEqual(['a', 'c']);
+    expect(filterWishes(list, 'done').map((w) => w.id)).toEqual(['b']);
+  });
+});
+
+describe('wishDateParts', () => {
+  const now = new Date(2026, 11, 4);
+  it('今年只有月日', () => expect(wishDateParts(new Date(2026, 11, 1), now)).toEqual({ month: 12, day: 1 }));
+  it('往年加年份', () => expect(wishDateParts(new Date(2025, 0, 9), now)).toEqual({ year: 2025, month: 1, day: 9 }));
 });
