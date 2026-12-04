@@ -47,7 +47,9 @@
 | 名稱 | 存在哪裡 | 說明 |
 |------|---------|------|
 | `ANTHROPIC_API_KEY` | Supabase 的秘密設定（正式、測試各一把） | 只有 `background-jobs` 函式讀得到；Claude Console 另設每月上限 |
-| `VAPID_PRIVATE_KEY` | Supabase 的秘密設定 | 推播簽章（階段四）；公開金鑰放前端的環境變數 |
+| `VAPID_PRIVATE_KEY`、`VAPID_PUBLIC_KEY` | 各專案的 Edge Function Secrets（私密與公開各一個） | `push` 函式簽 VAPID（推播）。金鑰用 `npx web-push generate-vapid-keys` 產生，兩個專案可以共用同一組；選填 `VAPID_SUBJECT`（聯絡方式，預設 `https://tsu-siann.today`） |
+| `VITE_VAPID_PUBLIC_KEY` | Netlify 的環境變數（和 `VAPID_PUBLIC_KEY` 同一個值） | 前端訂閱推播用；沒設就不顯示推播相關的畫面 |
+| `push_url` | 各專案資料庫的 Vault | `push` 函式的網址（`https://<專案 ID>.supabase.co/functions/v1/push`）；通行證沿用 `background_jobs_token`。Vault 沒設就不推播，通知照常留在 App 內 |
 | Google 登入的用戶端 ID 與密鑰 | Supabase Auth 設定 | 正式站只用 Google；密碼登入只給本機與測試站的測試帳號 |
 | `SUPABASE_ACCESS_TOKEN`、專案 ID | GitHub 的秘密設定 | GitHub Actions 部署 migration 與 Edge Functions |
 | `MAINTENANCE_TOKEN` | 各專案的 Edge Function Secrets；GitHub 的秘密設定 `MAINTENANCE_TOKEN_STAGING`、`MAINTENANCE_TOKEN_PRODUCTION` | 呼叫 `maintenance` 的通行證 |
@@ -69,7 +71,7 @@
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
 | `waitlist_entries` | `id` | — | 二 |
-| `push_subscriptions` | `id` | `user_id`（連動） | 四 |
+| `push_subscriptions` | `id` | `user_id`（連動） | 三。`endpoint` 唯一；本人只能讀自己的（金鑰欄位手機讀不到）與刪除，新增更新只走 `subscribe_push`；每人最多 10 台；`unsubscribe_push` 取消。建立通知後由觸發器 `private.dispatch_push`（AFTER INSERT）用 `pg_net` 叫 `push`，合併進既有通知時不再推；`push_prepare`、`push_report` 只有 `service_role` 能呼叫 |
 
 ### 一道菜、版本與紀錄
 
@@ -110,7 +112,7 @@
 |-------|------|------|
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
-| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（階段四）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
+| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（保留；推播直接由觸發器叫 `push` 函式，不走佇列）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
 | `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉）／`blocked` |
 | `unmatched_dish_names` | 二 | 後台字典審查用：每天從沒有 `dish_id` 的版本的已發佈紀錄，依菜名（去空白、轉小寫）匯總寫入人數與筆數，不存是誰寫的；`review_status`（`new`、`seen`、`skip`）由管理員標記，重新匯總時保留。只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
@@ -285,7 +287,7 @@
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
-| `push` | 只有資料庫與排程 | 階段四：送 Web Push，清掉失效的訂閱 |
+| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致。紀錄只有數量 |
 | `maintenance` | 只有排程 | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片） |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
@@ -356,4 +358,5 @@
 | 階段一 | `dishes` 與字典匯入（含 `match_terms`）、`versions`、`cooks`、`cook_sources`（`ancestor`）、`ancestors` 與 `link`、`wishes`、`photos`（新的擁有者）、`cook_diffs` 與 `organize_cook`（AI 共用程式搬到 `_shared/ai/`）、`rate_counters`、`user_settings` 的新欄位；`save_cook`、`publish_cook`、`update_cook`、`star_cook`、`delete_cook`、`add_wish`、`my_dishes`、`version_history`；權限的自動化測試（只有本人的部分） |
 | 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、好友代號、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
-| 階段四 | `share_links` 與 `share`、`push_subscriptions` 與 `push`、季節卡與食曆 |
+| 階段三（3-06b） | `push_subscriptions` 與 `push` |
+| 階段四 | `share_links` 與 `share`、季節卡與食曆 |

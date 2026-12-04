@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { signOut, useSession } from '../../data/auth.ts';
 import type { Visibility } from '../../data/cooks.ts';
@@ -8,6 +8,9 @@ import { t } from '../../i18n/index.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { InstallSheet } from '../../pwa/InstallSheet.tsx';
+import { isIos } from '../../pwa/install.ts';
+import { disablePush, enablePush, getPushState, type PushState } from '../../pwa/push.ts';
 import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
@@ -23,6 +26,69 @@ const NOTIFY_ROWS = [
   { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
   { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
 ] as const;
+
+// 這支手機的推播開關（02 K）：狀態每次進設定頁讀一次；被系統擋住或 iPhone 還沒安裝時，開關換成說明
+function PushRow() {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [install, setInstall] = useState(false);
+
+  useEffect(() => {
+    void getPushState().then(setState);
+  }, []);
+
+  if (state === null) return null;
+
+  const toggle = async (on: boolean) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      setState(on ? await enablePush() : await disablePush());
+      track('push.toggled', { enabled: on });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (state === 'unsupported') return <p className="m-0 text-small text-ink-muted">{t('settings.push.unsupported')}</p>;
+  if (state === 'needs_install') {
+    return (
+      <>
+        <ListGroup>
+          <ListRow label={t('settings.push.label')} value={t('settings.push.howInstall')} onClick={() => setInstall(true)} />
+        </ListGroup>
+        <p className="m-0 text-small text-ink-muted">{t('settings.push.needsInstall')}</p>
+        {install && <InstallSheet onClose={() => setInstall(false)} />}
+      </>
+    );
+  }
+  if (state === 'blocked') {
+    const how = isIos() ? 'settings.push.blocked.ios' : /Android/i.test(navigator.userAgent) ? 'settings.push.blocked.android' : 'settings.push.blocked.desktop';
+    return (
+      <div className="flex flex-col gap-1">
+        <span className="text-list text-ink">{t('settings.push.label')}</span>
+        <p className="m-0 text-small text-ink-muted">{t('settings.push.blocked')}</p>
+        <p className="m-0 text-small text-ink-muted">{t(how)}</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <Checkbox
+        checked={state === 'on'}
+        onChange={(v) => {
+          if (!busy) void toggle(v);
+        }}
+        label={t('settings.push.label')}
+        hint={t(state === 'on' ? 'settings.push.hintOn' : 'settings.push.hintOff')}
+      />
+      {failed && <p role="alert" className="m-0 text-caption text-error">{t('push.error')}</p>}
+    </>
+  );
+}
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -71,6 +137,7 @@ export function SettingsPage() {
 
         <div className="flex flex-col gap-1.5">
           <span className="text-caption text-ink-muted">{t('settings.notify')}</span>
+          <PushRow />
           {s &&
             NOTIFY_ROWS.map((row) => (
               <Checkbox

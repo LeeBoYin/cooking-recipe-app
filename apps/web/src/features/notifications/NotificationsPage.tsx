@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import type { NotificationItem } from '../../data/notifications.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
+import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { Button } from '../../ui/Button.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -47,6 +49,11 @@ export function NotificationsPage() {
   const { connected } = useNotificationsLive(true);
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
+  // 12 第三節：第一次看到有人想做、做了自己的菜，問要不要開推播
+  const hasCookActivity = items.some((n) => n.type === 'wish_your_cook' || n.type === 'continued_your_cook' || n.type === 'adopted_your_cook');
+  useEffect(() => {
+    if (hasCookActivity) void requestPushAsk('cook_activity');
+  }, [hasCookActivity]);
 
   function open(n: NotificationItem) {
     track('notification.opened', { type: n.type });

@@ -50,7 +50,9 @@ export default defineConfig(({ mode }) => ({
         // 只預先快取 App 本身；資料一律即時向雲端讀取，不做離線（04 ADR-02）
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         // 管理後台的程式碼（02 L、04 ADR-15）只有管理員進 /admin 才下載，不放進預先快取
-        globIgnores: ['**/admin-*.js', '**/og-v*.png'],
+        globIgnores: ['**/admin-*.js', '**/og-v*.png', '**/push-sw.js'],
+        // 推播：收 push 與 notificationclick（public/push-sw.js）
+        importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
       },
     }),
