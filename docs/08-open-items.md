@@ -95,10 +95,10 @@
 | 項目 | 說明 |
 |---|---|
 | 外觀存到雲端 | `user_settings.theme` 欄位已建立，但目前「我」的外觀切換只存在這支手機（`localStorage`，開啟時才不會閃一下）；要換手機也一致時，讀寫改成存雲端、`localStorage` 當開機時的快取 |
-| 「不參與使用統計」的開關 | 設定裡加一個開關，改 `user_settings.analytics_opt_out`；**正式邀請朋友前要補上** |
 | 端對端測試 | 用 Playwright 補主要流程（登入、新手引導、發紀錄、想做、接著做、可見範圍），接進 CI；正式邀請朋友之前做 |
 | 效能與無障礙基本檢查 | Lighthouse、鍵盤操作、對比、`aria`、點擊範圍、減少動態；正式邀請朋友之前做 |
 | iPhone 實機確認 | 發紀錄的選照片與上傳、分享進來的流程、深色模式；使用者自己用的時候順便看 |
+| 試用期的備份 | 免費方案沒有可還原的每日備份；朋友試用期間每週在本機 `pg_dump` 正式專案，存在自己的電腦（儲存庫是公開的，不能放進 GitHub Actions 的 artifact）；正式邀請前改付費方案 |
 | 背景整理的雲端設定 | 在測試與正式專案的 Supabase secrets 設 `ANTHROPIC_API_KEY`（`background-jobs` 函式讀它；沒設就回 `not_configured`，任務留在佇列）；`background_jobs_url`、`background_jobs_token` 的 Vault 設定沿用 |
 | `organize_cook` 評估集 | 30 組左右由使用者提供或一起編、人工標註，放 `evals/organize-cook/cases.json`；使用者在本機跑 `pnpm eval:organize`，結果寫進 `spikes/README.md` 第 14 節；做完才把 18 的 1-13 打勾，並依結果決定要不要換 Haiku、調提示詞 |
 | 標星改變時要不要重新整理 | 階段一整理差異是拿這一筆和「同一個版本目前標星的那一筆」比；換了標星之後，舊的差異不會重算（只有補寫文字才重算）。要不要在 `star_cook` 時把同版本的其他紀錄標成 `stale` 再排，會增加 AI 呼叫量，等看實際用量與標籤是否常常過時再決定 |
