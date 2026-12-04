@@ -249,3 +249,15 @@ html[data-vt='back']::view-transition-new(root) {
   .toast-motion,
   .sticky-motion { transition: none; }
 }
+
+/* 下拉重新整理（17 第七節）：內容用 relative 的 top 往下移，不用 transform（transform 會讓 fixed 的子元素跟著跑）。
+   --ptr-pull 是目前下拉的距離；頂端列用 ptr-pin 反向抵銷，所以頂端列不動。
+   min-height 讓內容很短的頁面（空畫面）空白處也拉得動：視窗高減掉外殼上下的內距 */
+.ptr-root {
+  position: relative;
+  top: var(--ptr-pull, 0px);
+  min-height: calc(100dvh - 108px - env(safe-area-inset-top));
+}
+.ptr-pin {
+  transform: translateY(calc(var(--ptr-pull, 0px) * -1));
+}
