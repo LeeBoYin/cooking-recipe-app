@@ -12,6 +12,7 @@ import {
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FRIENDS_KEY, FRIEND_CODE_KEY, REQUESTS_KEY } from './queries.ts';
@@ -76,12 +77,13 @@ export function FriendCodeSection() {
 
   return (
     <div className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex gap-2">
+      <form onSubmit={submit} className="relative">
         <label htmlFor="friend-code-input" className="sr-only">{t('friendCode.input.label')}</label>
         <input
           id="friend-code-input"
           value={input}
           inputMode="text"
+          enterKeyHint="search"
           autoCapitalize="characters"
           autoComplete="off"
           autoCorrect="off"
@@ -93,11 +95,18 @@ export function FriendCodeSection() {
             setFound(null);
             setSent(null);
           }}
-          className="h-12 min-w-0 flex-1 rounded-full border border-solid border-line bg-surface px-4 font-mono text-body uppercase tracking-widest text-ink placeholder:font-[inherit] placeholder:normal-case placeholder:tracking-normal placeholder:text-ink-muted"
+          className="h-12 w-full rounded-full border border-solid border-line bg-surface pl-4 pr-14 font-mono text-body uppercase tracking-widest text-ink placeholder:font-[inherit] placeholder:normal-case placeholder:tracking-normal placeholder:text-ink-muted"
         />
-        <Button type="submit" variant="secondary" disabled={input.length !== CODE_LENGTH || find.isPending}>
-          {t(find.isPending ? 'friendCode.finding' : 'friendCode.find')}
-        </Button>
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+          <IconButton
+            type="submit"
+            icon="search"
+            label={t('friendCode.find')}
+            filled
+            small
+            disabled={input.length !== CODE_LENGTH || find.isPending}
+          />
+        </div>
       </form>
 
       {found && (
@@ -118,8 +127,14 @@ export function FriendCodeSection() {
         ) : (
           <>
             <span>{t('friendCode.mine')}</span>
-            <b className="font-mono tracking-wider text-ink">{mine.data}</b>
-            <Button variant="text" onClick={() => void copy()}>{t('friendCode.copy')}</Button>
+            <button
+              type="button"
+              onClick={() => void copy()}
+              className="cursor-pointer border-0 bg-transparent p-0 font-mono text-caption font-bold tracking-wider text-ink"
+            >
+              {mine.data}
+            </button>
+            <Button variant="text" className="!text-brand-text" onClick={() => void copy()}>{t('friendCode.copy')}</Button>
             <Button
               variant="text"
               disabled={regenerate.isPending}
