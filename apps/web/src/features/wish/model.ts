@@ -47,10 +47,10 @@ export function writeWishFilter(filter: WishFilter): void {
   }
 }
 
-// 順序不變（新收進來的在前），只是濾掉；做過了 = 有 cooked_cook_id
-export function filterWishes<T extends { cooked_cook_id: string | null }>(wishes: T[], filter: WishFilter): T[] {
+// 順序不變（新收進來的在前），只是濾掉；做過了 = 做出來的那筆紀錄還在（被刪掉的不算）
+export function filterWishes<T extends { cooked: unknown }>(wishes: T[], filter: WishFilter): T[] {
   if (filter === 'all') return wishes;
-  return wishes.filter((w) => (filter === 'done') === (w.cooked_cook_id !== null));
+  return wishes.filter((w) => (filter === 'done') === (w.cooked !== null));
 }
 
 // 「收進來」的日期：今年只寫月/日，往年寫年/月/日（只寫日期，不寫相對時間）

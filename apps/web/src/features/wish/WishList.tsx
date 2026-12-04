@@ -76,7 +76,7 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  const done = wish.cooked_cook_id !== null;
+  const done = wish.cooked !== null;
   const anc = wish.ancestors;
   const fromFriend: WishCookRef | null = wish.source;
   // 縮圖：網址的縮圖 → 朋友紀錄的代表照 → 灰底圖示

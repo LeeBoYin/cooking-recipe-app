@@ -27,7 +27,7 @@ describe('pastedUrl', () => {
 });
 
 describe('filterWishes', () => {
-  const list = [{ id: 'a', cooked_cook_id: null }, { id: 'b', cooked_cook_id: 'c1' }, { id: 'c', cooked_cook_id: null }];
+  const list = [{ id: 'a', cooked: null }, { id: 'b', cooked: { id: 'c1' } }, { id: 'c', cooked: null }];
   it('全部不動', () => expect(filterWishes(list, 'all')).toBe(list));
   it('還沒做 / 做過了，順序不變', () => {
     expect(filterWishes(list, 'todo').map((w) => w.id)).toEqual(['a', 'c']);
