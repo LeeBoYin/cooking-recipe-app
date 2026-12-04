@@ -57,6 +57,17 @@ function expiryAfterTomorrow(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
 }
 
+// 已經簽好、還能用的網址（同步讀，不發請求）：畫面第一格就有網址，瀏覽器的圖片快取才接得上
+export function peekPhotoUrls(paths: string[]): Record<string, string> {
+  const now = Date.now();
+  const out: Record<string, string> = {};
+  for (const p of paths) {
+    const hit = urlCache.get(p);
+    if (hit && hit.expiresAt - now > 3_600_000) out[p] = hit.url;
+  }
+  return out;
+}
+
 export async function signPhotoUrls(paths: string[]): Promise<Record<string, string>> {
   const now = Date.now();
   const out: Record<string, string> = {};

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import {
@@ -14,10 +14,10 @@ import {
   starCook,
   updateCook,
   type Cook,
-  type CookPhoto,
   type Visibility,
 } from '../../data/cooks.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
+import { getPhotoHint, photoRatio, type PhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
@@ -48,7 +48,7 @@ import { cookOrdinal, dayLabel } from './model.ts';
 const FIELD = 'w-full rounded-full border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
 // 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
-// 「⋯」開面板：標星、補寫、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
+// 「⋯」開面板：標星、分享、編輯、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
 export function OwnCookPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -59,13 +59,14 @@ export function OwnCookPage() {
   const cookQuery = useQuery({ queryKey: ['cook', id], queryFn: () => getCook(id), enabled: id !== '' });
   const cook = cookQuery.data;
   const versionId = cook?.version_id ?? '';
-  const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: !!cook });
+  const photos = useCookPhotos(id);
   const sources = useQuery({ queryKey: ['cook-sources', id], queryFn: () => getCookSources(id), enabled: !!cook });
   const uses = useQuery({ queryKey: ['cook-uses', id], queryFn: () => getCookUses(id), enabled: !!cook });
   const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
+  const shareCook = useShareCook(cook);
 
   const invalidate = () => {
     for (const key of [['cook', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
@@ -100,7 +101,6 @@ export function OwnCookPage() {
     );
   }
 
-  const shareCook = useShareCook(cook);
   const toggleStar = async () => {
     try {
       await starCook(versionId, starred ? null : id);
@@ -153,7 +153,7 @@ export function OwnCookPage() {
           </button>
         }
       />
-      <Carousel photos={photos.data ?? []} />
+      <Carousel photos={photos} />
       <div className="mt-3 flex items-center gap-2.5">
         <Avatar photo={avatar.data} name={name || '?'} size={36} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -200,13 +200,36 @@ export function OwnCookPage() {
   );
 }
 
-// 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）
-export function Carousel({ photos }: { photos: CookPhoto[] }) {
-  const urls = usePhotoUrls(photos.map((p) => p.feed_path));
+// 輪播需要的照片欄位：資料庫的照片列、或動態帶來的暫時資料（只有路徑，長寬比用動態裡量到的）
+export interface CarouselPhoto {
+  id: string;
+  feed_path: string;
+  thumb_path: string;
+  width?: number;
+  height?: number;
+}
+
+// 一筆紀錄的照片：資料還沒到時用動態帶來的暫時資料，照片框第一格就畫好
+export function useCookPhotos(cookId: string): CarouselPhoto[] {
+  const photos = useQuery({ queryKey: ['cook-photos', cookId], queryFn: () => getCookPhotos(cookId), enabled: cookId !== '' });
+  if (photos.data) return photos.data;
+  return hintToPhotos(getPhotoHint(cookId));
+}
+
+export function hintToPhotos(hint: PhotoHint | undefined): CarouselPhoto[] {
+  return (hint?.photos ?? []).map((p) => ({ id: p.feed_path, feed_path: p.feed_path, thumb_path: p.thumb_path }));
+}
+
+// 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）。
+// 照片框一開始就照資料庫的長寬留好（還沒有資料時用動態量到的比例），先放 400px 的縮圖模糊顯示，大圖到了再淡入，
+// 所以照片晚到也不會把下面的內容往下推。
+export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
+  const urls = usePhotoUrls(photos.flatMap((p) => [p.feed_path, p.thumb_path]));
   const [index, setIndex] = useState(0);
   const first = photos[0];
   if (!first) return null;
-  const ratio = Math.max(first.width / first.height, 0.8);
+  const natural = first.width && first.height ? first.width / first.height : photoRatio(first.feed_path) ?? 1;
+  const ratio = Math.max(natural, 0.8);
   return (
     <div className="relative -mx-4">
       <div
@@ -215,15 +238,12 @@ export function Carousel({ photos }: { photos: CookPhoto[] }) {
         className="flex snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {photos.map((p, i) => (
-          <div key={p.id} className="size-full min-w-full snap-center">
-            {urls.data?.[p.feed_path] && (
-              <PinchZoomImage
-                src={urls.data[p.feed_path]}
-                alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
-                className="size-full object-contain"
-              />
-            )}
-          </div>
+          <CarouselSlide
+            key={p.id}
+            alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
+            src={urls.data?.[p.feed_path]}
+            thumb={urls.data?.[p.thumb_path]}
+          />
         ))}
       </div>
       {photos.length > 1 && (
@@ -242,7 +262,30 @@ export function Carousel({ photos }: { photos: CookPhoto[] }) {
   );
 }
 
-// 補寫：菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
+function CarouselSlide({ src, thumb, alt }: { src: string | undefined; thumb: string | undefined; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // 圖片在快取裡、onLoad 比掛上去還早時，補查一次
+  useEffect(() => {
+    if (box.current?.querySelector<HTMLImageElement>('img[data-full]')?.complete) setLoaded(true);
+  }, [src]);
+  return (
+    <div ref={box} className="relative size-full min-w-full snap-center overflow-hidden">
+      {thumb && !loaded && <img src={thumb} alt="" aria-hidden draggable={false} className="absolute inset-0 size-full scale-105 object-contain blur-md" />}
+      {src && (
+        <PinchZoomImage
+          data-full=""
+          src={src}
+          alt={alt}
+          onLoad={() => setLoaded(true)}
+          className={`relative size-full object-contain transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        />
+      )}
+    </div>
+  );
+}
+
+// 編輯：菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
 function EditView({
   cook,
   initialSources,

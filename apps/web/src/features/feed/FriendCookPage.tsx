@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
-  getCookPhotos,
   getCookSources,
   getCookUses,
   getVersionHistory,
@@ -17,7 +16,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
-import { Carousel } from '../mine/CookPage.tsx';
+import { Carousel, useCookPhotos } from '../mine/CookPage.tsx';
 import { cookOrdinal, dayLabel } from '../mine/model.ts';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -32,7 +31,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
   const authorId = cook.user_id as string;
   const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
   const avatar = useAvatar(authorId);
-  const photos = useQuery({ queryKey: ['cook-photos', cook.id], queryFn: () => getCookPhotos(cook.id) });
+  const photos = useCookPhotos(cook.id);
   const sources = useQuery({ queryKey: ['cook-sources', cook.id], queryFn: () => getCookSources(cook.id) });
   const uses = useQuery({ queryKey: ['cook-uses', cook.id], queryFn: () => getCookUses(cook.id) });
   const history = useQuery({ queryKey: ['history', cook.version_id], queryFn: () => getVersionHistory(cook.version_id as string), enabled: !!cook.version_id });
@@ -60,7 +59,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
           </button>
         }
       />
-      <Carousel photos={photos.data ?? []} />
+      <Carousel photos={photos} />
       <div className="mt-3 flex items-center gap-2.5">
         <Avatar photo={avatar.data} name={who || '?'} size={36} />
         <div className="flex min-w-0 flex-1 flex-col">

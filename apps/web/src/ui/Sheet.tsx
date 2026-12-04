@@ -235,7 +235,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface after:content-[''] ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
           <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-surface-2" />

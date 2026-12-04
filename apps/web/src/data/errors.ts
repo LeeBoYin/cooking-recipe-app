@@ -48,12 +48,53 @@ export async function reportError(
   }
 }
 
-// 沒被接住的錯誤也回報（畫面本身怎麼顯示，由各畫面決定）
+// 動態載入的程式檔（lazy import、預先載入）失敗的錯誤訊息（Chrome、Safari、Firefox 各一種寫法）
+const MODULE_LOAD_PATTERN =
+  /dynamically imported module|importing a module script failed|error loading dynamically|failed to fetch dynamically|unable to preload css/i;
+
+export function isModuleLoadError(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name} ${error.message}` : typeof error === "string" ? error : "";
+  return /ChunkLoadError/.test(message) || MODULE_LOAD_PATTERN.test(message);
+}
+
+// 錯誤的位置只放不含使用者內容的代號：React 的壓縮錯誤有編號（例 #300），其餘只分類
+export function errorCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  const react = /Minified React error #(\d+)/.exec(message);
+  if (react) return `react_${react[1]}`;
+  return error instanceof Error ? toErrorKind(error.name) : "unknown";
+}
+
+// 畫面畫到一半出錯（error boundary 接到）：分成「程式檔載入失敗」與「畫面出錯」，位置帶錯誤代號
+export function reportRenderError(error: unknown): void {
+  if (isModuleLoadError(error)) void reportError("module_load_failed", "boundary", "critical");
+  else void reportError("render_error", `boundary:${errorCode(error)}`, "critical");
+}
+
+// 沒被接住的錯誤也回報（畫面本身怎麼顯示，由各畫面決定）。
+// 分開記：程式檔載入失敗（vite:preloadError、動態 import 失敗、<script> 載入不到）、一般錯誤、沒接住的 Promise 錯誤，
+// 之後在後台才分得出「檔案沒載入」還是「程式寫錯」。
 export function installGlobalErrorReporting(): void {
-  window.addEventListener("error", () => {
-    void reportError("unhandled_error", "window", "warning");
+  window.addEventListener(
+    "error",
+    (e) => {
+      // 資源載入失敗（例：<script>、<link>）的 error 事件不會冒泡，只在捕捉階段看得到
+      const target = e.target;
+      if (target instanceof HTMLScriptElement || target instanceof HTMLLinkElement) {
+        void reportError("script_load_failed", "window", "critical");
+        return;
+      }
+      if (isModuleLoadError(e.error)) void reportError("module_load_failed", "window", "critical");
+      else void reportError("unhandled_error", `window:${errorCode(e.error)}`, "warning");
+    },
+    true,
+  );
+  window.addEventListener("unhandledrejection", (e) => {
+    if (isModuleLoadError(e.reason)) void reportError("module_load_failed", "window", "critical");
+    else void reportError("unhandled_rejection", `window:${errorCode(e.reason)}`, "warning");
   });
-  window.addEventListener("unhandledrejection", () => {
-    void reportError("unhandled_rejection", "window", "warning");
+  // Vite 預先載入程式檔失敗（新版部署後舊頁面找不到舊檔名時常見）
+  window.addEventListener("vite:preloadError", () => {
+    void reportError("module_preload_failed", "window", "critical");
   });
 }

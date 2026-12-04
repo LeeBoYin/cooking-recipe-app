@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
 import { hideWelcomePost } from '../../data/friends.ts';
 import { useAvatar } from '../../data/hooks.ts';
+import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -79,7 +80,11 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   return (
     <article className="flex flex-col">
-      <Link to={`/cook/${item.postId}`} className="flex flex-col gap-2 text-ink no-underline">
+      <Link
+        to={`/cook/${item.postId}`}
+        onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
+        className="flex flex-col gap-2 text-ink no-underline"
+      >
         <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
         <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
         <span className="break-words">
