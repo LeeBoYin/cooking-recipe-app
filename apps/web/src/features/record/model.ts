@@ -72,6 +72,11 @@ export function leaveFirstStep(i: { isNewDraft: boolean; hasContent: boolean }):
   return i.hasContent ? 'ask' : 'leave';
 }
 
+// 第一步「⋯ → 放棄這篇」要不要先確認：這次才開、還沒有照片就直接離開；有照片或之前就存在的草稿先確認
+export function discardNeedsConfirm(i: { isNewDraft: boolean; hasPhotos: boolean }): boolean {
+  return !i.isNewDraft || i.hasPhotos;
+}
+
 // 離開發紀錄要在瀏覽紀錄裡退幾頁（idx 是現在這一頁在這個分頁裡的第幾筆，從 0 開始）。
 // depth 是這次疊了幾頁（第一步 1、第二步 2）。下面沒有墊頁（例如直接打開網址）就回傳 null，由呼叫的人換到動態。
 export function exitDelta(idx: number, depth: 1 | 2): number | null {

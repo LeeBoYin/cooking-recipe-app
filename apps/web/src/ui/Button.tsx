@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 // 17 第五節〈按鈕〉。一個畫面最多一顆 primary。
-// primary：brand 底；secondary：surface-2 底；outline：只用在動態卡片的「想做」；text：ink-muted 的文字連結。
+// primary：brand 底；secondary：surface-2 底；outline：外框小按鈕（動態卡片的「想做」32px；想做卡片的「我做了」36px，用 size="md"）；text：ink-muted 的文字連結。
 type Variant = 'primary' | 'secondary' | 'outline' | 'text';
 
 const BASE = 'inline-flex items-center justify-center gap-2 font-[inherit] disabled:opacity-50';
@@ -15,9 +15,12 @@ const STYLE: Record<Variant, string> = {
 
 export function Button({
   variant = 'primary',
+  size = 'sm',
   className = '',
   type = 'button',
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return <button type={type} className={`${BASE} ${STYLE[variant]} ${className}`} {...rest} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
+  // outline 預設 32px；size="md" 是 36px（可以按的範圍都延伸到 44px）
+  const outlineMd = variant === 'outline' && size === 'md' ? 'h-9 before:-inset-y-1' : '';
+  return <button type={type} className={`${BASE} ${STYLE[variant]} ${outlineMd} ${className}`} {...rest} />;
 }

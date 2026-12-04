@@ -141,7 +141,7 @@ export function OwnCookPage() {
   return (
     <section className="pb-28">
       <TopBar
-        title={t('cook.title', { name, dish: cook.title })}
+        title={name ? t('cook.title', { name, dish: cook.title }) : cook.title}
         right={
           <button
             type="button"
@@ -154,7 +154,7 @@ export function OwnCookPage() {
         }
       />
       <Carousel photos={photos} />
-      <div className="mt-3 flex items-center gap-2.5">
+      <div className="mt-3 flex h-9 items-center gap-2.5">
         <Avatar photo={avatar.data} name={name || '?'} size={36} />
         <div className="flex min-w-0 flex-1 flex-col">
           <b className="truncate text-list">{name}</b>
@@ -240,6 +240,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
         {photos.map((p, i) => (
           <CarouselSlide
             key={p.id}
+            path={p.feed_path}
             alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
             src={urls.data?.[p.feed_path]}
             thumb={urls.data?.[p.thumb_path]}
@@ -262,8 +263,16 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   );
 }
 
-function CarouselSlide({ src, thumb, alt }: { src: string | undefined; thumb: string | undefined; alt: string }) {
-  const [loaded, setLoaded] = useState(false);
+// 這次開啟 App 期間載入過的大圖：頁面從「暫時的頂端」換成完整頁（Carousel 重新掛上）時，
+// 不再回到模糊縮圖加淡入，避免照片閃一下
+const loadedFull = new Set<string>();
+
+function CarouselSlide({ path, src, thumb, alt }: { path: string; src: string | undefined; thumb: string | undefined; alt: string }) {
+  const [loaded, setLoadedState] = useState(() => loadedFull.has(path));
+  const setLoaded = (v: boolean) => {
+    if (v) loadedFull.add(path);
+    setLoadedState(v);
+  };
   const box = useRef<HTMLDivElement>(null);
   // 圖片在快取裡、onLoad 比掛上去還早時，補查一次
   useEffect(() => {
@@ -373,7 +382,7 @@ function EditView({
         </div>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
           {t('cook.edit.date')}
-          <input type="date" className={`${FIELD} h-12`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />
+          <input type="date" className={`${FIELD} h-12 w-full min-w-0 max-w-full appearance-none`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />
         </label>
         <SourcesBlock sources={sources} onChange={setSources} uses={uses} onUsesChange={setUses} selfId={cook.id} cookedOn={cookedOn} />
         <ListGroup>

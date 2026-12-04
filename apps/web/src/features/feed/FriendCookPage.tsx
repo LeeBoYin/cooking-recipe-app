@@ -60,7 +60,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
         }
       />
       <Carousel photos={photos} />
-      <div className="mt-3 flex items-center gap-2.5">
+      <div className="mt-3 flex h-9 items-center gap-2.5">
         <Avatar photo={avatar.data} name={who || '?'} size={36} />
         <div className="flex min-w-0 flex-1 flex-col">
           <b className="truncate text-list">{who}</b>

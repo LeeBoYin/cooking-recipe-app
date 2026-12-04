@@ -152,16 +152,16 @@ function ReactionSheet({ mine, onPick, onClose }: { mine: Set<ReactionKind>; onP
                 key={kind}
                 type="button"
                 aria-pressed={mine.has(kind)}
+                aria-label={t(`reaction.${kind}`)}
                 onClick={() => {
                   onPick(kind);
                   close();
                 }}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-card border border-solid p-1 text-ink ${
+                className={`grid min-h-14 place-items-center rounded-card border border-solid p-1 text-ink ${
                   mine.has(kind) ? 'border-brand bg-brand-soft' : 'border-transparent bg-transparent'
                 }`}
               >
                 <span className="text-[28px] leading-none">{REACTION_EMOJI[kind]}</span>
-                <span className="text-small text-ink-muted">{t(`reaction.${kind}`)}</span>
               </button>
             ))}
           </div>
