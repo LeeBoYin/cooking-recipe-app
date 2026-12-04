@@ -163,6 +163,7 @@ export function WriteStage(props: {
         <DishCard link={props.dishLink} versionName={props.versionName} onOpen={props.onVersion} onYes={props.onDishYes} onNo={props.onDishNo} />
 
         <MultilineInput
+          cardRadius
           id={bodyId}
           label={t('record.write.body')}
           value={props.body}

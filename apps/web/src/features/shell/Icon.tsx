@@ -42,9 +42,9 @@ const PATHS = {
   link: 'M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71',
   play: 'M8 5.5v13l11-6.5z',
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
-  // 我的菜分段切換：3×3、2×2 方格
-  grid3: 'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z',
-  grid2: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  // 我的菜分段切換：3×3、2×2 實心方格（FILLED 裡的圖示填色，線條只用來讓角變圓）
+  grid3: 'M3.75 3.75h3.5v3.5h-3.5zM10.25 3.75h3.5v3.5h-3.5zM16.75 3.75h3.5v3.5h-3.5zM3.75 10.25h3.5v3.5h-3.5zM10.25 10.25h3.5v3.5h-3.5zM16.75 10.25h3.5v3.5h-3.5zM3.75 16.75h3.5v3.5h-3.5zM10.25 16.75h3.5v3.5h-3.5zM16.75 16.75h3.5v3.5h-3.5z',
+  grid2: 'M3.25 3.25h7v7h-7zM13.75 3.25h7v7h-7zM3.25 13.75h7v7h-7zM13.75 13.75h7v7h-7z',
   // 送出：向上箭頭
   send: 'M12 19V5M6 11l6-6 6 6',
   comment: 'M4 5h16v11H11l-4 4v-4H4z',
@@ -53,15 +53,17 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+const FILLED = new Set<string>(['grid3', 'grid2']);
+
 export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={FILLED.has(name) ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={FILLED.has(name) ? 1.5 : 2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
