@@ -23,6 +23,7 @@ const NOTIFY_ROWS = [
   { label: 'settings.notify.wish', keys: ['wish_your_cook'] },
   { label: 'settings.notify.continued', keys: ['continued_your_cook', 'adopted_your_cook'] },
   { label: 'settings.notify.comment', keys: ['comment', 'comment_reply'] },
+  { label: 'settings.notify.reaction', keys: ['reaction'] },
   { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
   { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
 ] as const;

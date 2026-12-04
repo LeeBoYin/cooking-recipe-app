@@ -7,6 +7,7 @@ export type NotificationType =
   | 'adopted_your_cook'
   | 'comment'
   | 'comment_reply'
+  | 'reaction'
   | 'invitee_joined'
   | 'friend_request';
 
@@ -18,8 +19,11 @@ export interface NotificationItem {
   actorCount: number;
   itemCount: number;
   postId: string | null;
-  postKind: 'cook' | 'wish' | null;
+  // cook 紀錄、wish 分享的想做、member_joined 歡迎卡片
+  postKind: 'cook' | 'wish' | 'member_joined' | null;
   postTitle: string | null;
+  // 接著做、也做了：朋友新做的那一筆紀錄；舊的通知是 null
+  targetCookId: string | null;
   read: boolean;
   updatedAt: string;
 }
@@ -35,6 +39,7 @@ interface Row {
   post_id: string | null;
   post_kind: string | null;
   post_title: string | null;
+  target_cook_id: string | null;
   read_at: string | null;
   updated_at: string;
 }
@@ -53,8 +58,9 @@ export async function listNotifications(before?: { updatedAt: string; id: string
     actorCount: r.actor_count,
     itemCount: r.item_count,
     postId: r.post_id,
-    postKind: r.post_kind as 'cook' | 'wish' | null,
+    postKind: r.post_kind as NotificationItem['postKind'],
     postTitle: r.post_title,
+    targetCookId: r.target_cook_id,
     read: r.read_at !== null,
     updatedAt: r.updated_at,
   }));

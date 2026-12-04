@@ -1,12 +1,28 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router';
+import { COMMENTS_HASH } from '@zhusha/core';
 import { t } from '../../i18n/index.ts';
-import { CommentsSection } from './Comments.tsx';
+import { CommentsSection, useComments } from './Comments.tsx';
 import { ReactionBar, type PostKind } from './ReactionBar.tsx';
 
-// 一筆紀錄頁底部：反應列與留言（17 畫面 2）。留言數按下去捲到留言
+// 一筆紀錄頁（與單一動態頁）底部：反應列與留言（17 畫面 2）。留言數按下去捲到留言。
+// 網址帶 #comments（從留言類通知點進來）時，留言載入後捲到留言；不聚焦輸入框，所以不會跳出鍵盤
 export function SocialSection({ postId, postKind, postAuthorId }: { postId: string; postKind: PostKind; postAuthorId: string }) {
+  const { hash } = useLocation();
+  const comments = useComments(postId);
+  const scrolled = useRef(false);
+  const scrollToComments = (behavior: ScrollBehavior) => document.getElementById(`comments-${postId}`)?.scrollIntoView({ behavior, block: 'start' });
+  useEffect(() => {
+    if (hash !== COMMENTS_HASH || scrolled.current || !comments.isSuccess) return;
+    scrolled.current = true;
+    // 等照片與內文排好版再捲，不然位置會被後來的內容推開
+    const timer = window.setTimeout(() => scrollToComments('auto'), 250);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash, comments.isSuccess, postId]);
   return (
     <section className="mt-5 flex flex-col gap-2" aria-label={t('social.commentsTitle')}>
-      <ReactionBar postId={postId} postKind={postKind} onOpenComments={() => document.getElementById(`comments-${postId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      <ReactionBar postId={postId} postKind={postKind} onOpenComments={() => scrollToComments('smooth')} />
       <div id={`comments-${postId}`} className="scroll-mt-16">
         <CommentsSection postId={postId} postKind={postKind} postAuthorId={postAuthorId} />
       </div>

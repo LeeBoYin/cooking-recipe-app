@@ -1,5 +1,7 @@
 // 推播的文字與點了之後去哪裡。文字和 App 內通知中心一樣（apps/web 的 zh-TW.ts「notifications.*」與 NotificationsPage.tsx），
-// 改的時候兩邊一起改。只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
+// 改的時候兩邊一起改；點了去哪裡和通知中心共用 packages/core 的 notificationPath。
+// 只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
+import { notificationPath } from '../../../packages/core/src/index.ts';
 
 export interface PreparedPush {
   type: string;
@@ -8,6 +10,8 @@ export interface PreparedPush {
   post_id: string | null;
   post_kind: string | null;
   post_title: string | null;
+  // 接著做、也做了：朋友新做的那一筆紀錄（舊的通知沒有）
+  target_cook_id?: string | null;
   subscriptions: { id: string; endpoint: string; p256dh: string; auth: string }[];
 }
 
@@ -29,7 +33,8 @@ function who(p: PreparedPush): string {
 // 回 null：不是要推播的類型
 export function buildMessage(p: PreparedPush, notificationId: string): PushMessage | null {
   const w = who(p);
-  const dish = p.post_title ?? '這道菜';
+  // 歡迎卡片沒有菜名
+  const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
   let body: string;
   switch (p.type) {
     case 'wish_your_cook': body = `${w}想做你的${dish}`; break;
@@ -37,14 +42,16 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'adopted_your_cook': body = `${w}也做了你的${dish}`; break;
     case 'comment': body = `${w}在你的${dish}留言`; break;
     case 'comment_reply': body = `${w}回覆了你在${dish}的留言`; break;
+    case 'reaction': body = `${w}對你的${dish}按了反應`; break;
     case 'invitee_joined': body = `${w}加入了，你們已經是好友`; break;
     case 'friend_request': body = `${w}想加你好友`; break;
     default: return null;
   }
-  const url = p.type === 'friend_request' || p.type === 'invitee_joined'
-    ? '/me#friends'
-    : p.post_id && p.post_kind === 'cook'
-      ? `/cook/${p.post_id}`
-      : '/';
+  const url = notificationPath({
+    type: p.type,
+    postId: p.post_id,
+    postKind: p.post_kind,
+    targetCookId: p.target_cook_id ?? null,
+  });
   return { title: APP_NAME, body, url, tag: notificationId };
 }
