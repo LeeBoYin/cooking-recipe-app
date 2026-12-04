@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
@@ -227,7 +228,8 @@ export function Sheet({
     };
   }, [requestClose]);
 
-  return (
+  // 掛到 body：放在有 backdrop-filter／transform 的祖先裡（例如頂端列）時，fixed 會改以那個祖先為基準而縮小
+  return createPortal(
     <div ref={root} className={`fixed z-50 flex items-end ${size && viewport ? 'inset-x-0' : 'inset-0'}`}>
       <div ref={backdrop} aria-hidden="true" onClick={size === 'half' ? undefined : requestClose} className={`absolute inset-0 bg-scrim`} />
       <div
@@ -249,6 +251,7 @@ export function Sheet({
         </div>
         {footer}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
