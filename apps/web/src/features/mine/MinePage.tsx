@@ -5,6 +5,8 @@ import { listDrafts } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { startRecord } from '../record/startRecord.ts';
+import { TabHeader, TabHeaderButton } from '../shell/TabHeader.tsx';
 import { CookWall } from './CookWall.tsx';
 import { MyDishes } from './MyDishes.tsx';
 
@@ -17,7 +19,9 @@ export function MinePage() {
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
   return (
     <section className="flex flex-col gap-3.5">
-      <h1 className="sr-only">{t('tab.mine')}</h1>
+      <TabHeader title={t('tab.mine')}>
+        <TabHeaderButton label={t('add.record')} icon="plus" onClick={() => startRecord(navigate)} />
+      </TabHeader>
       {/* 有草稿時才出現的一列，兩種切換都看得到；沒有就不出現，也不顯示數量 */}
       {(drafts.data?.length ?? 0) > 0 && (
         <ListGroup>
