@@ -5,6 +5,7 @@ import {
   NOTIFICATIONS_PAGE_SIZE,
   hasUnreadNotifications,
   listNotifications,
+  markNotificationsSeen,
   markNotificationsRead,
   subscribeNotifications,
 } from '../../data/notifications.ts';
@@ -14,6 +15,16 @@ export const UNREAD_KEY = ['notifications-unread'] as const;
 
 export function useUnreadDot() {
   return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications });
+}
+
+// 進通知頁就呼叫一次：圓點消失
+export function useMarkSeenOnEnter() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void markNotificationsSeen()
+      .then(() => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }))
+      .catch(() => undefined);
+  }, [queryClient]);
 }
 
 export function useNotificationList() {
@@ -38,7 +49,8 @@ export function useMarkRead() {
 }
 
 // Realtime：有變動就重讀圓點與清單。回傳是不是連著；斷線只顯示提示，不做離線
-export function useNotificationsLive(): { connected: boolean } {
+// viewing 為 true（在通知頁）時，收到新通知也算看過，圓點不會又亮起來
+export function useNotificationsLive(viewing = false): { connected: boolean } {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(true);
   useEffect(() => {
@@ -50,8 +62,14 @@ export function useNotificationsLive(): { connected: boolean } {
         off = subscribeNotifications(
           userId,
           () => {
-            void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
             void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+            if (viewing) {
+              void markNotificationsSeen()
+                .catch(() => undefined)
+                .then(() => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }));
+            } else {
+              void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
+            }
           },
           setConnected,
         );
@@ -61,6 +79,6 @@ export function useNotificationsLive(): { connected: boolean } {
       cancelled = true;
       off?.();
     };
-  }, [queryClient]);
+  }, [queryClient, viewing]);
   return { connected };
 }

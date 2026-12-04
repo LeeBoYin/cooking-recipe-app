@@ -233,7 +233,8 @@
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
 | `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`、`post_title`、`read_at`、`updated_at`；關聯的動態看不到、或動作的人全是被封鎖的通知不回傳 |
-| `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到而且還沒讀的（不給數字） |
+| `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
+| `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
 | `search` | 已登入的人 | （階段三，和 `dish_page` 一起做）找一道菜（`dishes.match_terms` 與看得到的紀錄的菜名）或朋友（好友的暱稱）；`%`、`_` 當一般字元 |
 
@@ -308,7 +309,7 @@
 | `comments` 新增、修改 | 長度依 `app_config.text_limits.comment`；回覆只能一層、在同一則動態 |
 | `cooks`、`versions`、`wishes` 新增、修改、刪除 | 同步 `posts`（`private.sync_cook_post`、`sync_version_posts`、`sync_wish_post`）：紀錄發佈時建立；可見範圍、軟刪除、復原、版本的場地與一道菜跟著改；墓碑、退回草稿、真正刪除時刪掉（留言、反應、通知連動刪除）。想做第一次分享時建立，取消分享改成 `private` |
 | `notifications` 新增 | `notifications_rules`（BEFORE INSERT）：收件人關掉那一類（`user_settings.notify`）、動作的人和收件人封鎖了彼此、自己通知自己，一律不建立 |
-| `notifications` 新增、合併更新 | Realtime 推給收件人，動態頂端的鈴鐺出現圓點 |
+| `notifications` 新增、合併更新 | Realtime 推給收件人，動態頂端的鈴鐺重新判斷圓點（進通知頁後消失） |
 | `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次） |
 | `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者；作者看不到這一筆（私人、場地）時不通知 |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |

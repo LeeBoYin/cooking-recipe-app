@@ -66,6 +66,12 @@ export async function hasUnreadNotifications(): Promise<boolean> {
   return data === true;
 }
 
+// 進通知頁：記下「最後看通知頁的時間」，紅點因此消失（每則的已讀狀態不變）
+export async function markNotificationsSeen(): Promise<void> {
+  const { error } = await supabase().rpc('mark_notifications_seen');
+  if (error) throw error;
+}
+
 // ids 不給就是全部標已讀
 export async function markNotificationsRead(ids?: string[]): Promise<void> {
   const { error } = await supabase().rpc('mark_notifications_read', { p_ids: ids });

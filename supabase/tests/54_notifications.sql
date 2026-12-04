@@ -15,7 +15,7 @@ end;
 $$;
 grant execute on function tests.row_count(text) to authenticated;
 
-select plan(37);
+select plan(42);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -110,7 +110,8 @@ select is((select item_count from public.notifications where user_id = :'a' and 
 
 -- 封鎖：A 封鎖 C 之後，C 的任何通知都不建立
 insert into public.blocks (user_id, blocked_user_id) values (:'a', :'c');
-insert into public.notifications (user_id, type, actor_ids) values (:'a', 'friend_request', array[:'c']::uuid[]);
+-- 測試在同一個交易裡 now() 不會動，所以把新通知的時間往後挪
+insert into public.notifications (user_id, type, actor_ids, updated_at) values (:'a', 'friend_request', array[:'c']::uuid[], now() + interval '1 minute');
 select is((select count(*)::int from public.notifications where user_id = :'a' and type = 'friend_request'), 0, '被封鎖的人的通知不建立');
 -- 自己通知自己
 insert into public.notifications (user_id, type, actor_ids) values (:'a', 'friend_request', array[:'a']::uuid[]);
@@ -178,7 +179,23 @@ select is((select count(*)::int from public.notifications where user_id = :'a' a
 select ok(public.has_unread_notifications(), '還有一則沒讀');
 select public.mark_notifications_read();
 select ok(not public.has_unread_notifications(), '全部標已讀後沒有圓點');
-select is(tests.row_count('delete from public.notifications'), 2, '可以刪自己的通知');
+select tests.logout();
+
+-- 進通知頁：紅點消失，每則的已讀狀態不變；之後有新的才再亮
+insert into public.notifications (user_id, type, actor_ids) values (:'a', 'friend_request', array[:'d']::uuid[]);
+select tests.login_as(:'a');
+select ok(public.has_unread_notifications(), '新通知亮圓點');
+select public.mark_notifications_seen();
+select ok(not public.has_unread_notifications(), '進通知頁後圓點消失');
+select is((select count(*)::int from public.notifications where user_id = :'a' and read_at is null), 1, '通知本身仍是未讀');
+select tests.logout();
+-- 測試在同一個交易裡 now() 不會動，所以把新通知的時間往後挪
+insert into public.notifications (user_id, type, actor_ids, updated_at) values (:'a', 'friend_request', array[:'c']::uuid[], now() + interval '1 minute');
+select tests.login_as(:'a');
+select ok(public.has_unread_notifications(), '看過之後的新通知再亮圓點');
+select throws_ok('update public.user_settings set notifications_seen_at = null', '42501', null, '不能直接改最後看的時間');
+select public.mark_notifications_read();
+select is(tests.row_count('delete from public.notifications'), 4, '可以刪自己的通知');
 select tests.logout();
 
 -- 合併：已讀之後再留言另開一則
