@@ -9,6 +9,10 @@ describe('nextNavState', () => {
   it('離頂端 56px 以內一定顯示', () => {
     expect(run(initialNavState, [10, 30, 56]).hidden).toBe(false);
   });
+  it('下拉重新整理時（捲動位置在 0 或橡皮筋的負值）導覽一定顯示', () => {
+    expect(run({ hidden: true, lastY: 0, accum: 0 }, [0]).hidden).toBe(false);
+    expect(run({ hidden: true, lastY: 0, accum: 0 }, [-40]).hidden).toBe(false);
+  });
   it('往下累積 12px 收起', () => {
     const s = run(at100, [105, 111]);
     expect(s.hidden).toBe(false);

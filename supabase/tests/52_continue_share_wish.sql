@@ -2,7 +2,7 @@
 -- 想做接上做出來的紀錄、用了挑朋友的紀錄、接著做（continue、adopt、版本的場地）
 -- A 起頭；好友 A–B、A–C（B、C 互相不認識）；D 誰都不認識。
 begin;
-select plan(65);
+select plan(67);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -141,11 +141,18 @@ insert into public.versions (id, user_id, venue_user_id) values (:'vb', :'b', :'
 insert into public.cooks (id, user_id, version_id, title, cooked_on) values
   (:'cb1', :'b', :'vb', '鮑伯的菜', '2026-11-25');
 select tests.login_as(:'b');
-select lives_ok(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'ca'), '用了朋友的紀錄');
+-- 2-21：用了只能挑自己的紀錄；以前挑過的朋友的紀錄照樣保留（下面用直接寫入的資料模擬舊資料）
+select is(tests.error_of(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'ca')),
+  '23514: source_invalid / not_found', '新加的用了不能是朋友的紀錄');
 select is(tests.error_of(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'cd1')),
   '23514: source_invalid / not_found', '陌生人的紀錄不能用');
 select is(tests.error_of(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'ca_priv')),
   '23514: source_invalid / not_found', '朋友只有自己看的紀錄不能用');
+select tests.logout();
+insert into public.cook_sources (cook_id, kind, source_cook_id) values (:'cb1', 'uses', :'ca');
+select tests.login_as(:'b');
+select lives_ok(format($$select public.save_cook('%s', null, '{}', null, null, '[{"kind": "uses", "source_cook_id": "%s"}]')$$, :'cb1', :'ca'), '以前挑過的朋友紀錄，整份清單再送一次照樣收');
+select is((select count(*)::int from public.cook_sources where cook_id = :'cb1' and kind = 'uses' and source_cook_id = :'ca'), 1, '以前挑過的朋友紀錄保留');
 select is((select count(*)::int from public.cook_uses(:'cb1') where direction = 'uses' and cook_id = :'ca'), 1, 'cook_uses 列出朋友的紀錄');
 select is((select author_id from public.cook_uses(:'cb1') where direction = 'uses' and cook_id = :'ca'), :'a'::uuid, 'cook_uses 帶來源的作者');
 select tests.logout();
@@ -216,8 +223,10 @@ insert into public.versions (id, user_id, venue_user_id) values (:'vb_new', :'b'
 insert into public.cooks (id, user_id, version_id, title, cooked_on) values (:'cb3', :'b', :'vb_new', '鮑伯的新菜', '2026-11-27');
 select tests.login_as(:'b');
 select public.save_cook(:'cb3', null, '{}', null, format('[{"id": "%s", "width": 1600, "height": 1200}]', :'p3')::jsonb,
-  format('[{"kind": "continue", "source_cook_id": "%s"}, {"kind": "uses", "source_cook_id": "%s"}]', :'ca', :'ca')::jsonb);
+  format('[{"kind": "continue", "source_cook_id": "%s"}]', :'ca')::jsonb);
 select tests.logout();
+-- 以前挑過的朋友的紀錄（2-21 起新加的只收自己的，這裡直接寫入模擬舊資料）
+insert into public.cook_sources (cook_id, kind, source_cook_id) values (:'cb3', 'uses', :'ca');
 delete from public.friendships where user_low_id = least(:'a'::uuid, :'b'::uuid) and user_high_id = greatest(:'a'::uuid, :'b'::uuid);
 select tests.login_as(:'b');
 select lives_ok(format($$select public.publish_cook('%s')$$, :'cb3'), '來源看不到了，照樣能發佈');

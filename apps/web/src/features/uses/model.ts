@@ -1,5 +1,4 @@
 import type { Cook, CookUse, SourceInput } from '../../data/cooks.ts';
-import type { FeedCookItem } from '../../data/feed.ts';
 
 // 一筆紀錄「用了」的一個來源（畫面用）。cookId 是 null 的是來源已經整筆刪除，只顯示「已刪除的紀錄」
 export interface UsedItem {
@@ -39,20 +38,6 @@ export function fromCook(cook: Cook, thumbPath: string | null): UsedItem {
     thumbPath,
     deleted: false,
     authorId: null,
-  };
-}
-
-// 動態裡朋友的紀錄（挑「用了」的朋友分頁）
-export function fromFeedCook(item: FeedCookItem): UsedItem {
-  return {
-    key: item.postId,
-    cookId: item.postId,
-    title: item.title,
-    subtitle: item.subtitle,
-    cookedOn: item.cookedOn,
-    thumbPath: item.photos[0]?.thumb_path ?? null,
-    deleted: false,
-    authorId: item.authorId,
   };
 }
 

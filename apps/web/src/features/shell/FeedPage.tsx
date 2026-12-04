@@ -37,7 +37,7 @@ export function FeedPage() {
       {/* 頂端列貼在畫面頂端，和底部分頁列一起收起；收起時狀態列那一段仍用底色蓋住（17 第四節） */}
       <div
         inert={hidden}
-        className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${hidden ? '-translate-y-full' : ''}`}
+        className={`nav-motion ptr-pin sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${hidden ? '-translate-y-full' : ''}`}
       >
         <Wordmark label={t('wordmark.label')} />
         <div className="flex items-center">
