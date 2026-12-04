@@ -47,6 +47,8 @@ export function MultilineInput(props: {
   trailing?: ReactNode;
   // 最小高度（預設 96px；留言用單行的高度）
   minHeight?: number;
+  // 發紀錄、編輯紀錄用：圓角和卡片一樣（10px），其他地方維持 24px
+  cardRadius?: boolean;
 }) {
   const autoId = useId();
   const id = props.id ?? autoId;
@@ -98,7 +100,7 @@ export function MultilineInput(props: {
       <textarea
         ref={ref}
         id={id}
-        className={`w-full resize-none overflow-y-auto rounded-[24px] border border-solid border-line bg-surface py-3 pl-4 text-body text-ink font-[inherit] placeholder:text-ink-muted ${props.trailing ? 'pr-14' : 'pr-12'}`}
+        className={`w-full resize-none overflow-y-auto ${props.cardRadius ? 'rounded-card' : 'rounded-[24px]'} border border-solid border-line bg-surface py-3 pl-4 text-body text-ink font-[inherit] placeholder:text-ink-muted ${props.trailing ? 'pr-14' : 'pr-12'}`}
         value={props.value}
         rows={props.minHeight ? 1 : undefined}
         maxLength={props.maxLength}

@@ -436,7 +436,7 @@ function EditView({
         <TitleBlock title={title} onTitle={setTitle} subtitle={subtitle} onSubtitle={setSubtitle} />
         <div className="flex flex-col gap-1">
           <label htmlFor="cook-edit-body" className="text-caption text-ink-muted">{t('record.write.body')}</label>
-          <MultilineInput id="cook-edit-body" value={body} onChange={setBody} maxLength={bodyMax} placeholder={t('record.write.bodyPlaceholder')} />
+          <MultilineInput cardRadius id="cook-edit-body" value={body} onChange={setBody} maxLength={bodyMax} placeholder={t('record.write.bodyPlaceholder')} />
         </div>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
           {t('cook.edit.date')}
