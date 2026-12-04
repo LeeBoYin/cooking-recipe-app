@@ -53,7 +53,7 @@
 | **傳下去** | 接著做、下次試試、收下的次數；從比較的差異標籤按下次試試、之後真的收下的次數；族譜的平均深度與最深；同一個祖先配在一起的次數 | 菜有沒有在朋友之間長大、比較版本有沒有讓人學到新做法 | 資料表＋事件 |
 | **互動** | 每則動態平均收到的反應與留言；紀錄和想做各自的互動；留言裡有回覆的比例；作者刪別人留言的次數 | 動態有沒有讓人想說話 | 資料表 |
 | **動態** | 看到「你已經看完朋友最近的分享了」的比例；點「有新的分享」的次數 | 動態夠不夠、會不會太多 | 事件 |
-| **好友** | 每人平均好友數；從邀請連結、好友連結、QR Code 加好友的比例；不看動態、移除、封鎖的次數 | 圈子有沒有長起來、有沒有不舒服 | 資料表＋事件 |
+| **好友** | 每人平均好友數；從邀請連結、好友代號、可能認識的人加好友的比例；不看動態、移除、封鎖的次數 | 圈子有沒有長起來、有沒有不舒服 | 資料表＋事件 |
 | **留存** | 註冊後第 1、2、3 個月還有打開的比例；**隔一個月以上才回來的人**，回來後當月有沒有發紀錄或傳菜 | 偶爾用的人是否仍覺得有價值 | 事件 |
 | **新手引導** | 每一步的完成、跳過、流失比例 | 哪一步讓人卡住 | 事件（見 [12](12-onboarding.md)） |
 | **AI 整理** | 一道菜被字典直接認出的比例、交給 AI 才認出的比例、都認不出的比例；AI 判斷的改多少和作者選的不同的比例；整理被丟掉的項目比例 | 背景整理準不準 | 資料表＋AI 用量紀錄 |
@@ -87,7 +87,7 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單、打開別人的好友連結；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`onboarding`、`other`）；`installed`、`platform` | 一 |
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`dictationUsed`（「用說的」上線後才有）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled` | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
@@ -98,7 +98,7 @@
 | 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`invitee_joined`、`friend_request`） | 二 |
 | 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
-| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created` | `via`（`invite`、`friend_link`、`qr`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 帶 `channel`（`copy`、`share`、`qr`） | 二 |
+| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`first_cook`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |
