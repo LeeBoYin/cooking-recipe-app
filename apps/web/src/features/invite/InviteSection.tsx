@@ -17,9 +17,9 @@ import { useToast } from '../shell/Toast.tsx';
 const QUERY_KEY = ['my-invites'];
 const shortDate = (v: string) => formatDate(v, { month: 'long', day: 'numeric' });
 
-// 「加好友」頁的下半段（02 M〈邀請連結〉）：朋友還沒加入。「我發出的邀請」：有幾個名額就排幾格，依產生的順序編號。
+// 「加好友」頁的下半段（02 M〈邀請連結〉）：朋友還沒加入。「我發出的邀請」：只列產生過的，依產生的順序編號。
 // 已經有人用的格子顯示對方的名字與頭像（之後移除好友或封鎖了也一樣；封鎖時不能點開）；
-// 還沒有人用的格子點了展開連結（隨時能再傳）；空格子產生新的連結。名額少，大家才會只邀真的一起做菜的人，所以顯示數字。
+// 還沒有人用的格子點了展開連結（隨時能再傳）。清單下面只有一顆「產生邀請連結」，只列產生過的。名額少，大家才會只邀真的一起做菜的人，所以顯示數字。
 export function InviteSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -60,7 +60,7 @@ export function InviteSection() {
   }
   if (!data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
 
-  const emptyCount = Math.max(data.quota - data.slots.length, 0);
+  const hasQuota = data.quota - data.slots.length > 0;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -73,41 +73,36 @@ export function InviteSection() {
         </p>
       </div>
 
-      <ListGroup>
-        {data.slots.map((slot, i) =>
-          slot.status === 'accepted' ? (
-            <AcceptedRow key={slot.id} index={i + 1} slot={slot} />
-          ) : (
-            <PendingRow
-              key={slot.id}
-              index={i + 1}
-              slot={slot}
-              open={openId === slot.id}
-              onToggle={() => setOpenId(openId === slot.id ? null : slot.id)}
-              revoking={revoke.isPending}
-              onRevoke={() => window.confirm(t('inviteFriends.revokeConfirm')) && revoke.mutate(slot.id)}
-            />
-          ),
-        )}
-        {Array.from({ length: emptyCount }, (_, k) => (
-          <div key={`empty-${k}`} className="flex min-h-12 items-center gap-3 px-3 py-2">
-            <Number n={data.slots.length + k + 1} />
-            <button
-              type="button"
-              disabled={data.siteFull || create.isPending}
-              onClick={() => create.mutate()}
-              className="flex-1 border-0 bg-transparent p-0 text-left font-[inherit] text-list font-bold text-brand-text disabled:opacity-50"
-            >
-              {t(create.isPending ? 'inviteFriends.creating' : 'inviteFriends.create')}
-            </button>
-          </div>
-        ))}
-      </ListGroup>
+      {data.slots.length > 0 && (
+        <ListGroup>
+          {data.slots.map((slot, i) =>
+            slot.status === 'accepted' ? (
+              <AcceptedRow key={slot.id} index={i + 1} slot={slot} />
+            ) : (
+              <PendingRow
+                key={slot.id}
+                index={i + 1}
+                slot={slot}
+                open={openId === slot.id}
+                onToggle={() => setOpenId(openId === slot.id ? null : slot.id)}
+                revoking={revoke.isPending}
+                onRevoke={() => window.confirm(t('inviteFriends.revokeConfirm')) && revoke.mutate(slot.id)}
+              />
+            ),
+          )}
+        </ListGroup>
+      )}
+
+      {hasQuota && (
+        <Button variant="outline" size="lg" className="w-full" disabled={data.siteFull || create.isPending} onClick={() => create.mutate()}>
+          {t(create.isPending ? 'inviteFriends.creating' : 'inviteFriends.create')}
+        </Button>
+      )}
 
       {createError && (
         <p role="alert" className="m-0 text-caption text-error">{t(`inviteFriends.error.${createError}`)}</p>
       )}
-      {data.siteFull && emptyCount > 0 && (
+      {data.siteFull && hasQuota && (
         <p className="m-0 text-small text-ink-muted">{t('inviteFriends.siteFullHint')}</p>
       )}
       <p className="m-0 text-small text-ink-muted">{t('inviteFriends.hint')}</p>
