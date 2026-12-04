@@ -66,7 +66,7 @@ export const TRACK_EVENTS = {
   'cook.draft_saved': {},
   'cook.draft_published': {},
   // 紀錄：只記改了哪一類
-  'cook.edited': { field: e(['body', 'title', 'links', 'date']) },
+  'cook.edited': { field: e(['body', 'title', 'links', 'date', 'photos']) },
   'cook.starred': {},
   'cook.deleted': {},
   'cook.restored': {},

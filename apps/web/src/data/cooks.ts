@@ -189,12 +189,14 @@ export function publishCook(id: string, options: { expectedUpdatedAt?: string } 
   );
 }
 
-// 發佈後補寫（菜名、做法和心得、日期、誰看得到、改多少、參考連結）
+// 發佈後補寫（菜名、做法和心得、日期、誰看得到、改多少、參考連結、照片）。
+// photos 是完整的照片清單（1–10 張，順序就是清單的順序；不帶就不動照片），和文字一起存好、一起成功或一起不做
 export function updateCook(
   id: string,
   expectedUpdatedAt: string,
   fields: CookFields,
   sources?: SourceInput[],
+  photos?: PhotoInput[],
 ): Promise<Cook> {
   return unwrap(
     supabase().rpc('update_cook', {
@@ -202,6 +204,7 @@ export function updateCook(
       p_expected_updated_at: expectedUpdatedAt,
       p_fields: toJson(fields),
       p_sources: sources ? toJson(sources) : undefined,
+      p_photos: photos ? toJson(photos) : undefined,
     }),
   );
 }

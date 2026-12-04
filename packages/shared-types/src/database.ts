@@ -1365,7 +1365,7 @@ isOneToOne: false
 { Args: { "p_endpoint": string }; Returns: undefined
                            },
 "update_cook":
-{ Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_sources"?: Json }; Returns: {
+{ Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_photos"?: Json,"p_sources"?: Json }; Returns: {
               "body": string | null,
 "cooked_on": string,
 "created_at": string,

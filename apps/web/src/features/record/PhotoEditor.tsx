@@ -1,0 +1,328 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../../i18n/index.ts';
+import { Tag } from '../../ui/Tag.tsx';
+import { Icon } from '../shell/Icon.tsx';
+import { MAX_PHOTOS } from './model.ts';
+import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
+import { openPhotoPicker } from './pickPhotos.ts';
+import type { PhotoItem, PhotoStatus } from './usePhotos.ts';
+
+const LONG_PRESS_MS = 350;
+const SETTLE_MS = 150;
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+// 整理照片的主體：大圖可以左右滑、一排縮圖長按拖曳排序、✕ 拿掉、最後一格「＋」再加（17 第四節、第五節）。
+// 發紀錄的第一步（PhotoStage）與編輯紀錄（CookPage 的 EditView）共用。
+export function PhotoEditor({
+  items,
+  statusOf,
+  onAdd,
+  onRemove,
+  onMove,
+  onRetry,
+}: {
+  items: PhotoItem[];
+  statusOf: (item: PhotoItem) => PhotoStatus;
+  onAdd: (files: File[]) => void;
+  onRemove: (id: string) => void;
+  onMove: (from: number, to: number) => void;
+  onRetry: () => void;
+}) {
+  // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
+  const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
+  const [previewIds, setPreviewIds] = useState<string[] | null>(null);
+  const pager = useRef<HTMLDivElement>(null);
+  const lastIndex = useRef(0);
+  const smooth = useRef(false);
+
+  const shown = previewIds
+    ? previewIds.map((id) => items.find((p) => p.id === id)).filter((p): p is PhotoItem => !!p)
+    : items;
+  const ids = shown.map((p) => p.id);
+  const safeId = resolveCurrent(ids, currentId, lastIndex.current);
+  const safeIndex = safeId ? ids.indexOf(safeId) : -1;
+  if (safeIndex >= 0) lastIndex.current = safeIndex;
+
+  // 順序或目前這張變了：大圖直接跳到那張的位置（點縮圖才播捲動）
+  const idsKey = ids.join(',');
+  useLayoutEffect(() => {
+    const el = pager.current;
+    if (!el || safeIndex < 0 || el.clientWidth === 0) return;
+    if (Math.round(el.scrollLeft / el.clientWidth) === safeIndex) return;
+    el.scrollTo({ left: safeIndex * el.clientWidth, behavior: smooth.current ? 'smooth' : 'instant' });
+    smooth.current = false;
+  }, [idsKey, safeId, safeIndex]);
+
+  const goTo = (id: string) => {
+    smooth.current = true;
+    setCurrentId(id);
+  };
+  const onScroll = () => {
+    const el = pager.current;
+    if (previewIds || !el || el.clientWidth === 0) return;
+    const id = ids[Math.round(el.scrollLeft / el.clientWidth)];
+    if (id) setCurrentId(id);
+  };
+
+  return (
+    <>
+      <div className="relative -mx-4">
+        <div
+          ref={pager}
+          onScroll={onScroll}
+          className="flex aspect-square snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {shown.map((item, i) => (
+            <div key={item.id} className="relative flex size-full shrink-0 snap-center items-center justify-center">
+              <img src={item.src} alt="" className="size-full object-contain" draggable={false} />
+              <Overlay status={statusOf(item)} onRetry={onRetry} />
+              {i === 0 && <Tag kind="cover" className="absolute top-2 left-4">{t('record.photos.cover')}</Tag>}
+            </div>
+          ))}
+        </div>
+        {shown.length > 0 && (
+          <Tag kind="photo" className="absolute top-2 right-4">
+            {t('record.photos.position', { index: safeIndex + 1, total: shown.length })}
+          </Tag>
+        )}
+      </div>
+
+      <Thumbs
+        items={items}
+        currentId={safeId}
+        onSelect={goTo}
+        onRemove={onRemove}
+        onDragStart={setCurrentId}
+        onPreview={setPreviewIds}
+        onMove={onMove}
+        onAdd={onAdd}
+      />
+
+      <div className="mt-2 flex justify-between text-small text-ink-muted">
+        <span>{t('record.photos.hint')}</span>
+        <span>{t('record.photos.count', { count: items.length, max: MAX_PHOTOS })}</span>
+      </div>
+    </>
+  );
+}
+
+function Overlay({ status, onRetry }: { status: PhotoStatus; onRetry: () => void }) {
+  if (status === 'ready') return null;
+  return (
+    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-scrim px-3 py-1.5 text-caption text-white">
+      {status === 'failed' ? (
+        <>
+          <span>{t('record.photos.failed')}</span>
+          <button type="button" onClick={onRetry} className="min-h-8 border-0 bg-transparent font-bold text-white underline">
+            {t('record.photos.retry')}
+          </button>
+        </>
+      ) : (
+        <span>{status === 'processing' ? t('record.photos.processing') : t('record.photos.uploading')}</span>
+      )}
+    </div>
+  );
+}
+
+type Drag = { id: string; from: number; to: number; dx: number; settling: boolean };
+
+function Thumbs({
+  items,
+  currentId,
+  onSelect,
+  onRemove,
+  onDragStart,
+  onPreview,
+  onMove,
+  onAdd,
+}: {
+  items: PhotoItem[];
+  currentId: string | null;
+  onSelect: (id: string) => void;
+  onRemove: (id: string) => void;
+  onDragStart: (id: string) => void;
+  onPreview: (ids: string[] | null) => void;
+  onMove: (from: number, to: number) => void;
+  onAdd: (files: File[]) => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  dragRef.current = drag;
+  const lastX = useRef(0);
+  const startX = useRef(0); // 開始拖時手指在縮圖列內容裡的位置
+  const suppressClick = useRef(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  // 拖曳中要擋掉頁面捲動；touchmove 要用 non-passive 才擋得住
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => { if (dragRef.current) e.preventDefault(); };
+    el.addEventListener('touchmove', block, { passive: false });
+    return () => el.removeEventListener('touchmove', block);
+  }, []);
+
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  };
+
+  // 依手指目前的位置算出縮圖的位移與落點
+  const update = () => {
+    const d = dragRef.current;
+    const el = row.current;
+    if (!d || d.settling || !el) return;
+    const dx = lastX.current - el.getBoundingClientRect().left + el.scrollLeft - startX.current;
+    const to = dropSlot(d.from, dx, itemsRef.current.length);
+    if (to !== d.to) onPreview(previewOrder(itemsRef.current.map((p) => p.id), d.from, to));
+    const next = { ...d, dx, to };
+    dragRef.current = next;
+    setDrag(next);
+  };
+
+  // 拖曳中：靠近左右邊緣時自動捲動
+  const dragging = drag !== null && !drag.settling;
+  useEffect(() => {
+    if (!dragging) return;
+    let raf = 0;
+    const tick = () => {
+      const el = row.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const speed = autoScrollSpeed(lastX.current, rect.left, rect.right);
+        if (speed !== 0) {
+          el.scrollLeft += speed;
+          update();
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging]);
+
+  const startDrag = (index: number) => {
+    const el = row.current;
+    const item = itemsRef.current[index];
+    if (!el || !item) return;
+    startX.current = lastX.current - el.getBoundingClientRect().left + el.scrollLeft;
+    suppressClick.current = true;
+    const d: Drag = { id: item.id, from: index, to: index, dx: 0, settling: false };
+    dragRef.current = d;
+    setDrag(d);
+    onDragStart(item.id);
+    onPreview(itemsRef.current.map((p) => p.id));
+    navigator.vibrate?.(10);
+  };
+
+  const onPointerDown = (e: React.PointerEvent, index: number) => {
+    if ((e.target as HTMLElement).closest('[data-remove]') || dragRef.current) return;
+    const { clientX: x, clientY: y, pointerId } = e;
+    const target = e.currentTarget;
+    lastX.current = x;
+    const timer = window.setTimeout(() => {
+      press.current = null;
+      try { target.setPointerCapture(pointerId); } catch { /* 已經放開 */ }
+      startDrag(index);
+    }, LONG_PRESS_MS);
+    press.current = { timer, x, y };
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    lastX.current = e.clientX;
+    const p = press.current;
+    if (!dragRef.current) {
+      // 還沒長按就移動太多：是在捲動，不是拖曳
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancelPress();
+      return;
+    }
+    update();
+  };
+
+  // 放開：縮圖滑進空位，這時才定案順序
+  const onPointerEnd = () => {
+    cancelPress();
+    const d = dragRef.current;
+    if (!d || d.settling) return;
+    const settled = { ...d, dx: (d.to - d.from) * STEP, settling: true };
+    dragRef.current = settled;
+    setDrag(settled);
+    const finish = () => {
+      if (d.to !== d.from) onMove(d.from, d.to);
+      onPreview(null);
+      dragRef.current = null;
+      setDrag(null);
+      window.setTimeout(() => { suppressClick.current = false; }, 50);
+    };
+    if (reducedMotion()) finish();
+    else window.setTimeout(finish, SETTLE_MS);
+  };
+
+  const animate = !reducedMotion();
+
+  return (
+    <div ref={row} className="mt-1 flex touch-pan-x gap-2 overflow-x-auto overflow-y-hidden pt-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {items.map((item, i) => {
+        const isDragged = drag?.id === item.id;
+        let style: React.CSSProperties | undefined;
+        if (drag && isDragged) {
+          style = {
+            transform: `translateX(${drag.dx}px) scale(1.1)`,
+            transition: drag.settling && animate ? `transform ${SETTLE_MS}ms ease-out` : 'none',
+          };
+        } else if (drag) {
+          style = {
+            transform: `translateX(${slotShift(i, drag.from, drag.to) * STEP}px)`,
+            transition: animate ? `transform ${SETTLE_MS}ms ease-out` : 'none',
+          };
+        }
+        return (
+          <div
+            key={item.id}
+            style={style}
+            onPointerDown={(e) => onPointerDown(e, i)}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
+            onContextMenu={(e) => e.preventDefault()}
+            className={`relative size-16 shrink-0 select-none [-webkit-touch-callout:none] ${isDragged ? 'z-10 shadow-lg' : ''}`}
+          >
+            <button
+              type="button"
+              aria-label={t('record.photos.select', { index: i + 1 })}
+              aria-current={item.id === currentId}
+              onClick={() => { if (!suppressClick.current) onSelect(item.id); }}
+              className={`size-full overflow-hidden rounded-thumb bg-surface p-0 [-webkit-touch-callout:none] ${item.id === currentId ? 'border-2 border-solid border-ink' : 'border-0'}`}
+            >
+              <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
+            </button>
+            <button
+              type="button"
+              data-remove
+              aria-label={t('record.photos.remove', { index: i + 1 })}
+              onClick={() => onRemove(item.id)}
+              className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border-0 bg-ink text-surface before:absolute before:-inset-2.5 before:content-['']"
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        );
+      })}
+      {items.length < MAX_PHOTOS && (
+        <button
+          type="button"
+          aria-label={t('record.photos.add')}
+          onClick={() => openPhotoPicker(onAdd)}
+          className="flex size-16 shrink-0 items-center justify-center rounded-thumb border-2 border-dashed border-line bg-transparent text-ink-muted"
+        >
+          <Icon name="plus" size={24} />
+        </button>
+      )}
+    </div>
+  );
+}

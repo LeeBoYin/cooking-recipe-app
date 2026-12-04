@@ -128,7 +128,7 @@ interface Cook extends UserEntity {
   versionId?: string;                 // 接在哪個版本後面；草稿可以還沒決定，發佈時一定要有
   title: string;                      // 菜名，必填，1–40 字，一行
   subtitle?: string;                  // 副標題，選填，1–20 字，一行，例「颱風天」「外婆的做法」「Coq au vin」
-  body?: string;                      // 做法和心得，自由寫，最多 3,000 字，格式見〈內文格式〉；用說的也存在這裡（保留原話，不改寫）
+  body?: string;                      // 做法和心得，自由寫，最多 3,000 字，格式見〈內文格式〉
   cookedOn: LocalDate;                // 做菜的日期；預設是第一張照片的拍攝日期，沒有就是發佈那天；可以改
   status: 'draft' | 'published';
   visibility: Visibility;             // 預設讀 UserSettings.defaultVisibility
@@ -393,7 +393,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
 
 - 一筆紀錄 1–10 張（`AppConfig.maxPhotosPerCook`），由照片表的觸發器檢查，先鎖住那筆紀錄，同時送出也不會超過。
 - 照片資料列直接刪除（沒有 `deletedAt`），檔案由排程清掉；紀錄真正刪除時，資料庫觸發器把它的照片資料列一起刪。
-- 紀錄的照片一律經 `save_cook` 的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
+- 紀錄的照片一律經 `save_cook`（草稿）與 `update_cook`（發佈後編輯）的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
 - 誰能讀：看得到那筆紀錄的人；大頭貼見 `UserIdentity`。
 
 ### UserIdentity — 公開身分（階段一）

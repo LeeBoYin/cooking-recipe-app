@@ -73,10 +73,11 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     [uploads, uploaded],
   );
 
-  // 讀回草稿：已存的照片（簽網址）＋上次沒傳完、還暫存在手機的
-  const load = useCallback(async (rows: CookPhoto[]) => {
+  // 讀回草稿：已存的照片（簽網址）＋上次沒傳完、還暫存在手機的。
+  // 編輯已發佈的紀錄時 includePending 給 false：只放資料庫裡已有的，不撿上次沒存的暫存
+  const load = useCallback(async (rows: CookPhoto[], includePending = true) => {
     const [pending, signed] = await Promise.all([
-      listPendingPhotos(cookId),
+      includePending ? listPendingPhotos(cookId) : Promise.resolve([]),
       signPhotoUrls(rows.map((r) => r.feed_path)),
     ]);
     const known = new Set(rows.map((r) => r.id));

@@ -34,6 +34,10 @@ import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model
 import { UsesBlock } from '../uses/UsesBlock.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
+import { PhotoEditor } from '../record/PhotoEditor.tsx';
+import { TitleBlock } from '../record/TitleBlock.tsx';
+import { MAX_PHOTOS } from '../record/model.ts';
+import { usePhotos } from '../record/usePhotos.ts';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
@@ -70,7 +74,7 @@ export function OwnCookPage() {
   const shareCook = useShareCook(cook);
 
   const invalidate = () => {
-    for (const key of [['cook', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
+    for (const key of [['cook', id], ['cook-photos', id], ['post-card'], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -191,7 +195,7 @@ export function OwnCookPage() {
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
               <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); void shareCook(); }} />
-              <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setEditing(true); }} />
+              <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setMenu(false); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>
           )}
@@ -235,7 +239,8 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
     <div className="relative -mx-4">
       <div
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        style={{ aspectRatio: ratio, touchAction: 'pan-x pan-y' }}
+        // overflowAnchor：照片順序換了（編輯存好後）也停在第一張，不讓瀏覽器為了留住原本那張而往旁邊捲
+        style={{ aspectRatio: ratio, touchAction: 'pan-x pan-y', overflowAnchor: 'none' }}
         className="flex snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {photos.map((p, i) => (
@@ -295,7 +300,7 @@ function CarouselSlide({ path, src, thumb, alt }: { path: string; src: string | 
   );
 }
 
-// 編輯：菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
+// 編輯：照片（加、拿掉、排序）、菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
 function EditView({
   cook,
   initialSources,
@@ -323,6 +328,29 @@ function EditView({
   const [loadedSources, setLoadedSources] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [leave, setLeave] = useState(false);
+
+  // 照片：資料庫裡已有的讀回來放進整理照片（只放一次，之後以使用者改的為準）；新加的照片轉檔、上傳，傳完才能儲存
+  const photos = usePhotos(cook.id, (kind) =>
+    toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
+  );
+  const photoRows = useQuery({ queryKey: ['cook-photos', cook.id], queryFn: () => getCookPhotos(cook.id) });
+  const [photosLoaded, setPhotosLoaded] = useState(false);
+  const photosStarted = useRef(false);
+  const initialPhotoIds = useRef<string[]>([]);
+  useEffect(() => {
+    if (!photoRows.isSuccess || photosStarted.current) return;
+    photosStarted.current = true;
+    initialPhotoIds.current = photoRows.data.map((p) => p.id);
+    photos.load(photoRows.data, false).then(
+      () => setPhotosLoaded(true),
+      () => { photosStarted.current = false; },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoRows.isSuccess, photoRows.data]);
+  const photoCount = photos.items.length;
+  const photosChanged = photosLoaded && photos.items.map((p) => p.id).join() !== initialPhotoIds.current.join();
+  const photosUploaded = photos.items.every((p) => photos.statusOf(p) === 'ready');
 
   // 參考連結讀回來之後才放進去（只放一次，之後以使用者改的為準）
   useEffect(() => {
@@ -333,6 +361,19 @@ function EditView({
     }
   }, [sourcesReady, loadedSources, initialSources, initialUses]);
 
+  // 有沒有改過：沒存就離開時先確認
+  const dirty =
+    photosChanged ||
+    title.trim() !== cook.title ||
+    (subtitle.trim() === '' ? null : subtitle) !== (cook.subtitle ?? null) ||
+    (body.trim() === '' ? null : body) !== (cook.body ?? null) ||
+    cookedOn !== cook.cooked_on ||
+    visibility !== cook.visibility ||
+    (loadedSources &&
+      (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join() ||
+        JSON.stringify(usesInput(uses)) !== JSON.stringify(usesInput(initialUses))));
+  const tryClose = () => (dirty && !busy ? setLeave(true) : onClose());
+
   const save = async () => {
     setBusy(true);
     try {
@@ -342,12 +383,17 @@ function EditView({
         cook.updated_at,
         { title: title.trim(), subtitle: subtitle.trim() === '' ? null : subtitle, body: nextBody, cooked_on: cookedOn, visibility },
         [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
+        // 照片有動才送完整清單；沒動就不帶，資料庫不碰照片
+        photosChanged
+          ? photos.items.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null }))
+          : undefined,
       );
       // 只記改了哪一類，不記內容
       if (title.trim() !== cook.title) track('cook.edited', { field: 'title' });
       if (nextBody !== (cook.body ?? null)) track('cook.edited', { field: 'body' });
       if (cookedOn !== cook.cooked_on) track('cook.edited', { field: 'date' });
       if (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join()) track('cook.edited', { field: 'links' });
+      if (photosChanged) track('cook.edited', { field: 'photos' });
       onSaved();
     } catch (e) {
       if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
@@ -361,22 +407,33 @@ function EditView({
 
   return (
     <section className="pb-28">
-      <TopBar title={t('cook.edit.title')} onBack={onClose} />
+      <TopBar title={t('cook.edit.title')} onBack={tryClose} />
+      <div className="mb-4">
+        {photoRows.isError ? (
+          <p role="alert" className="m-0 py-6 text-center text-caption text-error">{t('cook.edit.photosLoadFailed')}</p>
+        ) : !photosLoaded ? (
+          <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('cook.edit.photosLoading')}</p>
+        ) : (
+          <>
+            <PhotoEditor
+              items={photos.items}
+              statusOf={photos.statusOf}
+              onAdd={photos.add}
+              onRemove={(id) => {
+                photos.remove(id);
+                toast(t('record.photos.removed'), { action: { label: t('record.photos.undo'), onClick: photos.undo } });
+              }}
+              onMove={photos.move}
+              onRetry={photos.retry}
+            />
+            {photoCount === 0 && <p role="alert" className="m-0 mt-1 text-small text-error">{t('cook.edit.photosMin')}</p>}
+            {photoCount > 0 && !photosUploaded && <p className="m-0 mt-1 text-small text-ink-muted">{t('cook.edit.photosWaiting')}</p>}
+          </>
+        )}
+      </div>
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.dishName')}
-          <input className={`${FIELD} h-12`} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-caption text-ink-muted">
-          {t('record.write.subtitle')}
-          <input
-            className={`${FIELD} h-12`}
-            value={subtitle}
-            maxLength={40}
-            placeholder={t('record.write.subtitlePlaceholder')}
-            onChange={(e) => setSubtitle(e.target.value.replace(/[\r\n]+/g, ' '))}
-          />
-        </label>
+        {/* 和發紀錄 5b 一樣的合併區塊：菜名（打字時有建議）與副標題 */}
+        <TitleBlock title={title} onTitle={setTitle} subtitle={subtitle} onSubtitle={setSubtitle} />
         <div className="flex flex-col gap-1">
           <label htmlFor="cook-edit-body" className="text-caption text-ink-muted">{t('record.write.body')}</label>
           <MultilineInput id="cook-edit-body" value={body} onChange={setBody} maxLength={bodyMax} placeholder={t('record.write.bodyPlaceholder')} />
@@ -397,9 +454,28 @@ function EditView({
         </ListGroup>
       </div>
       <BottomActionBar
-        secondary={<Button variant="secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>}
-        primary={<Button disabled={busy || title.trim() === '' || !loadedSources} onClick={() => void save()}>{t('cook.edit.save')}</Button>}
+        secondary={<Button variant="secondary" disabled={busy} onClick={tryClose}>{t('common.cancel')}</Button>}
+        primary={
+          <Button
+            disabled={busy || title.trim() === '' || !loadedSources || !photosLoaded || photoCount < 1 || !photosUploaded}
+            onClick={() => void save()}
+          >
+            {t('cook.edit.save')}
+          </Button>
+        }
       />
+      {leave && (
+        <Sheet label={t('cook.edit.leaveTitle')} onClose={() => setLeave(false)}>
+          {(close) => (
+            <div className="flex flex-col gap-3">
+              <h2 className="m-0 text-card-title font-bold">{t('cook.edit.leaveTitle')}</h2>
+              <p className="m-0 text-body text-ink-muted">{t('cook.edit.leaveWarn')}</p>
+              <Button variant="secondary" className="!text-error" onClick={onClose}>{t('cook.edit.leaveConfirm')}</Button>
+              <Button variant="text" onClick={close}>{t('cook.edit.leaveStay')}</Button>
+            </div>
+          )}
+        </Sheet>
+      )}
       {sheet && <VisibilitySheet value={visibility} onPick={setVisibility} onClose={() => setSheet(false)} />}
     </section>
   );

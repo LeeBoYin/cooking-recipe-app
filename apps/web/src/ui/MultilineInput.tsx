@@ -32,7 +32,7 @@ function applyNative(el: HTMLTextAreaElement, next: string): boolean {
   }
 }
 
-// 共用的多行輸入框（17 第五節）：原生 textarea（注音選字、用說的都最穩），沒有工具列；
+// 共用的多行輸入框（17 第五節）：原生 textarea（注音選字最穩），沒有工具列；
 // 隨內容長高、在清單行按換行自動接下一項（02 A〈內文格式〉）、可以帶字數上限。
 export function MultilineInput(props: {
   id?: string;
@@ -41,7 +41,7 @@ export function MultilineInput(props: {
   onChange: (v: string) => void;
   maxLength: number;
   placeholder: string;
-  // 輸入框右下角的按鈕（用說的）
+  // 輸入框右下角可以放的元素（目前沒人用）
   corner?: ReactNode;
   // 輸入框裡最右邊的 icon button（例：留言的送出）；輸入框右邊留白跟著加大
   trailing?: ReactNode;
