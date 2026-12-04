@@ -1,0 +1,50 @@
+// 推播的文字與點了之後去哪裡。文字和 App 內通知中心一樣（apps/web 的 zh-TW.ts「notifications.*」與 NotificationsPage.tsx），
+// 改的時候兩邊一起改。只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
+
+export interface PreparedPush {
+  type: string;
+  actor_names: string[];
+  actor_count: number;
+  post_id: string | null;
+  post_kind: string | null;
+  post_title: string | null;
+  subscriptions: { id: string; endpoint: string; p256dh: string; auth: string }[];
+}
+
+export interface PushMessage {
+  title: string;
+  body: string;
+  url: string; // App 內的路徑
+  tag: string; // 同一個 tag 的通知會取代，不堆疊
+}
+
+const APP_NAME = '煮啥';
+
+function who(p: PreparedPush): string {
+  if (p.actor_names.length === 0) return '一位朋友';
+  const names = p.actor_names.join('、');
+  return p.actor_count > p.actor_names.length ? `${names}等人` : names;
+}
+
+// 回 null：不是要推播的類型
+export function buildMessage(p: PreparedPush, notificationId: string): PushMessage | null {
+  const w = who(p);
+  const dish = p.post_title ?? '這道菜';
+  let body: string;
+  switch (p.type) {
+    case 'wish_your_cook': body = `${w}想做你的${dish}`; break;
+    case 'continued_your_cook': body = `${w}做了你的${dish}`; break;
+    case 'adopted_your_cook': body = `${w}也做了你的${dish}`; break;
+    case 'comment': body = `${w}在你的${dish}留言`; break;
+    case 'comment_reply': body = `${w}回覆了你在${dish}的留言`; break;
+    case 'invitee_joined': body = `${w}加入了，你們已經是好友`; break;
+    case 'friend_request': body = `${w}想加你好友`; break;
+    default: return null;
+  }
+  const url = p.type === 'friend_request' || p.type === 'invitee_joined'
+    ? '/me#friends'
+    : p.post_id && p.post_kind === 'cook'
+      ? `/cook/${p.post_id}`
+      : '/';
+  return { title: APP_NAME, body, url, tag: notificationId };
+}

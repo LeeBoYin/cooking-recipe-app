@@ -30,6 +30,7 @@ import { TransitionRouter } from './features/shell/TransitionRouter.tsx';
 import { AppLoadingScreen } from './ui/Skeleton.tsx';
 import { PhotoSync } from './photos/PhotoSync.tsx';
 import { OfflineBanner } from './pwa/OfflineBanner.tsx';
+import { PushHost } from './pwa/PushHost.tsx';
 import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
 
 // 管理後台：獨立的區塊，只有進 /admin 才下載（不進預先快取）
@@ -104,6 +105,7 @@ export function App() {
         <GoogleGate userId={session.user.id}>
         <TransitionRouter isInner={isInnerPath}>
           <PhotoSync />
+          <PushHost />
           <ScreenTracker />
           <Routes>
             {signedInRoutes}

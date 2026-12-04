@@ -819,7 +819,7 @@ interface ProductMetricMonthly {      // 每月匯總；長期保留
   sampleSize: number;
 }
 
-interface PushSubscription {          // 推播訂閱（階段四），每台裝置一筆
+interface PushSubscription {          // 推播訂閱，每台裝置一筆；手機只讀得到 id、平台與建立時間，金鑰只有 push 函式讀得到
   id: string;
   userId: string;
   endpoint: string;
@@ -827,7 +827,7 @@ interface PushSubscription {          // 推播訂閱（階段四），每台裝
   platform: 'ios' | 'android' | 'desktop';
   createdAt: Instant;
   lastSuccessAt?: Instant;
-  failureCount: number;               // 端點失效或連續失敗 5 次就刪除
+  failureCount: number;               // 端點失效（404、410）就刪除；其他失敗連續 5 次也刪除
 }
 
 interface ErrorLog {                  // 錯誤紀錄（ADR-21）；保留 90 天

@@ -4,6 +4,7 @@ import { CookError } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import { setWishShared, type Wish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -27,6 +28,7 @@ export function WishShareSheet({ wish, onClose }: { wish: Wish; onClose: () => v
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
       toast(t('wish.shareSheet.saved'));
+      if (shared) void requestPushAsk('wish_shared');
       close();
     } catch (e) {
       toast(e instanceof CookError && e.code === 'text_too_long' ? t('wish.error.tooLong') : t('wish.error.generic'));

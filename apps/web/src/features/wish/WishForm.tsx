@@ -8,6 +8,7 @@ import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
 import { useResolveLink, useTextLimit } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
+import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
@@ -127,6 +128,7 @@ export function WishForm({
         shared,
       });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      if (shared) void requestPushAsk('wish_shared');
       onSaved();
       toast(t(adding ? 'wish.add.saved' : 'wish.saved'), {
         action: {

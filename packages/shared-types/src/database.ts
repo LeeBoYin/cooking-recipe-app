@@ -589,6 +589,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth_secret": string,"created_at": string,"endpoint": string,"failure_count": number,"id": string,"last_success_at": string | null,"p256dh": string,"platform": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth_secret": string,"created_at"?: string,"endpoint": string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"platform": string,"user_id": string
+                  }
+                  Update: {
+                    "auth_secret"?: string,"created_at"?: string,"endpoint"?: string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"platform"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reactions": {
                   Row: {
                     "created_at": string,"id": string,"kind": string,"post_id": string,"user_id": string
@@ -1058,6 +1072,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"push_prepare":
+{ Args: { "p_notification_id": string }; Returns: Json
+                           },
+"push_report":
+{ Args: { "p_results": Json }; Returns: undefined
+                           },
 "rate_check":
 { Args: { "p_now"?: string,"p_per_hour": number,"p_per_minute": number,"p_scope": string,"p_user": string }; Returns: boolean
                            },
@@ -1235,6 +1255,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"subscribe_push":
+{ Args: { "p_auth_secret": string,"p_endpoint": string,"p_p256dh": string,"p_platform": string }; Returns: undefined
+                           },
 "suggest_dish_names":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: string[]
                            },
@@ -1249,6 +1272,9 @@ isOneToOne: false
                            },
 "unblock_user":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"unsubscribe_push":
+{ Args: { "p_endpoint": string }; Returns: undefined
                            },
 "update_cook":
 { Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_sources"?: Json }; Returns: {
