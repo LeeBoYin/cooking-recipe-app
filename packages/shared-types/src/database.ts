@@ -699,14 +699,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"share_wish_by_default": boolean,"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"share_wish_by_default": boolean,"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1099,9 +1099,14 @@ isOneToOne: false
               "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
             }[]
                            },
+"post_reactors":
+{ Args: { "p_post_id": string }; Returns: {
+              "created_at": string,"display_name": string,"kind": string,"level": string,"person": number,"user_id": string
+            }[]
+                           },
 "post_social":
 { Args: { "p_post_ids": (string)[] }; Returns: {
-              "comment_count": number,"latest_comment": Json,"post_id": string,"reactions": Json
+              "comment_count": number,"latest_comment": Json,"post_id": string,"reactions": Json,"reactor_count": number
             }[]
                            },
 "publish_cook":

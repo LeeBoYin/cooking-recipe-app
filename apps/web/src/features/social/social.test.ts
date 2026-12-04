@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { groupReactors, type Reactor } from '../../data/social.ts';
 import { buildThreads } from './Comments.tsx';
 import { visibleReactions } from './ReactionBar.tsx';
 
@@ -20,13 +21,32 @@ describe('visibleReactions', () => {
   const r = (kind: string, count: number, mine = false) => ({ kind, count, mine }) as never;
   it('一直在第一個，沒人按也列出', () => {
     expect(visibleReactions(undefined, 'yummy').map((x) => x.kind)).toEqual(['yummy']);
-    expect(visibleReactions({ reactions: [], commentCount: 0, latestComment: null }, 'drooling').map((x) => x.kind)).toEqual(['drooling']);
+    expect(visibleReactions({ reactions: [], reactorCount: 0, commentCount: 0, latestComment: null }, 'drooling').map((x) => x.kind)).toEqual(['drooling']);
   });
   it('最多 5 種，自己按過的一定列出', () => {
     const reactions = [r('fire', 9), r('love', 8), r('wow', 7), r('lol', 6), r('cool', 1, true)];
-    const kinds = visibleReactions({ reactions, commentCount: 0, latestComment: null }, 'yummy');
+    const kinds = visibleReactions({ reactions, reactorCount: 0, commentCount: 0, latestComment: null }, 'yummy');
     expect(kinds).toHaveLength(5);
     expect(kinds.find((k) => k.kind === 'cool')?.mine).toBe(true);
     expect(kinds[0]?.kind).toBe('yummy');
+  });
+});
+
+describe('groupReactors', () => {
+  const rows: Reactor[] = [
+    { kind: 'yummy', person: 1, level: 'named', userId: 'a', name: '阿美' },
+    { kind: 'fire', person: 1, level: 'named', userId: 'a', name: '阿美' },
+    { kind: 'yummy', person: 2, level: 'anonymous', userId: null, name: null },
+    { kind: 'fire', person: 3, level: 'self', userId: 'me', name: '我' },
+  ];
+  it('全部：一個人一列，按了幾種都在同一列', () => {
+    const all = groupReactors(rows, 'all');
+    expect(all.map((p) => p.person)).toEqual([1, 2, 3]);
+    expect(all[0]?.kinds).toEqual(['yummy', 'fire']);
+  });
+  it('單一反應：只列按了這種的人，匿名的沒有 id 與名字', () => {
+    const yummy = groupReactors(rows, 'yummy');
+    expect(yummy.map((p) => p.person)).toEqual([1, 2]);
+    expect(yummy[1]).toMatchObject({ userId: null, name: null, level: 'anonymous' });
   });
 });

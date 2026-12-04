@@ -66,7 +66,7 @@
 |-------|------|--------------|------|
 | `user_profiles` | `user_id` | `auth.users`（連動） | 一 |
 | `user_identities` | `user_id` | `auth.users`（連動） | 一 |
-| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位 |
+| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位；`feed_order`（`related`、`time`，預設 `related`）是 `text`＋`CHECK`，本人可以直接改 |
 | `entitlements` | `user_id` | `auth.users`（連動） | 一。本人只能讀，寫入只經註冊與 `admin_set_user_plan` |
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
@@ -218,13 +218,14 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給） |
+| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序（呼叫者的 `user_settings.feed_order` 是 `time` 時不調整，只照 `published_at desc, id desc`；兩種排序共用同一種游標，因為排序只發生在一頁之內）；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給） |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應；第一次按（這個人對這則動態從沒通知過）時通知動態的作者（`reaction`，依 `notification_merge_minutes` 合併進還沒讀的同一則）；自己按自己的、有封鎖、作者看不到、作者關掉這一類時不通知（關掉期間不記下，打開之後再按仍會通知） |
 | `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
 | `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則；通知動態的作者（`comment`，依 `notification_merge_minutes` 合併進還沒讀的同一則）或被回覆的人（`comment_reply`）；自己留言不通知自己 |
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
-| `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、留言數、最新一則留言；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
+| `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、`reactor_count`（按了反應的人數，同一個人按幾種都算一人）、留言數、最新一則留言；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
+| `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |

@@ -110,6 +110,10 @@ export function useUpdateSettings() {
     onError: (_e, _v, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(queryKeys.settings, ctx.previous);
     },
+    onSuccess: (_data, patch) => {
+      // 動態的排序在資料庫算：換了之後動態整份重新載入（跟離開設定頁的時機無關）
+      if (patch.feed_order) void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
   });
 }
