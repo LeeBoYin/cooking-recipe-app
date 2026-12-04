@@ -236,11 +236,16 @@ html[data-vt='back']::view-transition-new(root) {
 .toast-motion {
   transition: bottom 200ms ease-out;
 }
+.sticky-motion {
+  transition: top 200ms ease-out;
+}
 :root[data-nav-hidden='true'] .nav-motion,
-:root[data-nav-hidden='true'] .toast-motion {
+:root[data-nav-hidden='true'] .toast-motion,
+:root[data-nav-hidden='true'] .sticky-motion {
   transition-timing-function: ease-in;
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-motion,
-  .toast-motion { transition: none; }
+  .toast-motion,
+  .sticky-motion { transition: none; }
 }
