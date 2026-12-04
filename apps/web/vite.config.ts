@@ -13,7 +13,7 @@ export default defineConfig({
     VitePWA({
       // 有新版時由使用者決定何時重新整理，避免用到一半畫面重載（04 ADR-09）
       registerType: 'prompt',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon-v2.png'],
       manifest: {
         name: '今仔日煮啥',
         short_name: '煮啥',
@@ -26,10 +26,11 @@ export default defineConfig({
         theme_color: '#FFFFFF',
         // Android 的分享選單：把網址送到 /share（GET）；很多 App 把網址放在 text，由 /share 處理（spikes 13-2）
         share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+        // 檔名帶版本：換 icon 時改版本號，Android 與電腦版才會發現換了新的（iPhone 要重新加到主畫面）
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon-v2-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-v2-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-v2-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
