@@ -7,10 +7,10 @@ import {
   WORDMARK_VIEWBOX,
 } from './wordmarkPaths.ts';
 
-// 字標「煮啥」：書法感的字（ink），「啥」後面的火苗是 brand（17 第三節）
+// 字標「煮啥」：書法感的字（ink），「煮」最右下那點是 brand 的火苗（17 第三節）
 export function Wordmark({ label, height = 28 }: { label: string; height?: number }) {
   return (
-    <svg role="img" aria-label={label} viewBox={WORDMARK_VIEWBOX} height={height} width={(height * 91) / 32} className="text-ink">
+    <svg role="img" aria-label={label} viewBox={WORDMARK_VIEWBOX} height={height} width={(height * 81) / 32} className="text-ink">
       <path
         fill="currentColor"
         stroke="currentColor"
