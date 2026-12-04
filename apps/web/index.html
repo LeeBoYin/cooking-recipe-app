@@ -68,10 +68,14 @@
         border: 0;
         border-radius: 22px;
         background: #e2553b;
-        color: #ffffff;
+        color: #0f0f0f;
         font: inherit;
         font-weight: 700;
       }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) #splash .splash-retry button { background: #ff6a3d; }
+      }
+      :root[data-theme='dark'] #splash .splash-retry button { background: #ff6a3d; }
       @media (prefers-reduced-motion: reduce) {
         #splash { transition: none; }
       }
