@@ -101,6 +101,7 @@ export function SettingsPage() {
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
+  const feedOrder = s?.feed_order === 'time' ? 'time' : 'related';
   const notify = (s?.notify ?? { schemaVersion: 1 }) as Record<string, boolean | number>;
 
   return (
@@ -118,6 +119,22 @@ export function SettingsPage() {
             }}
             items={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption text-ink-muted">{t('settings.feedOrder')}</span>
+          <Tabs
+            variant="segmented"
+            label={t('settings.feedOrder')}
+            value={feedOrder}
+            onChange={(id) => {
+              if (!s || id === feedOrder) return;
+              update.mutate({ feed_order: id });
+              track('settings.changed', { key: 'feed_order' });
+            }}
+            items={(['related', 'time'] as const).map((id) => ({ id, label: t(`settings.feedOrder.${id}`) }))}
+          />
+          <p className="m-0 text-small text-ink-muted">{t(`settings.feedOrder.hint.${feedOrder}`)}</p>
         </div>
 
         {settings.isError && <p role="alert" className="m-0 text-caption text-error">{t('settings.loadError')}</p>}

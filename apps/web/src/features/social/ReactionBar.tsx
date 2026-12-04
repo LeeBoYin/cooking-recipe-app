@@ -5,6 +5,7 @@ import { loadOnePostSocial, toggleReaction, type PostSocial } from '../../data/s
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { ReactorsSheet } from './ReactorsSheet.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
@@ -35,7 +36,7 @@ function emojiClass(size: number) {
 }
 
 // 17〈反應列〉：32px 高、全圓、1px 邊；自己按過的 brand-soft 底與 brand 邊；可以按的範圍上下延伸到 44px。
-// 不顯示按的人數；右邊是留言數，點了開留言。
+// 圖案旁不顯示次數；有人按過時右邊先是「N 人按了」（點了開誰按了），再是留言數（點了開留言）。
 export function ReactionBar({
   postId,
   postKind,
@@ -49,6 +50,7 @@ export function ReactionBar({
   const toast = useToast();
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState(false);
+  const [reactors, setReactors] = useState(false);
   const [popped, setPopped] = useState<ReactionKind | null>(null);
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
 
@@ -120,6 +122,18 @@ export function ReactionBar({
           </span>
         </button>
       </div>
+      {(social.data?.reactorCount ?? 0) > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setReactors(true);
+            track('social.reactors_opened', { target });
+          }}
+          className="h-11 shrink-0 border-0 bg-transparent px-1 text-small text-ink-muted"
+        >
+          {t('social.reactors', { n: social.data?.reactorCount ?? 0 })}
+        </button>
+      )}
       <button
         type="button"
         onClick={onOpenComments}
@@ -128,6 +142,7 @@ export function ReactionBar({
         <Icon name="comment" size={18} />
         {count > 0 ? t('social.comments', { n: count }) : t('social.commentsZero')}
       </button>
+      {reactors && <ReactorsSheet postId={postId} onClose={() => setReactors(false)} />}
       {sheet && (
         <ReactionSheet
           mine={new Set((social.data?.reactions ?? []).filter((r) => r.mine).map((r) => r.kind))}

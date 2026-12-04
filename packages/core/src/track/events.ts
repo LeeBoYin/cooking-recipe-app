@@ -94,6 +94,8 @@ export const TRACK_EVENTS = {
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
   'social.comment_deleted': { by: e(['commenter', 'post_author']) },
+  // 點「N 人按了」打開誰按了的面板
+  'social.reactors_opened': { target: e(['cook', 'wish', 'welcome']) },
   // 通知：點開一則通知（記哪一類，不記內容）
   'notification.opened': {
     type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'reaction', 'invitee_joined', 'friend_request']),
@@ -112,7 +114,7 @@ export const TRACK_EVENTS = {
     action: e(['start', 'complete', 'skip']),
   },
   // 設定：只記改了哪一項，不記值
-  'settings.changed': { key: e(['default_visibility', 'share_wish_default', 'notify', 'theme', 'analytics']) },
+  'settings.changed': { key: e(['default_visibility', 'share_wish_default', 'notify', 'theme', 'analytics', 'feed_order']) },
   'error': { kind: e(['photo_upload', 'link_fetch', 'permission', 'network']) },
 } as const satisfies Record<string, Record<string, PropSpec>>;
 

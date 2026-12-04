@@ -96,13 +96,13 @@
 | 比較版本 | `compare.shown`、`compare.full_opened` | `compare.shown` 帶 `kind`（`friend`、`own`）與 `changeCount`；`compare.full_opened` 是按了「看兩份完整做法」 | 三 |
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
 | 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`reaction`、`invitee_joined`、`friend_request`） | 二 |
-| 互動 | `social.reaction`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
+| 互動 | `social.reaction`、`social.reactors_opened`、`social.comment`、`social.comment_deleted` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.reactors_opened` 是點「N 人按了」打開誰按了的面板；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
 | 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 推播 | `push.ask`、`push.permission`、`push.toggled` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導）；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是設定頁的開關，帶 `enabled`；不記裝置與訂閱 | 三 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
-| 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |
+| 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`）；只記改了哪一項，不記值 | 一 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
 - 前端送事件時批次送出（每 10 秒、離開畫面時再送一次，一批最多 50 個），不影響操作速度；送不出去就丟掉，不重試、不暫存；沒登入不送。`track` 函式只收白名單裡的事件與值，不合格的丟掉、其他照收。

@@ -17,6 +17,8 @@ export interface LatestComment {
 
 export interface PostSocial {
   reactions: ReactionSummary[];
+  // 按了反應的人數（不是反應數：同一個人按兩種只算一人）
+  reactorCount: number;
   commentCount: number;
   latestComment: LatestComment | null;
 }
@@ -49,6 +51,7 @@ interface SocialRow {
   reactions: unknown;
   comment_count: number | null;
   latest_comment: unknown;
+  reactor_count: number | null;
 }
 
 export async function loadPostSocial(postIds: string[]): Promise<Record<string, PostSocial>> {
@@ -61,6 +64,7 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
     const latest = r.latest_comment as { id: string; user_id: string | null; text: string } | null;
     out[r.post_id] = {
       reactions: (r.reactions as ReactionSummary[] | null) ?? [],
+      reactorCount: r.reactor_count ?? 0,
       commentCount: r.comment_count ?? 0,
       latestComment: latest ? { id: latest.id, userId: latest.user_id, text: latest.text } : null,
     };
@@ -70,7 +74,7 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
 
 export async function loadOnePostSocial(postId: string): Promise<PostSocial> {
   const all = await loadPostSocial([postId]);
-  return all[postId] ?? { reactions: [], commentCount: 0, latestComment: null };
+  return all[postId] ?? { reactions: [], reactorCount: 0, commentCount: 0, latestComment: null };
 }
 
 // 一則動態的留言，舊的在前。刪除的與互相封鎖的人的留言讀不到（資料庫的 RLS）
@@ -105,4 +109,46 @@ export async function toggleReaction(postId: string, kind: ReactionKind): Promis
   const { data, error } = await supabase().rpc('toggle_reaction', { p_post_id: postId, p_kind: kind });
   if (error) throw toError(error);
   return data;
+}
+
+// 誰按了（02 J）：名單由資料庫照身分規則回傳。看不到身分的人 userId 與名字都是 null，只剩 person（同一份名單裡同一個人的編號）
+export interface Reactor {
+  kind: ReactionKind;
+  person: number;
+  level: 'self' | 'named' | 'anonymous';
+  userId: string | null;
+  name: string | null;
+}
+
+export async function loadReactors(postId: string): Promise<Reactor[]> {
+  const { data, error } = await supabase().rpc('post_reactors', { p_post_id: postId });
+  if (error) throw toError(error);
+  return data.map((r) => ({
+    kind: r.kind as ReactionKind,
+    person: r.person,
+    level: r.level as Reactor['level'],
+    userId: r.user_id ?? null,
+    name: r.display_name ?? null,
+  }));
+}
+
+// 一個人一列：按了哪幾種反應（依按的先後）
+export interface ReactorPerson {
+  person: number;
+  level: Reactor['level'];
+  userId: string | null;
+  name: string | null;
+  kinds: ReactionKind[];
+}
+
+export function groupReactors(rows: Reactor[], kind: ReactionKind | 'all'): ReactorPerson[] {
+  const people = new Map<number, ReactorPerson>();
+  for (const r of rows) {
+    const p = people.get(r.person) ?? { person: r.person, level: r.level, userId: r.userId, name: r.name, kinds: [] };
+    p.kinds.push(r.kind);
+    people.set(r.person, p);
+  }
+  return [...people.values()]
+    .filter((p) => kind === 'all' || p.kinds.includes(kind))
+    .sort((a, b) => a.person - b.person);
 }
