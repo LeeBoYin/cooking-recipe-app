@@ -102,6 +102,8 @@ export const zhTW = {
   "common.cancel": "取消",
   "common.close": "關閉",
   "common.save": "儲存",
+  "refresh.loading": "重新整理中…",
+  "refresh.error": "網路好像斷了，連上之後再下拉試一次。",
   "me.loadError": "讀不到你的資料，重新整理看看。",
   "me.avatar.change": "換大頭貼",
   "me.avatar.error": "大頭貼沒有換成功，網路好像不太穩，等一下再試一次。",
