@@ -14,7 +14,11 @@ import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import type { UsedItem } from '../uses/model.ts';
+import type { FriendCook } from '../../data/cooks.ts';
+import type { WishWithAncestor } from '../../data/wishes.ts';
+import { todayLocal, type UsedItem } from '../uses/model.ts';
+import { UsesBlock } from '../uses/UsesBlock.tsx';
+import { DateRow } from './DateRow.tsx';
 import { SourcesBlock } from './SourcesBlock.tsx';
 import type { PhotoItem } from './usePhotos.ts';
 
@@ -44,10 +48,15 @@ export function WriteStage(props: {
   onSources: (v: Ancestor[]) => void;
   uses: UsedItem[];
   onUses: (v: UsedItem[]) => void;
+  wishId: string | null;
+  onPickWish: (wish: WishWithAncestor) => void;
+  onWishRemove: () => void;
   continueCookId: string | null;
+  onPickContinue: (cook: FriendCook) => void;
   onContinueRemove: () => void;
   cookId: string;
   cookedOn: string;
+  onCookedOn: (ymd: string) => void;
   visibility: Visibility;
   onVisibility: () => void;
   versionGroup: MyDish | null;
@@ -234,15 +243,18 @@ export function WriteStage(props: {
         <SourcesBlock
           sources={props.sources}
           onChange={props.onSources}
-          uses={props.uses}
-          onUsesChange={props.onUses}
-          selfId={props.cookId}
-          cookedOn={props.cookedOn}
+          wishId={props.wishId}
+          onPickWish={props.onPickWish}
+          onWishRemove={props.onWishRemove}
           continueCookId={props.continueCookId}
+          onPickContinue={props.onPickContinue}
           onContinueRemove={props.onContinueRemove}
         />
 
+        <UsesBlock uses={props.uses} onChange={props.onUses} selfId={props.cookId} cookedOn={props.cookedOn} />
+
         <ListGroup>
+          <DateRow value={props.cookedOn} max={todayLocal()} onChange={props.onCookedOn} />
           {props.versionGroup && props.versionName && (
             <ListRow label={t('record.write.version')} icon="book" value={props.versionName} onClick={props.onVersion} />
           )}

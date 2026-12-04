@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
-import { bodyLengthClass, discardNeedsConfirm, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked } from './model.ts';
+import type { Ancestor } from '../../data/links.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked, wishIsDone, wishPickEffect } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -93,5 +94,39 @@ describe('discardNeedsConfirm', () => {
   it('有照片或之前就存在的草稿：先確認', () => {
     expect(discardNeedsConfirm({ isNewDraft: true, hasPhotos: true })).toBe(true);
     expect(discardNeedsConfirm({ isNewDraft: false, hasPhotos: false })).toBe(true);
+  });
+});
+
+describe('defaultCookedOn', () => {
+  const at = (m: number, d: number) => new Date(2026, m - 1, d, 12).toISOString();
+  it('照片最早的拍攝日期', () => {
+    expect(defaultCookedOn([at(12, 3), at(11, 20), null], '2026-12-04')).toBe('2026-11-20');
+  });
+  it('晚於今天的不算', () => {
+    expect(defaultCookedOn([at(12, 9), at(12, 3)], '2026-12-04')).toBe('2026-12-03');
+    expect(defaultCookedOn([at(12, 9)], '2026-12-04')).toBe('2026-12-04');
+  });
+  it('都沒有拍攝時間就用今天', () => {
+    expect(defaultCookedOn([], '2026-12-04')).toBe('2026-12-04');
+    expect(defaultCookedOn([null, undefined, 'not a date'], '2026-12-04')).toBe('2026-12-04');
+  });
+});
+
+describe('從想做挑', () => {
+  const anc = { id: 'an1' } as Ancestor;
+  const wish = { ancestors: anc, source_cook_id: 'friend-cook', cooked: null };
+  it('帶進網址與接著做', () => {
+    expect(wishPickEffect(wish, { sources: [], continueId: null })).toEqual({ ancestor: anc, continueId: 'friend-cook' });
+  });
+  it('已經有的不重複加、不換掉朋友', () => {
+    expect(wishPickEffect(wish, { sources: [anc], continueId: 'other' })).toEqual({ ancestor: null, continueId: null });
+  });
+  it('做過了的不再帶接著做', () => {
+    expect(wishPickEffect({ ...wish, cooked: {} }, { sources: [], continueId: null }).continueId).toBeNull();
+    expect(wishIsDone({ cooked: {} })).toBe(true);
+    expect(wishIsDone({ cooked: null })).toBe(false);
+  });
+  it('沒有來源就什麼都不帶', () => {
+    expect(wishPickEffect({ ancestors: null, source_cook_id: null, cooked: null }, { sources: [], continueId: null })).toEqual({ ancestor: null, continueId: null });
   });
 });
