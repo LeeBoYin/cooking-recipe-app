@@ -16,13 +16,15 @@ import {
 } from '../../data/cooks.ts';
 import { useMySettings } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
+import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
+import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
-import { bodyLengthClass, canPublish, exitDelta, findDishGroup, discardNeedsConfirm, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, type VersionPick } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, exitDelta, findDishGroup, discardNeedsConfirm, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, wishPickEffect, type VersionPick } from './model.ts';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
 import { usePhotos } from './usePhotos.ts';
@@ -80,6 +82,8 @@ export function RecordPage() {
   const [sources, setSources] = useState<Ancestor[]>([]);
   const [uses, setUses] = useState<UsedItem[]>([]);
   const [continueId, setContinueId] = useState<string | null>(null);
+  // 從哪一則想做來的（草稿的 wish_id）：從想做卡片進來的，或寫的時候按「＋ 從想做挑…」挑的
+  const [wishId, setWishId] = useState<string | null>(() => fromRef.current?.wishId ?? null);
   const [cookedOn, setCookedOn] = useState(() => todayLocal());
   const [pick, setPick] = useState<VersionPick>({ kind: 'auto' });
   const [sheet, setSheet] = useState<'version' | 'visibility' | null>(null);
@@ -105,7 +109,10 @@ export function RecordPage() {
   const resumedRef = useRef(false);
   // 這次才開的新草稿（選了照片進來，或網址的草稿還不存在）；之前就存在的草稿不是
   const isNewDraft = useRef(false);
-  const wishLinked = useRef(Boolean(fromRef.current?.wishId));
+  // 雲端草稿現在記著的 wish_id：和 wishId 不同才送給 save_cook（草稿長期記著的想做就算被刪了也不會擋存檔）
+  const serverWish = useRef<string | null>(null);
+  // 做的日期預設只在草稿剛建立、照片加好時算一次；使用者自己改過、或是讀回來的草稿都不再覆蓋
+  const dateSettled = useRef(false);
 
   // ── 開始：剛選好的照片，或讀回草稿 ──
   useEffect(() => {
@@ -154,7 +161,9 @@ export function RecordPage() {
         const [rows, srcs, usedRows] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId)]);
         await photos.load(rows);
         resumedRef.current = true;
-        if (cook.wish_id) wishLinked.current = true;
+        serverWish.current = cook.wish_id;
+        dateSettled.current = true;
+        setWishId(cook.wish_id);
         setTitle(cook.title);
         setSubtitle(cook.subtitle ?? '');
         setBody(cook.body ?? '');
@@ -201,6 +210,14 @@ export function RecordPage() {
     return () => clearTimeout(timer);
   }, [isWrite, checked, photos.items.length, cookId, navigate]);
 
+  // 做的日期預設：照片裡最早的拍攝日期（晚於今天的不算），都沒有就是今天。照片都處理完時算一次
+  useEffect(() => {
+    if (dateSettled.current || !ready) return;
+    if (photos.items.length === 0 || !photos.items.every((p) => p.processed)) return;
+    dateSettled.current = true;
+    setCookedOn(defaultCookedOn(photos.items.map((p) => p.takenAt)));
+  }, [ready, photos.items]);
+
   // 讀回來的草稿如果接在已經有紀錄的版本，記成使用者選的
   useEffect(() => {
     const id = loadedVersionId.current;
@@ -232,7 +249,8 @@ export function RecordPage() {
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
   const payload = {
-    fields: { title, subtitle, body, ...(visibility ? { visibility } : {}) },
+    fields: { title, subtitle, body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
+    wishId,
     version,
     photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
     sources: [
@@ -246,7 +264,6 @@ export function RecordPage() {
   latest.current = { payload, signature };
   const savedSignature = useRef<string | null>(null);
   const created = useRef(false);
-  const wishPending = useRef<string | null>(fromRef.current?.wishId ?? null);
   const closed = useRef(false);
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<number | undefined>(undefined);
@@ -258,7 +275,7 @@ export function RecordPage() {
     if (closed.current || !p.version || sig === savedSignature.current) return true;
     setSaveStatus('saving');
     const attempt = () =>
-      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: wishPending.current ? { ...p.fields, wish_id: wishPending.current } : p.fields, version: p.version, photos: p.photos, sources: p.sources });
+      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: p.wishId !== serverWish.current ? { ...p.fields, wish_id: p.wishId } : p.fields, version: p.version, photos: p.photos, sources: p.sources });
     try {
       let cook;
       try {
@@ -272,17 +289,19 @@ export function RecordPage() {
       updatedAt.current = cook.updated_at;
       if (!created.current) track('cook.draft_saved');
       created.current = true;
-      // 想做的 ID 只在第一次存進雲端時送；之後草稿自己記著
-      wishPending.current = null;
+      serverWish.current = p.wishId;
       savedSignature.current = sig;
       setSaveStatus('saved');
       // 「＋」面板與「我的菜」的草稿列要看到最新的菜名
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       return true;
     } catch (e) {
-      if (e instanceof CookError && e.code === 'wish_not_found' && wishPending.current) {
+      if (e instanceof CookError && e.code === 'wish_not_found' && p.wishId !== serverWish.current) {
         // 那筆想做已經不在了：不記它，照常存草稿
-        wishPending.current = null;
+        const next = { ...p, wishId: null };
+        latest.current = { payload: next, signature: JSON.stringify(next) };
+        setWishId(null);
+        toast(t('record.wish.gone'));
         return runSave();
       }
       if (e instanceof CookError && e.code === 'source_invalid' && p.sources.some((s) => s.kind === 'continue')) {
@@ -355,7 +374,7 @@ export function RecordPage() {
       });
       if (effectivePick.kind === 'branch') track('version.branched');
       if (resumedRef.current) track('cook.draft_published');
-      if (wishLinked.current) track('wish.cooked');
+      if (wishId) track('wish.cooked');
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
@@ -377,6 +396,26 @@ export function RecordPage() {
       }
     } finally {
       setPublishing(false);
+    }
+  };
+
+  // ── 參考了、用了、做的日期 ──
+  // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）
+  const pickWish = (wish: WishWithAncestor) => {
+    const effect = wishPickEffect(wish, { sources, continueId });
+    setWishId(wish.id);
+    if (effect.ancestor) setSources([...sources, effect.ancestor]);
+    if (effect.continueId) setContinueId(effect.continueId);
+  };
+  const pickContinue = (cook: FriendCook) => setContinueId(cook.id);
+  // 改日期：使用者自己改的，之後不再被照片的拍攝日期覆蓋；比新日期晚做的「用了」一起拿掉
+  const changeCookedOn = (ymd: string) => {
+    dateSettled.current = true;
+    setCookedOn(ymd);
+    const kept = uses.filter((u) => u.deleted || !u.cookedOn || u.cookedOn <= ymd);
+    if (kept.length !== uses.length) {
+      setUses(kept);
+      toast(t('record.uses.droppedLate'));
     }
   };
 
@@ -509,10 +548,15 @@ export function RecordPage() {
           onSources={setSources}
           uses={uses}
           onUses={setUses}
+          wishId={wishId}
+          onPickWish={pickWish}
+          onWishRemove={() => setWishId(null)}
           continueCookId={continueId}
+          onPickContinue={pickContinue}
           onContinueRemove={() => setContinueId(null)}
           cookId={cookId}
           cookedOn={cookedOn}
+          onCookedOn={changeCookedOn}
           visibility={effectiveVisibility}
           onVisibility={() => setSheet('visibility')}
           versionGroup={group}

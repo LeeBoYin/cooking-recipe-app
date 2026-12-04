@@ -28,6 +28,7 @@ import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
 import { TransitionRouter } from './features/shell/TransitionRouter.tsx';
+import { RefreshPage } from './ui/PullToRefresh.tsx';
 import { AppLoadingScreen } from './ui/Skeleton.tsx';
 import { PhotoSync } from './photos/PhotoSync.tsx';
 import { OfflineBanner } from './pwa/OfflineBanner.tsx';
@@ -78,10 +79,10 @@ const signedInRoutes = (
         <Route path="post/:id" element={<PostPage />} />
       </Route>
       <Route element={<AppShell />}>
-        <Route index element={<FeedPage />} />
-        <Route path="dishes" element={<MinePage />} />
-        <Route path="wishes" element={<WishesPage />} />
-        <Route path="me" element={<MePage />} />
+        <Route index element={<RefreshPage><FeedPage /></RefreshPage>} />
+        <Route path="dishes" element={<RefreshPage><MinePage /></RefreshPage>} />
+        <Route path="wishes" element={<RefreshPage><WishesPage /></RefreshPage>} />
+        <Route path="me" element={<RefreshPage><MePage /></RefreshPage>} />
         <Route path="*" element={<Placeholder />} />
       </Route>
     </Route>
