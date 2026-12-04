@@ -23,6 +23,8 @@ export interface FeedCookItem extends FeedBase {
   body: string | null;
   cookedOn: string;
   photos: FeedPhoto[];
+  // 從某一則想做做出來的（看得到那則想做才是 true）
+  fromWish: boolean;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -66,6 +68,7 @@ interface CookPayload {
   body: string | null;
   cooked_on: string;
   photos: FeedPhoto[];
+  from_wish?: boolean;
 }
 
 interface WishPayload {
@@ -100,7 +103,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true });
     } else if (r.kind === 'wish' && r.wish) {
       const w = r.wish as unknown as WishPayload;
       items.push({
