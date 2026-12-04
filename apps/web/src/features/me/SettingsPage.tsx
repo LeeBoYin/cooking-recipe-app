@@ -7,6 +7,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { Icon } from '../shell/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { isIos } from '../../pwa/install.ts';
@@ -98,11 +99,13 @@ export function SettingsPage() {
   const session = useSession();
   const theme = useTheme();
   const [sheet, setSheet] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
   const feedOrder = s?.feed_order === 'time' ? 'time' : 'related';
   const notify = (s?.notify ?? { schemaVersion: 1 }) as Record<string, boolean | number>;
+  const notifyOff = NOTIFY_ROWS.filter((row) => notify[row.keys[0]] === false).length;
 
   return (
     <SubPage title={t('settings.title')}>
@@ -156,19 +159,39 @@ export function SettingsPage() {
         <div className="flex flex-col gap-1.5">
           <span className="text-caption text-ink-muted">{t('settings.notify')}</span>
           <PushRow />
-          {s &&
-            NOTIFY_ROWS.map((row) => (
-              <Checkbox
-                key={row.label}
-                checked={notify[row.keys[0]] !== false}
-                onChange={(v) => {
-                  update.mutate({ notify: { ...notify, schemaVersion: 1, ...Object.fromEntries(row.keys.map((k) => [k, v])) } });
-                  track('settings.changed', { key: 'notify' });
-                }}
-                label={t(row.label)}
-              />
-            ))}
-          <p className="m-0 text-small text-ink-muted">{t('settings.notify.hint')}</p>
+          {s && (
+            <ListGroup>
+              <button
+                type="button"
+                aria-expanded={notifyOpen}
+                aria-controls="notify-kinds"
+                onClick={() => setNotifyOpen((v) => !v)}
+                className="flex min-h-12 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list text-ink"
+              >
+                <span className="flex-1">{t('settings.notify.kinds')}</span>
+                <span className="text-caption text-ink-muted">
+                  {notifyOff === 0 ? t('settings.notify.all') : t('settings.notify.someOff', { count: notifyOff })}
+                </span>
+                <Icon name={notifyOpen ? 'down' : 'right'} size={18} className="text-ink-muted" />
+              </button>
+              {notifyOpen && (
+                <div id="notify-kinds" className="flex flex-col px-3 py-1">
+                  {NOTIFY_ROWS.map((row) => (
+                    <Checkbox
+                      key={row.label}
+                      checked={notify[row.keys[0]] !== false}
+                      onChange={(v) => {
+                        update.mutate({ notify: { ...notify, schemaVersion: 1, ...Object.fromEntries(row.keys.map((k) => [k, v])) } });
+                        track('settings.changed', { key: 'notify' });
+                      }}
+                      label={t(row.label)}
+                    />
+                  ))}
+                  <p className="m-0 pb-2 pt-1 text-small text-ink-muted">{t('settings.notify.hint')}</p>
+                </div>
+              )}
+            </ListGroup>
+          )}
         </div>
 
         <ListGroup>
