@@ -1,6 +1,6 @@
-// 新手引導的步驟（12 第三節）：① 歡迎、② 安裝、④ 看邀請者的紀錄、⑤ 發第一道菜、⑥ 收尾。③ 建立帳號在登入之前。
+// 新手引導的步驟（12 第三節）：① 歡迎、② 安裝、④ 看邀請者的紀錄、⑤ 收尾。③ 建立帳號在登入之前。
 // 最後一步做完才算走完引導。
-export const STEPS = ['vision', 'install', 'inviter_cooks', 'first_cook', 'done'] as const;
+export const STEPS = ['vision', 'install', 'inviter_cooks', 'done'] as const;
 
 export type StepId = (typeof STEPS)[number];
 

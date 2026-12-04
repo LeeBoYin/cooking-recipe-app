@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, useLocation, Routes, createRoutesFromChildren, matchRoutes } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildren, matchRoutes } from 'react-router';
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
 import { GoogleGate } from './features/auth/GoogleGate.tsx';
@@ -40,10 +40,8 @@ const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'));
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
 function OnboardingGate() {
   const settings = useMySettings();
-  const { pathname } = useLocation();
   if (settings.isPending) return <AppLoadingScreen />;
-  // 新手引導的「發第一道菜」會走到發紀錄的畫面；發完或離開，回到動態時接著走收尾
-  if (settings.data && !settings.data.onboarding_completed_at && !pathname.startsWith('/record')) return <Onboarding />;
+  if (settings.data && !settings.data.onboarding_completed_at) return <Onboarding />;
   return <Outlet />;
 }
 

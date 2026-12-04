@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { t } from '../../i18n/index.ts';
+import { WelcomeFriendsIllustration, WelcomeLineageIllustration, WelcomeRecordIllustration } from '../shell/illustrations/index.tsx';
 
 const CARDS = ['1', '2', '3'] as const;
+const ART = { '1': WelcomeFriendsIllustration, '2': WelcomeRecordIllustration, '3': WelcomeLineageIllustration } as const;
 
 // ① 願景卡（12 ①）：三張左右滑的卡片，右上角「跳過」，最後一張按鈕「開始」
 export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () => void }) {
@@ -31,18 +33,24 @@ export function VisionStep({ onDone, onSkip }: { onDone: () => void; onSkip: () 
         }}
         className="-mx-5 flex flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {CARDS.map((n) => (
+        {CARDS.map((n) => {
+          const Art = ART[n];
+          return (
           <section
             key={n}
             aria-label={t('onboarding.vision.position', { index: Number(n), total: CARDS.length })}
             className="flex w-full shrink-0 snap-center flex-col gap-4 px-5"
           >
-            <h1 className="m-0 whitespace-pre-line pt-6 text-title leading-[1.4]">
+            <div className="flex justify-center pt-4 pb-2">
+              <Art className="w-[60%] max-w-[280px]" />
+            </div>
+            <h1 className="m-0 whitespace-pre-line text-title leading-[1.4]">
               {t(`onboarding.vision.${n}.title`)}
             </h1>
             <p className="m-0 text-list leading-relaxed text-ink-muted">{t(`onboarding.vision.${n}.body`)}</p>
           </section>
-        ))}
+          );
+        })}
       </div>
       <div className="flex flex-col gap-3">
         <div role="group" aria-label={t('onboarding.vision.position', { index: index + 1, total: CARDS.length })} className="flex justify-center gap-1.5">

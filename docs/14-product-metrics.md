@@ -100,7 +100,7 @@
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
 | 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
-| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`first_cook`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
+| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`）；只記改了哪一項，不記值 | 一 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 

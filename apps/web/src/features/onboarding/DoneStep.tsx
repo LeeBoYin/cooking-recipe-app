@@ -20,7 +20,7 @@ const TABS: { id: 'feed' | 'mine' | 'add' | 'wish' | 'me'; icon: IconName }[] = 
   { id: 'me', icon: 'me' },
 ];
 
-// ⑥ 收尾（12 ⑥）：先謝謝使用者，再用一頁讓人知道底部分頁各做什麼；還沒安裝的再提醒一次。
+// ⑤ 收尾（12 ⑤）：先謝謝使用者，再用一頁讓人知道底部分頁各做什麼；還沒安裝的再提醒一次。
 export function DoneStep({ onStart }: { onStart: () => void }) {
   const [showInstall, setShowInstall] = useState(false);
   // 進到這一頁時決定一次，之後從安裝頁回來也不變
