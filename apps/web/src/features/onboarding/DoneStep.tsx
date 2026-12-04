@@ -1,11 +1,12 @@
 import { useState, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { installMode } from '../../pwa/install.ts';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { Icon, type IconName } from '../shell/Icon.tsx';
 import { InstallStep } from './InstallStep.tsx';
-import { ProfileEditSheet } from './ProfileEditSheet.tsx';
 
 // 小煙火：幾個彩色圓點，位置固定、不動
 const SPARKS: { left: number; top: number; size: number; color: string }[] = [
@@ -25,8 +26,8 @@ const TABS: { id: 'feed' | 'mine' | 'add' | 'wish' | 'me'; icon: IconName }[] = 
 
 // ⑤ 收尾（12 ⑤）：先謝謝使用者，再用一頁讓人知道底部分頁各做什麼；還沒安裝的再提醒一次。
 export function DoneStep({ onStart }: { onStart: () => void }) {
+  const navigate = useNavigate();
   const [showInstall, setShowInstall] = useState(false);
-  const [editing, setEditing] = useState(false);
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
   // 進到這一頁時決定一次，之後從安裝頁回來也不變
@@ -50,13 +51,7 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
         <div className="relative flex items-center gap-3 rounded-card bg-surface px-3.5 py-2.5">
           <Avatar photo={avatar.data} name={identity.data.display_name} size={48} />
           <b className="min-w-0 flex-1 break-words text-list">{identity.data.display_name}</b>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="grid h-9 min-w-11 place-items-center rounded-full border border-line bg-surface px-3 font-[inherit] text-[14px] text-ink"
-          >
-            {t('onboarding.done.profile.edit')}
-          </button>
+          <IconButton icon="edit" size={18} small outline label={t('onboarding.done.profile.edit')} onClick={() => void navigate('/me/edit')} />
         </div>
       )}
       <h1 className="m-0 pt-1 text-center text-title">{t('onboarding.done.title')}</h1>
@@ -83,7 +78,6 @@ export function DoneStep({ onStart }: { onStart: () => void }) {
           {t('onboarding.done.start')}
         </button>
       </div>
-      {editing && <ProfileEditSheet onClose={() => setEditing(false)} />}
     </div>
   );
 }

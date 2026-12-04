@@ -21,6 +21,7 @@ import { TrashPage } from './features/me/TrashPage.tsx';
 import { MinePage } from './features/mine/MinePage.tsx';
 import { WishesPage } from './features/wish/WishesPage.tsx';
 import { SharePage } from './features/wish/SharePage.tsx';
+import { ProfileEditPage } from './features/me/ProfileEditPage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
@@ -54,6 +55,10 @@ const signedInRoutes = (
   <>
     {/* 後台自己確認管理員與兩步驟驗證，不走新手引導 */}
     <Route path="admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
+    {/* 編輯個人資料：新手引導 ⑤ 也會進來，所以放在引導的關卡外面 */}
+    <Route element={<InnerLayout />} handle={{ inner: true }}>
+      <Route path="me/edit" element={<ProfileEditPage />} />
+    </Route>
     <Route element={<OnboardingGate />}>
       {UiGallery && (
         <Route element={<InnerLayout />}>

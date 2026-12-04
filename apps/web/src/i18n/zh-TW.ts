@@ -232,7 +232,7 @@ export const zhTW = {
   "onboarding.inviter.skip": "先跳過",
   "onboarding.inviter.noPhoto": "沒有照片",
   "onboarding.done.title": "辛苦了！",
-  "onboarding.done.profile.edit": "改",
+  "onboarding.done.profile.edit": "編輯個人資料",
   "onboarding.done.install": "還沒加到主畫面？看怎麼加",
   "onboarding.done.start": "開始用",
   "onboarding.done.feed": "動態",
