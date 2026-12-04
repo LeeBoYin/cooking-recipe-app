@@ -904,6 +904,9 @@ isOneToOne: false
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"can_import_google_avatar":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "claim_background_jobs":
 { Args: { "p_kind": string,"p_limit"?: number }; Returns: Json
                            },

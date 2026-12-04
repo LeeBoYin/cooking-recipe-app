@@ -270,7 +270,8 @@
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
 | `my_invites` | 本人 | 「我發出的邀請」的格子：自己發的、占名額的邀請裡，還沒過期的待接受（建立時間、到期日、token）與已接受（加入的日期、對方的 `user_id`、暱稱、頭像，彼此有封鎖時也照樣給名字與頭像，另外回 `blocked` 讓畫面不能點開），依建立時間排序；加上名額總數與全站是否額滿 |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
-| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）、通知邀請者（`invitee_joined`），並建立歡迎卡片（`posts.kind = 'member_joined'`，作者是新朋友、場地是邀請者）；時區、暱稱用手機送來的值。已經有註冊資料的人不認領，改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
+| `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）、通知邀請者（`invitee_joined`），並建立歡迎卡片（`posts.kind = 'member_joined'`，作者是新朋友、場地是邀請者）；時區用手機送來的值；暱稱先用手機送來的（現在的 App 不送），沒有就用 Google 帳號的 `full_name`、再來 `name`（取自 `auth.users.raw_user_meta_data`，去掉頭尾空白、超過 20 字取前 20 字），都沒有才用「我」。已經有註冊資料的人不認領（也不補名字與大頭貼），改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
+| `can_import_google_avatar` | 本人（啟用中） | `google-avatar` 下載前問一次：還沒有大頭貼、而且 `user_profiles.created_at` 在 30 分鐘內才回 `true`。已經註冊的帳號、換過大頭貼的人不補 |
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
@@ -288,6 +289,7 @@
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
 | `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致。紀錄只有數量 |
+| `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
 | `maintenance` | 只有排程 | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片） |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：

@@ -459,3 +459,7 @@ verify_jwt = false
 # push 只給資料庫（建立通知後的觸發器 → pg_net）呼叫，自己用 BACKGROUND_JOBS_TOKEN 驗證，不走使用者的 JWT
 [functions.push]
 verify_jwt = false
+
+# google-avatar 自己用 Auth 驗證 token（註冊完成後下載 Google 大頭貼，見 functions/google-avatar/handle.ts）
+[functions.google-avatar]
+verify_jwt = false
