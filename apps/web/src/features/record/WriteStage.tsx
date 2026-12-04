@@ -16,6 +16,8 @@ import type { WishWithAncestor } from '../../data/wishes.ts';
 import { todayLocal, type UsedItem } from '../uses/model.ts';
 import { UsesBlock } from '../uses/UsesBlock.tsx';
 import { DateRow } from './DateRow.tsx';
+import { DishCard } from './DishCard.tsx';
+import type { DishLink } from './model.ts';
 import { SourcesBlock } from './SourcesBlock.tsx';
 import type { PhotoItem } from './usePhotos.ts';
 
@@ -47,9 +49,15 @@ export function WriteStage(props: {
   onCookedOn: (ymd: string) => void;
   visibility: Visibility;
   onVisibility: () => void;
-  versionGroup: MyDish | null;
+  // 菜名下面的「同一道菜」卡片
+  myDishes: readonly MyDish[];
+  dishLink: DishLink;
   versionName: string | null;
   onVersion: () => void;
+  onDishYes: (dish: MyDish) => void;
+  onDishNo: (dish: MyDish) => void;
+  onPickDish: (dish: MyDish) => void;
+  onChooseMine: () => void;
   saveStatus: SaveStatus;
   // 右上「⋯」選單：存草稿並離開（有東西可以存才能按）、刪除這篇
   canSaveDraft: boolean;
@@ -142,7 +150,17 @@ export function WriteStage(props: {
 
       <div className="flex flex-col gap-4">
         {/* 菜名與副標題合成一塊：上下兩行、中間一條 divider，不放標籤（17 第四節 5b） */}
-        <TitleBlock title={props.title} onTitle={props.onTitle} subtitle={props.subtitle} onSubtitle={props.onSubtitle} />
+        <TitleBlock
+          title={props.title}
+          onTitle={props.onTitle}
+          subtitle={props.subtitle}
+          onSubtitle={props.onSubtitle}
+          myDishes={props.myDishes}
+          onPickDish={props.onPickDish}
+          onChooseMine={props.onChooseMine}
+        />
+
+        <DishCard link={props.dishLink} versionName={props.versionName} onOpen={props.onVersion} onYes={props.onDishYes} onNo={props.onDishNo} />
 
         <MultilineInput
           id={bodyId}
@@ -168,9 +186,6 @@ export function WriteStage(props: {
 
         <ListGroup>
           <DateRow value={props.cookedOn} max={todayLocal()} onChange={props.onCookedOn} />
-          {props.versionGroup && props.versionName && (
-            <ListRow label={t('record.write.version')} icon="book" value={props.versionName} onClick={props.onVersion} />
-          )}
           <ListRow
             label={t('record.write.visibility')}
             icon={props.visibility === 'friends' ? 'people' : 'lock'}

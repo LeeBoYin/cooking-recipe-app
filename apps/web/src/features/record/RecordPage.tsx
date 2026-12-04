@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { newId } from '@zhusha/core';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { newId, normalizeTerm } from '@zhusha/core';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   CookError,
@@ -12,9 +12,11 @@ import {
   listMyDishes,
   publishCook,
   saveCook,
+  type MyDish,
   type Visibility,
 } from '../../data/cooks.ts';
 import { useMySettings } from '../../data/hooks.ts';
+import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
 import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -24,7 +26,9 @@ import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
-import { bodyLengthClass, canPublish, defaultCookedOn, exitDelta, findDishGroup, discardNeedsConfirm, leaveFirstStep, MAX_PHOTOS, recordStepPath, recordWritePath, resolveVersion, wishPickEffect, type VersionPick } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
+import { MyDishSheet } from './MyDishSheet.tsx';
+import { useDebounced } from './TitleBlock.tsx';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
 import { usePhotos } from './usePhotos.ts';
@@ -86,7 +90,11 @@ export function RecordPage() {
   const [wishId, setWishId] = useState<string | null>(() => fromRef.current?.wishId ?? null);
   const [cookedOn, setCookedOn] = useState(() => todayLocal());
   const [pick, setPick] = useState<VersionPick>({ kind: 'auto' });
-  const [sheet, setSheet] = useState<'version' | 'visibility' | null>(null);
+  // 草稿上回答「不是這道菜」的那道菜（我的菜的分組鍵）
+  // 讀回來的草稿接在哪個版本已經確定（之前才開始存）
+  const [versionSettled, setVersionSettled] = useState(false);
+  const [notSameKey, setNotSameKey] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'version' | 'visibility' | 'mine' | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
@@ -111,6 +119,9 @@ export function RecordPage() {
   const isNewDraft = useRef(false);
   // 雲端草稿現在記著的 wish_id：和 wishId 不同才送給 save_cook（草稿長期記著的想做就算被刪了也不會擋存檔）
   const serverWish = useRef<string | null>(null);
+  // 雲端草稿現在記著的 not_same_dish_key：和 notSameKey 不同才送（沒回答過就一直不送，舊版資料庫也能存）
+  const serverNotSame = useRef<string | null>(null);
+  const loadedTitle = useRef('');
   // 做的日期預設只在草稿剛建立、照片加好時算一次；使用者自己改過、或是讀回來的草稿都不再覆蓋
   const dateSettled = useRef(false);
 
@@ -133,7 +144,7 @@ export function RecordPage() {
       track('cook.start', { entry: entryRef.current });
       if (againRef.current) {
         setTitle(againRef.current.title);
-        setPick({ kind: 'existing', id: againRef.current.versionId });
+        setPick({ kind: 'existing', id: againRef.current.versionId, atTitle: normalizeTerm(againRef.current.title) });
       }
       if (fromRef.current) {
         if (fromRef.current.title) setTitle(fromRef.current.title);
@@ -162,6 +173,9 @@ export function RecordPage() {
         await photos.load(rows);
         resumedRef.current = true;
         serverWish.current = cook.wish_id;
+        serverNotSame.current = cook.not_same_dish_key;
+        loadedTitle.current = cook.title;
+        setNotSameKey(cook.not_same_dish_key);
         dateSettled.current = true;
         setWishId(cook.wish_id);
         setTitle(cook.title);
@@ -174,7 +188,6 @@ export function RecordPage() {
         setCookedOn(cook.cooked_on);
         updatedAt.current = cook.updated_at;
         loadedVersionId.current = cook.version_id;
-        if (cook.version_id) newVersionId.current = cook.version_id;
         setReady(true);
         setChecked(true);
         // 已經寫了菜名的草稿直接進第二步，下面墊著第一步
@@ -218,32 +231,56 @@ export function RecordPage() {
     setCookedOn(defaultCookedOn(photos.items.map((p) => p.takenAt)));
   }, [ready, photos.items]);
 
-  // 讀回來的草稿如果接在已經有紀錄的版本，記成使用者選的
+  // 讀回來的草稿的版本：從草稿的 version_id 找回是哪道菜（不從菜名重算）。
+  // 版本還沒有任何紀錄（草稿自己的新版本）就繼續用它，不另外生一個；找不到那道菜時重新判斷。等這一步做完才開始存，避免先存成別的版本
   useEffect(() => {
+    if (!ready || !dishesReady || versionSettled) return;
     const id = loadedVersionId.current;
-    if (!id || !dishesReady) return;
-    if (dishes.some((d) => d.versions.some((v) => v.version_id === id))) setPick({ kind: 'existing', id });
+    if (id) {
+      if (dishOfVersion(dishes, id)) setPick({ kind: 'existing', id, atTitle: normalizeTerm(loadedTitle.current) });
+      else newVersionId.current = id;
+    }
     loadedVersionId.current = null;
-  }, [dishes, dishesReady]);
+    setVersionSettled(true);
+  }, [dishes, dishesReady, ready, versionSettled]);
 
-  // ── 接在哪個版本 ──
-  // 菜名沒改的話，以帶進來的版本所在的那道菜為準（版本的菜名不一定等於整道菜最近一筆的菜名）
-  const againGroup =
-    againRef.current && title === againRef.current.title
-      ? (dishes.find((d) => d.versions.some((v) => v.version_id === againRef.current?.versionId)) ?? null)
-      : null;
-  const group = againGroup ?? findDishGroup(dishes, title);
-  const groupIds = group?.versions.map((v) => v.version_id) ?? [];
-  const effectivePick: VersionPick =
-    (pick.kind === 'existing' && groupIds.includes(pick.id)) || (pick.kind === 'branch' && groupIds.includes(pick.from))
-      ? pick
-      : { kind: 'auto' };
-  const version = dishesReady ? resolveVersion(effectivePick, dishes, title, newVersionId.current) : null;
-  const versionName = !group
-    ? null
-    : effectivePick.kind === 'branch'
-      ? effectivePick.label
-      : (group.versions.find((v) => v.version_id === version?.id)?.name ?? group.versions[0]?.name ?? null);
+  // ── 是不是以前做過的那道菜（02 A）──
+  // 菜名裡的字典菜名由資料庫找（dish_name_in_text），很接近的比對才用得到
+  const debouncedTitle = useDebounced(title.trim(), 250);
+  const dictQuery = useQuery({
+    queryKey: ['dish-in-text', debouncedTitle],
+    queryFn: () => dishNameInText(debouncedTitle),
+    enabled: dishes.length > 0 && debouncedTitle !== '',
+    staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+  const prevLink = useRef<DishLink | null>(null);
+  const link: DishLink = dishesReady
+    ? resolveDishLink({ dishes, title, dictName: dictQuery.data ?? null, pick, notSameKey, prev: prevLink.current })
+    : { kind: 'new' };
+  if (dishesReady) prevLink.current = link;
+  const effPick = effectivePick(link, pick);
+  const version = dishesReady && versionSettled ? resolveVersion(link, pick, newVersionId.current) : null;
+  // 卡片上菜名後面的版本名稱（版本的名字，原本那個版本沒有名字就不寫）：那道菜有兩個以上的版本、或這次另開一個版本時才顯示
+  const versionName =
+    link.kind !== 'joined'
+      ? null
+      : effPick.kind === 'branch'
+        ? effPick.label
+        : link.dish.versions.length > 1
+          ? (link.dish.versions.find((v) => v.version_id === version?.id)?.label ?? null)
+          : null;
+  const pickDishNow = (dish: MyDish) => {
+    setTitle(dish.last_title);
+    setPick(pickDish(dish, dish.last_title));
+    setNotSameKey(null);
+  };
+  const confirmDish = (dish: MyDish) => setPick(pickDish(dish, title, true));
+  const rejectDish = (dish: MyDish) => {
+    setNotSameKey(dish.group_key);
+    setPick({ kind: 'auto' });
+  };
+  const pickFromSheet = (p: VersionSheetPick) => setPick(withSheetPick(p, title, link.kind === 'joined' && link.how === 'confirmed'));
 
   // ── 草稿自動存 ──
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
@@ -251,6 +288,7 @@ export function RecordPage() {
   const payload = {
     fields: { title, subtitle, body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
     wishId,
+    notSameKey,
     version,
     photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
     sources: [
@@ -275,7 +313,7 @@ export function RecordPage() {
     if (closed.current || !p.version || sig === savedSignature.current) return true;
     setSaveStatus('saving');
     const attempt = () =>
-      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: p.wishId !== serverWish.current ? { ...p.fields, wish_id: p.wishId } : p.fields, version: p.version, photos: p.photos, sources: p.sources });
+      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { ...p.fields, ...(p.wishId !== serverWish.current ? { wish_id: p.wishId } : {}), ...(p.notSameKey !== serverNotSame.current ? { not_same_dish_key: p.notSameKey } : {}) }, version: p.version, photos: p.photos, sources: p.sources });
     try {
       let cook;
       try {
@@ -290,6 +328,7 @@ export function RecordPage() {
       if (!created.current) track('cook.draft_saved');
       created.current = true;
       serverWish.current = p.wishId;
+      serverNotSame.current = p.notSameKey;
       savedSignature.current = sig;
       setSaveStatus('saved');
       // 「＋」面板與「我的菜」的草稿列要看到最新的菜名
@@ -372,7 +411,7 @@ export function RecordPage() {
         distanceSet: false,
         newVersion: Boolean(version && 'new' in version && version.new),
       });
-      if (effectivePick.kind === 'branch') track('version.branched');
+      if (effPick.kind === 'branch') track('version.branched');
       if (resumedRef.current) track('cook.draft_published');
       if (wishId) track('wish.cooked');
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
@@ -559,9 +598,14 @@ export function RecordPage() {
           onCookedOn={changeCookedOn}
           visibility={effectiveVisibility}
           onVisibility={() => setSheet('visibility')}
-          versionGroup={group}
+          myDishes={dishes}
+          dishLink={link}
           versionName={versionName}
           onVersion={() => setSheet('version')}
+          onDishYes={confirmDish}
+          onDishNo={rejectDish}
+          onPickDish={pickDishNow}
+          onChooseMine={() => setSheet('mine')}
           saveStatus={saveStatus}
           canSaveDraft={anyContent}
           savingDraft={savingDraft}
@@ -577,9 +621,16 @@ export function RecordPage() {
         />
       )}
       {leaveSheet}
-      {sheet === 'version' && group && (
-        <VersionSheet group={group} value={version?.id ?? null} onPick={setPick} onClose={() => setSheet(null)} />
+      {sheet === 'version' && link.kind === 'joined' && (
+        <VersionSheet
+          group={link.dish}
+          value={version?.id ?? null}
+          onPick={pickFromSheet}
+          onNotThis={link.how === 'confirmed' ? () => rejectDish(link.dish) : undefined}
+          onClose={() => setSheet(null)}
+        />
       )}
+      {sheet === 'mine' && <MyDishSheet dishes={dishes} onPick={pickDishNow} onClose={() => setSheet(null)} />}
       {sheet === 'visibility' && (
         <VisibilitySheet value={effectiveVisibility} onPick={setVisibility} onClose={() => setSheet(null)} />
       )}
