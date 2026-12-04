@@ -128,7 +128,7 @@ interface Cook extends UserEntity {
   versionId?: string;                 // 接在哪個版本後面；草稿可以還沒決定，發佈時一定要有
   title: string;                      // 菜名，必填，1–40 字，一行
   subtitle?: string;                  // 副標題，選填，1–20 字，一行，例「颱風天」「外婆的做法」「Coq au vin」
-  body?: string;                      // 做法和心得，自由寫，最多 3,000 字，格式見〈內文格式〉；用說的也存在這裡（保留原話，不改寫）
+  body?: string;                      // 做法和心得，自由寫，最多 3,000 字，格式見〈內文格式〉
   cookedOn: LocalDate;                // 做菜的日期；預設是第一張照片的拍攝日期，沒有就是發佈那天；可以改
   status: 'draft' | 'published';
   visibility: Visibility;             // 預設讀 UserSettings.defaultVisibility

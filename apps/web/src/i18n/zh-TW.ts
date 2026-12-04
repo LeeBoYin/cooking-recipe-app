@@ -683,8 +683,6 @@ export const zhTW = {
   "record.write.subtitlePlaceholder": "副標題",
   "record.write.body": "做法和心得",
   "record.write.bodyPlaceholder": "說說這道菜怎麼做的、吃起來怎麼樣…",
-  "record.write.mic": "用說的",
-  "record.write.micHint": "按鍵盤上的麥克風，就可以直接說。",
   "record.write.version": "接在哪個版本",
   "record.write.visibility": "誰看得到",
   "record.write.visibility.friends": "好友看得到",

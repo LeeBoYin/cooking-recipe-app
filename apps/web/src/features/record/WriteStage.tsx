@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { MyDish, Visibility } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -10,9 +10,7 @@ import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TitleBlock } from './TitleBlock.tsx';
-import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
-import { useToast } from '../shell/Toast.tsx';
 import type { FriendCook } from '../../data/cooks.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { todayLocal, type UsedItem } from '../uses/model.ts';
@@ -66,19 +64,11 @@ export function WriteStage(props: {
   onEditPhotos: () => void;
   onBack: () => void;
 }) {
-  const toast = useToast();
   const bodyMax = useTextLimit('body');
   const bodyId = useId();
-  const bodyBox = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<'more' | 'delete' | null>(null);
   const shown = props.photos.length > THUMB_ROW_MAX ? props.photos.slice(0, THUMB_ROW_MAX - 1) : props.photos;
   const more = props.photos.length - shown.length;
-
-  // 用說的：開鍵盤，用鍵盤上的聽寫（原話照留，也不會被改寫）
-  const dictate = () => {
-    bodyBox.current?.querySelector('textarea')?.focus();
-    toast(t('record.write.micHint'));
-  };
 
   return (
     <section className="pb-28">
@@ -154,26 +144,14 @@ export function WriteStage(props: {
         {/* 菜名與副標題合成一塊：上下兩行、中間一條 divider，不放標籤（17 第四節 5b） */}
         <TitleBlock title={props.title} onTitle={props.onTitle} subtitle={props.subtitle} onSubtitle={props.onSubtitle} />
 
-        <div ref={bodyBox}>
-          <MultilineInput
-            id={bodyId}
-            label={t('record.write.body')}
-            value={props.body}
-            onChange={props.onBody}
-            maxLength={bodyMax}
-            placeholder={t('record.write.bodyPlaceholder')}
-            corner={
-              <button
-                type="button"
-                aria-label={t('record.write.mic')}
-                onClick={dictate}
-                className="absolute right-1 bottom-1 flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted"
-              >
-                <Icon name="mic" size={22} />
-              </button>
-            }
-          />
-        </div>
+        <MultilineInput
+          id={bodyId}
+          label={t('record.write.body')}
+          value={props.body}
+          onChange={props.onBody}
+          maxLength={bodyMax}
+          placeholder={t('record.write.bodyPlaceholder')}
+        />
 
         <SourcesBlock
           sources={props.sources}
