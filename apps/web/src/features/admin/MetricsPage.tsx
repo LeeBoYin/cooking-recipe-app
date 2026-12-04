@@ -21,7 +21,7 @@ const SITE_METRICS = [
 // 漏斗：發紀錄、想做、新手引導
 const FUNNELS: ReadonlyArray<{ id: string; events: readonly string[] }> = [
   { id: 'cook', events: ['cook.start', 'cook.photos_picked', 'cook.publish'] },
-  { id: 'wish', events: ['wish.add', 'wish.cooked'] },
+  { id: 'wish', events: ['wish.add', 'wish.marked_done', 'wish.cooked'] },
   { id: 'onboarding', events: ['onboarding.step'] },
 ];
 

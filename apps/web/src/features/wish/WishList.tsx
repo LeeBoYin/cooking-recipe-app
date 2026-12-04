@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { track } from '../../data/track.ts';
 import { useTextLimit, usePhotoUrls } from '../../data/hooks.ts';
-import { deleteWish, listWishes, restoreWish, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
+import { deleteWish, listWishes, markWishDone, restoreWish, unmarkWishDone, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -75,8 +75,11 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   const [menu, setMenu] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [cooking, setCooking] = useState(false);
 
+  // 寫出紀錄了（cooked）、或只標記還沒寫（markedOnly）
   const done = wish.cooked !== null;
+  const markedOnly = !done && Boolean(wish.done_at);
   const anc = wish.ancestors;
   const fromFriend: WishCookRef | null = wish.source;
   // 縮圖：網址的縮圖 → 朋友紀錄的代表照 → 灰底圖示
@@ -111,6 +114,24 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
         },
       },
     });
+  };
+
+  const markDone = async () => {
+    try {
+      await markWishDone(wish.id);
+      track('wish.marked_done');
+      void refresh();
+      toast(t('wish.markedDone'), {
+        action: {
+          label: t('wish.undo'),
+          onClick: () => {
+            void unmarkWishDone(wish.id).then(refresh).catch(() => toast(t('wish.error.generic')));
+          },
+        },
+      });
+    } catch {
+      toast(t('wish.error.generic'));
+    }
   };
 
   const remove = async () => {
@@ -188,12 +209,28 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
           <Icon name="right" size={16} className="text-ink-muted" />
         </button>
       )}
+      {markedOnly && wish.done_at && (
+        <div className="flex items-center gap-2 rounded-thumb bg-surface-2 px-3 py-2 text-caption text-ink">
+          <b className="flex-1">{t('wish.markedRow')}</b>
+          <span className="text-ink-muted">{dateText(new Date(wish.done_at))}</span>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-small text-ink-muted">{t('wish.addedOn', { date: dateText(new Date(wish.created_at)) })}</span>
-        <Button variant="outline" size="md" onClick={cook}>
-          {t(done ? 'wish.cookAgain' : 'wish.cook')}
+        <Button variant="outline" size="md" onClick={markedOnly || done ? cook : () => setCooking(true)}>
+          {t(done ? 'wish.cookAgain' : markedOnly ? 'wish.write' : 'wish.cook')}
         </Button>
       </div>
+      {cooking && (
+        <Sheet label={t('wish.cookSheet.title')} onClose={() => setCooking(false)}>
+          {(close) => (
+            <ListGroup>
+              <ListRow icon="edit" label={t('wish.cookSheet.write')} onClick={() => { close(); cook(); }} />
+              <ListRow icon="check" label={t('wish.cookSheet.markDone')} onClick={() => { close(); void markDone(); }} />
+            </ListGroup>
+          )}
+        </Sheet>
+      )}
       {menu && (
         <Sheet label={t('wish.more')} onClose={() => setMenu(false)}>
           {(close) => (

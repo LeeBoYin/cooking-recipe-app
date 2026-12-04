@@ -91,7 +91,7 @@
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`dictationUsed`（「用說的」上線後才有）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled` | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
-| 想做 | `wish.add`、`wish.cooked`、`wish.deleted` | `entry`（`friend_cook`、`dish_page`、`share_in`、`link`＝貼上網址、`manual`＝只寫菜名）；`shared`（有沒有分享到動態） | 一 |
+| 想做 | `wish.add`、`wish.cooked`、`wish.marked_done`（先標成做過了）、`wish.deleted` | `entry`（`friend_cook`、`dish_page`、`share_in`、`link`＝貼上網址、`manual`＝只寫菜名）；`shared`（有沒有分享到動態） | 一 |
 | 下次試試 | `try_later.add`、`try_later.asked`、`try_later.adopted`、`try_later.dismissed` | `try_later.add` 帶 `from`（`cook`＝整筆、`compare`＝比較的差異標籤）；`try_later.asked` 是發紀錄時問了「有用上嗎？」，帶 `count` | 三 |
 | 比較版本 | `compare.shown`、`compare.full_opened` | `compare.shown` 帶 `kind`（`friend`、`own`）與 `changeCount`；`compare.full_opened` 是按了「看兩份完整做法」 | 三 |
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
