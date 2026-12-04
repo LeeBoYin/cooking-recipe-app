@@ -6,6 +6,7 @@ import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
 import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -60,10 +61,10 @@ export function MePage() {
     save.reset();
     setEditing(true);
   };
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent, close: () => void) => {
     e.preventDefault();
     if (!valid) return;
-    save.mutate({ displayName: draft, bio: bioDraft }, { onSuccess: () => setEditing(false) });
+    save.mutate({ displayName: draft, bio: bioDraft }, { onSuccess: close });
   };
 
   return (
@@ -94,77 +95,26 @@ export function MePage() {
           }}
         />
 
-        {editing ? (
-          <form onSubmit={submit} className="flex flex-1 flex-col gap-1">
-            <label className="sr-only" htmlFor="display-name">{t('me.name.label')}</label>
-            <input
-              id="display-name"
-              value={draft}
-              autoFocus
-              onChange={(e) => setDraft(e.target.value)}
-              aria-describedby="display-name-hint"
-              className="h-11 w-full rounded-full border border-line bg-surface px-3 text-body text-ink"
-            />
-            <p id="display-name-hint" className="m-0 text-small text-ink-muted">
-              {t('me.name.hint', { max: NAME_MAX })}
-            </p>
-            <label className="sr-only" htmlFor="bio">{t('me.bio.label')}</label>
-            <textarea
-              id="bio"
-              value={bioDraft}
-              rows={2}
-              placeholder={t('me.bio.placeholder')}
-              onChange={(e) => setBioDraft(e.target.value)}
-              aria-describedby="bio-hint"
-              className="w-full resize-none rounded-[24px] border border-line bg-surface px-4 py-3 text-body text-ink"
-            />
-            <p id="bio-hint" className="m-0 text-small text-ink-muted">
-              {t('me.bio.hint', { max: BIO_MAX })}
-            </p>
-            {save.isError && (
-              <p role="alert" className="m-0 text-small text-error">{t('me.name.error')}</p>
-            )}
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={!valid || save.isPending}
-                className="h-11 flex-1 rounded-full border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
-              >
-                {t('common.save')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="h-11 flex-1 rounded-full border border-line bg-surface text-body text-ink"
-              >
-                {t('common.cancel')}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <b className="break-words text-bar">{name}</b>
-              {bio && <span className="break-words text-caption text-ink-muted">{bio}</span>}
-            </div>
-            <button
-              type="button"
-              aria-label={t('me.name.edit')}
-              onClick={startEdit}
-              className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-            >
-              <Icon name="edit" size={20} />
-            </button>
-            <button
-              type="button"
-              aria-label={t('me.settings')}
-              onClick={() => void navigate('/settings')}
-              className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-            >
-              <Icon name="gear" size={22} />
-            </button>
-          </>
-        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b className="break-words text-bar">{name}</b>
+          {bio && <span className="break-words text-caption text-ink-muted">{bio}</span>}
+        </div>
+        <button
+          type="button"
+          aria-label={t('me.name.edit')}
+          onClick={startEdit}
+          className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+        >
+          <Icon name="edit" size={20} />
+        </button>
+        <button
+          type="button"
+          aria-label={t('me.settings')}
+          onClick={() => void navigate('/settings')}
+          className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+        >
+          <Icon name="gear" size={22} />
+        </button>
       </div>
 
       <FriendCodeLine />
@@ -180,6 +130,58 @@ export function MePage() {
         <ListGroup>
           <ListRow label={t('me.install')} onClick={() => setInstallOpen(true)} />
         </ListGroup>
+      )}
+
+      {editing && (
+        <Sheet label={t('me.edit.title')} onClose={() => setEditing(false)} locked={save.isPending}>
+          {(requestClose) => (
+            <form onSubmit={(e) => submit(e, requestClose)} className="flex flex-col gap-2">
+              <label className="sr-only" htmlFor="display-name">{t('me.name.label')}</label>
+              <input
+                id="display-name"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                aria-describedby="display-name-hint"
+                className="h-11 w-full rounded-full border border-line bg-surface px-3 text-body text-ink"
+              />
+              <p id="display-name-hint" className="m-0 text-small text-ink-muted">
+                {t('me.name.hint', { max: NAME_MAX })}
+              </p>
+              <label className="sr-only" htmlFor="bio">{t('me.bio.label')}</label>
+              <textarea
+                id="bio"
+                value={bioDraft}
+                rows={2}
+                placeholder={t('me.bio.placeholder')}
+                onChange={(e) => setBioDraft(e.target.value)}
+                aria-describedby="bio-hint"
+                className="w-full resize-none rounded-[24px] border border-line bg-surface px-4 py-3 text-body text-ink"
+              />
+              <p id="bio-hint" className="m-0 text-small text-ink-muted">
+                {t('me.bio.hint', { max: BIO_MAX })}
+              </p>
+              {save.isError && (
+                <p role="alert" className="m-0 text-small text-error">{t('me.name.error')}</p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={!valid || save.isPending}
+                  className="h-11 flex-1 rounded-full border-0 bg-brand text-body font-bold text-on-brand disabled:opacity-50"
+                >
+                  {t('common.save')}
+                </button>
+                <button
+                  type="button"
+                  onClick={requestClose}
+                  className="h-11 flex-1 rounded-full border border-line bg-surface text-body text-ink"
+                >
+                  {t('common.cancel')}
+                </button>
+              </div>
+            </form>
+          )}
+        </Sheet>
       )}
 
       {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
