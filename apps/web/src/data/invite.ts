@@ -141,6 +141,7 @@ export async function completeGoogleSignupIfNeeded(userId: string): Promise<Goog
     const { error: rpcError } = await supabase().rpc('complete_google_signup', { p_token: token, p_timezone: deviceDefaults().timezone });
     if (!rpcError) {
       forgetInviteToken();
+      void importGoogleAvatar();
       return 'ready';
     }
     if (rpcError.message.includes('invite_not_usable') || rpcError.message.includes('not_google_user')) {
@@ -150,6 +151,16 @@ export async function completeGoogleSignupIfNeeded(userId: string): Promise<Goog
     return 'network';
   } catch {
     return 'network';
+  }
+}
+
+// 註冊完成後請後端把 Google 的大頭貼下載一次存成自己的（02 M）。不帶任何參數（網址由後端從 Auth 讀）；
+// 失敗、慢都不影響註冊，就先沒有大頭貼，之後在「我」頁換。
+async function importGoogleAvatar(): Promise<void> {
+  try {
+    await supabase().functions.invoke('google-avatar');
+  } catch {
+    // 先沒有大頭貼
   }
 }
 
