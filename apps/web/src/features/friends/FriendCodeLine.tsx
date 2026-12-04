@@ -20,7 +20,7 @@ export function FriendCodeLine() {
   };
   return (
     <div className="flex items-center gap-1 text-caption text-ink-muted">
-      <span>{t('friendCode.line')}</span>
+      <span>{t('friendCode.mine')}</span>
       <b className="font-mono tracking-wider text-ink">{code.data}</b>
       <IconButton icon="copy" label={t('friendCode.copy')} small size={18} onClick={() => void copy()} />
     </div>
