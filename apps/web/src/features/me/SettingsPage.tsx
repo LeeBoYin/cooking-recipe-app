@@ -13,7 +13,8 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
-// 設定（02 H）：外觀、分享的預設值、通知開關、參與使用統計、封鎖清單、最近刪除、帳號與登出。
+// 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出。
+// 「參與使用統計」的開關朋友試用期間不放（14），欄位與後端的判斷留著，公開上線前加回來。
 // 通知開關：畫面上一列對應一或兩個通知類型（接著做與收下、留言與回覆合成一列）；沒設定的預設開啟
 const NOTIFY_ROWS = [
   { label: 'settings.notify.wish', keys: ['wish_your_cook'] },
@@ -83,21 +84,6 @@ export function SettingsPage() {
               />
             ))}
           <p className="m-0 text-small text-ink-muted">{t('settings.notify.hint')}</p>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <span className="text-caption text-ink-muted">{t('settings.privacy')}</span>
-          {s && (
-            <Checkbox
-              checked={!s.analytics_opt_out}
-              onChange={(v) => {
-                update.mutate({ analytics_opt_out: !v });
-                track('settings.changed', { key: 'analytics' });
-              }}
-              label={t('settings.analytics')}
-              hint={t('settings.analytics.hint')}
-            />
-          )}
         </div>
 
         <ListGroup>
