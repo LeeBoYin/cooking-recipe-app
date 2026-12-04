@@ -1,6 +1,8 @@
 // 發一筆紀錄的純邏輯（排序、張數、接在哪個版本）；畫面與資料請求不放這裡，方便測試。
 import { normalizeTerm } from '@zhusha/core';
 import type { MyDish, VersionChoice } from '../../data/cooks.ts';
+import type { Ancestor } from '../../data/links.ts';
+import { todayLocal } from '../uses/model.ts';
 
 export const MAX_PHOTOS = 10;
 
@@ -81,4 +83,35 @@ export function discardNeedsConfirm(i: { isNewDraft: boolean; hasPhotos: boolean
 // depth 是這次疊了幾頁（第一步 1、第二步 2）。下面沒有墊頁（例如直接打開網址）就回傳 null，由呼叫的人換到動態。
 export function exitDelta(idx: number, depth: 1 | 2): number | null {
   return idx >= depth ? -depth : null;
+}
+
+// ── 做的日期（02 A 第 3 步）──
+
+// 預設：照片裡最早的拍攝日期（使用者時區；晚於今天的不算）；都沒有就是今天
+export function defaultCookedOn(takenAts: readonly (string | null | undefined)[], today: string = todayLocal()): string {
+  let best: string | null = null;
+  for (const at of takenAts) {
+    if (!at) continue;
+    const time = new Date(at);
+    if (Number.isNaN(time.getTime())) continue;
+    const day = todayLocal(time);
+    if (day <= today && (best === null || day < best)) best = day;
+  }
+  return best ?? today;
+}
+
+// ── 從想做挑（02 A 第 3 步〈想做〉）──
+
+// 做過了：做出來的那筆紀錄還在（2-22 加上「先標成做過了」後，這裡一起補 done_at）
+export const wishIsDone = (w: { cooked: unknown }): boolean => w.cooked !== null;
+
+// 挑了一則想做之後，草稿要跟著帶進來的來源：那則想做的網址（連結），以及來自朋友紀錄的接著做。
+// 已經有的不重複加；已經做過了的（再做一次）不再帶接著做；原本就挑了朋友的就不換掉
+export function wishPickEffect(
+  wish: { ancestors: Ancestor | null; source_cook_id: string | null; cooked: unknown },
+  current: { sources: readonly Ancestor[]; continueId: string | null },
+): { ancestor: Ancestor | null; continueId: string | null } {
+  const ancestor = wish.ancestors && !current.sources.some((s) => s.id === wish.ancestors?.id) ? wish.ancestors : null;
+  const continueId = current.continueId === null && !wishIsDone(wish) ? wish.source_cook_id : null;
+  return { ancestor, continueId };
 }

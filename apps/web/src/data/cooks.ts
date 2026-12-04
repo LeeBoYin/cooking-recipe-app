@@ -1,7 +1,7 @@
 // 紀錄與版本（16 第五節〈發紀錄與版本〉）。權限由資料庫的 RLS 與函式判斷，這裡只負責呼叫與轉換錯誤。
 // App 對這些表只能讀；寫入一律經資料庫函式。updated_at 一律當字串傳（保留微秒），不要轉成 Date。
 import type { Json } from '@zhusha/shared-types';
-import { currentUserId } from './account.ts';
+import { currentUserId, getIdentityName } from './account.ts';
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
 
@@ -460,6 +460,74 @@ export async function listPublishedCooks(userId: string, cursor?: PublishedCurso
       const photos = byCook.get(cook.id) ?? [];
       return { cook, thumb_path: photos[0]?.thumb_path ?? null, feed_path: photos[0]?.feed_path ?? null, photos };
     }),
+    next,
+  };
+}
+
+// ── 看得到的朋友的紀錄（寫紀錄時「＋ 接著朋友做的…」挑的）──
+
+export interface FriendCook {
+  id: string;
+  user_id: string;
+  title: string;
+  subtitle: string | null;
+  cooked_on: string;
+  thumb_path: string | null;
+  // 朋友的暱稱；看不到是 null
+  author_name: string | null;
+}
+
+export interface FriendCooksPage {
+  items: FriendCook[];
+  next: PublishedCursor | null;
+}
+
+// 別人的已發佈紀錄，新的在前。誰看得到全由資料庫（RLS）判斷，所以回來的就是看得到的
+export async function listFriendCooks(userId: string, cursor?: PublishedCursor | null): Promise<FriendCooksPage> {
+  let query = supabase()
+    .from('cooks')
+    .select('*')
+    .neq('user_id', userId)
+    .eq('status', 'published')
+    .is('deleted_at', null)
+    .not('published_at', 'is', null)
+    .order('published_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(PUBLISHED_PAGE_SIZE + 1);
+  if (cursor) {
+    query = query.or(
+      `published_at.lt.${cursor.published_at},and(published_at.eq.${cursor.published_at},id.lt.${cursor.id})`,
+    );
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const rows = data.slice(0, PUBLISHED_PAGE_SIZE);
+  const last = rows[rows.length - 1];
+  const next: PublishedCursor | null =
+    data.length > PUBLISHED_PAGE_SIZE && last?.published_at ? { published_at: last.published_at, id: last.id } : null;
+
+  const covers = await listDraftCovers(rows.map((r) => r.id));
+  const names = new Map<string, string | null>();
+  await Promise.all(
+    [...new Set(rows.flatMap((r) => (r.user_id ? [r.user_id] : [])))].map(async (u) => {
+      names.set(u, await getIdentityName(u).catch(() => null));
+    }),
+  );
+  return {
+    items: rows.flatMap((r) =>
+      r.user_id
+        ? [{
+            id: r.id,
+            user_id: r.user_id,
+            title: r.title,
+            subtitle: r.subtitle,
+            cooked_on: r.cooked_on,
+            thumb_path: covers[r.id] ?? null,
+            author_name: names.get(r.user_id) ?? null,
+          }]
+        : [],
+    ),
     next,
   };
 }

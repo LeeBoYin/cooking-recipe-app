@@ -30,7 +30,8 @@ import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { CookOrigin } from '../feed/CookOrigin.tsx';
 import { sourceInvalidMessage } from '../uses/errors.ts';
-import { fromCookUse, usesInput, type UsedItem } from '../uses/model.ts';
+import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
+import { UsesBlock } from '../uses/UsesBlock.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
@@ -382,9 +383,10 @@ function EditView({
         </div>
         <label className="flex flex-col gap-1 text-caption text-ink-muted">
           {t('cook.edit.date')}
-          <input type="date" className={`${FIELD} h-12 w-full min-w-0 max-w-full appearance-none`} value={cookedOn} onChange={(e) => e.target.value && setCookedOn(e.target.value)} />
+          <input type="date" max={todayLocal()} className={`${FIELD} h-12 w-full min-w-0 max-w-full appearance-none`} value={cookedOn} onChange={(e) => e.target.value && e.target.value <= todayLocal() && setCookedOn(e.target.value)} />
         </label>
-        <SourcesBlock sources={sources} onChange={setSources} uses={uses} onUsesChange={setUses} selfId={cook.id} cookedOn={cookedOn} />
+        <SourcesBlock sources={sources} onChange={setSources} />
+        <UsesBlock uses={uses} onChange={setUses} selfId={cook.id} cookedOn={cookedOn} />
         <ListGroup>
           <ListRow
             label={t('record.write.visibility')}
