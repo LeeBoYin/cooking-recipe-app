@@ -14,11 +14,13 @@ import { startRecord } from '../record/startRecord.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { FeedIllustration } from './illustrations/index.tsx';
 import { Icon } from './Icon.tsx';
+import { useNavHidden } from './navVisibility.ts';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
 // 沒有朋友的內容時只有自己的紀錄；往下按「載入更多」，不做無限捲動。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
 export function FeedPage() {
   const navigate = useNavigate();
+  const hidden = useNavHidden();
   const feed = useFeed();
   const unread = useUnreadDot();
   useNotificationsLive();
@@ -32,7 +34,11 @@ export function FeedPage() {
 
   return (
     <section>
-      <div className="flex items-center justify-between">
+      {/* 頂端列貼在畫面頂端，和底部分頁列一起收起；收起時狀態列那一段仍用底色蓋住（17 第四節） */}
+      <div
+        inert={hidden}
+        className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] ${hidden ? '-translate-y-full' : ''}`}
+      >
         <Wordmark label={t('wordmark.label')} />
         <div className="flex items-center">
           <button
@@ -60,8 +66,11 @@ export function FeedPage() {
           </button>
         </div>
       </div>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
       {fresh.hasNew && (
-        <div className="sticky top-2 z-10 flex justify-center">
+        <div
+          className={`sticky-motion sticky z-10 flex justify-center ${hidden ? 'top-[calc(env(safe-area-inset-top)+8px)]' : 'top-[calc(env(safe-area-inset-top)+44px+8px)]'}`}
+        >
           <button
             type="button"
             onClick={fresh.load}
