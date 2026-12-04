@@ -29,23 +29,113 @@ export function findDishGroup(dishes: readonly MyDish[], title: string): MyDish 
   );
 }
 
-// 使用者對「接在哪個版本」的選擇：auto 是沒有特別選（同一道菜接在最前面的版本，第一次做就新建）
+// 使用者對「接在哪個版本」的選擇：auto 是沒有特別選。
+// 選了哪道菜用版本的 ID 記著（existing 的 id、branch 的 from），重新打開草稿時也從草稿的 version_id 找回；
+// atTitle 是選的當下的菜名（正規化後），菜名沒再改過就一直接著；confirmed 是在卡片上按了「是」才接上的
 export type VersionPick =
   | { kind: 'auto' }
+  | { kind: 'existing'; id: string; atTitle: string; confirmed?: boolean }
+  | { kind: 'branch'; id: string; label: string; from: string; atTitle: string; confirmed?: boolean };
+
+// 版本面板挑的結果（還沒記菜名與是不是按「是」接上的）
+export type VersionSheetPick =
   | { kind: 'existing'; id: string }
   | { kind: 'branch'; id: string; label: string; from: string };
 
-export function resolveVersion(
-  pick: VersionPick,
-  dishes: readonly MyDish[],
-  title: string,
-  newVersionId: string,
-): VersionChoice {
-  if (pick.kind === 'existing') return { id: pick.id };
-  if (pick.kind === 'branch') return { id: pick.id, new: true, label: pick.label, branched_from: pick.from };
-  const group = findDishGroup(dishes, title);
-  const first = group?.versions[0];
+export function dishOfVersion(dishes: readonly MyDish[], versionId: string): MyDish | null {
+  return dishes.find((d) => d.versions.some((v) => v.version_id === versionId)) ?? null;
+}
+
+const pickVersionId = (pick: VersionPick): string | null =>
+  pick.kind === 'existing' ? pick.id : pick.kind === 'branch' ? pick.from : null;
+
+// 自己選了一道菜：接在那道菜預設（最前面）的版本；清掉「不是」由呼叫的人處理
+export function pickDish(dish: MyDish, title: string, confirmed = false): VersionPick {
+  return { kind: 'existing', id: dish.versions[0]?.version_id ?? '', atTitle: normalizeTerm(title), confirmed: confirmed || undefined };
+}
+
+export function withSheetPick(pick: VersionSheetPick, title: string, confirmed: boolean): VersionPick {
+  return { ...pick, atTitle: normalizeTerm(title), confirmed: confirmed || undefined };
+}
+
+// ── 是不是以前做過的那道菜（02 A〈是不是以前做過的那道菜〉）──
+
+// new：新的菜（不顯示卡片）；joined：接在那道菜後面（how：自己選的、按了「是」、菜名一樣）；ask：問一句
+export type DishLink =
+  | { kind: 'new' }
+  | { kind: 'joined'; dish: MyDish; how: 'picked' | 'confirmed' | 'same' }
+  | { kind: 'ask'; dish: MyDish };
+
+function sameName(dish: MyDish, term: string): boolean {
+  return (dish.dish_name !== null && normalizeTerm(dish.dish_name) === term) || normalizeTerm(dish.last_title) === term;
+}
+
+// 菜名很接近：菜名裡有字典的名稱或別名（dictName 是 dish_name_in_text 回的字典菜名）而且那道菜自己做過；
+// 或那道菜 AI 還沒認出來（沒有字典菜名）時，兩個菜名互相包含，而且短的至少 2 個字。好幾道只取最近做的（dishes 由新到舊）
+export function findCloseDish(dishes: readonly MyDish[], title: string, dictName: string | null): MyDish | null {
+  const term = normalizeTerm(title);
+  if (term === '') return null;
+  const dict = dictName ? normalizeTerm(dictName) : null;
+  return (
+    dishes.find((d) => {
+      if (d.dish_name !== null) return dict !== null && normalizeTerm(d.dish_name) === dict;
+      const other = normalizeTerm(d.last_title);
+      const [short, long] = term.length <= other.length ? [term, other] : [other, term];
+      return Array.from(short).length >= 2 && long.includes(short);
+    }) ?? null
+  );
+}
+
+// 依序看，對到就停：自己選的 > 菜名一樣 > 很接近要問 > 新的菜。
+// - 清空菜名時保留上一次的結果（prev）
+// - 自己選的：菜名沒改，或改了仍然一樣或很接近就繼續接，對不上了才取消
+// - 回答過「不是」的那道菜不再問，但菜名一樣仍自動接上
+export function resolveDishLink(i: {
+  dishes: readonly MyDish[];
+  title: string;
+  dictName: string | null;
+  pick: VersionPick;
+  notSameKey: string | null;
+  prev: DishLink | null;
+}): DishLink {
+  const term = normalizeTerm(i.title);
+  if (term === '') return i.prev ?? { kind: 'new' };
+
+  const versionId = pickVersionId(i.pick);
+  const picked = versionId ? dishOfVersion(i.dishes, versionId) : null;
+  if (picked && i.pick.kind !== 'auto') {
+    const stays = term === i.pick.atTitle || sameName(picked, term) || findCloseDish([picked], i.title, i.dictName) !== null;
+    if (stays) return { kind: 'joined', dish: picked, how: i.pick.confirmed ? 'confirmed' : 'picked' };
+  }
+
+  const same = findDishGroup(i.dishes, i.title);
+  if (same) return { kind: 'joined', dish: same, how: 'same' };
+
+  const close = findCloseDish(i.dishes, i.title, i.dictName);
+  if (close && close.group_key !== i.notSameKey) return { kind: 'ask', dish: close };
+  return { kind: 'new' };
+}
+
+// 實際會用到的選擇：只有接上了、而且選的版本在那道菜裡才算
+export function effectivePick(link: DishLink, pick: VersionPick): VersionPick {
+  if (link.kind !== 'joined' || pick.kind === 'auto') return { kind: 'auto' };
+  const id = pickVersionId(pick);
+  return id && link.dish.versions.some((v) => v.version_id === id) ? pick : { kind: 'auto' };
+}
+
+export function resolveVersion(link: DishLink, pick: VersionPick, newVersionId: string): VersionChoice {
+  if (link.kind !== 'joined') return { id: newVersionId, new: true };
+  const p = effectivePick(link, pick);
+  if (p.kind === 'existing') return { id: p.id };
+  if (p.kind === 'branch') return { id: p.id, new: true, label: p.label, branched_from: p.from };
+  const first = link.dish.versions[0];
   return first ? { id: first.version_id } : { id: newVersionId, new: true };
+}
+
+// 卡片與清單上的「上次 11/20」（往年寫年份）；不顯示次數
+export function lastDoneParts(ymd: string, now: Date = new Date()): { year: number | null; month: number; day: number } {
+  const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
+  return { year: y === now.getFullYear() ? null : y, month: m, day: d };
 }
 
 export function canPublish(args: { title: string; photoCount: number; allUploaded: boolean }): boolean {

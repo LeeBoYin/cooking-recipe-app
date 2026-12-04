@@ -26,6 +26,8 @@ export interface CookFields {
   distance?: Distance | null;
   // 只有 save_cook：從哪一筆想做開始的（只能是自己沒刪除的想做；null 是清掉）。發佈時資料庫依它標記那筆想做
   wish_id?: string | null;
+  // 只有 save_cook：草稿上回答「不是這道菜」的那道菜（我的菜的分組鍵，最多 64 字；null 或空白是清掉）
+  not_same_dish_key?: string | null;
 }
 
 // 接在哪個版本：自己現有的，或新建（id 由手機產生；另開的版本一定要有 label）

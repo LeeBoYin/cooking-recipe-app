@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
-import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked, wishIsDone, wishPickEffect } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, resolveDishLink, findCloseDish, pickDish, effectivePick, lastDoneParts, dishOfVersion, takePicked, type DishLink, type VersionPick, wishIsDone, wishPickEffect } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -27,7 +27,7 @@ describe('movePhoto', () => {
   });
 });
 
-describe('findDishGroup / resolveVersion', () => {
+describe('findDishGroup', () => {
   const dishes = [dish({})];
   it('菜名和字典名稱或最近一筆的菜名一樣（不分全半形、空白）', () => {
     expect(findDishGroup(dishes, ' 紅燒肉 ')?.group_key).toBe('g');
@@ -35,15 +35,104 @@ describe('findDishGroup / resolveVersion', () => {
     expect(findDishGroup(dishes, '滷肉飯')).toBeNull();
     expect(findDishGroup(dishes, '')).toBeNull();
   });
-  it('沒特別選：做過就接在最前面的版本，沒做過就新建', () => {
-    expect(resolveVersion({ kind: 'auto' }, dishes, '紅燒肉', 'new')).toEqual({ id: 'v1' });
-    expect(resolveVersion({ kind: 'auto' }, dishes, '滷肉飯', 'new')).toEqual({ id: 'new', new: true });
+});
+
+const tomato = dish({
+  group_key: 'tomato', dish_id: 'tomato-egg', dish_name: '番茄炒蛋', last_title: '番茄炒蛋 快速',
+  versions: [
+    { version_id: 'tv1', label: null, name: '番茄炒蛋', starred: false, cook_count: 2, branched: false },
+    { version_id: 'tv2', label: '快速版', name: '快速版', starred: false, cook_count: 1, branched: true },
+  ],
+});
+const unknown = dish({
+  group_key: 'cong', dish_id: null, dish_name: null, last_title: '蔥油餅', versions: [{ version_id: 'cv1', label: null, name: '蔥油餅', starred: false, cook_count: 1, branched: false }],
+});
+const auto: VersionPick = { kind: 'auto' };
+const link = (over: Partial<Parameters<typeof resolveDishLink>[0]>) =>
+  resolveDishLink({ dishes: [tomato, unknown], title: '', dictName: null, pick: auto, notSameKey: null, prev: null, ...over });
+
+describe('findCloseDish', () => {
+  it('菜名裡有字典菜名，而且那道菜自己做過', () => {
+    expect(findCloseDish([tomato], '蕃茄炒蛋', '番茄炒蛋')?.group_key).toBe('tomato');
+    expect(findCloseDish([tomato], '蕃茄炒蛋', null)).toBeNull();
+    expect(findCloseDish([tomato], '麻婆豆腐', '麻婆豆腐')).toBeNull();
+  });
+  it('AI 還沒認出來的菜：互相包含，短的至少 2 個字', () => {
+    expect(findCloseDish([unknown], '蔥油餅 加蛋', null)?.group_key).toBe('cong');
+    expect(findCloseDish([unknown], '油餅', null)?.group_key).toBe('cong');
+    expect(findCloseDish([unknown], '餅', null)).toBeNull();
+    expect(findCloseDish([dish({ dish_name: null, last_title: '蛋' })], '蛋', null)).toBeNull();
+  });
+  it('好幾道都接近時取最近做的（陣列前面的）', () => {
+    const a = dish({ group_key: 'a', dish_name: null, last_title: '蔥油餅' });
+    const b = dish({ group_key: 'b', dish_name: null, last_title: '蔥油餅加蛋' });
+    expect(findCloseDish([a, b], '蔥油餅加蛋捲', null)?.group_key).toBe('a');
+  });
+});
+
+describe('resolveDishLink', () => {
+  it('菜名一樣：自動接上；都沒有就是新的菜', () => {
+    expect(link({ title: '番茄炒蛋' })).toMatchObject({ kind: 'joined', how: 'same', dish: { group_key: 'tomato' } });
+    expect(link({ title: '番茄炒蛋 快速' })).toMatchObject({ kind: 'joined', how: 'same' });
+    expect(link({ title: '麻婆豆腐' })).toEqual({ kind: 'new' });
+  });
+  it('很接近：問一句', () => {
+    expect(link({ title: '蕃茄炒蛋', dictName: '番茄炒蛋' })).toMatchObject({ kind: 'ask', dish: { group_key: 'tomato' } });
+    expect(link({ title: '蔥油餅加蛋' })).toMatchObject({ kind: 'ask', dish: { group_key: 'cong' } });
+  });
+  it('回答過「不是」的那道菜不再問，但菜名一樣仍自動接上', () => {
+    expect(link({ title: '蕃茄炒蛋', dictName: '番茄炒蛋', notSameKey: 'tomato' })).toEqual({ kind: 'new' });
+    expect(link({ title: '番茄炒蛋', notSameKey: 'tomato' })).toMatchObject({ kind: 'joined', how: 'same' });
+  });
+  it('清空菜名保留原本的結果', () => {
+    const prev: DishLink = { kind: 'ask', dish: tomato };
+    expect(link({ title: '  ', prev })).toBe(prev);
+    expect(link({ title: '' })).toEqual({ kind: 'new' });
+  });
+  it('自己選的：菜名沒改就一直接著，改了仍一樣或很接近也接著，對不上才取消', () => {
+    const pick = pickDish(tomato, '番茄炒蛋 快速', true);
+    expect(link({ title: '番茄炒蛋 快速', pick })).toMatchObject({ kind: 'joined', how: 'confirmed' });
+    expect(link({ title: '番茄炒蛋', pick })).toMatchObject({ kind: 'joined', how: 'confirmed' });
+    expect(link({ title: '蕃茄炒蛋', dictName: '番茄炒蛋', pick })).toMatchObject({ kind: 'joined', how: 'confirmed' });
+    expect(link({ title: '麻婆豆腐', pick })).toEqual({ kind: 'new' });
+  });
+  it('又做了一次：版本的菜名和整道菜最近一筆不一樣也接著', () => {
+    const pick: VersionPick = { kind: 'existing', id: 'tv1', atTitle: '番茄炒蛋舊寫法' };
+    expect(link({ title: '番茄炒蛋舊寫法', pick })).toMatchObject({ kind: 'joined', how: 'picked' });
+    expect(link({ title: '番茄炒蛋舊寫法 2', pick })).toEqual({ kind: 'new' });
+  });
+  it('版本已經不在了（那道菜唯一的一筆被刪掉）就重新判斷', () => {
+    const pick: VersionPick = { kind: 'existing', id: 'gone', atTitle: '番茄炒蛋' };
+    expect(dishOfVersion([tomato], 'gone')).toBeNull();
+    expect(link({ title: '麻婆豆腐', pick })).toEqual({ kind: 'new' });
+    expect(link({ title: '番茄炒蛋', pick })).toMatchObject({ kind: 'joined', how: 'same' });
+  });
+});
+
+describe('resolveVersion', () => {
+  const joined: DishLink = { kind: 'joined', dish: tomato, how: 'same' };
+  it('沒特別選：接在最前面的版本；沒接上就新建', () => {
+    expect(resolveVersion(joined, auto, 'new')).toEqual({ id: 'tv1' });
+    expect(resolveVersion({ kind: 'new' }, auto, 'new')).toEqual({ id: 'new', new: true });
+    expect(resolveVersion({ kind: 'ask', dish: tomato }, auto, 'new')).toEqual({ id: 'new', new: true });
   });
   it('指定版本或另開版本', () => {
-    expect(resolveVersion({ kind: 'existing', id: 'v9' }, dishes, '', 'new')).toEqual({ id: 'v9' });
-    expect(resolveVersion({ kind: 'branch', id: 'b', label: '快速版', from: 'v1' }, dishes, '', 'new')).toEqual({
-      id: 'b', new: true, label: '快速版', branched_from: 'v1',
+    expect(resolveVersion(joined, { kind: 'existing', id: 'tv2', atTitle: '' }, 'new')).toEqual({ id: 'tv2' });
+    expect(resolveVersion(joined, { kind: 'branch', id: 'b', label: '快速版', from: 'tv1', atTitle: '' }, 'new')).toEqual({
+      id: 'b', new: true, label: '快速版', branched_from: 'tv1',
     });
+  });
+  it('選的版本不在這道菜裡就當沒選', () => {
+    expect(effectivePick(joined, { kind: 'existing', id: 'other', atTitle: '' })).toEqual(auto);
+    expect(resolveVersion(joined, { kind: 'existing', id: 'other', atTitle: '' }, 'new')).toEqual({ id: 'tv1' });
+  });
+});
+
+describe('lastDoneParts', () => {
+  it('今年不寫年份，往年寫年份', () => {
+    const now = new Date('2026-12-04T00:00:00');
+    expect(lastDoneParts('2026-11-20', now)).toEqual({ year: null, month: 11, day: 20 });
+    expect(lastDoneParts('2025-11-20', now)).toEqual({ year: 2025, month: 11, day: 20 });
   });
 });
 

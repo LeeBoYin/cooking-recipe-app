@@ -6,18 +6,21 @@ import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import type { VersionPick } from './model.ts';
+import type { VersionSheetPick } from './model.ts';
 
 // 這道菜已經有紀錄時：選這次接在哪個版本，或另開一個版本（另開的要取名字）
 export function VersionSheet({
   group,
   value,
   onPick,
+  onNotThis,
   onClose,
 }: {
   group: MyDish;
   value: string | null;
-  onPick: (pick: VersionPick) => void;
+  onPick: (pick: VersionSheetPick) => void;
+  // 只有按「是」接上的才有：回到新的菜，也記成「不是」
+  onNotThis?: () => void;
   onClose: () => void;
 }) {
   const [branching, setBranching] = useState(false);
@@ -36,6 +39,7 @@ export function VersionSheet({
               </ListRow>
             ))}
             <ListRow label={t('record.version.branch')} icon="plus" onClick={() => setBranching(true)} />
+            {onNotThis && <ListRow label={t('record.dish.notThis')} onClick={() => { onNotThis(); close(); }} />}
           </ListGroup>
           {branching && (
             <form
