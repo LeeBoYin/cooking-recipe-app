@@ -27,11 +27,16 @@ describe('pastedUrl', () => {
 });
 
 describe('filterWishes', () => {
-  const list = [{ id: 'a', cooked: null }, { id: 'b', cooked: { id: 'c1' } }, { id: 'c', cooked: null }];
+  const list = [
+    { id: 'a', cooked: null, done_at: null },
+    { id: 'b', cooked: { id: 'c1' }, done_at: null },
+    { id: 'c', cooked: null, done_at: null },
+    { id: 'd', cooked: null, done_at: '2026-12-04T00:00:00Z' },
+  ];
   it('全部不動', () => expect(filterWishes(list, 'all')).toBe(list));
   it('還沒做 / 做過了，順序不變', () => {
     expect(filterWishes(list, 'todo').map((w) => w.id)).toEqual(['a', 'c']);
-    expect(filterWishes(list, 'done').map((w) => w.id)).toEqual(['b']);
+    expect(filterWishes(list, 'done').map((w) => w.id)).toEqual(['b', 'd']);
   });
 });
 

@@ -751,14 +751,14 @@ isOneToOne: false
                   ]
                 },"wishes": {
                   Row: {
-                    "ancestor_id": string | null,"cooked_cook_id": string | null,"created_at": string,"deleted_at": string | null,"dish_id": string | null,"id": string,"note": string | null,"share_text": string | null,"shared_to_feed": boolean,"source_cook_id": string | null,"title": string,"updated_at": string,"user_id": string
+                    "ancestor_id": string | null,"cooked_cook_id": string | null,"created_at": string,"deleted_at": string | null,"dish_id": string | null,"done_at": string | null,"id": string,"note": string | null,"share_text": string | null,"shared_to_feed": boolean,"source_cook_id": string | null,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id": string,"note"?: string | null,"share_text"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"done_at"?: string | null,"id": string,"note"?: string | null,"share_text"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"id"?: string,"note"?: string | null,"share_text"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "ancestor_id"?: string | null,"cooked_cook_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"dish_id"?: string | null,"done_at"?: string | null,"id"?: string,"note"?: string | null,"share_text"?: string | null,"shared_to_feed"?: boolean,"source_cook_id"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -818,6 +818,7 @@ isOneToOne: false
 "created_at": string,
 "deleted_at": string | null,
 "dish_id": string | null,
+"done_at": string | null,
 "id": string,
 "note": string | null,
 "share_text": string | null,
@@ -1031,6 +1032,29 @@ isOneToOne: false
 "mark_notifications_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"mark_wish_done":
+{ Args: { "p_id": string }; Returns: {
+              "ancestor_id": string | null,
+"cooked_cook_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"dish_id": string | null,
+"done_at": string | null,
+"id": string,
+"note": string | null,
+"share_text": string | null,
+"shared_to_feed": boolean,
+"source_cook_id": string | null,
+"title": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wishes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_user_id": string,"created_at": string,"display_name": string
@@ -1165,6 +1189,7 @@ isOneToOne: false
 "created_at": string,
 "deleted_at": string | null,
 "dish_id": string | null,
+"done_at": string | null,
 "id": string,
 "note": string | null,
 "share_text": string | null,
@@ -1251,6 +1276,7 @@ isOneToOne: false
 "created_at": string,
 "deleted_at": string | null,
 "dish_id": string | null,
+"done_at": string | null,
 "id": string,
 "note": string | null,
 "share_text": string | null,
@@ -1307,6 +1333,29 @@ isOneToOne: false
 "unblock_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"unmark_wish_done":
+{ Args: { "p_id": string }; Returns: {
+              "ancestor_id": string | null,
+"cooked_cook_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"dish_id": string | null,
+"done_at": string | null,
+"id": string,
+"note": string | null,
+"share_text": string | null,
+"shared_to_feed": boolean,
+"source_cook_id": string | null,
+"title": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wishes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "unsubscribe_push":
 { Args: { "p_endpoint": string }; Returns: undefined
                            },

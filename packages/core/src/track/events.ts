@@ -77,6 +77,8 @@ export const TRACK_EVENTS = {
   // 想做
   'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']), shared: b },
   'wish.cooked': {},
+  // 先標成做過了（還沒寫紀錄）
+  'wish.marked_done': {},
   'wish.deleted': {},
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
   // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）

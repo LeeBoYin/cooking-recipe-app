@@ -64,6 +64,19 @@ export async function deleteWish(id: string): Promise<void> {
   if (error) throw toCookError(error);
 }
 
+// 先標成做過了（不寫紀錄）與復原
+export async function markWishDone(id: string): Promise<Wish> {
+  const { data, error } = await supabase().rpc('mark_wish_done', { p_id: id });
+  if (error) throw toCookError(error);
+  return data as Wish;
+}
+
+export async function unmarkWishDone(id: string): Promise<Wish> {
+  const { data, error } = await supabase().rpc('unmark_wish_done', { p_id: id });
+  if (error) throw toCookError(error);
+  return data as Wish;
+}
+
 export async function restoreWish(id: string): Promise<Wish> {
   const { data, error } = await supabase().rpc('restore_wish', { p_id: id });
   if (error) throw toCookError(error);
