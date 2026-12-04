@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 // 17 第五節〈按鈕〉。一個畫面最多一顆 primary。
-// primary：brand 底；secondary：surface-2 底；outline：外框小按鈕（動態卡片的「想做」32px；想做卡片的「我做了」36px，用 size="md"）；text：ink-muted 的文字連結。
+// primary：brand 底；secondary：surface-2 底；outline：外框小按鈕（動態卡片的「想做」32px；想做卡片的「我做了」36px，用 size="md"；整列寬的動作用 size="lg"，48px）；text：ink-muted 的文字連結。
 type Variant = 'primary' | 'secondary' | 'outline' | 'text';
 
 const BASE = 'inline-flex items-center justify-center gap-2 font-[inherit] disabled:opacity-50';
@@ -19,8 +19,13 @@ export function Button({
   className = '',
   type = 'button',
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
   // outline 預設 32px；size="md" 是 36px（可以按的範圍都延伸到 44px）
   const outlineMd = variant === 'outline' && size === 'md' ? 'h-9 before:-inset-y-1' : '';
-  return <button type={type} className={`${BASE} ${STYLE[variant]} ${outlineMd} ${className}`} {...rest} />;
+  // outline 的 size="lg"：和主要、次要按鈕一樣 48px 高（整列寬的動作，例：產生邀請連結），不用延伸點擊範圍
+  const style =
+    variant === 'outline' && size === 'lg'
+      ? 'h-12 rounded-full border border-solid border-brand bg-transparent px-4 text-body font-bold text-brand-text'
+      : STYLE[variant];
+  return <button type={type} className={`${BASE} ${style} ${outlineMd} ${className}`} {...rest} />;
 }

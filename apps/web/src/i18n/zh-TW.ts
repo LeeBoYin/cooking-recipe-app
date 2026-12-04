@@ -67,7 +67,7 @@ export const zhTW = {
   "inviteFriends.remaining": "還可以邀請 {count} 位",
   "inviteFriends.quotaUsed": "邀請名額用完了",
   "inviteFriends.siteFull": "目前沒辦法邀請新的人加入。",
-  "inviteFriends.siteFullHint": "等有空位了，空格子才能產生新的連結。",
+  "inviteFriends.siteFullHint": "等有空位了，才能產生新的連結。",
   "inviteFriends.hint": "一個連結給一個人，14 天內有效。對方註冊完，你們就是好友了。",
   "inviteFriends.create": "＋ 產生邀請連結",
   "inviteFriends.message": "我在用「今仔日煮啥」記錄自己做的菜，也看朋友做了什麼。點這個連結加入，進來就看得到我做的菜，14 天內有效：\n{url}",
