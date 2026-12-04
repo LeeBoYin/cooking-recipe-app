@@ -44,7 +44,7 @@ export function NotificationsPage() {
   const list = useNotificationList();
   const markRead = useMarkRead();
   useMarkSeenOnEnter();
-  const { connected } = useNotificationsLive();
+  const { connected } = useNotificationsLive(true);
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
 
