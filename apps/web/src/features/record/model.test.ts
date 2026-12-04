@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
-import { bodyLengthClass, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked } from './model.ts';
+import { bodyLengthClass, discardNeedsConfirm, canPublish, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, takePicked } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -83,5 +83,15 @@ describe('離開發紀錄', () => {
   it('網址', () => {
     expect(recordStepPath('a')).toBe('/record/a');
     expect(recordWritePath('a')).toBe('/record/a/write');
+  });
+});
+
+describe('discardNeedsConfirm', () => {
+  it('這次才開、還沒有照片：直接離開', () => {
+    expect(discardNeedsConfirm({ isNewDraft: true, hasPhotos: false })).toBe(false);
+  });
+  it('有照片或之前就存在的草稿：先確認', () => {
+    expect(discardNeedsConfirm({ isNewDraft: true, hasPhotos: true })).toBe(true);
+    expect(discardNeedsConfirm({ isNewDraft: false, hasPhotos: false })).toBe(true);
   });
 });

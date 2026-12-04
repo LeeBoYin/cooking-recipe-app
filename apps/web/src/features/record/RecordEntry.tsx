@@ -7,9 +7,11 @@ import { openPhotoPicker, setPickedFiles } from './pickPhotos.ts';
 export function RecordEntry() {
   const navigate = useNavigate();
   const { state } = useLocation() as { state: unknown };
+  const leave = () => void (window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }));
   return (
     <EmptyPick
-      onBack={() => void (window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }))}
+      menu={{ canSaveDraft: false, needConfirm: false, busy: false, onSaveDraft: leave, onDiscard: leave }}
+      onBack={leave}
       onPick={() =>
         openPhotoPicker((files) => {
           setPickedFiles(files);

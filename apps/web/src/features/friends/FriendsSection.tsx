@@ -34,7 +34,7 @@ export function FriendsSection() {
       </div>
 
       {requests.data && requests.data.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className="mt-3 flex flex-col gap-2">
           <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.requests.title')}</h3>
           <ListGroup>
             {requests.data.map((r) => (
@@ -50,23 +50,26 @@ export function FriendsSection() {
 
       <FriendSuggestions />
 
-      {friends.isError ? (
-        <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
-      ) : !friends.data ? (
-        <RowsSkeleton />
-      ) : friends.data.length === 0 ? (
-        <EmptyState illustration={<FriendsIllustration />} body={t('friends.empty')} compact />
-      ) : (
-        <ListGroup>
-          {friends.data.map((f) => (
-            <FriendRow
-              key={f.friendId}
-              friend={f}
-              onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted })}
-            />
-          ))}
-        </ListGroup>
-      )}
+      <div className="mt-3 flex flex-col gap-2">
+        <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h3>
+        {friends.isError ? (
+          <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
+        ) : !friends.data ? (
+          <RowsSkeleton />
+        ) : friends.data.length === 0 ? (
+          <EmptyState illustration={<FriendsIllustration />} body={t('friends.empty')} compact />
+        ) : (
+          <ListGroup>
+            {friends.data.map((f) => (
+              <FriendRow
+                key={f.friendId}
+                friend={f}
+                onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted })}
+              />
+            ))}
+          </ListGroup>
+        )}
+      </div>
       {target && <PersonSheet {...target} onClose={() => setTarget(null)} />}
     </section>
   );
