@@ -158,7 +158,7 @@ interface CookSource {
   id: string;
   cookId: string;
   kind: 'continue' | 'adopt' | 'ancestor' | 'uses';   // 接著做／收下的改法／外面的祖先／用了
-  sourceCookId?: string;              // continue、adopt：朋友的哪一筆紀錄；uses：用了哪一批（自己的或看得到的朋友的）
+  sourceCookId?: string;              // continue、adopt：朋友的哪一筆紀錄；uses：用了哪一批（新挑的只能是自己的；以前挑過的朋友紀錄照樣保留）
   ancestorId?: string;                // ancestor：哪一個祖先
   tryLaterId?: string;                // adopt：來自哪一筆「下次試試」（從「有用上嗎？」確認的）
   createdAt: Instant;
@@ -168,14 +168,14 @@ interface CookSource {
 | 種類 | 一筆紀錄最多幾個 | 怎麼來 | 階段 |
 |---|---|---|---|
 | `ancestor` | 好幾個 | 想做來自網址時自動帶入，或按「＋ 貼參考連結」 | 一 |
-| `uses` | 最多 5 個 | 按「＋ 用了我做的…」挑自己已經發佈的紀錄（階段二起也可以挑看得到的朋友的紀錄）；發佈後也可以加或拿掉 | 一（自己的）、二（朋友的） |
-| `continue` | 一個，而且只有版本的第一筆 | 在朋友的紀錄按「我也做了」、從來自朋友紀錄的想做按「我做了」 | 二 |
+| `uses` | 最多 5 個 | 按「＋ 用了我做的…」挑自己已經發佈的紀錄；發佈後也可以加或拿掉 | 一 |
+| `continue` | 一個，而且只有版本的第一筆 | 在朋友的紀錄按「我也做了」、從來自朋友紀錄的想做寫、寫紀錄時按「＋ 接著朋友做的…」挑看得到的朋友紀錄，或「＋ 從想做挑…」挑了來自朋友紀錄的想做 | 二 |
 | `adopt` | 好幾個 | 發紀錄時確認「有用上」某一筆下次試試（階段三）；或從朋友的紀錄按「我也做了」、卻接在自己已經有的版本後面時，朋友的那筆紀錄記成收下（階段二） | 二／三 |
 
-- 朋友的紀錄（`continue`、`adopt`）都由 App 自動帶入，不能手動挑；草稿時可以拿掉，發佈後不能改，所以族譜是穩定的。參考連結發佈後也可以加或拿掉，因為不影響族譜。
+- 朋友的紀錄（`continue`、`adopt`）只有草稿能加或拿掉（`adopt` 只會在發佈時產生），發佈後不能改，所以族譜是穩定的。參考連結發佈後也可以加或拿掉，因為不影響族譜。
 - **從朋友的紀錄做，但自己已經有這道菜的版本**：接著做只有版本的第一筆會有，所以這時候朋友的那筆記成 `adopt`。如果作者選擇另開一個版本，就記成 `continue`。
 - `continue`、`adopt` 的來源紀錄一定是別人的、而且比這一筆早發佈，所以族譜不會繞成圈。
-- **`uses`（用了）不是血緣**：記的是「這次直接用了之前做好的那一批」，族譜、接著做、收下改法都不看它，所以不會讓族譜變成網。指向某一筆紀錄（那一批）而不是版本：同一批可以用在好幾道菜，做法之後改良了，舊的紀錄仍指向當時用的那一批。不分料理和半成品，任何一筆都可以被用。來源可以是自己的；要已經發佈、比這一筆早做（`cookedOn` 不晚於這一筆）、不是自己本身，同一筆不能重複，也不能繞成環（這一筆不能被自己用了的來源直接或間接用了回來，同一天做的兩筆不能互相用）；階段二起朋友的要是作者當下看得到的。發佈後可以加或拿掉（和參考連結一樣）。來源被刪除或變墓碑時，顯示成「已刪除的紀錄」；看的人看不到來源時，照可見範圍顯示成「一位朋友做的…」或不顯示。
+- **`uses`（用了）不是血緣**：記的是「這次直接用了之前做好的那一批」，族譜、接著做、收下改法都不看它，所以不會讓族譜變成網。指向某一筆紀錄（那一批）而不是版本：同一批可以用在好幾道菜，做法之後改良了，舊的紀錄仍指向當時用的那一批。不分料理和半成品，任何一筆都可以被用。來源可以是自己的；要已經發佈、比這一筆早做（`cookedOn` 不晚於這一筆）、不是自己本身，同一筆不能重複，也不能繞成環（這一筆不能被自己用了的來源直接或間接用了回來，同一天做的兩筆不能互相用）；新挑的只能是自己的紀錄；以前挑過的朋友紀錄照樣保留與顯示，可以拿掉，不能再加新的。發佈後可以加或拿掉（和參考連結一樣）。來源被刪除或變墓碑時，顯示成「已刪除的紀錄」；看的人看不到來源時，照可見範圍顯示成「一位朋友做的…」或不顯示。
 
 ### Ancestor — 外面的祖先（階段一，全站共用）
 
@@ -214,10 +214,12 @@ interface Wish extends UserEntity {
   sourceCookId?: string;              // 從朋友的哪一筆紀錄收進來（階段二）
   ancestorId?: string;                // 從哪個網址收進來
   sharedToFeed: boolean;              // 「同時分享到動態」，預設讀 UserSettings.shareWishByDefault（預設 true）
-  cookedCookId?: string;              // 做出來了：按「我做了」發佈的那一筆（階段二的「做出來了」）
+  cookedCookId?: string;              // 做出來了：從這則想做發佈的那一筆（階段二的「做出來了」）
+  doneAt?: Instant;                   // 「先標成做過了」的時間；還沒寫紀錄也算做過了。之後寫出來時 cookedCookId 補上，doneAt 保留
 }
 ```
 
+- **做過了** = `cookedCookId` 或 `doneAt` 有值。寫紀錄時挑了這則想做（`Cook.wishId`），發佈時資料庫補上 `cookedCookId`。
 - 不需要照片；只顯示收進來的日期，不顯示放了多久，也不提醒還沒做。
 - 分享出去的想做會有一筆 `Post`，可以按反應、留言（階段二）。沒分享的永遠只有自己看得到，也不通知來源紀錄的作者。
 - **備註與動態的話分開**：`note` 永遠只有本人讀得到；朋友看到的是 `shareText`。所以想做這張表只有本人能讀，朋友經資料庫函式拿動態需要的欄位（菜名、動態的話、祖先、做出來的紀錄），不經過 `note`。
@@ -407,6 +409,7 @@ interface UserIdentity {
 ```
 
 - 頭像是一張 `Photo`（`ownerType: 'avatar'`）。
+- 註冊時 `displayName` 先取 Google 帳號的名字（超過 20 字截斷，沒有才用「我」），頭像由後端下載 Google 的大頭貼、轉 WebP 後建立 `Photo`；只在註冊時做一次，之後不再跟 Google 同步。
 - **誰能讀**：本人、好友、朋友的朋友（族譜裡顯示名字的範圍）、同一個場地裡留言的人。被封鎖的雙方互相讀不到。實際判斷寫在資料庫函式（見 16）。
 
 ### UserSettings — 使用者設定（階段一，只有本人能讀）
@@ -415,6 +418,7 @@ interface UserIdentity {
 interface UserSettings extends UserEntity {
   timezone: string;                   // IANA 時區，例 'Asia/Taipei'；註冊時取手機的時區，可以改。做菜的日期、「今天」都以它判斷，所以住國外的人照當地的日期
   defaultVisibility: Visibility;      // 發紀錄的預設，預設 'friends'
+  feedOrder: 'related' | 'time';      // 動態的排序：跟我有關的先（預設）／照時間
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true
   notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，沒設定的預設開啟；jsonb，帶 schemaVersion
   analyticsOptOut: boolean;           // 不參與使用統計，預設 false
@@ -501,6 +505,7 @@ type NotificationType =
   | 'continued_your_cook'             // 小明做了你的紅燒肉（接著做）
   | 'comment'                         // 阿傑在你的紅燒肉留言
   | 'comment_reply'                   // 回覆了你的留言
+  | 'reaction'                        // 阿傑和另外 2 人對你的紅燒肉按了反應
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
@@ -513,14 +518,15 @@ interface Notification {
   actorIds: string[];                 // 最近的幾位，最多 3 位；合併時更新
   actorCount: number;                 // 合併了幾位不同的人
   itemCount: number;                  // 合併了幾則（留言）
-  postId?: string;                    // 和哪一則動態有關
+  postId?: string;                    // 和哪一則動態有關（continued、adopted 是你被接著做的那一筆）
+  targetCookId?: string;              // 點了去哪一筆紀錄：continued、adopted 是朋友新做的那一筆；其他類型沒有，照 postId 走
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;
 }
 ```
 
-- **合併**：同一位收件人、同一則動態的 `comment`，在第一則的 `AppConfig.notificationMergeMinutes`（預設 10 分鐘）內、還沒讀過的，合併進同一筆通知，不另外排隊。
+- **合併**：同一位收件人、同一則動態的 `comment`（`reaction` 也一樣），在第一則的 `AppConfig.notificationMergeMinutes`（預設 10 分鐘）內、還沒讀過的，合併進同一筆通知，不另外排隊。
 - 只送和「你的菜」直接相關的人的互動；動作的人和收件人封鎖了彼此、或收件人關掉了那一類時不建立。
 - 只有本人能讀；通知不含任何內容文字，畫面顯示時再讀動態。
 
