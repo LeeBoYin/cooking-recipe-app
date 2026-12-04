@@ -8,7 +8,7 @@ import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { BellIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
-import { useMarkRead, useNotificationList, useNotificationsLive } from './queries.ts';
+import { useMarkRead, useMarkSeenOnEnter, useNotificationList, useNotificationsLive } from './queries.ts';
 
 // 誰：看得到的暱稱，人數比暱稱多就加「等人」，一個都看不到就是「一位朋友」
 export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'>): string {
@@ -43,6 +43,7 @@ export function NotificationsPage() {
   const navigate = useNavigate();
   const list = useNotificationList();
   const markRead = useMarkRead();
+  useMarkSeenOnEnter();
   const { connected } = useNotificationsLive();
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);

@@ -5,6 +5,7 @@ import {
   NOTIFICATIONS_PAGE_SIZE,
   hasUnreadNotifications,
   listNotifications,
+  markNotificationsSeen,
   markNotificationsRead,
   subscribeNotifications,
 } from '../../data/notifications.ts';
@@ -14,6 +15,16 @@ export const UNREAD_KEY = ['notifications-unread'] as const;
 
 export function useUnreadDot() {
   return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications });
+}
+
+// 進通知頁就呼叫一次：圓點消失
+export function useMarkSeenOnEnter() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void markNotificationsSeen()
+      .then(() => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }))
+      .catch(() => undefined);
+  }, [queryClient]);
 }
 
 export function useNotificationList() {
