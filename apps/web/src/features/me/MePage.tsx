@@ -6,6 +6,7 @@ import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -166,6 +167,8 @@ export function MePage() {
           </>
         )}
       </div>
+
+      <FriendCodeLine />
 
       {setAvatar.isError && (
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>

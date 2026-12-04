@@ -395,16 +395,30 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"friend_links": {
+                },"friend_code_lookups": {
                   Row: {
-                    "created_at": string,"token": string,"updated_at": string,"user_id": string
+                    "created_at": string,"id": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"token": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"id"?: never,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"token"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: never,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"friend_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -481,14 +495,14 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_user_id": string | null,"accepted_via": string | null,"befriend_inviter": boolean,"code_expires_at": string | null,"code_hash": string | null,"counts_toward_quota": boolean,"created_at": string,"expires_at": string,"id": string,"invited_by": string | null,"link_regenerated_at": string | null,"note": string | null,"plan": string,"status": string,"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_user_id": string | null,"accepted_via": string | null,"befriend_inviter": boolean,"code_expires_at": string | null,"code_hash": string | null,"counts_toward_quota": boolean,"created_at": string,"expires_at": string,"id": string,"invited_by": string | null,"link_regenerated_at": string | null,"note": string | null,"plan": string,"status": string,"token": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id": string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash": string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id": string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_user_id"?: string | null,"accepted_via"?: string | null,"befriend_inviter"?: boolean,"code_expires_at"?: string | null,"code_hash"?: string | null,"counts_toward_quota"?: boolean,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"link_regenerated_at"?: string | null,"note"?: string | null,"plan"?: string,"status"?: string,"token"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -739,10 +753,7 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_friend_link":
-{ Args: { "p_token": string }; Returns: string
-                           },
-"add_comment":
+            "add_comment":
 { Args: { "p_id": string,"p_parent_id"?: string,"p_post_id": string,"p_text": string }; Returns: {
               "created_at": string,
 "deleted_at": string | null,
@@ -946,8 +957,8 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"friend_link_preview":
-{ Args: { "p_token": string }; Returns: {
+"find_by_friend_code":
+{ Args: { "p_code": string }; Returns: {
               "display_name": string,"result": string,"user_id": string
             }[]
                            },
@@ -984,7 +995,7 @@ isOneToOne: false
               "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
             }[]
                            },
-"my_friend_link":
+"my_friend_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "my_friend_requests":
@@ -1052,7 +1063,7 @@ isOneToOne: false
               "invite_id": string,"locked_until": string,"result": string,"token": string
             }[]
                            },
-"regenerate_friend_link":
+"regenerate_friend_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "release_background_jobs":
@@ -1143,6 +1154,9 @@ isOneToOne: false
       } },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: string
+                           },
+"send_friend_request_by_code":
+{ Args: { "p_code": string }; Returns: string
                            },
 "set_avatar":
 { Args: { "p_photo_id": string }; Returns: undefined

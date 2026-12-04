@@ -2,9 +2,9 @@
 // 註冊本身不在這裡：Google 登入後由 App 呼叫資料庫的 complete_google_signup，憑連結的 token 認領邀請。
 // 動作（body.action）：
 // - open：打開邀請連結時產生 6 碼邀請碼（1 小時內有效，只存雜湊，重新產生時舊的作廢），一起回邀請者的暱稱。
-// - redeem_code：從主畫面打開 App 時，用邀請碼換回邀請連結的 token（資料庫只存雜湊，所以兌換時換發新的 token，
-//   舊連結同時失效）；同一個來源錯 5 次暫停 15 分鐘。
-// 回應與紀錄不含邀請碼的原始值以外的敏感資料；token 只在 redeem_code 的回應裡出現一次。
+// - redeem_code：從主畫面打開 App 時，用邀請碼換回邀請連結的 token（資料庫存連結本身，直接還原本的 token；
+//   邀請碼用掉）；同一個來源錯 5 次暫停 15 分鐘。
+// 回應與紀錄不含邀請碼的原始值以外的敏感資料；token 只在 redeem_code 的回應裡出現。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
   checkInviteState,
@@ -12,7 +12,6 @@ import {
   generateInviteCode,
   hashCode,
   hashSource,
-  hashToken,
   parseAction,
   parseOpenBody,
   parseRedeemBody,
@@ -45,14 +44,14 @@ async function lookupByToken(client: Db, token: string) {
   return await client
     .from('invites')
     .select('id, status, expires_at')
-    .eq('token_hash', await hashToken(token))
+    .eq('token', token)
     .maybeSingle<InviteRow>();
 }
 
 interface Redeemed {
   result: 'ok' | 'invalid' | 'locked';
   invite_id: string | null;
-  token: string | null; // 兌換成功時換回的新邀請連結 token
+  token: string | null; // 兌換成功時換回的邀請連結 token
   locked_until: string | null;
 }
 

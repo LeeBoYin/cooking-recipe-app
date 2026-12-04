@@ -61,7 +61,7 @@ export function openInvite(token: string): Promise<Result<OpenedInvite>> {
   return p;
 }
 
-// 兌換邀請碼：換回邀請連結的 token（資料庫只存雜湊，所以是兌換時換發的新 token，舊連結同時失效）
+// 兌換邀請碼：換回邀請連結的 token
 export function redeemInviteCode(code: string): Promise<Result<{ token: string; inviterName: string | null }>> {
   return call<{ token: string; inviterName: string | null }>({ action: 'redeem_code', code });
 }
@@ -169,31 +169,72 @@ export async function befriendViaInvite(token: string): Promise<BefriendResult> 
 
 // ---- 我發出去的邀請（加好友 → 朋友還沒加入）----
 
+// 「我發出的邀請」的一格：有人用了（accepted）或還沒有人用（pending）。依建立時間排序，名額用掉幾個就有幾格
+export type InviteSlot =
+  | { id: string; status: 'pending'; createdAt: string; expiresAt: string; url: string }
+  | {
+      id: string;
+      status: 'accepted';
+      createdAt: string;
+      acceptedAt: string;
+      // 對方的帳號之後刪除時是 null
+      userId: string | null;
+      displayName: string | null;
+      // 彼此有封鎖：照樣顯示名字與頭像，但不能點開個人小卡
+      blocked: boolean;
+    };
+
 export interface MyInvites {
   quota: number;
   remaining: number;
   siteFull: boolean; // 全站額滿：就算還有名額也不能邀請
-  invites: { id: string; createdAt: string; expiresAt: string }[];
+  slots: InviteSlot[];
+}
+
+interface MyInvitesRow {
+  id: string;
+  status: 'pending' | 'accepted';
+  created_at: string;
+  expires_at?: string;
+  token?: string;
+  accepted_at?: string;
+  user_id?: string | null;
+  display_name?: string | null;
+  blocked?: boolean;
 }
 
 export async function getMyInvites(): Promise<MyInvites> {
   const { data, error } = await supabase().rpc('my_invites');
   if (error) throw error;
-  const d = data as { quota: number; remaining: number; site_full: boolean; invites: { id: string; created_at: string; expires_at: string }[] };
+  const d = data as unknown as { quota: number; remaining: number; site_full: boolean; invites: MyInvitesRow[] };
+  const origin = publicOrigin();
   return {
     quota: d.quota,
     remaining: d.remaining,
     siteFull: d.site_full,
-    invites: d.invites.map((i) => ({ id: i.id, createdAt: i.created_at, expiresAt: i.expires_at })),
+    slots: d.invites.map((i): InviteSlot =>
+      i.status === 'pending'
+        ? { id: i.id, status: 'pending', createdAt: i.created_at, expiresAt: i.expires_at ?? '', url: inviteUrl(origin, i.token ?? '') }
+        : {
+            id: i.id,
+            status: 'accepted',
+            createdAt: i.created_at,
+            acceptedAt: i.accepted_at ?? i.created_at,
+            userId: i.user_id ?? null,
+            displayName: i.display_name ?? null,
+            blocked: i.blocked ?? false,
+          },
+    ),
   };
 }
 
 export type CreateInviteError = 'quota_used' | 'capacity' | 'network';
 
-// 產生邀請連結；連結只會在這一次回傳
-export async function createMyInvite(): Promise<{ ok: true; url: string } | { ok: false; error: CreateInviteError }> {
+// 產生邀請連結；回傳新格子的 ID 與連結（之後隨時能從 my_invites 再拿到）
+export async function createMyInvite(): Promise<{ ok: true; id: string; url: string } | { ok: false; error: CreateInviteError }> {
   try {
-    const { data, error } = await supabase().rpc('create_invite', { p_id: newId() });
+    const id = newId();
+    const { data, error } = await supabase().rpc('create_invite', { p_id: id });
     if (error) {
       if (error.message.includes('invite_quota_used')) return { ok: false, error: 'quota_used' };
       if (error.message.includes('invite_capacity')) return { ok: false, error: 'capacity' };
@@ -201,7 +242,7 @@ export async function createMyInvite(): Promise<{ ok: true; url: string } | { ok
     }
     const row = (Array.isArray(data) ? data[0] : data) as { token: string } | undefined;
     if (!row) return { ok: false, error: 'network' };
-    return { ok: true, url: inviteUrl(publicOrigin(), row.token) };
+    return { ok: true, id, url: inviteUrl(publicOrigin(), row.token) };
   } catch {
     return { ok: false, error: 'network' };
   }

@@ -2,7 +2,7 @@
 // redeem_code（用邀請碼換回新的邀請連結 token）。註冊本身是登入後由 complete_google_signup 做，不經過這裡。
 // 只用標準 Web API，Deno 2.1 相容。
 
-// 與資料庫 create_invite 一致：token 的 SHA-256，小寫十六進位
+// SHA-256，小寫十六進位（邀請碼、來源的雜湊用；邀請連結的 token 資料庫存本身）
 export async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
