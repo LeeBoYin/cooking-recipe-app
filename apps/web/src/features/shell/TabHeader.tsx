@@ -10,7 +10,7 @@ export function TabHeader({ title, children }: { title: string; children?: React
     <>
       <div
         inert={hidden}
-        className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] ${hidden ? '-translate-y-full' : ''}`}
+        className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${hidden ? '-translate-y-full' : ''}`}
       >
         <h1 className="m-0 min-h-11 truncate text-title font-bold leading-[44px]">{title}</h1>
         <div className="flex items-center">{children}</div>
