@@ -13,8 +13,10 @@ export interface WishCookRef {
   title: string;
   cooked_on: string;
   thumb_path: string | null;
-  // 別人的紀錄才有，顯示「阿美的紀錄」
+  // 別人的紀錄才有，顯示「阿美的紅燒肉」
   authorName: string | null;
+  // 是自己的紀錄，顯示「你的紅燒肉」
+  mine: boolean;
 }
 // 想做清單用：連同來自哪個網址（祖先）、做過了的紀錄、來源紀錄一起讀
 export type WishWithAncestor = Wish & {
@@ -146,6 +148,7 @@ export async function loadCookRefs(ids: string[], userId: string): Promise<Map<s
       cooked_on: c.cooked_on,
       thumb_path: covers[c.id] ?? null,
       authorName: c.user_id && c.user_id !== userId ? (names.get(c.user_id) ?? null) : null,
+      mine: c.user_id === userId,
     });
   }
   return out;

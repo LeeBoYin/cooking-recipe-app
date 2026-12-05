@@ -115,6 +115,10 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   const self = useSession()?.user.id === item.authorId;
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(false);
+  // 來源是自己的紀錄時，也想做的人就是想做我做過的菜，不顯示「我也想做」
+  const sourceCookId = item.ancestor ? null : item.sourceCookId;
+  const sourceRef = useWishSourceRef(sourceCookId);
+  const hideAlso = self || sourceRef.data?.mine === true;
   return (
     <article className="flex flex-col gap-2">
       <span className="flex items-center">
@@ -136,14 +140,14 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
       </span>
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
       {item.ancestor && <AncestorCard ancestor={item.ancestor} size="large" />}
-      {!item.ancestor && item.sourceCookId && <WishSourceCook cookId={item.sourceCookId} />}
+      {sourceRef.data && <SourceCookCard cookRef={sourceRef.data} />}
       {item.cooked && (
         <Link to={`/cook/${item.cooked.cookId}`} className="self-start py-1 text-list font-bold text-ink no-underline">
           {t('feed.wish.cooked')}
         </Link>
       )}
       <WishCompanionLines wishId={item.postId} summary={item.companions} />
-      <CardSocial item={item} preview inPage={inPage} extra={self ? undefined : <AlsoWishButton item={item} />} />
+      <CardSocial item={item} preview inPage={inPage} extra={hideAlso ? undefined : <AlsoWishButton item={item} />} />
       {menu && (
         <WishMenuSheet
           wishId={item.postId}
@@ -186,11 +190,13 @@ function AlsoWishButton({ item }: { item: FeedWishItem }) {
   );
 }
 
-// 從朋友紀錄收進來的來源小卡；讀不到那筆紀錄（看不到、已刪除）就不顯示
-function WishSourceCook({ cookId }: { cookId: string }) {
-  const ref = useQuery({ queryKey: ['wish-source-cook', cookId], queryFn: () => loadWishSourceRef(cookId) });
-  if (!ref.data) return null;
-  return <SourceCookCard cookId={ref.data.id} authorName={ref.data.authorName} thumbPath={ref.data.thumb_path} />;
+// 從紀錄收進來的來源（朋友的或自己的）；讀不到那筆紀錄（看不到、已刪除）時是 undefined，不顯示小卡
+function useWishSourceRef(cookId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['wish-source-cook', cookId],
+    queryFn: () => loadWishSourceRef(cookId as string),
+    enabled: Boolean(cookId),
+  });
 }
 
 function useWishFeedRefresh() {
