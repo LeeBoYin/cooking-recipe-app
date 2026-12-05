@@ -88,12 +88,18 @@ export async function disablePush(): Promise<PushState> {
   return getPushState();
 }
 
-// 已經允許、也有訂閱時，把訂閱再寫一次（瀏覽器可能換了訂閱、或雲端因為失效刪掉了）。失敗就算了，下次再試
+// 已經允許通知時，把訂閱再寫一次（瀏覽器可能換了訂閱、或雲端因為失效刪掉了）；
+// 允許了卻沒有訂閱（例如 Service Worker 被註銷過）就補訂一次。失敗就算了，下次再試
 export async function syncPush(): Promise<void> {
   try {
-    if ((await getPushState()) !== 'on') return;
-    const sub = await currentSubscription();
-    if (sub) await saveSubscription(sub);
+    const key = vapidKey();
+    if (!key || !supported() || (isIos() && !isStandalone())) return;
+    if (Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub =
+      (await reg.pushManager.getSubscription()) ??
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(key) }));
+    await saveSubscription(sub);
   } catch {
     /* 下次再試 */
   }
