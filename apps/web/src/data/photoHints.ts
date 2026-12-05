@@ -23,3 +23,8 @@ export function rememberPhotoRatio(path: string, width: number, height: number):
 export function photoRatio(path: string): number | undefined {
   return ratios.get(path);
 }
+
+// 滿版照片框的長寬比：照第一張照片，限制在 4:5（最直）到 1.91:1（最橫）之間；超出的部分由 object-cover 置中裁掉（17 第七節）
+export function photoFrameRatio(natural: number): number {
+  return Math.min(Math.max(natural, 4 / 5), 1.91);
+}

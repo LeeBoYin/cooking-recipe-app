@@ -17,7 +17,7 @@ import {
   type Visibility,
 } from '../../data/cooks.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
-import { getPhotoHint, photoRatio, type PhotoHint } from '../../data/photoHints.ts';
+import { getPhotoHint, photoFrameRatio, photoRatio, type PhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
@@ -226,7 +226,7 @@ export function hintToPhotos(hint: PhotoHint | undefined): CarouselPhoto[] {
   return (hint?.photos ?? []).map((p) => ({ id: p.feed_path, feed_path: p.feed_path, thumb_path: p.thumb_path }));
 }
 
-// 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）。
+// 滿版照片輪播：框的比例照第一張照片，限制在 4:5～1.91:1；每張照片填滿框、置中裁掉超出的部分（17 第七節）。
 // 照片框一開始就照資料庫的長寬留好（還沒有資料時用動態量到的比例），先放 400px 的縮圖模糊顯示，大圖到了再淡入，
 // 所以照片晚到也不會把下面的內容往下推。
 // 紀錄還在讀的時候：留著返回列，下面是照片與文字的骨架
@@ -245,7 +245,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   const first = photos[0];
   if (!first) return null;
   const natural = first.width && first.height ? first.width / first.height : photoRatio(first.feed_path) ?? 1;
-  const ratio = Math.max(natural, 0.8);
+  const ratio = photoFrameRatio(natural);
   return (
     <div className="relative -mx-4">
       <div
@@ -297,14 +297,14 @@ function CarouselSlide({ path, src, thumb, alt }: { path: string; src: string | 
   }, [src]);
   return (
     <div ref={box} className="relative size-full min-w-full snap-center overflow-hidden">
-      {thumb && !loaded && <img src={thumb} alt="" aria-hidden draggable={false} className="absolute inset-0 size-full scale-105 object-contain blur-md" />}
+      {thumb && !loaded && <img src={thumb} alt="" aria-hidden draggable={false} className="absolute inset-0 size-full scale-105 object-cover blur-md" />}
       {src && (
         <PinchZoomImage
           data-full=""
           src={src}
           alt={alt}
           onLoad={() => setLoaded(true)}
-          className={`relative size-full object-contain transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`relative size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
     </div>
