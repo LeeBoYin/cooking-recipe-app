@@ -8,6 +8,9 @@ export const FEED_PAGE_SIZE = 20;
 export interface FeedPhoto {
   thumb_path: string;
   feed_path: string;
+  // 照片原本的長寬（舊資料或舊版的 feed_page 可能沒有）
+  width?: number;
+  height?: number;
 }
 
 interface FeedBase {

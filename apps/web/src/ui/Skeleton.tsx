@@ -25,7 +25,7 @@ export function FeedSkeleton({ count = 2 }: { count?: number }) {
             <Block className="size-9 rounded-full" />
             <Block className="h-4 w-24 rounded-tag" />
           </span>
-          <Block className="aspect-square w-full rounded-card" />
+          <Block className="-mx-4 aspect-square" />
           <Block className="h-5 w-2/5 rounded-tag" />
           <Block className="h-4 w-full rounded-tag" />
           <Block className="h-4 w-3/5 rounded-tag" />
