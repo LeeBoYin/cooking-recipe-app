@@ -82,7 +82,7 @@
 | `cooks` | `id` | `user_id`（空值，刪帳號時留墓碑）；`version_id` → `versions`（限制：版本只在最後一筆刪除時才刪）；`wish_id` → `wishes`（空值：草稿從哪一筆想做開始的）；`not_same_dish_key`（`text`，空值，最多 64 字：草稿上回答「不是這道菜」的那道菜，見 05） | 一 |
 | `cook_sources` | `id` | `cook_id`（連動）；`source_cook_id` → `cooks`（限制：有人參考的紀錄只能變墓碑，不能刪）；`ancestor_id` → `ancestors`（限制）；`try_later_id` → `try_laters`（空值） | 一（`ancestor`）／二（`continue`）／三（`adopt`） |
 | `ancestors` | `id` | — | 一。`key` 唯一；只由 `link` 函式經 `upsert_ancestor` 寫 |
-| `wishes` | `id` | `user_id`（連動）；`dish_id`（空值）；`source_cook_id` → `cooks`（限制，同 `cook_sources`）；`ancestor_id`（限制）；`cooked_cook_id` → `cooks`（空值） | 一 |
+| `wishes` | `id` | `user_id`（連動）；`dish_id`（空值）；`source_cook_id` → `cooks`（限制，同 `cook_sources`）；`ancestor_id`（限制）；`cooked_cook_id` → `cooks`（空值）；`source_wish_id` → `wishes`（空值，那則真正刪除時設成空：從哪一則朋友的想做按「我也想做」） | 一（`source_wish_id`：二） |
 | `try_laters` | `id` | `user_id`（連動）；`source_cook_id` → `cooks`（限制）；`version_id`（空值）；`adopted_cook_id`（空值） | 三。`change_key`、`label` 從版本比較的差異標籤按的才有 |
 | `photos` | `id` | `user_id`（連動） | 一。`owner_type` 只有 `cook`、`avatar`；`owner_id` 不設外鍵，依 `owner_type` 由觸發器檢查；資料列直接刪除（沒有 `deleted_at`）；`(owner_type, owner_id, sort_order)` 唯一，延到交易結束才檢查 |
 | `cook_diffs` | `cook_id` | `cooks`（連動） | 一。只由 `complete_organize_cook` 寫 |
@@ -206,7 +206,8 @@
 
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
-| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
+| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`p_source_wish_id`（階段二，選填：朋友已分享、看得到、不是自己的想做，否則 `source_invalid`；舊版 App 不送照常能存）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
+| `wish_companions` | 已登入的人 | 一則想做的「也想做」與「做過」名單（`p_wish_id`）：呼叫者要是作者或看得到這則分享的想做，否則回零列。同一則的定義、只算已分享、同一人只算一次見 05 Wish；名字照身分規則（朋友的朋友匿名、封鎖的不列），不含呼叫者自己；做過的帶看得到的那筆紀錄 ID。`feed_page`、`post_card` 的 `wish` 與想做清單只多回 `also_count`、`cooked_count` 與最多一位可以顯示的名字，名單點了才呼叫這個函式 | 二 |
 | `set_wish_shared` | 本人 | 之後才分享、取消分享、改動態的話：`p_id`、`p_shared`、`p_share_text`（沒給就沿用原本的）；建立 `posts` 或把它改成 `private`，取消分享時動態的話保留；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `mark_wish_done`、`unmark_wish_done` | 本人 | 先標成做過了（寫入 `wishes.done_at`，已標過保留原時間）與復原；只能改自己、沒刪除的想做，否則 `wish_not_found` | 二 |
@@ -319,7 +320,7 @@
 | `cooks`、`versions`、`wishes` 新增、修改、刪除 | 同步 `posts`（`private.sync_cook_post`、`sync_version_posts`、`sync_wish_post`）：紀錄發佈時建立；可見範圍、軟刪除、復原、版本的場地與一道菜跟著改；墓碑、退回草稿、真正刪除時刪掉（留言、反應、通知連動刪除）。想做第一次分享時建立，取消分享改成 `private` |
 | `notifications` 新增 | `notifications_rules`（BEFORE INSERT）：收件人關掉那一類（`user_settings.notify`）、動作的人和收件人封鎖了彼此、自己通知自己，一律不建立 |
 | `notifications` 新增、合併更新 | Realtime 推給收件人，動態頂端的鈴鐺重新判斷圓點（進通知頁後消失） |
-| `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次） |
+| `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次）；有 `source_wish_id` 時通知那則想做的作者，`post_id` 是那則想做（文案「小明也想做薑母鴨」，同一類開關） |
 | `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者，`post_id` 是作者被接著做的那一筆、`target_cook_id` 是新發佈的這一筆；作者看不到這一筆（私人、場地）時不通知 |
 | `reactions` 新增（經 `toggle_reaction`） | `reaction`：通知動態的作者，見 `toggle_reaction` |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
