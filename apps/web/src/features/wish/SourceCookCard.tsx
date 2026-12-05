@@ -9,8 +9,8 @@ export function SourceCookCard({ cookId, authorName, thumbPath }: { cookId: stri
   const url = thumbPath ? urls.data?.[thumbPath] : undefined;
   const label = authorName ? t('wish.sourceFriend', { name: authorName }) : t('wish.sourceFriendNoName');
   return (
-    <Link to={`/cook/${cookId}`} className="flex w-full items-center gap-3 rounded-card bg-surface-2 p-2 text-ink no-underline">
-      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-thumb bg-surface text-ink-muted">
+    <Link to={`/cook/${cookId}`} className="flex w-full items-center gap-3 rounded-card border border-solid border-line p-2 text-ink no-underline">
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-thumb bg-surface-2 text-ink-muted">
         {url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : <Icon name="pot" size={20} />}
       </span>
       <span className="min-w-0 flex-1 truncate text-list font-bold">{label}</span>

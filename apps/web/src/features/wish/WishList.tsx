@@ -18,6 +18,7 @@ import { useToast } from '../shell/Toast.tsx';
 import { filterWishes, wishDateParts, type WishFilter } from './model.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from './SourceCookCard.tsx';
+import { WishCompanionLines } from './WishCompanions.tsx';
 import { WishSheet } from './WishSheet.tsx';
 import { WishShareSheet } from './WishShareSheet.tsx';
 
@@ -154,19 +155,31 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
       ) : fromFriend ? (
         <SourceCookCard cookId={fromFriend.id} authorName={fromFriend.authorName} thumbPath={fromFriend.thumb_path} />
       ) : null}
-      {wish.note && <CookBody body={wish.note} className="line-clamp-2 text-caption text-ink" />}
+      {wish.note && (
+        <div className="flex gap-1.5">
+          <span className="mt-0.5 shrink-0 text-ink-muted" role="img" aria-label={t('wish.notePrivate')}>
+            <Icon name="lock" size={16} />
+          </span>
+          <CookBody body={wish.note} className="line-clamp-2 min-w-0 flex-1 text-caption text-ink" />
+        </div>
+      )}
       {wish.shared_to_feed && (
-        <div className="flex flex-col gap-0.5 rounded-thumb border-0 border-l-2 border-solid border-l-brand bg-surface-2 px-3 py-2">
+        <div className="flex gap-1.5 text-ink-muted">
+          <span aria-hidden="true" className="mt-0.5 shrink-0">
+            <Icon name="comment" size={16} />
+          </span>
           {wish.share_text ? (
-            <>
-              <span className="text-small text-ink-muted">{t('wish.sharedLabel')}</span>
-              <CookBody body={wish.share_text} className="line-clamp-2 text-caption text-ink" />
-            </>
+            // 只是預覽（最多兩行）：換行與列點符號收成一行純文字，前面接「分享到動態：」
+            <p className="m-0 line-clamp-2 min-w-0 flex-1 break-words text-caption">
+              {t('wish.sharedPrefix')}
+              {wish.share_text.replace(/^\s*(?:[-*]|\d+\.)\s+/gm, '').replace(/\s*\n\s*/g, ' ')}
+            </p>
           ) : (
-            <span className="text-caption text-ink-muted">{t('wish.shared')}</span>
+            <span className="text-caption">{t('wish.shared')}</span>
           )}
         </div>
       )}
+      <WishCompanionLines wishId={wish.id} summary={wish.companions} />
       {wish.cooked && (
         <button
           type="button"

@@ -17,7 +17,13 @@ export interface WishCookRef {
   authorName: string | null;
 }
 // 想做清單用：連同來自哪個網址（祖先）、做過了的紀錄、來源紀錄一起讀
-export type WishWithAncestor = Wish & { ancestors: Ancestor | null; cooked: WishCookRef | null; source: WishCookRef | null };
+export type WishWithAncestor = Wish & {
+  ancestors: Ancestor | null;
+  cooked: WishCookRef | null;
+  source: WishCookRef | null;
+  // 也想做、做過（最近刪除的清單不算，一律是沒有人）
+  companions: WishCompanionSummary;
+};
 
 export interface AddWishInput {
   // 手機產生的 UUID v7；重送同一個 ID 不會產生兩筆
@@ -98,11 +104,25 @@ export async function listWishes(options: { deleted?: boolean } = {}): Promise<W
     rows.flatMap((w) => [w.cooked_cook_id, w.source_cook_id].filter((id): id is string => Boolean(id))),
     userId,
   );
+  const social = options.deleted ? new Map<string, WishCompanionSummary>() : await loadWishListSocial(rows.map((w) => w.id));
   return rows.map((w) => ({
     ...w,
     cooked: (w.cooked_cook_id && refs.get(w.cooked_cook_id)) || null,
     source: (w.source_cook_id && refs.get(w.source_cook_id)) || null,
+    companions: social.get(w.id) ?? NO_COMPANIONS,
   }));
+}
+
+// 想做清單的「也想做」「做過」：一次查一批（資料庫一次最多 200 則）。
+// 只是附加的資訊，讀不到（網路、資料庫還沒部署新函式）就當作沒有人，不讓清單跟著失敗
+async function loadWishListSocial(ids: string[]): Promise<Map<string, WishCompanionSummary>> {
+  const out = new Map<string, WishCompanionSummary>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await supabase().rpc('wish_list_social', { p_ids: ids.slice(i, i + 200) });
+    if (error) return out;
+    for (const r of data) out.set(r.wish_id, toCompanionSummary(r));
+  }
+  return out;
 }
 
 // 一批紀錄的標題、日期、代表照；看不到的紀錄（RLS）不會回來
