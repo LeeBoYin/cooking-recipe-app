@@ -241,7 +241,7 @@
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
-| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
+| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
 | `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
 | `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |

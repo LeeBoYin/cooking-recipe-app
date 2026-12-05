@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { NotificationItem } from '../../data/notifications.ts';
-import { actorLabel, notificationTarget, notificationText } from './NotificationsPage.tsx';
+import { actorLabel, notificationTarget, notificationText, reactionEmojis } from './NotificationsPage.tsx';
 
 const base: NotificationItem = {
   id: 'n1', type: 'comment', actorNames: ['阿傑'], actorCount: 1, itemCount: 1,
-  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, read: false, updatedAt: '2026-12-03T00:00:00Z',
+  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, reactionKinds: [], read: false, updatedAt: '2026-12-03T00:00:00Z',
 };
 
 describe('通知文字', () => {
@@ -24,6 +24,15 @@ describe('通知文字', () => {
     expect(notificationText({ ...base, type: 'reaction', actorNames: ['阿傑', '小明'], actorCount: 3 })).toBe('阿傑、小明等人對你的紅燒肉按了反應');
     expect(notificationText({ ...base, postKind: 'member_joined', postTitle: null })).toBe('阿傑在你的歡迎卡片留言');
     expect(notificationText({ ...base, type: 'reaction', postKind: 'member_joined', postTitle: null })).toBe('阿傑對你的歡迎卡片按了反應');
+    expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['yummy'] })).toBe('阿傑對你的紅燒肉按了 😋');
+    expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['warm', 'yummy'] })).toBe('阿傑對你的紅燒肉按了 😋 🥰');
+  });
+  it('反應的 emoji：照反應列的順序、不認得的略過、太多收尾', () => {
+    expect(reactionEmojis(['warm', 'yummy'])).toBe('😋 🥰');
+    expect(reactionEmojis([])).toBe('');
+    expect(reactionEmojis(['unknown_kind', 'fire'])).toBe('🔥');
+    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling'])).toBe('😋 🤩 👏 🔥 🤤');
+    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love'])).toBe('😋 🤩 👏 🔥 🤤 …');
   });
   it('點了去哪裡（規則在 packages/core，這裡確認通知中心接對了）', () => {
     expect(notificationTarget(base)).toBe('/cook/p1#comments');

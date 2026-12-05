@@ -572,6 +572,7 @@ export const zhTW = {
   "notifications.comment": "{who}在你的{dish}留言",
   "notifications.comment_reply": "{who}回覆了你在{dish}的留言",
   "notifications.reaction": "{who}對你的{dish}按了反應",
+  "notifications.reactionWith": "{who}對你的{dish}按了 {emojis}",
   "notifications.postGone": "這則動態看不到了",
   "post.title": "動態",
   "notifications.invitee_joined": "{who}加入了，你們已經是好友",
