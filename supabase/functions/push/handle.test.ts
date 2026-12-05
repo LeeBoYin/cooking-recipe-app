@@ -57,6 +57,19 @@ Deno.test('反應通知的文案；歡迎卡片沒有菜名', () => {
   assertEquals(buildMessage(prepared({ type: 'comment', post_kind: 'member_joined', post_title: null }), NID)?.title, '小明在你的歡迎卡片留言');
 });
 
+Deno.test('反應通知帶累積的 emoji：照反應列順序、最多 5 個、全取消退回「按了反應」', () => {
+  const title = (kinds: string[] | null | undefined) =>
+    buildMessage(prepared({ type: 'reaction', actor_names: ['阿傑'], reaction_kinds: kinds }), NID)?.title;
+  assertEquals(title(['warm', 'yummy']), '阿傑對你的紅燒肉按了 😋 🥰');
+  assertEquals(title(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love']), '阿傑對你的紅燒肉按了 😋 🤩 👏 🔥 🤤 …');
+  assertEquals(title(['not_a_kind']), '阿傑對你的紅燒肉按了反應');
+  assertEquals(title([]), '阿傑對你的紅燒肉按了反應');
+  assertEquals(title(null), '阿傑對你的紅燒肉按了反應');
+  assertEquals(title(undefined), '阿傑對你的紅燒肉按了反應');
+  // 其他類型不受影響
+  assertEquals(buildMessage(prepared({ type: 'comment', reaction_kinds: ['yummy'] }), NID)?.title, '小明在你的紅燒肉留言');
+});
+
 Deno.test('每台裝置都送，結果回報給資料庫', async () => {
   const { rpc, calls } = fakeRpc(prepared());
   const order = ['ok', 'gone', 'failed'] as const;

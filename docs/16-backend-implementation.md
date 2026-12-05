@@ -71,7 +71,7 @@
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
 | `waitlist_entries` | `id` | — | 二 |
-| `push_subscriptions` | `id` | `user_id`（連動） | 三。`endpoint` 唯一；本人只能讀自己的（金鑰欄位手機讀不到）與刪除，新增更新只走 `subscribe_push`；每人最多 10 台；`unsubscribe_push` 取消。建立通知後由觸發器 `private.dispatch_push`（AFTER INSERT）用 `pg_net` 叫 `push`，合併進既有通知時不再推；`push_prepare`、`push_report` 只有 `service_role` 能呼叫 |
+| `push_subscriptions` | `id` | `user_id`（連動） | 三。`endpoint` 唯一；本人只能讀自己的（金鑰欄位手機讀不到）與刪除，新增更新只走 `subscribe_push`；每人最多 10 台；`unsubscribe_push` 取消。建立通知後由觸發器 `private.dispatch_push`（AFTER INSERT）處理：反應通知只在 `notifications.push_due_at` 記下「建立時間加 `app_config.reaction_push_delay_minutes`（預設 1 分鐘）」，由排程 `reaction-push` 到期才送；其他類型立刻用 `pg_net` 叫 `push`（兩邊都經 `private.send_push_request`）。合併進既有通知時不再推；`push_prepare`、`push_report` 只有 `service_role` 能呼叫 |
 
 ### 一道菜、版本與紀錄
 
@@ -241,7 +241,7 @@
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
-| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
+| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值；算法在 `private.notification_reaction_kinds`，`push_prepare` 共用）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
 | `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
 | `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
@@ -295,7 +295,7 @@
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
-| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`）。紀錄只有數量 |
+| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
 | `maintenance` | 只有排程 | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片） |
 
@@ -344,6 +344,7 @@
 
 | 排程 | 頻率 | 做什麼 |
 |------|------|-------|
+| 反應推播 | 每分鐘（`pg_cron`，`reaction-push`） | `private.dispatch_due_pushes`：把 `push_due_at` 到期的反應通知認領（清成空值，不會重複送）、逐則用 `pg_net` 叫 `push`；超過 1 小時還沒送的（Vault 沒設、排程停過）直接清掉不補送 |
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
 | 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日（台灣時間 3:30） | 產生上個月的 `product_metrics_monthly`（階段二）；每日維護也會重算，所以月底後一定有完整的一份 |

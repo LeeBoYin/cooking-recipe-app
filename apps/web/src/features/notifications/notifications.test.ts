@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NotificationItem } from '../../data/notifications.ts';
-import { actorLabel, notificationTarget, notificationText, reactionEmojis } from './NotificationsPage.tsx';
+import { reactionEmojis } from '@zhusha/core';
+import { actorLabel, notificationTarget, notificationText } from './NotificationsPage.tsx';
 
 const base: NotificationItem = {
   id: 'n1', type: 'comment', actorNames: ['阿傑'], actorCount: 1, itemCount: 1,

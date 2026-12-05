@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { notificationPath, REACTION_EMOJI, REACTION_KINDS } from '@zhusha/core';
+import { notificationPath, reactionEmojis } from '@zhusha/core';
 import type { NotificationItem } from '../../data/notifications.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
@@ -19,15 +19,6 @@ export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'
   if (n.actorNames.length === 0) return t('notifications.someone');
   const names = n.actorNames.join('、');
   return n.actorCount > n.actorNames.length ? t('notifications.andOthers', { names }) : names;
-}
-
-// 反應通知最多列出幾個 emoji，超過的用「…」收尾
-const REACTION_EMOJI_MAX = 5;
-
-// 通知裡的反應：照反應列的順序排，不認得的種類略過；沒有就回空字串
-export function reactionEmojis(kinds: string[]): string {
-  const emojis = REACTION_KINDS.filter((k) => kinds.includes(k)).map((k) => REACTION_EMOJI[k]);
-  return emojis.length > REACTION_EMOJI_MAX ? `${emojis.slice(0, REACTION_EMOJI_MAX).join(' ')} …` : emojis.join(' ');
 }
 
 export function notificationText(n: NotificationItem): string {

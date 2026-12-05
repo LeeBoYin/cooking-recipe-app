@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
+                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

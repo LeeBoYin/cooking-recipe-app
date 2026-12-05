@@ -512,7 +512,7 @@ type NotificationType =
   | 'continued_your_cook'             // 小明做了你的紅燒肉（接著做）
   | 'comment'                         // 阿傑在你的紅燒肉留言
   | 'comment_reply'                   // 回覆了你的留言
-  | 'reaction'                        // 阿傑對你的紅燒肉按了 😋 🥰（反應種類不存在通知裡，顯示時讀現在的反應）
+  | 'reaction'                        // 阿傑對你的紅燒肉按了 😋 🥰（反應種類不存在通知裡，顯示與推播時讀現在的反應）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
@@ -530,6 +530,7 @@ interface Notification {
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;
+  pushDueAt?: Instant;                // 只有反應通知：預計幾點推播；有值代表還在等，送出（或過期）後清空。手機讀得到自己的，但不能改
 }
 ```
 
@@ -675,6 +676,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
     photoCaption: number;             // 20
   };
   notificationMergeMinutes: number;   // 留言通知的合併時間，預設 10
+  reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 1（1–60）
   commonChangeMinUsers: number;       // 「大家常改的地方」至少幾個人，預設 3
   aiEnabled: boolean;                 // AI 總開關；關閉時背景整理暫停排隊
   aiMonthlyBudgetUsd: number;         // 預設 18
