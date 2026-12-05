@@ -6,6 +6,7 @@ import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { MeSkeleton } from '../../ui/Skeleton.tsx';
 import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -42,7 +43,7 @@ export function MePage() {
     return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;
   }
   if (!identity.data) {
-    return <p className="text-caption text-ink-muted">{t('common.loading')}</p>;
+    return <MeSkeleton />;
   }
   const name = identity.data.display_name;
   const bio = identity.data.bio ?? '';

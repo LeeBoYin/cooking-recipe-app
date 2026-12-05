@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { loadPostCard } from '../../data/feed.ts';
 import { t } from '../../i18n/index.ts';
+import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { FeedCard } from './FeedCards.tsx';
 
@@ -23,7 +24,7 @@ export function PostPage() {
     return (
       <section>
         <TopBar srTitle={t('post.title')} />
-        <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('common.loading')}</p>
+        <FeedSkeleton count={1} />
       </section>
     );
   }
