@@ -1436,6 +1436,11 @@ isOneToOne: false
 { Args: { "p_wish_id": string }; Returns: {
               "cook_id": string,"created_at": string,"display_name": string,"kind": string,"level": string,"user_id": string
             }[]
+                           },
+"wish_list_social":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "also_count": number,"also_name": string,"also_user_ids": (string)[],"cooked_count": number,"cooked_name": string,"cooked_user_ids": (string)[],"wish_id": string
+            }[]
                            }
           }
           Enums: {

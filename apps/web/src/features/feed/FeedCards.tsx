@@ -135,7 +135,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
         )}
       </span>
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
-      {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
+      {item.ancestor && <AncestorCard ancestor={item.ancestor} size="large" />}
       {!item.ancestor && item.sourceCookId && <WishSourceCook cookId={item.sourceCookId} />}
       {item.cooked && (
         <Link to={`/cook/${item.cooked.cookId}`} className="self-start py-1 text-list font-bold text-ink no-underline">
@@ -162,10 +162,12 @@ function AlsoWishButton({ item }: { item: FeedWishItem }) {
   const [open, setOpen] = useState(false);
   const className =
     'grid h-8 shrink-0 place-items-center rounded-full border border-solid border-brand bg-transparent px-3 text-small font-bold text-brand no-underline';
+  // 已經有了：不再是強調的按鈕，只是一行 ink-muted 字（17 畫面 1）
+  const mutedClassName = 'grid h-8 shrink-0 place-items-center px-1 text-small text-ink-muted no-underline';
   return (
     <span className="grid h-11 shrink-0 place-items-center">
       {item.companions.alreadyMine ? (
-        <Link to="/wishes" className={className}>{t('feed.wish.alreadyMine')}</Link>
+        <Link to="/wishes" className={mutedClassName}>{t('feed.wish.alreadyMine')}</Link>
       ) : (
         <button type="button" onClick={() => setOpen(true)} className={className}>{t('feed.wish.also')}</button>
       )}
