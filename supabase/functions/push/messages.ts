@@ -1,7 +1,7 @@
 // 推播的文字與點了之後去哪裡。文字和 App 內通知中心一樣（apps/web 的 zh-TW.ts「notifications.*」與 NotificationsPage.tsx），
 // 改的時候兩邊一起改；點了去哪裡和通知中心共用 packages/core 的 notificationPath。
 // 只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
-import { notificationPath } from '../../../packages/core/src/index.ts';
+import { notificationPath, reactionEmojis } from '../../../packages/core/src/index.ts';
 
 export interface PreparedPush {
   type: string;
@@ -12,6 +12,8 @@ export interface PreparedPush {
   post_title: string | null;
   // 接著做、也做了：朋友新做的那一筆紀錄（舊的通知沒有）
   target_cook_id?: string | null;
+  // 反應通知：通知裡那幾位現在按了哪些種（代碼）；其他類型是 null，舊版資料庫沒有這個欄位
+  reaction_kinds?: string[] | null;
   subscriptions: { id: string; endpoint: string; p256dh: string; auth: string }[];
 }
 
@@ -40,7 +42,11 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'adopted_your_cook': title = `${w}也做了你的${dish}`; break;
     case 'comment': title = `${w}在你的${dish}留言`; break;
     case 'comment_reply': title = `${w}回覆了你在${dish}的留言`; break;
-    case 'reaction': title = `${w}對你的${dish}按了反應`; break;
+    case 'reaction': {
+      const emojis = reactionEmojis(p.reaction_kinds ?? []);
+      title = emojis ? `${w}對你的${dish}按了 ${emojis}` : `${w}對你的${dish}按了反應`;
+      break;
+    }
     case 'invitee_joined': title = `${w}加入了，你們已經是好友`; break;
     case 'friend_request': title = `${w}想加你好友`; break;
     default: return null;
