@@ -103,7 +103,7 @@ export async function listWishes(options: { deleted?: boolean } = {}): Promise<W
 }
 
 // 一批紀錄的標題、日期、代表照；看不到的紀錄（RLS）不會回來
-async function loadCookRefs(ids: string[], userId: string): Promise<Map<string, WishCookRef>> {
+export async function loadCookRefs(ids: string[], userId: string): Promise<Map<string, WishCookRef>> {
   const out = new Map<string, WishCookRef>();
   const unique = [...new Set(ids)];
   if (unique.length === 0) return out;
@@ -133,4 +133,10 @@ export async function updateWishNote(id: string, note: string | null): Promise<W
   const { data, error } = await supabase().from('wishes').update({ note }).eq('id', id).select('*').single();
   if (error) throw error;
   return data;
+}
+
+// 動態上的想做：從朋友的哪一筆紀錄收進來（看不到那筆紀錄、或已刪除時是 null）
+export async function loadWishSourceRef(cookId: string): Promise<WishCookRef | null> {
+  const userId = await currentUserId();
+  return (await loadCookRefs([cookId], userId)).get(cookId) ?? null;
 }
