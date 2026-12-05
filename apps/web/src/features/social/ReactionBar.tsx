@@ -18,17 +18,15 @@ export function usePostSocial(postId: string) {
   return useQuery({ queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: 30_000 });
 }
 
-const MAX_CHIPS = 5;
-
-// 要列出的反應：一直在第一個的在最前面，後面是有人按過的（多人按的在前，自己按過的一定列出），最多 5 種
-export function visibleReactions(social: PostSocial | undefined, pinned: ReactionKind): { kind: ReactionKind; mine: boolean }[] {
+// 要列出的反應：一直在第一個的在最前面，後面是所有有人按過的（人數多的在前，一樣多時照原本的順序），不設上限
+export function visibleReactions(social: PostSocial | undefined, pinned: ReactionKind): { kind: ReactionKind; mine: boolean; count: number }[] {
   const byKind = new Map((social?.reactions ?? []).map((r) => [r.kind, r]));
-  const others = (social?.reactions ?? []).filter((r) => r.kind !== pinned);
-  const top = others.slice(0, MAX_CHIPS - 1);
-  for (const r of others.slice(MAX_CHIPS - 1)) {
-    if (r.mine) top[top.length - 1] = r;
-  }
-  return [pinned, ...top.map((r) => r.kind)].map((kind) => ({ kind, mine: byKind.get(kind)?.mine ?? false }));
+  const others = (social?.reactions ?? []).filter((r) => r.kind !== pinned && r.count > 0).sort((x, y) => y.count - x.count);
+  return [pinned, ...others.map((r) => r.kind)].map((kind) => ({
+    kind,
+    mine: byKind.get(kind)?.mine ?? false,
+    count: byKind.get(kind)?.count ?? 0,
+  }));
 }
 
 function emojiClass(size: number) {
@@ -36,7 +34,8 @@ function emojiClass(size: number) {
 }
 
 // 17〈反應列〉：32px 高、全圓、1px 邊；自己按過的 brand-soft 底與 brand 邊；可以按的範圍上下延伸到 44px。
-// 圖案旁不顯示次數；有人按過時右邊先是「N 人按了」（點了開誰按了），再是留言數（點了開留言）。
+// 每個圖案後面接按的人數；有人按過時右邊先是「N 人按了」（點了開誰按了），再是留言數（點了開留言）。
+// 圖案全部列出，放不下就往下一行排；右邊那塊接在最後一行的最右邊，放不下再往下一行。
 export function ReactionBar({
   postId,
   postKind,
@@ -86,66 +85,62 @@ export function ReactionBar({
 
   const chips = visibleReactions(social.data, pinnedReaction(postKind));
   const count = social.data?.commentCount ?? 0;
-  const mineOutside = (social.data?.reactions ?? []).some((r) => r.mine && !chips.some((c) => c.kind === r.kind));
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
-        {chips.map(({ kind, mine }) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={mine}
-            aria-label={t(`reaction.${kind}`)}
-            onClick={() => toggle.mutate(kind)}
-            className="group grid h-11 min-w-11 place-items-center border-0 bg-transparent p-0"
-          >
-            <span
-              onAnimationEnd={() => setPopped(null)}
-              className={`grid h-8 min-w-8 place-items-center rounded-full border border-solid px-2 ${emojiClass(20)} ${
-                mine ? 'border-brand bg-brand-soft' : 'border-line bg-transparent'
-              } ${popped === kind ? 'reaction-pop' : ''}`}
-            >
-              {REACTION_EMOJI[kind]}
-            </span>
-          </button>
-        ))}
+    <div className="flex flex-wrap items-center gap-x-1.5">
+      {chips.map(({ kind, mine, count: n }) => (
         <button
+          key={kind}
           type="button"
-          aria-label={t('social.reactMore')}
-          onClick={() => setSheet(true)}
-          className="grid h-11 min-w-11 place-items-center border-0 bg-transparent p-0 text-ink"
+          aria-pressed={mine}
+          aria-label={t(`reaction.${kind}`)}
+          onClick={() => toggle.mutate(kind)}
+          className="group grid h-11 min-w-8 place-items-center border-0 bg-transparent px-0.5"
         >
           <span
-            className={`grid h-8 min-w-8 place-items-center rounded-full border border-solid px-2 ${
-              mineOutside ? 'border-brand bg-brand-soft' : 'border-line'
-            }`}
+            onAnimationEnd={() => setPopped(null)}
+            className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full border border-solid px-2 ${
+              mine ? 'border-brand bg-brand-soft' : 'border-line bg-transparent'
+            } ${popped === kind ? 'reaction-pop' : ''}`}
           >
-            <Icon name="plus" size={16} />
+            <span className={emojiClass(20)}>{REACTION_EMOJI[kind]}</span>
+            {n > 0 && <span className={`text-small leading-none ${mine ? 'text-ink' : 'text-ink-muted'}`}>{n}</span>}
           </span>
         </button>
-      </div>
-      {(social.data?.reactorCount ?? 0) > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            setReactors(true);
-            track('social.reactors_opened', { target });
-          }}
-          className="h-11 shrink-0 border-0 bg-transparent px-1 text-small text-ink-muted"
-        >
-          {t('social.reactors', { n: social.data?.reactorCount ?? 0 })}
-        </button>
-      )}
+      ))}
       <button
         type="button"
-        onClick={onOpenComments}
-        className="flex h-11 shrink-0 items-center gap-1 border-0 bg-transparent px-1 text-small text-ink-muted"
+        aria-label={t('social.reactMore')}
+        onClick={() => setSheet(true)}
+        className="grid h-11 min-w-8 place-items-center border-0 bg-transparent px-0.5 text-ink"
       >
-        <Icon name="comment" size={18} />
-        {count > 0 ? t('social.comments', { n: count }) : t('social.commentsZero')}
+        <span className="grid h-8 min-w-8 place-items-center rounded-full border border-solid border-line px-2">
+          <Icon name="plus" size={16} />
+        </span>
       </button>
-      {extra}
+      <div className="ml-auto flex items-center gap-1.5">
+        {(social.data?.reactorCount ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setReactors(true);
+              track('social.reactors_opened', { target });
+            }}
+            className="h-11 shrink-0 border-0 bg-transparent px-1 text-small text-ink-muted"
+          >
+            {t('social.reactors', { n: social.data?.reactorCount ?? 0 })}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onOpenComments}
+          className="flex h-11 shrink-0 items-center gap-1 border-0 bg-transparent px-1 text-small text-ink-muted"
+        >
+          <Icon name="comment" size={18} />
+          {count > 0 ? t('social.comments', { n: count }) : t('social.commentsZero')}
+        </button>
+        {extra}
+      </div>
       {reactors && <ReactorsSheet postId={postId} onClose={() => setReactors(false)} />}
       {sheet && (
         <ReactionSheet

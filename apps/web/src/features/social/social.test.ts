@@ -23,12 +23,15 @@ describe('visibleReactions', () => {
     expect(visibleReactions(undefined, 'yummy').map((x) => x.kind)).toEqual(['yummy']);
     expect(visibleReactions({ reactions: [], reactorCount: 0, commentCount: 0, latestComment: null }, 'drooling').map((x) => x.kind)).toEqual(['drooling']);
   });
-  it('最多 5 種，自己按過的一定列出', () => {
-    const reactions = [r('fire', 9), r('love', 8), r('wow', 7), r('lol', 6), r('cool', 1, true)];
-    const kinds = visibleReactions({ reactions, reactorCount: 0, commentCount: 0, latestComment: null }, 'yummy');
-    expect(kinds).toHaveLength(5);
-    expect(kinds.find((k) => k.kind === 'cool')?.mine).toBe(true);
-    expect(kinds[0]?.kind).toBe('yummy');
+  it('有人按過的全部列出，不設上限；人數多的在前，附上人數與自己有沒有按', () => {
+    const reactions = [r('fire', 2), r('love', 8), r('wow', 7), r('lol', 6), r('cool', 1, true), r('clap', 3), r('yummy', 4)];
+    const list = visibleReactions({ reactions, reactorCount: 0, commentCount: 0, latestComment: null }, 'yummy');
+    expect(list.map((k) => k.kind)).toEqual(['yummy', 'love', 'wow', 'lol', 'clap', 'fire', 'cool']);
+    expect(list[0]).toMatchObject({ kind: 'yummy', count: 4 });
+    expect(list.find((k) => k.kind === 'cool')).toMatchObject({ mine: true, count: 1 });
+  });
+  it('固定的那個沒人按時人數是 0', () => {
+    expect(visibleReactions({ reactions: [r('fire', 1)], reactorCount: 0, commentCount: 0, latestComment: null }, 'yummy')[0]).toMatchObject({ kind: 'yummy', count: 0, mine: false });
   });
 });
 
