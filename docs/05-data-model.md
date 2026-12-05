@@ -512,7 +512,7 @@ type NotificationType =
   | 'continued_your_cook'             // 小明做了你的紅燒肉（接著做）
   | 'comment'                         // 阿傑在你的紅燒肉留言
   | 'comment_reply'                   // 回覆了你的留言
-  | 'reaction'                        // 阿傑和另外 2 人對你的紅燒肉按了反應
+  | 'reaction'                        // 阿傑對你的紅燒肉按了 😋 🥰（反應種類不存在通知裡，顯示時讀現在的反應）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）

@@ -24,6 +24,8 @@ export interface NotificationItem {
   postTitle: string | null;
   // 接著做、也做了：朋友新做的那一筆紀錄；舊的通知是 null
   targetCookId: string | null;
+  // 反應通知：通知裡那幾位現在對這則動態按了哪些反應（種類代碼，取聯集）；全部取消了或不是反應通知就是空的
+  reactionKinds: string[];
   read: boolean;
   updatedAt: string;
 }
@@ -40,6 +42,7 @@ interface Row {
   post_kind: string | null;
   post_title: string | null;
   target_cook_id: string | null;
+  reaction_kinds: string[] | null;
   read_at: string | null;
   updated_at: string;
 }
@@ -61,6 +64,7 @@ export async function listNotifications(before?: { updatedAt: string; id: string
     postKind: r.post_kind as NotificationItem['postKind'],
     postTitle: r.post_title,
     targetCookId: r.target_cook_id,
+    reactionKinds: r.reaction_kinds ?? [],
     read: r.read_at !== null,
     updatedAt: r.updated_at,
   }));

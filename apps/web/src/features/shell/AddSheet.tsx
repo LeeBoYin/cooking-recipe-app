@@ -25,7 +25,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
           <ListGroup>
             <ListRow
               label={t('add.record')}
-              icon="camera"
+              icon="recipes"
               onClick={() => startRecord(navigate, close)}
             />
             {latestDraft && (

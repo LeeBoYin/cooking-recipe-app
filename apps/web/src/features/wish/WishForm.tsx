@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { newId } from '@zhusha/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
@@ -15,6 +15,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { autoAttachUrl, pastedUrl } from './model.ts';
@@ -31,7 +32,8 @@ export interface WishInitial {
 }
 
 // 收進想做的表單（02 C、D；17 畫面 3）：備註只有自己看得到；「同時分享到動態」預設打勾，勾著時多一格「動態的話」，朋友看到的是這一段。
-// 網址可以不填：貼上網址（iPhone 複製後回來貼）或從分享選單進來時會先解析成祖先卡片；
+// 網址與菜名都要填（從朋友的紀錄或想做收進來的，來源已經是那一筆，不用網址）：
+// 貼上網址（iPhone 複製後回來貼）立刻解析成祖先卡片；用打的要按輸入框裡的「加入這個網址」；從分享選單進來時打開就解析。
 // 抓不到卡片也沒關係，只顯示網域，菜名自己填。
 // withRecord：從分享進來時多一顆「直接發紀錄」，帶著菜名與來源進發紀錄。
 export function WishForm({
@@ -92,20 +94,12 @@ export function WishForm({
     }
   };
 
-  // 欄位裡出現完整網址（不管是打的、鍵盤貼上或長按貼上）就自動抓，不用再按「加上連結」。
-  // 停 0.5 秒再抓，避免打字途中一直送；同一個網址失敗過就不自動重試（按「新增」或「加上連結」時會再試）
-  const autoTried = useRef<string | null>(null);
-  useEffect(() => {
-    const value = autoAttachUrl(url);
-    if (!value || ancestor || value === autoTried.current) return;
-    const timer = window.setTimeout(() => {
-      autoTried.current = value;
-      void attach(url);
-    }, 500);
-    return () => window.clearTimeout(timer);
-    // attach 每次 render 都是新的，只跟著網址與是否已接上
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, ancestor]);
+  // 貼上網址：立刻抓，不用再按「加入這個網址」。用打的不自動抓，要按輸入框裡的按鈕（或 Enter），避免打字途中一直送。
+  // 貼的內容不是網址就只放進欄位，讓使用者自己改
+  const onPasteUrl = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = autoAttachUrl(e.clipboardData.getData('text'));
+    if (pasted) void attach(pasted);
+  };
 
   // 存檔或直接發紀錄前：輸入框裡還有沒接上的網址就先接上；接不上就停下來（錯誤已顯示），不默默丟掉網址。
   // 回傳要用的祖先（沒有網址時是原本的）；undefined 表示要停下來
@@ -126,18 +120,12 @@ export function WishForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // iPhone 讀剪貼簿會跳「允許貼上」，所以只在按鈕按下去時才讀（spikes 13-2）
-  const paste = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setUrl(text);
-      if (text.trim()) void attach(text);
-    } catch {
-      /* 沒允許就算了，讓使用者自己貼 */
-    }
-  };
-
-  const canSave = title.trim() !== '' && !saving && !resolve.isPending;
+  // 網址與菜名都要有；從朋友的紀錄或想做收進來的，來源已經是那一筆，網址不用
+  const linkRequired = !initial?.sourceCookId && !initial?.sourceWishId;
+  const missingLink = linkRequired && !ancestor;
+  const missingTitle = title.trim() === '';
+  const canSave = !missingLink && !missingTitle && !saving && !resolve.isPending;
+  const missingHint = missingLink || missingTitle ? t(missingLink && url.trim() !== '' ? 'wish.hint.pressAdd' : 'wish.hint.missing') : null;
 
   const save = async () => {
     if (!canSave) return;
@@ -207,26 +195,28 @@ export function WishForm({
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <TextField
-                label={t('wish.link.label')}
-                type="url"
-                inputMode="url"
-                autoComplete="off"
-                placeholder={t('record.sources.urlPlaceholder')}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void attach(url); } }}
+          <TextField
+            label={t('wish.link.label')}
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder={t('record.sources.urlPlaceholder')}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onPaste={onPasteUrl}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (url.trim() !== '' && !resolve.isPending) void attach(url); } }}
+            trailing={
+              <IconButton
+                icon="send"
+                filled
+                small
+                label={t('wish.link.add')}
+                loading={resolve.isPending}
+                disabled={url.trim() === ''}
+                onClick={() => void attach(url)}
               />
-            </div>
-            <Button variant="secondary" onClick={() => void paste()}>{t('record.sources.paste')}</Button>
-          </div>
-          {url.trim() !== '' && (
-            <Button variant="text" className="self-end" disabled={resolve.isPending} onClick={() => void attach(url)}>
-              {resolve.isPending ? t('common.loading') : t('wish.link.add')}
-            </Button>
-          )}
+            }
+          />
           {resolve.isPending && url.trim() === '' && <p role="status" className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>}
           {linkError && <p role="alert" className="m-0 text-caption text-error">{linkError}</p>}
         </div>
@@ -264,6 +254,7 @@ export function WishForm({
       </div>
 
       <div className="flex flex-col gap-2">
+        {missingHint && !saving && <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>}
         <Button disabled={!canSave} onClick={() => void save()}>
           {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
         </Button>

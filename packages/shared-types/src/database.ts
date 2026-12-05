@@ -1096,7 +1096,7 @@ isOneToOne: false
                            },
 "my_notifications":
 { Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
-              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
+              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
             }[]
                            },
 "organize_cook_context":
