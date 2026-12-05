@@ -30,10 +30,10 @@ function fakeRpc(data: unknown) {
 }
 
 Deno.test('文字：和通知中心一樣，且點了去對的地方', () => {
-  assertEquals(buildMessage(prepared(), NID), { title: '煮啥', body: '小明想做你的紅燒肉', url: '/cook/p1', tag: NID });
-  assertEquals(buildMessage(prepared({ type: 'comment', actor_names: ['阿傑', '小華'], actor_count: 3 }), NID)?.body, '阿傑、小華等人在你的紅燒肉留言');
+  assertEquals(buildMessage(prepared(), NID), { title: '小明想做你的紅燒肉', body: '', url: '/cook/p1', tag: NID });
+  assertEquals(buildMessage(prepared({ type: 'comment', actor_names: ['阿傑', '小華'], actor_count: 3 }), NID)?.title, '阿傑、小華等人在你的紅燒肉留言');
   assertEquals(buildMessage(prepared({ type: 'friend_request', actor_names: [], post_id: null, post_kind: null, post_title: null }), NID), {
-    title: '煮啥', body: '一位朋友想加你好友', url: '/me#friends', tag: NID,
+    title: '一位朋友想加你好友', body: '', url: '/me#friends', tag: NID,
   });
   assertEquals(buildMessage(prepared({ type: 'unknown' }), NID), null);
 });
@@ -51,9 +51,9 @@ Deno.test('點了去哪裡：和通知中心共用同一套規則', () => {
 });
 
 Deno.test('反應通知的文案；歡迎卡片沒有菜名', () => {
-  assertEquals(buildMessage(prepared({ type: 'reaction', actor_names: ['阿傑', '小華'], actor_count: 3 }), NID)?.body, '阿傑、小華等人對你的紅燒肉按了反應');
-  assertEquals(buildMessage(prepared({ type: 'reaction', post_kind: 'member_joined', post_title: null }), NID)?.body, '小明對你的歡迎卡片按了反應');
-  assertEquals(buildMessage(prepared({ type: 'comment', post_kind: 'member_joined', post_title: null }), NID)?.body, '小明在你的歡迎卡片留言');
+  assertEquals(buildMessage(prepared({ type: 'reaction', actor_names: ['阿傑', '小華'], actor_count: 3 }), NID)?.title, '阿傑、小華等人對你的紅燒肉按了反應');
+  assertEquals(buildMessage(prepared({ type: 'reaction', post_kind: 'member_joined', post_title: null }), NID)?.title, '小明對你的歡迎卡片按了反應');
+  assertEquals(buildMessage(prepared({ type: 'comment', post_kind: 'member_joined', post_title: null }), NID)?.title, '小明在你的歡迎卡片留言');
 });
 
 Deno.test('每台裝置都送，結果回報給資料庫', async () => {
