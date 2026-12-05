@@ -17,7 +17,7 @@ import { TextField } from '../../ui/TextField.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { pastedUrl } from './model.ts';
+import { autoAttachUrl, pastedUrl } from './model.ts';
 
 export const TITLE_MAX = 60;
 
@@ -75,18 +75,44 @@ export function WishForm({
     }
   };
 
-  const attach = async (raw: string, shareIn = false) => {
+  // 解析網址、接上祖先卡片；成功回傳祖先，失敗顯示錯誤並回傳 null
+  const attach = async (raw: string, shareIn = false): Promise<Ancestor | null> => {
     const value = pastedUrl(raw);
-    if (!value) return;
+    if (!value) return null;
     setLinkError(null);
     try {
       const resolved = await resolve.mutateAsync({ url: value, shareIn });
       setAncestor(resolved);
       setUrl('');
       void fillTitleFrom(resolved.title);
+      return resolved;
     } catch (e) {
       setLinkError(t(LINK_I18N_KEY[e instanceof LinkError ? e.code : 'unknown']));
+      return null;
     }
+  };
+
+  // 欄位裡出現完整網址（不管是打的、鍵盤貼上或長按貼上）就自動抓，不用再按「加上連結」。
+  // 停 0.5 秒再抓，避免打字途中一直送；同一個網址失敗過就不自動重試（按「新增」或「加上連結」時會再試）
+  const autoTried = useRef<string | null>(null);
+  useEffect(() => {
+    const value = autoAttachUrl(url);
+    if (!value || ancestor || value === autoTried.current) return;
+    const timer = window.setTimeout(() => {
+      autoTried.current = value;
+      void attach(url);
+    }, 500);
+    return () => window.clearTimeout(timer);
+    // attach 每次 render 都是新的，只跟著網址與是否已接上
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, ancestor]);
+
+  // 存檔或直接發紀錄前：輸入框裡還有沒接上的網址就先接上；接不上就停下來（錯誤已顯示），不默默丟掉網址。
+  // 回傳要用的祖先（沒有網址時是原本的）；undefined 表示要停下來
+  const settleLink = async (): Promise<Ancestor | null | undefined> => {
+    if (ancestor || url.trim() === '') return ancestor;
+    const resolved = await attach(url);
+    return resolved ?? undefined;
   };
 
   // 分享進來的網址：打開就解析一次
@@ -117,18 +143,20 @@ export function WishForm({
     if (!canSave) return;
     setSaving(true);
     try {
+      const linked = await settleLink();
+      if (linked === undefined) return;
       const wish = await addWish({
         id: wishId.current,
         title: title.trim(),
         note: note.trim() || null,
-        ancestorId: ancestor?.id,
+        ancestorId: linked?.id,
         sourceCookId: initial?.sourceCookId,
         sourceWishId: initial?.sourceWishId,
         shared,
         shareText: shareText.trim() || null,
       });
       track('wish.add', {
-        entry: initial?.sourceWishId ? 'friend_wish' : initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : ancestor ? 'link' : 'manual',
+        entry: initial?.sourceWishId ? 'friend_wish' : initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : linked ? 'link' : 'manual',
         shared,
       });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
@@ -157,8 +185,10 @@ export function WishForm({
   };
 
   // 先進 5a-0；換頁時面板會自己關掉
-  const record = () => {
-    void navigate('/record', { state: { from: { title: title.trim(), ancestor } } });
+  const record = async () => {
+    const linked = await settleLink();
+    if (linked === undefined) return;
+    void navigate('/record', { state: { from: { title: title.trim(), ancestor: linked } } });
   };
 
   return (
@@ -238,7 +268,7 @@ export function WishForm({
           {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
         </Button>
         {withRecord && (
-          <Button variant="secondary" disabled={saving || resolve.isPending} onClick={record}>
+          <Button variant="secondary" disabled={saving || resolve.isPending} onClick={() => void record()}>
             {t('wish.recordInstead')}
           </Button>
         )}
