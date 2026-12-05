@@ -45,6 +45,7 @@ import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
+import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { useShareCook } from '../../share/useShareCook.ts';
 import { startAgain } from './HistoryPage.tsx';
@@ -80,7 +81,7 @@ export function OwnCookPage() {
   };
 
   if (cookQuery.isError) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('cook.loadError')}</p>;
-  if (cookQuery.isPending) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (cookQuery.isPending) return <CookLoading />;
   if (!cook || cook.deleted_at || cook.purged_at) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('cook.gone')}</p>;
   if (cook.status === 'draft') return <Navigate to={`/record/${id}`} replace />;
 
@@ -228,6 +229,16 @@ export function hintToPhotos(hint: PhotoHint | undefined): CarouselPhoto[] {
 // 滿版照片輪播：高度依第一張的比例，最高到寬度的 1.25 倍（4:5）；照片不裁切（17 第七節）。
 // 照片框一開始就照資料庫的長寬留好（還沒有資料時用動態量到的比例），先放 400px 的縮圖模糊顯示，大圖到了再淡入，
 // 所以照片晚到也不會把下面的內容往下推。
+// 紀錄還在讀的時候：留著返回列，下面是照片與文字的骨架
+export function CookLoading() {
+  return (
+    <section className="pb-28">
+      <TopBar />
+      <CookSkeleton />
+    </section>
+  );
+}
+
 export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   const urls = usePhotoUrls(photos.flatMap((p) => [p.feed_path, p.thumb_path]));
   const [index, setIndex] = useState(0);

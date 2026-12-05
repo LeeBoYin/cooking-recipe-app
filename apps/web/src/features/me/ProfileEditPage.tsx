@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
+import { ProfileEditSkeleton } from '../../ui/Skeleton.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
@@ -37,7 +38,7 @@ export function ProfileEditPage() {
     return <SubPage title={t('me.edit.title')}><p role="alert" className="text-caption text-error">{t('me.loadError')}</p></SubPage>;
   }
   if (!identity.data) {
-    return <SubPage title={t('me.edit.title')}><p className="text-caption text-ink-muted">{t('common.loading')}</p></SubPage>;
+    return <SubPage title={t('me.edit.title')}><ProfileEditSkeleton /></SubPage>;
   }
 
   const name = draft ?? identity.data.display_name;

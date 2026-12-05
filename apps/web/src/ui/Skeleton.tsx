@@ -58,8 +58,8 @@ export function DishGridSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-// 一列一筆的列表（想做、草稿）；thumb 有值時左邊多一塊縮圖
-export function RowsSkeleton({ count = 4, thumb = false }: { count?: number; thumb?: boolean }) {
+// 一列一筆的列表（想做、草稿、垃圾桶）；thumb 有值時左邊多一塊縮圖，short 是較矮的一列
+export function RowsSkeleton({ count = 4, thumb = false, short = false }: { count?: number; thumb?: boolean; short?: boolean }) {
   return (
     <Busy className="flex flex-col gap-3">
       {Array.from({ length: count }, (_, i) =>
@@ -72,9 +72,67 @@ export function RowsSkeleton({ count = 4, thumb = false }: { count?: number; thu
             </span>
           </div>
         ) : (
-          <Block key={i} className="h-24 rounded-card" />
+          <Block key={i} className={`${short ? 'h-16' : 'h-24'} rounded-card`} />
         ),
       )}
+    </Busy>
+  );
+}
+
+// 「我」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友代號一行、好友區塊的標題與列表。
+// 外框尺寸和 MePage 的頂端列一致，資料回來時版面不跳動
+export function MeSkeleton() {
+  return (
+    <Busy className="flex flex-col gap-3.5">
+      <div className="flex h-[calc(16px+env(safe-area-inset-top)+72px+4px)] items-center gap-3.5 px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1">
+        <Block className="size-[72px] shrink-0 rounded-full" />
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
+          <Block className="h-5 w-2/5 rounded-tag" />
+          <Block className="h-4 w-3/5 rounded-tag" />
+        </span>
+      </div>
+      <Block className="h-4 w-1/2 rounded-tag" />
+      <div className="mt-1 flex items-center justify-between gap-3">
+        <Block className="h-6 w-16 rounded-tag" />
+        <Block className="h-9 w-24 rounded-card" />
+      </div>
+      <RowsSkeleton thumb count={3} />
+    </Busy>
+  );
+}
+
+// 編輯個人資料：置中的頭像、暱稱與自我介紹兩個欄位、儲存鈕
+export function ProfileEditSkeleton() {
+  return (
+    <Busy className="flex flex-col gap-3.5">
+      <Block className="mx-auto size-[72px] rounded-full" />
+      <Block className="h-14 rounded-card" />
+      <Block className="h-24 rounded-card" />
+      <Block className="h-12 rounded-card" />
+    </Busy>
+  );
+}
+
+// 邀請朋友：剩餘名額一行、兩個邀請名額、建立邀請的按鈕
+export function InviteSkeleton() {
+  return (
+    <Busy className="flex flex-col gap-3">
+      <Block className="h-4 w-1/2 rounded-tag" />
+      <Block className="h-14 rounded-card" />
+      <Block className="h-14 rounded-card" />
+      <Block className="h-12 rounded-card" />
+    </Busy>
+  );
+}
+
+// 一筆紀錄頁：滿版的方形照片、菜名、兩行文字。頂端的返回列由呼叫的地方自己放
+export function CookSkeleton() {
+  return (
+    <Busy className="flex flex-col gap-3">
+      <Block className="-mx-4 aspect-square" />
+      <Block className="h-6 w-2/5 rounded-tag" />
+      <Block className="h-4 w-full rounded-tag" />
+      <Block className="h-4 w-3/5 rounded-tag" />
     </Busy>
   );
 }

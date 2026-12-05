@@ -8,6 +8,7 @@ import { formatDate, t } from '../../i18n/index.ts';
 import { shareOrCopy } from '../../share/shareLink.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
+import { InviteSkeleton } from '../../ui/Skeleton.tsx';
 import { FRIENDS_KEY } from '../friends/queries.ts';
 import { PersonCard } from '../friends/PersonCard.tsx';
 import { Avatar } from '../me/Avatar.tsx';
@@ -58,7 +59,7 @@ export function InviteSection() {
   if (invites.isError) {
     return <p role="alert" className="m-0 text-caption text-error">{t('inviteFriends.loadError')}</p>;
   }
-  if (!data) return <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
+  if (!data) return <InviteSkeleton />;
 
   const hasQuota = data.quota - data.slots.length > 0;
   return (

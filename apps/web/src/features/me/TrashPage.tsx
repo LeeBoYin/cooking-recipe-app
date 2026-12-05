@@ -6,6 +6,7 @@ import { listWishes, restoreWish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
+import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { dayLabelFromTimestamp } from '../mine/model.ts';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -56,7 +57,7 @@ export function TrashPage() {
       {failed ? (
         <p role="alert" className="m-0 text-caption text-error">{t('trash.loadError')}</p>
       ) : !ready ? (
-        <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
+        <RowsSkeleton short />
       ) : items.length === 0 ? (
         <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('trash.empty')}</p>
       ) : (

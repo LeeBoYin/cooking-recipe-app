@@ -3,8 +3,7 @@ import { useParams } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { getCook, getCookPhotos } from '../../data/cooks.ts';
 import { getPhotoHint } from '../../data/photoHints.ts';
-import { t } from '../../i18n/index.ts';
-import { Carousel, OwnCookPage, hintToPhotos } from '../mine/CookPage.tsx';
+import { Carousel, CookLoading, OwnCookPage, hintToPhotos } from '../mine/CookPage.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { FriendCookPage } from './FriendCookPage.tsx';
 
@@ -18,7 +17,7 @@ export function CookRoute() {
   const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: id !== '' });
   if (cook.isPending || photos.isPending) {
     const hint = getPhotoHint(id);
-    if (!hint) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('common.loading')}</p>;
+    if (!hint) return <CookLoading />;
     return (
       <section className="pb-28">
         <TopBar title={hint.title} />
