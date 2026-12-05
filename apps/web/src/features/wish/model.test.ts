@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterWishes, pastedUrl, sharedUrl, wishDateParts } from './model.ts';
+import { autoAttachUrl, filterWishes, pastedUrl, sharedUrl, wishDateParts } from './model.ts';
 
 describe('sharedUrl', () => {
   it('url 欄位是網址就直接用', () => {
@@ -44,4 +44,16 @@ describe('wishDateParts', () => {
   const now = new Date(2026, 11, 4);
   it('今年只有月日', () => expect(wishDateParts(new Date(2026, 11, 1), now)).toEqual({ month: 12, day: 1 }));
   it('往年加年份', () => expect(wishDateParts(new Date(2025, 0, 9), now)).toEqual({ year: 2025, month: 1, day: 9 }));
+});
+
+describe('autoAttachUrl', () => {
+  it('有完整網址才自動抓（含 YouTube 短網址與追蹤參數）', () => {
+    expect(autoAttachUrl('https://youtu.be/-_WPJZOfQAk?si=f2Qf7IOn6Z4xvuMX')).toBe('https://youtu.be/-_WPJZOfQAk?si=f2Qf7IOn6Z4xvuMX');
+    expect(autoAttachUrl(' 看這個 https://example.com/a ')).toBe('https://example.com/a');
+  });
+  it('還在打字、只打網域或空白都不抓', () => {
+    expect(autoAttachUrl('')).toBeNull();
+    expect(autoAttachUrl('http')).toBeNull();
+    expect(autoAttachUrl('youtube.com/watch?v=x')).toBeNull();
+  });
 });

@@ -25,6 +25,11 @@ export function pastedUrl(raw: string): string {
   return extractFirstUrl(text) ?? text;
 }
 
+// 網址欄位裡已經有完整的網址（http/https 開頭）時才自動抓連結卡；還在打字、只打了網域都不抓
+export function autoAttachUrl(raw: string): string | null {
+  return extractFirstUrl(raw.trim());
+}
+
 // ── 想做清單的篩選（只是畫面偏好，記在手機）──
 export type WishFilter = 'all' | 'todo' | 'done';
 const FILTER_KEY = 'wish-filter';
