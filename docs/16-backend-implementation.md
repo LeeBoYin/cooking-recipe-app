@@ -66,7 +66,7 @@
 |-------|------|--------------|------|
 | `user_profiles` | `user_id` | `auth.users`（連動） | 一 |
 | `user_identities` | `user_id` | `auth.users`（連動） | 一 |
-| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位；`feed_order`（`related`、`time`，預設 `related`）是 `text`＋`CHECK`，本人可以直接改；`suggest_me`、`show_suggestions`（`boolean`，預設都是 `true`）本人可以直接改 |
+| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位；`feed_order`（`related`、`time`，預設 `time`）是 `text`＋`CHECK`，本人可以直接改；`suggest_me`、`show_suggestions`（`boolean`，預設都是 `true`）本人可以直接改 |
 | `entitlements` | `user_id` | `auth.users`（連動） | 一。本人只能讀，寫入只經註冊與 `admin_set_user_plan` |
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |

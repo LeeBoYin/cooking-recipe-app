@@ -421,7 +421,7 @@ interface UserIdentity {
 interface UserSettings extends UserEntity {
   timezone: string;                   // IANA 時區，例 'Asia/Taipei'；註冊時取手機的時區，可以改。做菜的日期、「今天」都以它判斷，所以住國外的人照當地的日期
   defaultVisibility: Visibility;      // 發紀錄的預設，預設 'friends'
-  feedOrder: 'related' | 'time';      // 動態的排序：跟我有關的先（預設）／照時間
+  feedOrder: 'related' | 'time';      // 動態的排序：照時間（預設）／跟我有關的先
   suggestMe: boolean;                 // 讓朋友的朋友在「可能認識的人」找到我，也能直接送好友邀請給我；預設 true。關掉時，好友代號照樣可以加我
   showSuggestions: boolean;           // 顯示「可能認識的人」給我（好友區塊的清單、歡迎卡片上的「加好友」）；預設 true
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true

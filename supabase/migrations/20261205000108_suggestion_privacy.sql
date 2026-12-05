@@ -6,12 +6,17 @@
 --   3. send_friend_request：對方關掉「找到我」時什麼都不做，畫面照常顯示「已送出」（和被刪除邀請一樣，不讓人知道被擋）；
 --      好友代號與好友連結不受影響
 --   4. feed_page：歡迎卡片的 relation 多一個 unavailable（任一方關掉就不顯示「你也認識他嗎？／加好友」）
+--   5. 動態的排序預設改成 'time'（照時間）：只改欄位的預設值與 feed_page 找不到設定時的備用值，
+--      已經有的帳號維持他們現在存的值，不動現有資料
 
 alter table public.user_settings
   add column suggest_me boolean not null default true,
   add column show_suggestions boolean not null default true;
 
 grant update (suggest_me, show_suggestions) on public.user_settings to authenticated;
+
+-- 新帳號的動態排序預設照時間；舊帳號的值不動
+alter table public.user_settings alter column feed_order set default 'time';
 
 ---------------------------------------------------------------------------
 -- 2. 可能認識的人
@@ -160,7 +165,7 @@ as $$
 declare
   v_user uuid := private.require_active_user();
   v_limit integer := least(greatest(coalesce(p_limit, 20), 1), 50);
-  v_order text := coalesce((select s.feed_order from public.user_settings s where s.user_id = v_user), 'related');
+  v_order text := coalesce((select s.feed_order from public.user_settings s where s.user_id = v_user), 'time');
 begin
   if (p_before_published_at is null) <> (p_before_id is null) then
     raise exception 'invalid_cursor' using errcode = '22023';

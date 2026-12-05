@@ -104,7 +104,7 @@ export function SettingsPage() {
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
-  const feedOrder = s?.feed_order === 'time' ? 'time' : 'related';
+  const feedOrder = s?.feed_order === 'related' ? 'related' : 'time';
   const suggestMe = s?.suggest_me !== false;
   const showSuggestions = s?.show_suggestions !== false;
   const suggestOff = Number(!suggestMe) + Number(!showSuggestions);
@@ -139,7 +139,7 @@ export function SettingsPage() {
               update.mutate({ feed_order: id });
               track('settings.changed', { key: 'feed_order' });
             }}
-            items={(['related', 'time'] as const).map((id) => ({ id, label: t(`settings.feedOrder.${id}`) }))}
+            items={(['time', 'related'] as const).map((id) => ({ id, label: t(`settings.feedOrder.${id}`) }))}
           />
           <p className="m-0 text-small text-ink-muted">{t(`settings.feedOrder.hint.${feedOrder}`)}</p>
         </div>
