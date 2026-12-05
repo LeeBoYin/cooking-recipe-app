@@ -28,6 +28,8 @@ export interface AddWishInput {
   dishId?: string;
   // 從朋友的哪一筆紀錄收進來
   sourceCookId?: string;
+  // 從朋友的哪一則分享的想做按「我也想做」收進來
+  sourceWishId?: string;
   // 同時分享到動態，與動態的話（分享時才用）
   shared?: boolean;
   shareText?: string | null;
@@ -41,6 +43,7 @@ export async function addWish(input: AddWishInput): Promise<Wish> {
     p_ancestor_id: input.ancestorId,
     p_dish_id: input.dishId,
     p_source_cook_id: input.sourceCookId,
+    p_source_wish_id: input.sourceWishId,
     p_shared: input.shared ?? false,
     p_share_text: input.shared ? (input.shareText ?? undefined) : undefined,
   });
@@ -139,4 +142,71 @@ export async function updateWishNote(id: string, note: string | null): Promise<W
 export async function loadWishSourceRef(cookId: string): Promise<WishCookRef | null> {
   const userId = await currentUserId();
   return (await loadCookRefs([cookId], userId)).get(cookId) ?? null;
+}
+
+// 「也想做」「做過」的名單（02 C〈誰也想做、誰做過〉）：由資料庫照可見範圍與身分規則回傳，不含自己，也不含備註。
+// 動態與清單上只有人數與一位的名字（WishCompanionSummary），點了才讀這份名單
+export interface WishCompanion {
+  kind: 'also' | 'cooked';
+  // 看不到身分的人（level 是 anonymous）沒有 userId 與名字
+  level: 'self' | 'named' | 'anonymous';
+  userId: string | null;
+  name: string | null;
+  // 做過的人：看得到的那筆紀錄；只標成做過了的沒有
+  cookId: string | null;
+}
+
+export interface WishCompanionSummary {
+  alsoCount: number;
+  alsoName: string | null;
+  // 最多三位看得到身分的人，疊頭像用
+  alsoUserIds: string[];
+  cookedCount: number;
+  cookedName: string | null;
+  cookedUserIds: string[];
+  // 自己已經有同一則（網址相同、或已經從這則按過）沒刪除的想做
+  alreadyMine: boolean;
+}
+
+export const NO_COMPANIONS: WishCompanionSummary = {
+  alsoCount: 0,
+  alsoName: null,
+  alsoUserIds: [],
+  cookedCount: 0,
+  cookedName: null,
+  cookedUserIds: [],
+  alreadyMine: false,
+};
+
+// 動態與單一動態頁的 wish 欄位帶來的人數與名字；舊的回傳沒有這些欄位時當作沒有人
+export function toCompanionSummary(w: {
+  also_count?: number;
+  also_name?: string | null;
+  also_user_ids?: string[];
+  cooked_count?: number;
+  cooked_name?: string | null;
+  cooked_user_ids?: string[];
+  already_mine?: boolean;
+}): WishCompanionSummary {
+  return {
+    alsoCount: w.also_count ?? 0,
+    alsoName: w.also_name ?? null,
+    alsoUserIds: w.also_user_ids ?? [],
+    cookedCount: w.cooked_count ?? 0,
+    cookedName: w.cooked_name ?? null,
+    cookedUserIds: w.cooked_user_ids ?? [],
+    alreadyMine: w.already_mine ?? false,
+  };
+}
+
+export async function loadWishCompanions(wishId: string): Promise<WishCompanion[]> {
+  const { data, error } = await supabase().rpc('wish_companions', { p_wish_id: wishId });
+  if (error) throw toCookError(error);
+  return data.map((r) => ({
+    kind: r.kind as WishCompanion['kind'],
+    level: r.level as WishCompanion['level'],
+    userId: r.user_id ?? null,
+    name: r.display_name ?? null,
+    cookId: r.cook_id ?? null,
+  }));
 }

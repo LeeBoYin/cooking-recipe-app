@@ -35,7 +35,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
   const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
   let title: string;
   switch (p.type) {
-    case 'wish_your_cook': title = `${w}想做你的${dish}`; break;
+    case 'wish_your_cook': title = p.post_kind === 'wish' ? `${w}也想做${dish}` : `${w}想做你的${dish}`; break;
     case 'continued_your_cook': title = `${w}做了你的${dish}`; break;
     case 'adopted_your_cook': title = `${w}也做了你的${dish}`; break;
     case 'comment': title = `${w}在你的${dish}留言`; break;

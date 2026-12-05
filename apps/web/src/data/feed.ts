@@ -1,6 +1,7 @@
 // 動態（02 G）：feed_page 一頁一頁取，依 kind 分開。權限與排序都在資料庫，這裡只負責呼叫與轉換。
 import { supabase } from './supabase.ts';
 import type { Ancestor } from './links.ts';
+import { toCompanionSummary, type WishCompanionSummary } from './wishes.ts';
 
 export const FEED_PAGE_SIZE = 20;
 
@@ -37,6 +38,8 @@ export interface FeedWishItem extends FeedBase {
   sourceCookId: string | null;
   // 做出來了：那一筆紀錄（看得到才有）
   cooked: { cookId: string; title: string } | null;
+  // 「也想做」「做過」的人數與名字、自己是否已經有同一則
+  companions: WishCompanionSummary;
 }
 
 // 歡迎新朋友：作者是新朋友，relation 是看的人和新朋友的關係
@@ -80,6 +83,13 @@ interface WishPayload {
   cooked_cook_id: string | null;
   cooked_title: string | null;
   source_cook_id?: string | null;
+  also_count?: number;
+  also_name?: string | null;
+  also_user_ids?: string[];
+  cooked_count?: number;
+  cooked_name?: string | null;
+  cooked_user_ids?: string[];
+  already_mine?: boolean;
 }
 
 interface WelcomePayload {
@@ -97,6 +107,7 @@ function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
     ancestor: w.ancestor,
     sourceCookId: w.ancestor ? null : (w.source_cook_id ?? null),
     cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
+    companions: toCompanionSummary(w),
   };
 }
 

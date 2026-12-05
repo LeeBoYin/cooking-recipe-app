@@ -28,9 +28,10 @@ export function notificationPath(n: NotificationTargetInput): string {
     case 'friend_request':
     case 'invitee_joined':
       return '/me#friends';
-    // 有人想做你的菜：你被想做的那一筆紀錄
+    // 有人想做你的菜：你被想做的那一筆紀錄；有人在你分享的想做按「我也想做」：那則想做的單一動態頁
     case 'wish_your_cook':
-      return n.postId ? `/cook/${n.postId}` : '/';
+      if (!n.postId) return '/';
+      return n.postKind === 'wish' ? `/post/${n.postId}` : `/cook/${n.postId}`;
     // 有人接著做：朋友新做的那一筆；舊通知沒有時退回自己被接著做的那一筆
     case 'continued_your_cook':
     case 'adopted_your_cook': {

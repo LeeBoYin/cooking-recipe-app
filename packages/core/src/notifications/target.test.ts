@@ -11,6 +11,9 @@ describe('通知點了去哪裡', () => {
   it('有人想做你的菜：你被想做的那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'wish_your_cook' })).toBe('/cook/p1');
   });
+  it('有人在你分享的想做按「我也想做」：那則想做的單一動態頁', () => {
+    expect(notificationPath({ ...base, type: 'wish_your_cook', postKind: 'wish' })).toBe('/post/p1');
+  });
   it('接著做、也做了：朋友新做的那一筆；舊通知退回 postId', () => {
     expect(notificationPath({ ...base, type: 'continued_your_cook', targetCookId: 'c9' })).toBe('/cook/c9');
     expect(notificationPath({ ...base, type: 'adopted_your_cook', targetCookId: 'c9' })).toBe('/cook/c9');

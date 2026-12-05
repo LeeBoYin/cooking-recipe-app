@@ -22,6 +22,8 @@ import { useToast } from '../shell/Toast.tsx';
 import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from '../wish/SourceCookCard.tsx';
+import { WishCompanionLines } from '../wish/WishCompanions.tsx';
+import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { CommentsSheet } from '../social/Comments.tsx';
@@ -45,14 +47,14 @@ export function FeedCard({ item, urls, inPage }: { item: FeedItem; urls: Urls; i
 }
 
 // 卡片底下的反應列；留言數與最新一則留言（分享的想做才顯示預覽）點了都開留言面板
-function CardSocial({ item, preview, inPage }: { item: FeedItem; preview?: boolean; inPage?: boolean }) {
+function CardSocial({ item, preview, inPage, extra }: { item: FeedItem; preview?: boolean; inPage?: boolean; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const social = usePostSocial(item.postId);
   const latest = social.data?.latestComment;
-  if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} />;
+  if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} extra={extra} />;
   return (
     <>
-      <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} />
+      <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} extra={extra} />
       {preview && latest && (
         <button type="button" onClick={() => setOpen(true)} className="min-w-0 border-0 bg-transparent p-0 text-left text-caption text-ink-muted">
           <LatestComment userId={latest.userId} text={latest.text} />
@@ -140,7 +142,8 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
           {t('feed.wish.cooked')}
         </Link>
       )}
-      <CardSocial item={item} preview inPage={inPage} />
+      <WishCompanionLines wishId={item.postId} summary={item.companions} />
+      <CardSocial item={item} preview inPage={inPage} extra={self ? undefined : <AlsoWishButton item={item} />} />
       {menu && (
         <WishMenuSheet
           wishId={item.postId}
@@ -150,6 +153,34 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
       )}
       {edit && <WishTextSheet wishId={item.postId} initial={item.shareText ?? ''} onClose={() => setEdit(false)} />}
     </article>
+  );
+}
+
+// 反應列最右邊的「我也想做」（17 畫面 1）：打開收進想做的面板，帶入菜名、網址（祖先）或來源紀錄，並記下是從這則來的；
+// 自己已經有同一則時換成「已在想做」，點了到想做分頁。自己的想做動態不顯示
+function AlsoWishButton({ item }: { item: FeedWishItem }) {
+  const [open, setOpen] = useState(false);
+  const className =
+    'grid h-8 shrink-0 place-items-center rounded-full border border-solid border-brand bg-transparent px-3 text-small font-bold text-brand no-underline';
+  return (
+    <span className="grid h-11 shrink-0 place-items-center">
+      {item.companions.alreadyMine ? (
+        <Link to="/wishes" className={className}>{t('feed.wish.alreadyMine')}</Link>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className={className}>{t('feed.wish.also')}</button>
+      )}
+      {open && (
+        <WishSheet
+          initial={{
+            title: item.title,
+            ancestor: item.ancestor ?? undefined,
+            sourceCookId: item.ancestor ? undefined : (item.sourceCookId ?? undefined),
+            sourceWishId: item.postId,
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </span>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { REACTION_EMOJI, REACTION_KINDS, pinnedReaction, type ReactionKind } from '@zhusha/core';
 import { loadOnePostSocial, toggleReaction, type PostSocial } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
@@ -41,10 +41,13 @@ export function ReactionBar({
   postId,
   postKind,
   onOpenComments,
+  extra,
 }: {
   postId: string;
   postKind: PostKind;
   onOpenComments: () => void;
+  // 最右邊多一顆按鈕（朋友分享的想做的「我也想做」）
+  extra?: ReactNode;
 }) {
   const social = usePostSocial(postId);
   const toast = useToast();
@@ -142,6 +145,7 @@ export function ReactionBar({
         <Icon name="comment" size={18} />
         {count > 0 ? t('social.comments', { n: count }) : t('social.commentsZero')}
       </button>
+      {extra}
       {reactors && <ReactorsSheet postId={postId} onClose={() => setReactors(false)} />}
       {sheet && (
         <ReactionSheet

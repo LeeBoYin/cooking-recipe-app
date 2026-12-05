@@ -25,6 +25,9 @@ export interface WishInitial {
   title?: string;
   // 從朋友的哪一筆紀錄收進來
   sourceCookId?: string;
+  // 從朋友的哪一則分享的想做按「我也想做」收進來；有網址的帶入同一個祖先
+  sourceWishId?: string;
+  ancestor?: Ancestor;
 }
 
 // 收進想做的表單（02 C、D；17 畫面 3）：備註只有自己看得到；「同時分享到動態」預設打勾，勾著時多一格「動態的話」，朋友看到的是這一段。
@@ -53,7 +56,7 @@ export function WishForm({
   const shareTextMax = useTextLimit('wish_share_text');
   const wishId = useRef(newId());
   const [url, setUrl] = useState(initialUrl ?? '');
-  const [ancestor, setAncestor] = useState<Ancestor | null>(null);
+  const [ancestor, setAncestor] = useState<Ancestor | null>(initial?.ancestor ?? null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [note, setNote] = useState('');
@@ -120,14 +123,20 @@ export function WishForm({
         note: note.trim() || null,
         ancestorId: ancestor?.id,
         sourceCookId: initial?.sourceCookId,
+        sourceWishId: initial?.sourceWishId,
         shared,
         shareText: shareText.trim() || null,
       });
       track('wish.add', {
-        entry: initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : ancestor ? 'link' : 'manual',
+        entry: initial?.sourceWishId ? 'friend_wish' : initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : ancestor ? 'link' : 'manual',
         shared,
       });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      // 從朋友的想做按「我也想做」：動態上的按鈕要換成「已在想做」、人數也變了
+      if (initial?.sourceWishId) {
+        void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+        void queryClient.invalidateQueries({ queryKey: ['post-card'] });
+      }
       if (shared) void requestPushAsk('wish_shared');
       onSaved();
       toast(t(adding ? 'wish.add.saved' : 'wish.saved'), {
