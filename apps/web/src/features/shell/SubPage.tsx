@@ -25,7 +25,7 @@ export function TopBar({
   return (
     <div
       inert={hidden}
-      className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center gap-2 bg-bg/85 px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 backdrop-blur-md ${hidden ? '-translate-y-full' : ''} ${className}`}
+      className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center gap-2 bg-bg/85 px-4 pt-[calc(10px+env(safe-area-inset-top))] pb-2.5 backdrop-blur-md ${hidden ? '-translate-y-full' : ''} ${className}`}
     >
       <button
         type="button"

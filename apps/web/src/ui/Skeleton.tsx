@@ -144,7 +144,8 @@ export function CookSkeleton() {
 export function AppLoadingScreen() {
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))]">
-      <div className="flex h-11 items-center">
+      {/* 和動態的頂端列一樣：上內距 10px（外框留 16px，往上拉 6px），字標在 64px 高的列裡上下置中 */}
+      <div className="-mt-1.5 flex h-11 items-center">
         <Wordmark label={t('wordmark.label')} />
       </div>
       <FeedSkeleton />
