@@ -215,6 +215,7 @@ interface Wish extends UserEntity {
   dishId?: string;                    // 從一道菜的頁面收進來時直接有；其他由來源的版本帶入
   sourceCookId?: string;              // 從朋友的哪一筆紀錄收進來（階段二）
   ancestorId?: string;                // 從哪個網址收進來
+  sourceWishId?: string;              // 從朋友的哪一則想做按「我也想做」收進來（階段二）；那則刪除後清空
   sharedToFeed: boolean;              // 「同時分享到動態」，預設讀 UserSettings.shareWishByDefault（預設 true）
   cookedCookId?: string;              // 做出來了：從這則想做發佈的那一筆（階段二的「做出來了」）
   doneAt?: Instant;                   // 「先標成做過了」的時間；還沒寫紀錄也算做過了。之後寫出來時 cookedCookId 補上，doneAt 保留
@@ -226,6 +227,7 @@ interface Wish extends UserEntity {
 - 分享出去的想做會有一筆 `Post`，可以按反應、留言（階段二）。沒分享的永遠只有自己看得到，也不通知來源紀錄的作者。
 - **備註與動態的話分開**：`note` 永遠只有本人讀得到；朋友看到的是 `shareText`。所以想做這張表只有本人能讀，朋友經資料庫函式拿動態需要的欄位（菜名、動態的話、祖先、做出來的紀錄），不經過 `note`。
 - 想做的場地是想做的人自己：看得到的是他的朋友。
+- **同一則想做**（「也想做」「做過」用）：`ancestorId` 相同，或 `sourceWishId` 指向它。只有網址相同才跨人比對；沒有網址的只看 `sourceWishId`，不用菜名或 `dishId` 比，因為同一道菜有很多種做法。「也想做」只算已分享的；名單由資料庫函式照可見範圍與身分規則回傳，不經過 `note`。
 
 ### TryLater — 下次試試（階段三）
 
