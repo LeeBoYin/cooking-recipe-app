@@ -13,8 +13,8 @@ function Busy({ className = '', children }: { className?: string; children: Reac
 }
 
 // 動態的卡片：頭像＋名字＋日期、方形照片、菜名、兩行摘要
-// 動態的每一則：往左右延伸到畫面邊緣（抵掉頁面的 16px 內距），和上一則之間一條全寬的 surface-2 細線（比 line 淡），上下各留 20px
-export const FEED_ITEM = '-mx-4 border-0 border-t border-solid border-surface-2 px-4 py-5 first:border-t-0 first:pt-0';
+// 動態的每一則：往左右延伸到畫面邊緣（抵掉頁面的 16px 內距），和上一則之間一條全寬的 surface-2 細線（比 line 淡），上下各留 16px（和左右的內距一樣）
+export const FEED_ITEM = '-mx-4 border-0 border-t border-solid border-surface-2 px-4 py-4 first:border-t-0 first:pt-0';
 
 export function FeedSkeleton({ count = 2 }: { count?: number }) {
   return (

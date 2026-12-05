@@ -17,6 +17,7 @@
     "db:stop": "supabase stop",
     "db:reset": "pnpm db:dict && supabase db reset",
     "db:test": "supabase test db",
+    "db:fake": "python3 scripts/seed-fake-cooks.py",
     "gen:types": "supabase gen types typescript > packages/shared-types/src/database.ts",
     "check:dishes": "node scripts/check-dishes.ts",
     "eval:organize": "deno run --no-lock --no-config --allow-read=evals,packages,supabase --allow-env --allow-net=api.anthropic.com evals/organize-cook/run.ts",

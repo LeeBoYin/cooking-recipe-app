@@ -101,6 +101,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 建置 | `pnpm build` |
 | 本機資料庫：啟動／停止／重建 | `pnpm db:start`、`pnpm db:stop`、`pnpm db:reset`（重建時匯入字典，並套用 `supabase/seed.sql` 建一個本機開發帳號） |
 | 改了字典檔後重新匯入本機 | `pnpm db:dict` 產生 SQL，再 `pnpm db:reset` |
+| 本機的假資料（阿美、阿傑兩個好友和 12 筆料理紀錄，可以重跑；要 `cwebp`） | `pnpm db:fake` |
 | 資料庫的權限測試（pgTAP） | `pnpm db:test`；測試放在 `supabase/tests/` |
 | 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
 | 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |

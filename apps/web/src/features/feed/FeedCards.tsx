@@ -95,8 +95,11 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
         className="flex flex-col gap-2 text-ink no-underline"
       >
-        <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
-        {item.fromWish && <span className="text-small text-ink-muted">{t('feed.wish.cookedFrom')}</span>}
+        {/* 頭像列和下面的內容空 16px（卡片的 gap-2 加 mb-2），和細線到頭像、左右內距一樣 */}
+        <span className="mb-2 flex flex-col gap-1">
+          <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
+          {item.fromWish && <span className="text-small text-ink-muted">{t('feed.wish.cookedFrom')}</span>}
+        </span>
         <PhotoSwiper photos={item.photos} urls={urls} />
         <span className="break-words">
           <b className="text-card-title">{item.title}</b>
@@ -121,7 +124,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   const hideAlso = self || sourceRef.data?.mine === true;
   return (
     <article className="flex flex-col gap-2">
-      <span className="flex items-center">
+      <span className="mb-2 flex items-center">
         <span className="min-w-0 flex-1">
           <AuthorRow item={item}>
             <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
@@ -132,7 +135,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
             type="button"
             aria-label={t('feed.wish.more')}
             onClick={() => setMenu(true)}
-            className="grid size-10 shrink-0 place-items-center border-0 bg-transparent text-ink"
+            className="-my-0.5 grid size-10 shrink-0 place-items-center border-0 bg-transparent text-ink"
           >
             <Icon name="more" size={20} />
           </button>
@@ -280,7 +283,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
     : t('feed.welcome.other', { name: item.authorName, inviter: item.inviterName });
   return (
     <article className="flex flex-col gap-2">
-      <span className="flex items-center gap-2">
+      <span className="mb-2 flex items-center gap-2">
         <button
           type="button"
           disabled={self}
@@ -296,7 +299,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
             type="button"
             aria-label={t('feed.welcome.more')}
             onClick={() => setMenu(true)}
-            className="grid size-10 shrink-0 place-items-center border-0 bg-transparent text-ink"
+            className="-my-0.5 grid size-10 shrink-0 place-items-center border-0 bg-transparent text-ink"
           >
             <Icon name="more" size={20} />
           </button>
