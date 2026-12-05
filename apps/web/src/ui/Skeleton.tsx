@@ -13,13 +13,16 @@ function Busy({ className = '', children }: { className?: string; children: Reac
 }
 
 // 動態的卡片：頭像＋名字＋日期、方形照片、菜名、兩行摘要
+// 動態的每一則：往左右延伸到畫面邊緣（抵掉頁面的 16px 內距），和上一則之間一條全寬的 line 細線，上下各留 20px
+export const FEED_ITEM = '-mx-4 border-0 border-t border-solid border-line px-4 py-5 first:border-t-0 first:pt-0';
+
 export function FeedSkeleton({ count = 2 }: { count?: number }) {
   return (
-    <Busy className="flex flex-col gap-6 pt-2">
+    <Busy className="flex flex-col pt-2">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex flex-col gap-2">
+        <div key={i} className={`flex flex-col gap-2 ${FEED_ITEM}`}>
           <span className="flex items-center gap-2">
-            <Block className="size-[30px] rounded-full" />
+            <Block className="size-9 rounded-full" />
             <Block className="h-4 w-24 rounded-tag" />
           </span>
           <Block className="aspect-square w-full rounded-card" />

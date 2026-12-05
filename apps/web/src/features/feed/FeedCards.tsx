@@ -80,7 +80,7 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
   const avatar = useAvatar(item.authorId);
   return (
     <span className="flex items-center gap-2">
-      <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
+      <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
       <span className="min-w-0 flex-1 truncate text-list">{children}</span>
       <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
     </span>
@@ -287,7 +287,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
           onClick={() => setCard(true)}
           className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ink"
         >
-          <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
+          <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
           <span className="min-w-0 flex-1 text-list">{text}</span>
         </button>
         <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>

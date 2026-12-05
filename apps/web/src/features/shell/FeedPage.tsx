@@ -4,7 +4,7 @@ import { listFriends } from '../../data/friends.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
-import { FeedSkeleton } from '../../ui/Skeleton.tsx';
+import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
@@ -90,9 +90,10 @@ export function FeedPage() {
         />
       ) : (
         <div className="flex flex-col gap-6 pt-2">
-          <ul className="m-0 flex list-none flex-col gap-6 p-0">
+          {/* 一則一段：全寬細線隔開，線的上下各留 20px（17 畫面 1） */}
+          <ul className="m-0 flex list-none flex-col p-0">
             {items.map((item) => (
-              <li key={item.postId}>
+              <li key={item.postId} className={FEED_ITEM}>
                 <FeedCard item={item} urls={urls.data} />
               </li>
             ))}
