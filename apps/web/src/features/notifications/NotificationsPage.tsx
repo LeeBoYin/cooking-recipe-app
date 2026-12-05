@@ -26,7 +26,8 @@ export function notificationText(n: NotificationItem): string {
   // 歡迎卡片沒有菜名
   const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : 'notifications.thisDish');
   switch (n.type) {
-    case 'wish_your_cook': return t('notifications.wish_your_cook', { who, dish });
+    // 想做的動態有人按「我也想做」：post_kind 是 wish；有人想做你的紀錄：post_kind 是 cook
+    case 'wish_your_cook': return t(n.postKind === 'wish' ? 'notifications.wish_also' : 'notifications.wish_your_cook', { who, dish });
     case 'continued_your_cook': return t('notifications.continued_your_cook', { who, dish });
     case 'adopted_your_cook': return t('notifications.adopted_your_cook', { who, dish });
     case 'comment': return t('notifications.comment', { who, dish });

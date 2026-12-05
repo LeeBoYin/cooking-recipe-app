@@ -16,6 +16,7 @@ describe('通知文字', () => {
   it('各類通知的句子', () => {
     expect(notificationText(base)).toBe('阿傑在你的紅燒肉留言');
     expect(notificationText({ ...base, type: 'wish_your_cook' })).toBe('阿傑想做你的紅燒肉');
+    expect(notificationText({ ...base, type: 'wish_your_cook', postKind: 'wish', postTitle: '薑母鴨' })).toBe('阿傑也想做薑母鴨');
     expect(notificationText({ ...base, type: 'friend_request', postId: null, postTitle: null })).toBe('阿傑想加你好友');
     expect(notificationText({ ...base, postTitle: null })).toBe('阿傑在你的這道菜留言');
   });

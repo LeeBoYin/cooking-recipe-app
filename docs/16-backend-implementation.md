@@ -207,7 +207,7 @@
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
 | `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`p_source_wish_id`（階段二，選填：朋友已分享、看得到、不是自己的想做，否則 `source_invalid`；舊版 App 不送照常能存）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
-| `wish_companions` | 已登入的人 | 一則想做的「也想做」與「做過」名單（`p_wish_id`）：呼叫者要是作者或看得到這則分享的想做，否則回零列。同一則的定義、只算已分享、同一人只算一次見 05 Wish；名字照身分規則（朋友的朋友匿名、封鎖的不列），不含呼叫者自己；做過的帶看得到的那筆紀錄 ID。`feed_page`、`post_card` 的 `wish` 與想做清單只多回 `also_count`、`cooked_count` 與最多一位可以顯示的名字，名單點了才呼叫這個函式 | 二 |
+| `wish_companions` | 已登入的人 | 一則想做的「也想做」與「做過」名單（`p_wish_id`）：呼叫者要是作者或看得到這則分享的想做，否則回零列。同一則的定義、只算已分享、同一人只算一次見 05 Wish；名字照身分規則（朋友的朋友匿名、封鎖的不列），不含呼叫者自己；做過的帶看得到的那筆紀錄 ID。`feed_page`、`post_card` 的 `wish` 與想做清單只多回 `also_count`、`cooked_count`、各一位可以顯示的名字（`also_name`、`cooked_name`）、最多三位疊頭像用的 `also_user_ids`、`cooked_user_ids`，以及自己是否已有同一則（`already_mine`；網址相同或已從這則按過、沒刪除的想做，不管有沒有分享），名單點了才呼叫這個函式；一頁的人數由 `private.wish_social` 一次算完（內部的 `wish_group_pairs` 找同一則、`wish_companion_rows` 照可見範圍與身分規則列人） | 二 |
 | `set_wish_shared` | 本人 | 之後才分享、取消分享、改動態的話：`p_id`、`p_shared`、`p_share_text`（沒給就沿用原本的）；建立 `posts` 或把它改成 `private`，取消分享時動態的話保留；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `mark_wish_done`、`unmark_wish_done` | 本人 | 先標成做過了（寫入 `wishes.done_at`，已標過保留原時間）與復原；只能改自己、沒刪除的想做，否則 `wish_not_found` | 二 |

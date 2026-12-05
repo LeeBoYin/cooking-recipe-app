@@ -75,7 +75,7 @@ export const TRACK_EVENTS = {
   'link.pasted': { kind: e(LINK_KINDS), result: e(LINK_RESULTS), where: e(['cook', 'wish']) },
   'share_in.received': { kind: e(LINK_KINDS), result: e(LINK_RESULTS) },
   // 想做
-  'wish.add': { entry: e(['friend_cook', 'dish_page', 'share_in', 'link', 'manual']), shared: b },
+  'wish.add': { entry: e(['friend_cook', 'friend_wish', 'dish_page', 'share_in', 'link', 'manual']), shared: b },
   'wish.cooked': {},
   // 先標成做過了（還沒寫紀錄）
   'wish.marked_done': {},

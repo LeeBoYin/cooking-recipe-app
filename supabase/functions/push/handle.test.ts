@@ -35,6 +35,7 @@ Deno.test('文字：和通知中心一樣，且點了去對的地方', () => {
   assertEquals(buildMessage(prepared({ type: 'friend_request', actor_names: [], post_id: null, post_kind: null, post_title: null }), NID), {
     title: '一位朋友想加你好友', body: '', url: '/me#friends', tag: NID,
   });
+  assertEquals(buildMessage(prepared({ post_kind: 'wish', post_title: '薑母鴨' }), NID), { title: '小明也想做薑母鴨', body: '', url: '/post/p1', tag: NID });
   assertEquals(buildMessage(prepared({ type: 'unknown' }), NID), null);
 });
 
