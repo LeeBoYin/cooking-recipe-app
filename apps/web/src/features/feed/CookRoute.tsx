@@ -20,7 +20,7 @@ export function CookRoute() {
     if (!hint) return <CookLoading />;
     return (
       <section className="pb-28">
-        <TopBar title={hint.title} />
+        <TopBar className="" title={hint.title} />
         <Carousel photos={hintToPhotos(hint)} />
       </section>
     );

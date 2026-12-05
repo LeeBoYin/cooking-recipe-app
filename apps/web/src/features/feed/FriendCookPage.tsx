@@ -46,7 +46,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
 
   return (
     <section className="pb-28">
-      <TopBar
+      <TopBar className=""
         title={who ? t('cook.title', { name: who, dish: cook.title }) : cook.title}
         right={
           <button

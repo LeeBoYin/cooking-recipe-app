@@ -146,7 +146,7 @@ export function OwnCookPage() {
 
   return (
     <section className="pb-28">
-      <TopBar
+      <TopBar className=""
         title={name ? t('cook.title', { name, dish: cook.title }) : cook.title}
         right={
           <button
@@ -233,7 +233,7 @@ export function hintToPhotos(hint: PhotoHint | undefined): CarouselPhoto[] {
 export function CookLoading() {
   return (
     <section className="pb-28">
-      <TopBar />
+      <TopBar className="" />
       <CookSkeleton />
     </section>
   );
