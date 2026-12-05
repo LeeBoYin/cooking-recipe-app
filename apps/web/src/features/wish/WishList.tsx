@@ -153,7 +153,7 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
       {anc ? (
         <AncestorCard ancestor={anc} />
       ) : fromFriend ? (
-        <SourceCookCard cookId={fromFriend.id} authorName={fromFriend.authorName} thumbPath={fromFriend.thumb_path} />
+        <SourceCookCard cookRef={fromFriend} />
       ) : null}
       {wish.note && (
         <div className="flex gap-1.5">
