@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { photoRatio, rememberPhotoRatio } from '../../data/photoHints.ts';
+import { photoFrameRatio, photoRatio, rememberPhotoRatio } from '../../data/photoHints.ts';
 import { t } from '../../i18n/index.ts';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 
 // 照片橫向滑動：一次停一張（scroll-snap），只有一張時不能滑；右上角「1 / N」跟著目前這張。
-// 滿版（抵掉頁面左右的 16px 內距、沒有圓角），框的比例照第一張照片，最高到寬度的 1.25 倍（4:5），和一筆紀錄頁的輪播同一套規則；
-// 不知道長寬時先用正方形。照片不裁切：比框更長或更寬的照片完整縮小、置中（17〈不裁切照片本身〉）。
+// 滿版（抵掉頁面左右的 16px 內距、沒有圓角），框的比例照第一張照片，限制在 4:5～1.91:1，和一筆紀錄頁的輪播同一套規則；
+// 不知道長寬時先用正方形。每張照片都填滿框、置中裁掉超出的部分，不留白（17〈照片填滿框〉）。
 // touch-action: pan-x pan-y 讓直向捲動照常；兩指捏照片是放大（PinchZoomImage）。滑動結束的那一下不算點擊，不會誤進紀錄頁。
 export function PhotoSwiper({
   photos,
@@ -23,7 +23,7 @@ export function PhotoSwiper({
   const first = photos[0];
   const natural = first?.width && first.height ? first.width / first.height : (first && photoRatio(first.feed_path)) ?? 1;
   return (
-    <span className="relative -mx-4 block overflow-hidden bg-surface" style={{ aspectRatio: Math.max(natural, 0.8) }}>
+    <span className="relative -mx-4 block overflow-hidden bg-surface" style={{ aspectRatio: photoFrameRatio(natural) }}>
       <span
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -54,7 +54,7 @@ export function PhotoSwiper({
                 loading="lazy"
                 draggable={false}
                 onLoad={(e) => rememberPhotoRatio(path, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
-                className="size-full object-contain"
+                className="size-full object-cover"
               />}
           </span>
         ))}
