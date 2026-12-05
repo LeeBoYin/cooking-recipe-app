@@ -80,7 +80,7 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
   const avatar = useAvatar(item.authorId);
   return (
     <span className="flex items-center gap-2">
-      <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
+      <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
       <span className="min-w-0 flex-1 truncate text-list">{children}</span>
       <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
     </span>
@@ -97,7 +97,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       >
         <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
         {item.fromWish && <span className="text-small text-ink-muted">{t('feed.wish.cookedFrom')}</span>}
-        <PhotoSwiper paths={item.photos.map((p) => p.feed_path)} urls={urls} />
+        <PhotoSwiper photos={item.photos} urls={urls} />
         <span className="break-words">
           <b className="text-card-title">{item.title}</b>
           {item.subtitle && <span className="text-caption text-ink-muted">{`・${item.subtitle}`}</span>}
@@ -279,7 +279,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
     ? t('feed.welcome.self', { inviter: item.inviterName })
     : t('feed.welcome.other', { name: item.authorName, inviter: item.inviterName });
   return (
-    <article className="flex flex-col gap-2 rounded-card bg-surface p-3">
+    <article className="flex flex-col gap-2">
       <span className="flex items-center gap-2">
         <button
           type="button"
@@ -287,7 +287,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
           onClick={() => setCard(true)}
           className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ink"
         >
-          <Avatar photo={avatar.data} name={item.authorName || '?'} size={30} />
+          <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
           <span className="min-w-0 flex-1 text-list">{text}</span>
         </button>
         <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
