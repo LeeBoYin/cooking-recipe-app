@@ -71,12 +71,13 @@ export function TitleBlock({
 
   return (
     <div className="relative">
-      <div className="overflow-hidden rounded-card border border-solid border-line bg-surface">
+      {/* 菜名與副標題合成一塊：focus 時整個外框一起畫（和其他輸入框同一種 2px 外框）。輸入框自己的外框會被 overflow-hidden 裁掉，只剩分隔線那一邊，所以關掉 */}
+      <div className="overflow-hidden rounded-card border border-solid border-line bg-surface has-[input:focus-visible]:[outline:2px_solid_var(--color-ink)] has-[input:focus-visible]:outline-offset-2">
         <div className="flex items-center">
           <input
             id={titleId}
             aria-label={t('record.write.dishName')}
-            className="block h-12 min-w-0 flex-1 border-0 bg-transparent px-3 font-[inherit] text-card-title font-bold text-ink placeholder:font-normal placeholder:text-ink-muted"
+            className="block h-12 min-w-0 flex-1 border-0 bg-transparent px-3 font-[inherit] text-card-title font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-muted"
             value={title}
             maxLength={60}
             placeholder={t('record.write.dishNamePlaceholder')}
@@ -96,7 +97,7 @@ export function TitleBlock({
         <input
           id={subtitleId}
           aria-label={t('record.write.subtitle')}
-          className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-body text-ink placeholder:text-ink-muted"
+          className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-body text-ink outline-none placeholder:text-ink-muted"
           value={subtitle}
           maxLength={40}
           placeholder={t('record.write.subtitlePlaceholder')}
