@@ -125,11 +125,7 @@ export function WishForm({
   const missingLink = linkRequired && !ancestor;
   const missingTitle = title.trim() === '';
   const canSave = !missingLink && !missingTitle && !saving && !resolve.isPending;
-  const missingHint = missingLink
-    ? t(url.trim() !== '' ? 'wish.hint.pressAdd' : missingTitle ? 'wish.hint.both' : 'wish.hint.link')
-    : missingTitle
-      ? t('wish.hint.title')
-      : null;
+  const missingHint = missingLink || missingTitle ? t(missingLink && url.trim() !== '' ? 'wish.hint.pressAdd' : 'wish.hint.missing') : null;
 
   const save = async () => {
     if (!canSave) return;
