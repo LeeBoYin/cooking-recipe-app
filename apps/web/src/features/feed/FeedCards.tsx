@@ -139,7 +139,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
         )}
       </span>
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
-      {item.ancestor && <AncestorCard ancestor={item.ancestor} size="large" />}
+      {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
       {sourceRef.data && <SourceCookCard cookRef={sourceRef.data} />}
       {item.cooked && (
         <Link to={`/cook/${item.cooked.cookId}`} className="self-start py-1 text-list font-bold text-ink no-underline">
