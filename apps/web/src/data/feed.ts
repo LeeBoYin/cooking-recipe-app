@@ -39,7 +39,7 @@ export interface FeedWishItem extends FeedBase {
 
 // 歡迎新朋友：作者是新朋友，relation 是看的人和新朋友的關係
 // （self 自己、friend 好友、pending_sent 已送出邀請、pending_received 對方邀請過我、none 還不是好友）
-export type WelcomeRelation = 'self' | 'friend' | 'pending_sent' | 'pending_received' | 'none';
+export type WelcomeRelation = 'self' | 'friend' | 'pending_sent' | 'pending_received' | 'none' | 'unavailable';
 
 export interface FeedWelcomeItem extends FeedBase {
   kind: 'member_joined';

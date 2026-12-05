@@ -100,10 +100,14 @@ export function SettingsPage() {
   const theme = useTheme();
   const [sheet, setSheet] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
-  const feedOrder = s?.feed_order === 'time' ? 'time' : 'related';
+  const feedOrder = s?.feed_order === 'related' ? 'related' : 'time';
+  const suggestMe = s?.suggest_me !== false;
+  const showSuggestions = s?.show_suggestions !== false;
+  const suggestOff = Number(!suggestMe) + Number(!showSuggestions);
   const notify = (s?.notify ?? { schemaVersion: 1 }) as Record<string, boolean | number>;
   const notifyOff = NOTIFY_ROWS.filter((row) => notify[row.keys[0]] === false).length;
 
@@ -135,7 +139,7 @@ export function SettingsPage() {
               update.mutate({ feed_order: id });
               track('settings.changed', { key: 'feed_order' });
             }}
-            items={(['related', 'time'] as const).map((id) => ({ id, label: t(`settings.feedOrder.${id}`) }))}
+            items={(['time', 'related'] as const).map((id) => ({ id, label: t(`settings.feedOrder.${id}`) }))}
           />
           <p className="m-0 text-small text-ink-muted">{t(`settings.feedOrder.hint.${feedOrder}`)}</p>
         </div>
@@ -155,6 +159,49 @@ export function SettingsPage() {
           </ListGroup>
           <p className="m-0 text-small text-ink-muted">{t('settings.defaultVisibility.hint')}</p>
         </div>
+
+        {s && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-caption text-ink-muted">{t('settings.suggest')}</span>
+            <ListGroup>
+              <button
+                type="button"
+                aria-expanded={suggestOpen}
+                aria-controls="suggest-options"
+                onClick={() => setSuggestOpen((v) => !v)}
+                className="flex min-h-12 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list text-ink"
+              >
+                <span className="flex-1">{t('settings.suggest.row')}</span>
+                <span className="text-caption text-ink-muted">
+                  {suggestOff === 0 ? t('settings.suggest.allOn') : t('settings.suggest.someOff', { count: suggestOff })}
+                </span>
+                <Icon name={suggestOpen ? 'down' : 'right'} size={18} className="text-ink-muted" />
+              </button>
+              {suggestOpen && (
+                <div id="suggest-options" className="flex flex-col px-3 py-1">
+                  <Checkbox
+                    checked={suggestMe}
+                    onChange={(v) => {
+                      update.mutate({ suggest_me: v });
+                      track('settings.changed', { key: 'suggest_me' });
+                    }}
+                    label={t('settings.suggest.me')}
+                    hint={t(suggestMe ? 'settings.suggest.me.hintOn' : 'settings.suggest.me.hintOff')}
+                  />
+                  <Checkbox
+                    checked={showSuggestions}
+                    onChange={(v) => {
+                      update.mutate({ show_suggestions: v });
+                      track('settings.changed', { key: 'show_suggestions' });
+                    }}
+                    label={t('settings.suggest.show')}
+                    hint={t(showSuggestions ? 'settings.suggest.show.hintOn' : 'settings.suggest.show.hintOff')}
+                  />
+                </div>
+              )}
+            </ListGroup>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-caption text-ink-muted">{t('settings.notify')}</span>

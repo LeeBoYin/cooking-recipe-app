@@ -72,6 +72,9 @@ set local role anon;
 select throws_ok($$select * from public.feed_page()$$, '42501', null, '匿名不能讀動態');
 reset role;
 
+-- 這個檔案測「跟我有關的先」的規則；新帳號預設照時間（見 60），所以先把 A 設成 related
+update public.user_settings set feed_order = 'related' where user_id = :'a';
+
 select tests.login_as(:'a');
 select throws_ok($$select * from public.feed_page(now(), null)$$, '22023', null, '游標只給一半會擋下');
 

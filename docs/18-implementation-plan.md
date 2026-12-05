@@ -122,10 +122,11 @@
 | [x] 2-21 | **寫紀錄的參考了、用了與做的日期**：「參考了」與「用了」拆成兩個區塊；「＋ 從想做挑…」（草稿的 `wish_id`，帶入那則想做的來源）、「＋ 接著朋友做的…」（草稿的 `continue`，看得到的朋友紀錄，只能一個）；「用了」只能挑自己的紀錄（資料庫的檢查一起改，以前挑過的朋友紀錄照樣保留）；寫內容加「做的日期」，預設照片最早的拍攝日期 | Sonnet・high | 02 A、B、C；05 CookSource、Cook、Wish；17 第五節〈「參考了」與「用了」區塊〉、第四節 5b |
 | [x] 2-22 | **想做先標成做過了**：`wishes.done_at`（新欄位，可以是空的）與標記、復原的函式；「我做了」的面板（寫一篇／先標成做過了）；卡片「做過了，還沒寫」與「寫一篇」；篩選的「做過了」包含只標記的 | Sonnet・medium | 02 C；05 Wish；17 第四節 10 |
 | [x] 2-23 | **編輯紀錄的照片**：編輯頁上方放整理照片（加、拿掉、拖曳排序，1–10 張）；發佈後的照片改動經資料庫函式一次存好（一起成功或一起不做），拿掉的照片檔交給孤兒照片掃描；動態上的位置不變 | Sonnet・high | 02 A、H；05 Photo；16；17 第四節 2b |
-| [x] 2-24 | **動態的排序設定與誰按了反應**：`user_settings.feed_order`（預設 `related`）與 `feed_page` 的「照時間」；反應列的「N 人按了」與「誰按了」面板，名單用資料庫函式照身分規則回傳（權限測試涵蓋封鎖、朋友的朋友顯示成匿名） | Sonnet・high | 02 G、I、J；03 排序與挑時機；05 UserSettings、Reaction；17 第五節〈反應列〉 |
+| [x] 2-24 | **動態的排序設定與誰按了反應**：`user_settings.feed_order`（預設 `time`）與 `feed_page` 的「照時間」；反應列的「N 人按了」與「誰按了」面板，名單用資料庫函式照身分規則回傳（權限測試涵蓋封鎖、朋友的朋友顯示成匿名） | Sonnet・high | 02 G、I、J；03 排序與挑時機；05 UserSettings、Reaction；17 第五節〈反應列〉 |
 | [x] 2-25 | **下拉重新整理**：共用元件，用在動態、我的菜、想做、「我」頁；彈性阻力、圓圈、門檻 64px；和橫滑照片、面板、兩指放大、捲動時收起導覽不打架 | Sonnet・high | 02 G；17 第五節〈下拉重新整理〉 |
 | [x] 2-26 | **用 Google 的名字與大頭貼**：`complete_google_signup` 取 Google 帳號的名字；大頭貼由 Edge Function 下載一次（只收 Google 的圖片網域、限制大小與時間）、轉 WebP 存進 Storage 建立 `Photo`，失敗就先沒有；新手引導 ⑤ 最上面顯示名字與大頭貼、可以改；已經註冊的帳號不補 | Sonnet・high | 02 M；05 UserIdentity；12 ③⑤；16 |
 | [x] 2-27 | **是不是以前做過的那道菜**：`cooks.not_same_dish_key`（加欄位，空值）與 `save_cook` 的 `p_fields` 收這個鍵（不改函式的參數，舊版 App 照常能存）、權限測試、`gen:types`；發紀錄的比對規則寫成純函式加單元測試（菜名一樣、字典別名、互相包含、短於 2 字不算、改菜名後取消、清空時保留、「不是」之後不再問）；寫內容頁菜名下面的卡片（接上／問一句，取代「接在哪個版本」那一列）、版本面板多「不是這道菜」；菜名建議清單分「你做過的」「其他菜名」兩區（「你做過的」用 `listMyDishes`，不改 `suggest_dish_names`）；菜名右邊「從我的菜選」的圖示按鈕與底部面板（一道菜一列，選了換菜名並接上）；重新打開草稿時從 `version_id` 找回是哪道菜；收下改法的卡片排在下面 | Sonnet・medium | 02 A〈是不是以前做過的那道菜〉、E；05 Version、Cook；16 `cooks`、`save_cook`；17 5b、6 |
+| [x] 2-28 | **「可能認識的人」更準，也能不參加**：`user_settings.suggest_me`、`show_suggestions`（預設都開）；`friend_suggestions` 門檻改成至少 2 位共同好友，並依兩個開關排除或回空；`send_friend_request` 在對方關掉時照常回 `requested` 但不建立邀請；`feed_page` 歡迎卡片的 `relation` 多 `unavailable`；設定頁加兩個勾選框；權限測試、`gen:types`、事件 `settings.changed` 的 `key` 加兩個值 | Sonnet・high | 02 I；05 UserSettings；16 |
 
 ---
 

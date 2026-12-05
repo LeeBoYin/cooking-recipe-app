@@ -421,7 +421,9 @@ interface UserIdentity {
 interface UserSettings extends UserEntity {
   timezone: string;                   // IANA 時區，例 'Asia/Taipei'；註冊時取手機的時區，可以改。做菜的日期、「今天」都以它判斷，所以住國外的人照當地的日期
   defaultVisibility: Visibility;      // 發紀錄的預設，預設 'friends'
-  feedOrder: 'related' | 'time';      // 動態的排序：跟我有關的先（預設）／照時間
+  feedOrder: 'related' | 'time';      // 動態的排序：照時間（預設）／跟我有關的先
+  suggestMe: boolean;                 // 讓朋友的朋友在「可能認識的人」找到我，也能直接送好友邀請給我；預設 true。關掉時，好友代號照樣可以加我
+  showSuggestions: boolean;           // 顯示「可能認識的人」給我（好友區塊的清單、歡迎卡片上的「加好友」）；預設 true
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true
   notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，沒設定的預設開啟；jsonb，帶 schemaVersion
   analyticsOptOut: boolean;           // 不參與使用統計，預設 false
@@ -498,7 +500,7 @@ interface FriendRequestDecline {      // 對方刪除了我直接送的好友邀
 ```
 
 - 這兩張 App 都不直接讀，寫入與判斷都在函式裡，所以沒有人會知道自己被按了 × 或被刪除邀請。
-- 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友，扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用的人。
+- 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（**至少 2 位共同好友**），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
 
 ### Notification — 通知（階段二）
 

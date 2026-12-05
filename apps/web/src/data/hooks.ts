@@ -113,6 +113,11 @@ export function useUpdateSettings() {
     onSuccess: (_data, patch) => {
       // 動態的排序在資料庫算：換了之後動態整份重新載入（跟離開設定頁的時機無關）
       if (patch.feed_order) void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
+      // 「可能認識的人」在資料庫判斷；歡迎卡片的「加好友」提示也跟著開關，所以清單和動態都重讀
+      if (patch.suggest_me !== undefined || patch.show_suggestions !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['friend-suggestions'] });
+        void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
+      }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
   });

@@ -116,7 +116,7 @@ export const TRACK_EVENTS = {
     action: e(['start', 'complete', 'skip']),
   },
   // 設定：只記改了哪一項，不記值
-  'settings.changed': { key: e(['default_visibility', 'share_wish_default', 'notify', 'theme', 'analytics', 'feed_order']) },
+  'settings.changed': { key: e(['default_visibility', 'share_wish_default', 'notify', 'theme', 'analytics', 'feed_order', 'suggest_me', 'show_suggestions']) },
   'error': { kind: e(['photo_upload', 'link_fetch', 'permission', 'network']) },
 } as const satisfies Record<string, Record<string, PropSpec>>;
 

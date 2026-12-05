@@ -32,26 +32,26 @@ insert into public.cooks (id, user_id, version_id, title, cooked_on, status, vis
 -- feed_order
 ---------------------------------------------------------------------------
 select tests.login_as(:'b');
-select is((select feed_order from public.user_settings where user_id = :'b'), 'related', '預設是跟我有關的先');
-select is((select array_agg(post_id order by ord) from (select post_id, row_number() over () as ord from public.feed_page()) q),
-  array[:'c2', :'c1', :'c3']::uuid[], 'related：同一天連發三筆，第三筆往下排');
-select lives_ok($$update public.user_settings set feed_order = 'time' where user_id = auth.uid()$$, '可以改成照時間');
-select is((select feed_order from public.user_settings where user_id = :'b'), 'time', '照時間存起來了');
+select is((select feed_order from public.user_settings where user_id = :'b'), 'time', '新帳號預設照時間');
 select is((select array_agg(post_id order by ord) from (select post_id, row_number() over () as ord from public.feed_page()) q),
   array[:'c3', :'c2', :'c1']::uuid[], 'time：只看發佈時間，新的在前');
+select lives_ok($$update public.user_settings set feed_order = 'related' where user_id = auth.uid()$$, '可以改成跟我有關的先');
+select is((select feed_order from public.user_settings where user_id = :'b'), 'related', '跟我有關的先存起來了');
+select is((select array_agg(post_id order by ord) from (select post_id, row_number() over () as ord from public.feed_page()) q),
+  array[:'c2', :'c1', :'c3']::uuid[], 'related：同一天連發三筆，第三筆往下排');
+select lives_ok($$update public.user_settings set feed_order = 'time' where user_id = auth.uid()$$, '可以改回照時間');
 -- 游標：兩種排序共用同一種游標
 select is((select array_agg(post_id order by ord) from (select post_id, row_number() over () as ord from public.feed_page(null, null, 2)) q),
   array[:'c3', :'c2']::uuid[], 'time：第一頁兩筆');
 select is((select has_more from public.feed_page(null, null, 2) limit 1), true, 'time：還有下一頁');
 select is((select array_agg(post_id) from public.feed_page('2026-12-01 11:00+08', :'c2', 2)), array[:'c1']::uuid[], 'time：用游標取下一頁');
 select throws_ok($$update public.user_settings set feed_order = 'random' where user_id = auth.uid()$$, '23514', null, '不合法的排序值被擋');
-select lives_ok($$update public.user_settings set feed_order = 'related' where user_id = auth.uid()$$, '可以改回來');
 select is((select array_agg(post_id order by ord) from (select post_id, row_number() over () as ord from public.feed_page()) q),
-  array[:'c2', :'c1', :'c3']::uuid[], '改回 related 又照規則排');
+  array[:'c3', :'c2', :'c1']::uuid[], '改回 time 又照時間排');
 select tests.logout();
 
 -- 設定只影響自己：A 的排序沒變
-select is((select feed_order from public.user_settings where user_id = :'a'), 'related', '別人的設定不受影響');
+select is((select feed_order from public.user_settings where user_id = :'a'), 'time', '別人的設定不受影響');
 
 ---------------------------------------------------------------------------
 -- post_reactors

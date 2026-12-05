@@ -66,7 +66,7 @@
 |-------|------|--------------|------|
 | `user_profiles` | `user_id` | `auth.users`（連動） | 一 |
 | `user_identities` | `user_id` | `auth.users`（連動） | 一 |
-| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位；`feed_order`（`related`、`time`，預設 `related`）是 `text`＋`CHECK`，本人可以直接改 |
+| `user_settings` | `user_id` | `auth.users`（連動） | 一。`notify` 是 `jsonb`（`schemaVersion` 1，鍵只能是通知類型的代碼）；`onboarding_completed_steps`、`onboarding_completed_at` 攤平成欄位；`feed_order`（`related`、`time`，預設 `time`）是 `text`＋`CHECK`，本人可以直接改；`suggest_me`、`show_suggestions`（`boolean`，預設都是 `true`）本人可以直接改 |
 | `entitlements` | `user_id` | `auth.users`（連動） | 一。本人只能讀，寫入只經註冊與 `admin_set_user_plan` |
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
@@ -232,8 +232,8 @@
 | `my_friend_code`、`regenerate_friend_code` | 本人 | 好友代號：存在 `friend_codes`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，撞號就重抽；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
 | `find_by_friend_code` | 已登入的人 | 用完整的代號找人（去掉空白、轉大寫後完全相同才算）：`ok`（附 `user_id`、暱稱、頭像）、`self`、`friends`、`pending_sent`、`pending_received`、`not_found`（代號不存在、已換新、對方停用、有封鎖，一律 `not_found`，不讓人從結果猜出封鎖）、`rate_limited`（每人每小時 20 次，記在 `friend_code_lookups`，不存查的代號） |
 | `send_friend_request_by_code` | 已登入的人 | 用代號送好友邀請：再查一次代號（不信任手機給的 `user_id`），建立 `pending`（`via = 'friend_code'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）。結果代碼和 `send_friend_request` 一樣，`not_found` 時不留下任何資料；不受「30 天內被刪除過」的限制 |
-| `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；依共同好友數排序（人數不回傳）。排除規則見 05 `FriendSuggestionDismissal` |
-| `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
+| `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；至少 2 位共同好友才列；依共同好友數排序（人數不回傳）。對方 `suggest_me` 關掉就不列；呼叫的人 `show_suggestions` 關掉時回空。排除規則見 05 `FriendSuggestionDismissal` |
+| `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；對方 `suggest_me` 關掉時同樣回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
 | `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
 | `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
