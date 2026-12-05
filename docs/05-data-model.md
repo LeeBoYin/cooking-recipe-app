@@ -676,7 +676,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
     photoCaption: number;             // 20
   };
   notificationMergeMinutes: number;   // 留言通知的合併時間，預設 10
-  reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 3（1–60）
+  reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 1（1–60）
   commonChangeMinUsers: number;       // 「大家常改的地方」至少幾個人，預設 3
   aiEnabled: boolean;                 // AI 總開關；關閉時背景整理暫停排隊
   aiMonthlyBudgetUsd: number;         // 預設 18

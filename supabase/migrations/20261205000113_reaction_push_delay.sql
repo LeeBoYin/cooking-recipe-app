@@ -1,5 +1,5 @@
 -- 反應通知的推播延遲幾分鐘再送，帶這段時間累積的 emoji（02 K、16）
--- 1. app_config.reaction_push_delay_minutes：延遲分鐘數（預設 3）
+-- 1. app_config.reaction_push_delay_minutes：延遲分鐘數（預設 1）
 -- 2. notifications.push_due_at：還在等著推播的通知，預計幾點送（null 是沒有在等）
 -- 3. private.notification_reaction_kinds：通知裡那幾位現在按了哪些種反應；my_notifications 與 push_prepare 共用
 -- 4. dispatch_push：反應通知只記 push_due_at，其他類型照舊立刻推；private.dispatch_due_pushes 由 pg_cron 每分鐘送到期的
@@ -11,7 +11,7 @@
 ---------------------------------------------------------------------------
 
 alter table public.app_config
-  add column reaction_push_delay_minutes integer not null default 3
+  add column reaction_push_delay_minutes integer not null default 1
     check (reaction_push_delay_minutes between 1 and 60);
 
 alter table public.notifications add column push_due_at timestamptz;
@@ -144,7 +144,7 @@ begin
   begin
     if new.type = 'reaction' then
       update public.notifications n
-      set push_due_at = now() + make_interval(mins => coalesce((select c.reaction_push_delay_minutes from public.app_config c), 3))
+      set push_due_at = now() + make_interval(mins => coalesce((select c.reaction_push_delay_minutes from public.app_config c), 1))
       where n.id = new.id;
     else
       perform private.send_push_request(new.id);

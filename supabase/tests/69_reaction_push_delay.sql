@@ -30,7 +30,7 @@ delete from public.notifications;
 ---------------------------------------------------------------------------
 -- 設定
 ---------------------------------------------------------------------------
-select is((select reaction_push_delay_minutes from public.app_config), 3, '延遲預設 3 分鐘');
+select is((select reaction_push_delay_minutes from public.app_config), 1, '延遲預設 1 分鐘');
 select throws_ok($$update public.app_config set reaction_push_delay_minutes = 0$$, '23514', null, '延遲至少 1 分鐘');
 select throws_ok($$update public.app_config set reaction_push_delay_minutes = 61$$, '23514', null, '延遲最多 60 分鐘');
 select ok(exists (select 1 from cron.job where jobname = 'reaction-push'), '每分鐘送到期反應推播的排程存在');
@@ -42,7 +42,7 @@ select tests.login_as(:'b');
 select public.toggle_reaction(:'ca', 'yummy');
 select public.toggle_reaction(:'cc', 'yummy');
 select tests.logout();
-select is((select push_due_at from public.notifications where user_id = :'a' and type = 'reaction'), now() + interval '3 minutes', '有訂閱：反應通知記下 3 分鐘後送');
+select is((select push_due_at from public.notifications where user_id = :'a' and type = 'reaction'), now() + interval '1 minute', '有訂閱：反應通知記下 1 分鐘後送');
 select is((select count(*)::int from public.notifications where user_id = :'c' and type = 'reaction' and push_due_at is null), 1, '沒有訂閱：不記');
 
 insert into public.wishes (id, user_id, title, source_cook_id, shared_to_feed)
@@ -54,7 +54,7 @@ select tests.login_as(:'c');
 select public.toggle_reaction(:'ca', 'fire');
 select tests.logout();
 select is((select count(*)::int from public.notifications where user_id = :'a' and type = 'reaction'), 1, '同一則反應通知合併');
-select is((select push_due_at from public.notifications where user_id = :'a' and type = 'reaction'), now() + interval '3 minutes', '合併不改預計送出的時間');
+select is((select push_due_at from public.notifications where user_id = :'a' and type = 'reaction'), now() + interval '1 minute', '合併不改預計送出的時間');
 
 ---------------------------------------------------------------------------
 -- 到期的由排程認領

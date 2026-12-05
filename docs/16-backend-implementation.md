@@ -71,7 +71,7 @@
 | `invites` | `id` | `invited_by`（空值）；`accepted_user_id`（空值） | 一 |
 | `invite_code_attempts` | `source_hash` | — | 一 |
 | `waitlist_entries` | `id` | — | 二 |
-| `push_subscriptions` | `id` | `user_id`（連動） | 三。`endpoint` 唯一；本人只能讀自己的（金鑰欄位手機讀不到）與刪除，新增更新只走 `subscribe_push`；每人最多 10 台；`unsubscribe_push` 取消。建立通知後由觸發器 `private.dispatch_push`（AFTER INSERT）處理：反應通知只在 `notifications.push_due_at` 記下「建立時間加 `app_config.reaction_push_delay_minutes`（預設 3 分鐘）」，由排程 `reaction-push` 到期才送；其他類型立刻用 `pg_net` 叫 `push`（兩邊都經 `private.send_push_request`）。合併進既有通知時不再推；`push_prepare`、`push_report` 只有 `service_role` 能呼叫 |
+| `push_subscriptions` | `id` | `user_id`（連動） | 三。`endpoint` 唯一；本人只能讀自己的（金鑰欄位手機讀不到）與刪除，新增更新只走 `subscribe_push`；每人最多 10 台；`unsubscribe_push` 取消。建立通知後由觸發器 `private.dispatch_push`（AFTER INSERT）處理：反應通知只在 `notifications.push_due_at` 記下「建立時間加 `app_config.reaction_push_delay_minutes`（預設 1 分鐘）」，由排程 `reaction-push` 到期才送；其他類型立刻用 `pg_net` 叫 `push`（兩邊都經 `private.send_push_request`）。合併進既有通知時不再推；`push_prepare`、`push_report` 只有 `service_role` 能呼叫 |
 
 ### 一道菜、版本與紀錄
 
