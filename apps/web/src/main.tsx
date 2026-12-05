@@ -5,12 +5,14 @@ import { App } from './App.tsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
 import { installGlobalErrorReporting } from './data/errors.ts';
 import { ToastProvider } from './features/shell/Toast.tsx';
+import { flushBootReport, installLoadRecovery } from './pwa/bootDiagnostics.ts';
 import { captureInstallPrompt } from './pwa/install.ts';
 import { installNoZoom } from './ui/noZoom.ts';
 import { initTheme } from './ui/theme.ts';
 import './styles.css';
 
 installGlobalErrorReporting();
+installLoadRecovery();
 captureInstallPrompt();
 initTheme();
 installNoZoom();
@@ -36,9 +38,12 @@ createRoot(root).render(
 
 // 啟動畫面（index.html 內嵌）：#root 有內容、第一個畫面可以顯示時淡出移除。
 const splash = document.getElementById('splash');
+if (!splash) flushBootReport();
 if (splash) {
   const removeSplash = () => {
     observer.disconnect();
+    // 第一個畫面出來了：把上次卡住的記錄送出
+    flushBootReport();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
       splash.remove();

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { reportRenderError } from '../data/errors.ts';
+import { isModuleLoadError, reportRenderError } from '../data/errors.ts';
+import { recoverFromLoadFailure } from '../pwa/bootDiagnostics.ts';
 import { t } from '../i18n/index.ts';
 
 // 最外層的錯誤接住：畫面出錯時不留白頁，顯示「出了點問題」與「重新載入」，並把錯誤的種類記下來（不記內容）。
@@ -13,6 +14,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(error: unknown, _info: ErrorInfo) {
     reportRenderError(error);
+    // 程式檔載入失敗：清快取、自動重新載入一次（同一段時間內只做一次）
+    if (isModuleLoadError(error)) recoverFromLoadFailure();
   }
 
   render() {

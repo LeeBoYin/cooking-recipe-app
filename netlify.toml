@@ -15,6 +15,14 @@
 [context.production.environment]
   VITE_PUBLIC_ORIGIN = "https://tsu-siann.today"
 
+# 打包後的程式檔（檔名帶雜湊）：檔案存在就照常提供；缺檔（舊版頁面要找已經被新版取代的檔名）直接 404，
+# 不能回 index.html（回了 HTML，瀏覽器會把它當成程式檔載入，App 就停在啟動畫面）。
+# 沒設 force 的規則只在檔案不存在時才生效，所以放在 /* 前面不影響正常資產。
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
 # 單頁應用：找不到的網址都交給 index.html，由前端路由處理
 [[redirects]]
   from = "/*"
