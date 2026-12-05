@@ -5,6 +5,7 @@ import type { NotificationItem } from '../../data/notifications.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
+import { PushCard } from '../../pwa/PushCard.tsx';
 import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { Button } from '../../ui/Button.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
@@ -73,6 +74,7 @@ export function NotificationsPage() {
         ) : undefined
       }
     >
+      <PushCard />
       {!connected && <p role="status" className="m-0 pb-2 text-caption text-ink-muted">{t('notifications.offline')}</p>}
       {list.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('notifications.loadError')}</p>

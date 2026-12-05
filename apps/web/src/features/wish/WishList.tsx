@@ -16,6 +16,8 @@ import { Icon } from '../shell/Icon.tsx';
 import { WishIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { filterWishes, wishDateParts, type WishFilter } from './model.ts';
+import { AncestorCard } from '../links/AncestorCard.tsx';
+import { SourceCookCard } from './SourceCookCard.tsx';
 import { WishSheet } from './WishSheet.tsx';
 import { WishShareSheet } from './WishShareSheet.tsx';
 
@@ -82,24 +84,6 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   const markedOnly = !done && Boolean(wish.done_at);
   const anc = wish.ancestors;
   const fromFriend: WishCookRef | null = wish.source;
-  // 縮圖：網址的縮圖 → 朋友紀錄的代表照 → 灰底圖示
-  const friendThumb = fromFriend?.thumb_path ?? null;
-  const ancThumb = anc?.thumbnail_url ?? null;
-  const [ancBroken, setAncBroken] = useState(false);
-  const showAncThumb = Boolean(ancThumb) && !ancBroken;
-
-  const sourceName = anc
-    ? (anc.site_name ?? anc.domain)
-    : fromFriend
-      ? fromFriend.authorName ? t('wish.sourceFriend', { name: fromFriend.authorName }) : t('wish.sourceFriendNoName')
-      : null;
-  const sourceLine = [sourceName, wish.shared_to_feed ? t('wish.shared') : null].filter(Boolean).join(t('wish.sourceSep'));
-  // 點縮圖或來源：開網址，或進朋友的紀錄
-  const openSource = () => {
-    if (anc) window.open(anc.url, '_blank', 'noopener,noreferrer');
-    else if (fromFriend) void navigate(`/cook/${fromFriend.id}`);
-  };
-  const canOpen = Boolean(anc || fromFriend);
 
   // 先進 5a-0，菜名與來源帶進發紀錄，發佈時把這筆想做標成做出來了；
   // 從朋友的紀錄收進來、還沒做過的，發紀錄時接著那一筆做（看不到了會自動拿掉）；再做一次不重複帶
@@ -155,37 +139,7 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
   return (
     <div className="flex flex-col gap-2.5 rounded-card bg-surface p-3">
       <div className="flex gap-3">
-        <button
-          type="button"
-          disabled={!canOpen}
-          onClick={openSource}
-          aria-label={canOpen ? sourceName ?? wish.title : undefined}
-          className="relative size-16 shrink-0 overflow-hidden rounded-thumb border-0 bg-surface-2 p-0 text-ink-muted"
-        >
-          {showAncThumb ? (
-            <img src={ancThumb ?? ''} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setAncBroken(true)} className="size-full object-cover" />
-          ) : friendThumb ? (
-            <CookThumb path={friendThumb} size={64} />
-          ) : (
-            <span className="flex size-full items-center justify-center">
-              <Icon name={anc ? (anc.kind === 'video' ? 'play' : 'link') : 'pot'} size={24} />
-            </span>
-          )}
-        </button>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="break-words text-list">{wish.title}</b>
-          {wish.note && <CookBody body={wish.note} className="line-clamp-2 text-caption text-ink-muted" />}
-          {sourceLine && (
-            <button
-              type="button"
-              disabled={!canOpen}
-              onClick={openSource}
-              className="self-start truncate border-0 bg-transparent p-0 text-left font-[inherit] text-small text-ink-muted"
-            >
-              {sourceLine}
-            </button>
-          )}
-        </div>
+        <b className="min-w-0 flex-1 break-words text-list">{wish.title}</b>
         <button
           type="button"
           aria-label={t('wish.more')}
@@ -195,6 +149,24 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
           <Icon name="more" size={20} />
         </button>
       </div>
+      {anc ? (
+        <AncestorCard ancestor={anc} />
+      ) : fromFriend ? (
+        <SourceCookCard cookId={fromFriend.id} authorName={fromFriend.authorName} thumbPath={fromFriend.thumb_path} />
+      ) : null}
+      {wish.note && <CookBody body={wish.note} className="line-clamp-2 text-caption text-ink" />}
+      {wish.shared_to_feed && (
+        <div className="flex flex-col gap-0.5 rounded-thumb border-0 border-l-2 border-solid border-l-brand bg-surface-2 px-3 py-2">
+          {wish.share_text ? (
+            <>
+              <span className="text-small text-ink-muted">{t('wish.sharedLabel')}</span>
+              <CookBody body={wish.share_text} className="line-clamp-2 text-caption text-ink" />
+            </>
+          ) : (
+            <span className="text-caption text-ink-muted">{t('wish.shared')}</span>
+          )}
+        </div>
+      )}
       {wish.cooked && (
         <button
           type="button"

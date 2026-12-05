@@ -9,7 +9,7 @@ import { hideWelcomePost } from '../../data/friends.ts';
 import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
-import { setWishShared } from '../../data/wishes.ts';
+import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -21,6 +21,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
+import { SourceCookCard } from '../wish/SourceCookCard.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { CommentsSheet } from '../social/Comments.tsx';
@@ -133,6 +134,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
       </span>
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
       {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
+      {!item.ancestor && item.sourceCookId && <WishSourceCook cookId={item.sourceCookId} />}
       {item.cooked && (
         <Link to={`/cook/${item.cooked.cookId}`} className="self-start py-1 text-list font-bold text-ink no-underline">
           {t('feed.wish.cooked')}
@@ -149,6 +151,13 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
       {edit && <WishTextSheet wishId={item.postId} initial={item.shareText ?? ''} onClose={() => setEdit(false)} />}
     </article>
   );
+}
+
+// 從朋友紀錄收進來的來源小卡；讀不到那筆紀錄（看不到、已刪除）就不顯示
+function WishSourceCook({ cookId }: { cookId: string }) {
+  const ref = useQuery({ queryKey: ['wish-source-cook', cookId], queryFn: () => loadWishSourceRef(cookId) });
+  if (!ref.data) return null;
+  return <SourceCookCard cookId={ref.data.id} authorName={ref.data.authorName} thumbPath={ref.data.thumb_path} />;
 }
 
 function useWishFeedRefresh() {

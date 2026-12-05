@@ -33,6 +33,8 @@ export interface FeedWishItem extends FeedBase {
   // 動態的話（沒寫是 null）；備註永遠不給朋友
   shareText: string | null;
   ancestor: Ancestor | null;
+  // 從朋友的哪一筆紀錄收進來（看得到那筆紀錄才有；有網址的想做沒有）
+  sourceCookId: string | null;
   // 做出來了：那一筆紀錄（看得到才有）
   cooked: { cookId: string; title: string } | null;
 }
@@ -77,6 +79,7 @@ interface WishPayload {
   ancestor: Ancestor | null;
   cooked_cook_id: string | null;
   cooked_title: string | null;
+  source_cook_id?: string | null;
 }
 
 interface WelcomePayload {
@@ -92,6 +95,7 @@ function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
     title: w.title,
     shareText: w.share_text,
     ancestor: w.ancestor,
+    sourceCookId: w.ancestor ? null : (w.source_cook_id ?? null),
     cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
   };
 }

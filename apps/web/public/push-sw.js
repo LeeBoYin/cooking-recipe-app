@@ -1,5 +1,6 @@
 // 推播（02 K）：由 Workbox 產生的 Service Worker 用 importScripts 載入。
 // 推播的內容只有文案、暱稱與菜名（push 函式組好的），這裡直接顯示。
+// 整句話在 title、body 是空的（舊版送的是 title「煮啥」＋ body，同一段程式也能顯示）；沒有 title 才用「煮啥」。
 // iOS 規定每則推播都要顯示成通知，所以不判斷 App 是不是開著。
 self.addEventListener('push', (event) => {
   let data = {};
