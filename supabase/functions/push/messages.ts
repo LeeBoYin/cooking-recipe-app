@@ -22,8 +22,6 @@ export interface PushMessage {
   tag: string; // 同一個 tag 的通知會取代，不堆疊
 }
 
-const APP_NAME = '煮啥';
-
 function who(p: PreparedPush): string {
   if (p.actor_names.length === 0) return '一位朋友';
   const names = p.actor_names.join('、');
@@ -35,16 +33,16 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
   const w = who(p);
   // 歡迎卡片沒有菜名
   const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
-  let body: string;
+  let title: string;
   switch (p.type) {
-    case 'wish_your_cook': body = `${w}想做你的${dish}`; break;
-    case 'continued_your_cook': body = `${w}做了你的${dish}`; break;
-    case 'adopted_your_cook': body = `${w}也做了你的${dish}`; break;
-    case 'comment': body = `${w}在你的${dish}留言`; break;
-    case 'comment_reply': body = `${w}回覆了你在${dish}的留言`; break;
-    case 'reaction': body = `${w}對你的${dish}按了反應`; break;
-    case 'invitee_joined': body = `${w}加入了，你們已經是好友`; break;
-    case 'friend_request': body = `${w}想加你好友`; break;
+    case 'wish_your_cook': title = `${w}想做你的${dish}`; break;
+    case 'continued_your_cook': title = `${w}做了你的${dish}`; break;
+    case 'adopted_your_cook': title = `${w}也做了你的${dish}`; break;
+    case 'comment': title = `${w}在你的${dish}留言`; break;
+    case 'comment_reply': title = `${w}回覆了你在${dish}的留言`; break;
+    case 'reaction': title = `${w}對你的${dish}按了反應`; break;
+    case 'invitee_joined': title = `${w}加入了，你們已經是好友`; break;
+    case 'friend_request': title = `${w}想加你好友`; break;
     default: return null;
   }
   const url = notificationPath({
@@ -53,5 +51,6 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     postKind: p.post_kind,
     targetCookId: p.target_cook_id ?? null,
   });
-  return { title: APP_NAME, body, url, tag: notificationId };
+  // 整句放標題、內文留空：iPhone 會自己加一行「from 煮啥」，標題再寫「煮啥」就重複了
+  return { title, body: '', url, tag: notificationId };
 }

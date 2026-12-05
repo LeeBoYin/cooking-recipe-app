@@ -43,14 +43,6 @@ export function FeedPage() {
         <div className="flex items-center">
           <button
             type="button"
-            aria-label={t('feed.search')}
-            disabled
-            className="grid size-11 place-items-center border-0 bg-transparent text-ink disabled:opacity-60"
-          >
-            <Icon name="search" />
-          </button>
-          <button
-            type="button"
             aria-label={t('notifications.bell')}
             onClick={() => void navigate('/notifications')}
             className="relative grid size-11 place-items-center border-0 bg-transparent text-ink"
