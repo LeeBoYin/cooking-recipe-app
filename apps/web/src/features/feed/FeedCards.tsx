@@ -279,7 +279,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
     ? t('feed.welcome.self', { inviter: item.inviterName })
     : t('feed.welcome.other', { name: item.authorName, inviter: item.inviterName });
   return (
-    <article className="flex flex-col gap-2 rounded-card bg-surface p-3">
+    <article className="flex flex-col gap-2">
       <span className="flex items-center gap-2">
         <button
           type="button"
