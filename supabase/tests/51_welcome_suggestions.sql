@@ -2,7 +2,7 @@
 --   歡迎卡片（建立、可見範圍、feed_page、新朋友拿掉、帳號刪除）、
 --   直接送好友邀請（朋友的朋友、30 天內被刪除不通知、20 個上限）、可能認識的人、按 ×、兩張新表 App 讀不到
 begin;
-select plan(106);
+select plan(131);
 
 create function tests.error_of(p_sql text)
 returns text
@@ -133,6 +133,20 @@ select tests.login_as(:'k');
 select is((select count(*)::int from public.feed_page() where kind = 'member_joined'), 0, '封鎖的人的動態沒有');
 select tests.logout();
 
+-- 任一方關掉開關：卡片不再顯示「你也認識他嗎？／加好友」（relation 變 unavailable）
+select tests.login_as(:'b');
+select lives_ok($$update public.user_settings set show_suggestions = false where user_id = auth.uid()$$, 'B 關掉「顯示可能認識的人」');
+select is((select member_joined ->> 'relation' from public.feed_page() where kind = 'member_joined'), 'unavailable', 'B 的卡片沒有加好友提示');
+select lives_ok($$update public.user_settings set show_suggestions = true where user_id = auth.uid()$$, 'B 再打開');
+select is((select member_joined ->> 'relation' from public.feed_page() where kind = 'member_joined'), 'none', '提示回來了');
+select tests.login_as('019a9f00-0000-7000-8000-0000000000a1');
+select lives_ok($$update public.user_settings set suggest_me = false where user_id = auth.uid()$$, '新朋友 N 關掉「讓人找到我」');
+select tests.login_as(:'b');
+select is((select member_joined ->> 'relation' from public.feed_page() where kind = 'member_joined'), 'unavailable', 'B 看 N 的卡片：沒有加好友提示');
+select is((select count(*)::int from public.feed_page() where kind = 'member_joined'), 1, '卡片本身還在，還是可以留言和反應');
+select tests.logout();
+update public.user_settings set suggest_me = true where user_id = '019a9f00-0000-7000-8000-0000000000a1';
+
 ---------------------------------------------------------------------------
 -- 直接送好友邀請
 ---------------------------------------------------------------------------
@@ -248,10 +262,10 @@ delete from auth.users where id = '019a9f00-0000-7000-8000-0000000000a2';
 select is((select count(*)::int from public.posts where id = '019a9f00-0000-7000-8000-0000000000a2'), 0, '新朋友刪除帳號：歡迎卡片一起刪除');
 
 ---------------------------------------------------------------------------
--- 可能認識的人
+-- 可能認識的人（至少 2 位共同好友）
 ---------------------------------------------------------------------------
--- S 的好友 F1、F2、F3；候選：P（三位共同好友）、Q（兩位）、R（一位）、OLD（一位、30 天前被拒絕過）
--- 排除：G（也是 S 的好友）、PEND（有還沒確認的邀請）、BLK（S 封鎖）、DIS（按過 ×）、DEC（30 天內被拒絕）、SUSP（停用）
+-- S 的好友 F1、F2、F3；候選：P（三位共同好友）、Q（兩位）、OLD（兩位、30 天前被拒絕過）；R 只有一位共同好友，不列
+-- 排除（都有兩位共同好友，只因為各自的原因被排除）：PEND（有還沒確認的邀請）、BLK（S 封鎖）、DIS（按過 ×）、DEC（30 天內被拒絕）、SUSP（停用）；F1、F2 互相是好友
 select tests.create_user('f1@zhusha.test') as f1 \gset
 select tests.create_user('f2@zhusha.test') as f2 \gset
 select tests.create_user('f3@zhusha.test') as f3 \gset
@@ -278,11 +292,17 @@ select pg_temp.befriend(:'f1', :'q');
 select pg_temp.befriend(:'f2', :'q');
 select pg_temp.befriend(:'f1', :'r');
 select pg_temp.befriend(:'f1', :'old');
+select pg_temp.befriend(:'f2', :'old');
 select pg_temp.befriend(:'f1', :'pend');
+select pg_temp.befriend(:'f2', :'pend');
 select pg_temp.befriend(:'f1', :'blk');
+select pg_temp.befriend(:'f2', :'blk');
 select pg_temp.befriend(:'f1', :'dis');
+select pg_temp.befriend(:'f2', :'dis');
 select pg_temp.befriend(:'f1', :'dec');
+select pg_temp.befriend(:'f2', :'dec');
 select pg_temp.befriend(:'f1', :'susp');
+select pg_temp.befriend(:'f2', :'susp');
 select pg_temp.befriend(:'f1', :'f2');  -- S 的朋友之間互相是好友：不會列成候選
 insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
   values (least(:'s'::uuid, :'pend'::uuid), greatest(:'s'::uuid, :'pend'::uuid), 'pending', :'pend', 'friend_code');
@@ -297,14 +317,14 @@ select public.dismiss_friend_suggestion(:'dis');
 select lives_ok($$select public.dismiss_friend_suggestion((select dis from v))$$, '重複按 × 不會出錯');
 select lives_ok($$select public.dismiss_friend_suggestion('00000000-0000-0000-0000-000000000000')$$, '按不存在的人不會出錯');
 select lives_ok($$select public.dismiss_friend_suggestion((select s from u))$$, '按自己不會出錯');
-select is((select array_agg(user_id order by user_id) from public.friend_suggestions()), (select array_agg(x order by x) from (values (:'p'::uuid), (:'q'::uuid), (:'r'::uuid), (:'old'::uuid)) t(x)),
-  '只列 P、Q、R、OLD：不列好友、待確認、封鎖、按過 ×、30 天內被拒絕、停用的人');
+select is((select array_agg(user_id order by user_id) from public.friend_suggestions()), (select array_agg(x order by x) from (values (:'p'::uuid), (:'q'::uuid), (:'old'::uuid)) t(x)),
+  '只列 P、Q、OLD：不列只有一位共同好友、好友、待確認、封鎖、按過 ×、30 天內被拒絕、停用的人');
 select is((select user_id from public.friend_suggestions() limit 1), :'p'::uuid, '共同好友多的在前');
-select is((select (array_agg(user_id))[2] from public.friend_suggestions()), :'q'::uuid, '第二是兩位共同好友的 Q');
 select is((select cardinality(mutual_names) from public.friend_suggestions() where user_id = :'p'), 2, '最多列兩位共同好友的名字');
 select is((select more_mutuals from public.friend_suggestions() where user_id = :'p'), true, '三位共同好友：還有更多');
 select is((select more_mutuals from public.friend_suggestions() where user_id = :'q'), false, '兩位共同好友：沒有更多');
-select is((select mutual_names from public.friend_suggestions() where user_id = :'r'), array['f1'], '一位共同好友的名字');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'r'), 0, 'R 只有一位共同好友：不列');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'r') + (select count(*)::int from public.friend_suggestions() where user_id = :'f1'), 0, '朋友本人也不會列');
 select is((select display_name from public.friend_suggestions() where user_id = :'p'), 'p', '帶暱稱');
 select tests.login_as(:'x');
 select is((select count(*)::int from public.friend_suggestions()), 0, '沒有朋友的人沒有候選');
@@ -323,15 +343,60 @@ select is((select count(*)::int from public.friend_suggestions() where user_id =
 select tests.logout();
 
 ---------------------------------------------------------------------------
+-- 兩個開關：讓人找到我（suggest_me）、顯示可能認識的人給我（show_suggestions）
+---------------------------------------------------------------------------
+select tests.login_as(:'s');
+select is((select suggest_me and show_suggestions from public.user_settings where user_id = auth.uid()), true, '兩個開關預設都開');
+with upd as (update public.user_settings set suggest_me = false where user_id = (select q from v) returning 1)
+  select is((select count(*)::int from upd), 0, '不能改別人的開關');
+select tests.logout();
+
+-- P 關掉「讓人找到我」
+select tests.login_as(:'p');
+select lives_ok($$update public.user_settings set suggest_me = false where user_id = auth.uid()$$, 'P 關掉「讓人找到我」');
+select my_friend_code as p_link from public.my_friend_code() as my_friend_code \gset
+select tests.login_as(:'s');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'p'), 0, 'P 不再出現在 S 的可能認識的人');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'q'), 1, 'Q 不受影響');
+select is((select public.send_friend_request(:'p')), 'requested', 'S 直接送給 P：畫面照常顯示已送出');
+select tests.logout();
+select is((select count(*)::int from public.friendships where user_low_id = least(:'s'::uuid, :'p'::uuid) and user_high_id = greatest(:'s'::uuid, :'p'::uuid)), 0, '但沒有建立邀請');
+select is((select count(*)::int from public.notifications where user_id = :'p' and type = 'friend_request'), 0, '也沒有通知 P');
+select tests.login_as(:'s');
+select is((select public.send_friend_request(:'x')), 'invalid', '不是朋友的朋友照樣是 invalid：不會因為開關洩漏誰存在');
+select is((select public.send_friend_request_by_code(:'p_link')), 'requested', '好友代號不受影響');
+select tests.logout();
+select is((select count(*)::int from public.friendships where user_low_id = least(:'s'::uuid, :'p'::uuid) and user_high_id = greatest(:'s'::uuid, :'p'::uuid) and via = 'friend_code'), 1, '用 P 給的代號成功送出');
+delete from public.friendships where user_low_id = least(:'s'::uuid, :'p'::uuid) and user_high_id = greatest(:'s'::uuid, :'p'::uuid);
+select tests.login_as(:'p');
+select lives_ok($$update public.user_settings set suggest_me = true where user_id = auth.uid()$$, 'P 再打開');
+select tests.login_as(:'s');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'p'), 1, 'P 又出現了');
+
+-- S 關掉「顯示可能認識的人」
+select lives_ok($$update public.user_settings set show_suggestions = false where user_id = auth.uid()$$, 'S 關掉「顯示可能認識的人」');
+select is((select count(*)::int from public.friend_suggestions()), 0, '清單是空的');
+select tests.login_as(:'p');
+select is((select count(*)::int from public.friend_suggestions() where user_id = :'s'), 1, '但別人的清單照常有 S：兩個開關各管各的');
+select tests.login_as(:'s');
+select lives_ok($$update public.user_settings set show_suggestions = true where user_id = auth.uid()$$, 'S 再打開');
+select isnt((select count(*)::int from public.friend_suggestions()), 0, '清單回來了');
+select tests.logout();
+
+---------------------------------------------------------------------------
 -- 最多 10 位、同時最多 20 個還沒確認的邀請
 ---------------------------------------------------------------------------
 select tests.create_user('w@zhusha.test') as w \gset
 select tests.create_user('h@zhusha.test') as h \gset
+select tests.create_user('h2@zhusha.test') as h2 \gset
 create temp table t as select g, tests.create_user('t' || g || '@zhusha.test') as id from generate_series(1, 22) g;
 grant select on t to public;
 select pg_temp.befriend(:'w', :'h');
+select pg_temp.befriend(:'w', :'h2');
 insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
   select least(:'h'::uuid, id), greatest(:'h'::uuid, id), 'accepted', :'h', 'invite', now() from t;
+insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
+  select least(:'h2'::uuid, id), greatest(:'h2'::uuid, id), 'accepted', :'h2', 'invite', now() from t;
 
 select tests.login_as(:'w');
 select is((select count(*)::int from public.friend_suggestions()), 10, '可能認識的人最多 10 位');

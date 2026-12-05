@@ -34,6 +34,8 @@ describe('validateEvent', () => {
     bad('wish.add', { entry: 'manual' });
     ok('settings.changed', { key: 'theme' });
     ok('settings.changed', { key: 'feed_order' });
+    ok('settings.changed', { key: 'suggest_me' });
+    ok('settings.changed', { key: 'show_suggestions' });
     ok('social.reactors_opened', { target: 'wish' });
     bad('social.reactors_opened', { target: 'comment' });
     bad('settings.changed', { key: 'theme', value: 'dark' });
