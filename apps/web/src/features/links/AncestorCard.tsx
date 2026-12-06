@@ -62,7 +62,7 @@ export function AncestorCard({
     return (
       <div className={box}>
         <button type="button" onClick={() => setPlaying(true)} aria-label={t('link.play')} className={`${thumbBox} border-0 p-0`}>
-          <Thumb ancestor={ancestor} playIcon />
+          <Thumb ancestor={ancestor} />
         </button>
         <a {...linkProps} className="flex min-w-0 flex-1 no-underline">{text}</a>
       </div>
@@ -71,7 +71,7 @@ export function AncestorCard({
   return (
     <a {...linkProps} className={box}>
       <span className={thumbBox}>
-        <Thumb ancestor={ancestor} playIcon={ancestor.kind === 'video'} />
+        <Thumb ancestor={ancestor} />
       </span>
       {text}
     </a>
@@ -79,7 +79,7 @@ export function AncestorCard({
 }
 
 // 縮圖；沒有縮圖或載入失敗時顯示連結圖示。縮圖來自外部網站，不送來源網址（no-referrer）
-function Thumb({ ancestor, playIcon }: { ancestor: Ancestor; playIcon: boolean }) {
+function Thumb({ ancestor }: { ancestor: Ancestor }) {
   const [broken, setBroken] = useState(false);
   const src = ancestor.thumbnail_url;
   return (
@@ -96,13 +96,6 @@ function Thumb({ ancestor, playIcon }: { ancestor: Ancestor; playIcon: boolean }
       ) : (
         <span className="flex h-full w-full items-center justify-center text-ink-muted">
           <Icon name={ancestor.kind === 'video' ? 'play' : 'link'} size={28} />
-        </span>
-      )}
-      {playIcon && src && !broken && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-scrim text-white">
-            <Icon name="play" size={20} />
-          </span>
         </span>
       )}
     </>
