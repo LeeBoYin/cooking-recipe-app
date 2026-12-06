@@ -10,6 +10,7 @@ import { MeSkeleton } from '../../ui/Skeleton.tsx';
 import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { BAR_FADE } from '../shell/barFade.ts';
 import { StickyBar, useScrolledAway } from '../shell/StickyBar.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
@@ -52,7 +53,7 @@ export function MePage() {
       <h1 className="sr-only">{t('tab.me')}</h1>
       <StickyBar className="pointer-events-none h-[calc(16px+env(safe-area-inset-top)+72px+4px)]">
         <div
-          className={`me-bar-motion pointer-events-auto flex items-center gap-3.5 bg-bg px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${compact ? 'h-[calc(16px+env(safe-area-inset-top)+44px+4px)]' : 'h-[calc(16px+env(safe-area-inset-top)+72px+4px)]'}`}
+          className={`me-bar-motion pointer-events-auto relative isolate flex items-center gap-3.5 ${BAR_FADE} px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${compact ? 'h-[calc(16px+env(safe-area-inset-top)+44px+4px)]' : 'h-[calc(16px+env(safe-area-inset-top)+72px+4px)]'}`}
         >
           <button
             type="button"
