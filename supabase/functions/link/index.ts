@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleLink, RATE_PER_HOUR, RATE_PER_MINUTE, upsertAncestorArgs, type AncestorRow } from './handle.ts';
 import { denoResolver } from './ssrf.ts';
+import { thumbnailStore, upsertAncestorWith } from './store.ts';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -54,13 +55,9 @@ Deno.serve(async (req) => {
         const row = data as AncestorRow | null;
         return row && row.id ? row : null;
       },
+      storeThumbnail: thumbnailStore(client),
       async upsert(i) {
-        const { data, error } = await client.rpc('upsert_ancestor', upsertAncestorArgs(i));
-        if (error) {
-          console.error('link: upsert_ancestor failed', error.code);
-          throw new Error('upsert_ancestor');
-        }
-        return data as unknown as AncestorRow;
+        return (await upsertAncestorWith(client, upsertAncestorArgs(i))) as AncestorRow;
       },
     },
     await req.text(),

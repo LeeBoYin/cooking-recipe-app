@@ -1030,6 +1030,11 @@ isOneToOne: false
 "invite_inviter_name":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"list_ancestors_to_refresh":
+{ Args: { "p_after"?: string,"p_limit"?: number }; Returns: {
+              "id": string,"key": string,"url": string
+            }[]
+                           },
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },

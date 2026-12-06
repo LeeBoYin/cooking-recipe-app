@@ -62,7 +62,7 @@ describe('Instagram', () => {
     ]) {
       const r = ok(u);
       expect(r.key, u).toBe('instagram:C1a2B3c');
-      expect(r.kind).toBe('post');
+      expect(r.kind, u).toBe(/\/(reels?|tv)\//.test(u) ? 'video' : 'post');
     }
   });
   it('帳號首頁當一般連結', () => {
@@ -87,6 +87,24 @@ describe('短網址與貼文網站', () => {
   it('Facebook、小紅書的一般網址是貼文', () => {
     expect(ok('https://www.facebook.com/someone/posts/123').kind).toBe('post');
     expect(ok('https://www.xiaohongshu.com/explore/65abc').kind).toBe('post');
+  });
+  it('Facebook 的影片與 Reel 是影片，同一支影片的各種網址配在一起', () => {
+    const key = 'web:facebook.com/watch?v=1852196449564912';
+    for (const u of [
+      'https://www.facebook.com/reel/1852196449564912?fs=e&rdid=skl6NMm0h4WYQCcW',
+      'https://m.facebook.com/reel/1852196449564912/',
+      'https://www.facebook.com/watch/?v=1852196449564912&ref=sharing',
+      'https://www.facebook.com/61594386921648/videos/1852196449564912/',
+      'https://www.facebook.com/somepage/videos/%E6%B8%85%E7%87%89/1852196449564912/',
+    ]) {
+      const r = ok(u);
+      expect(r.key, u).toBe(key);
+      expect(r.kind, u).toBe('video');
+      expect(r.url, u).toBe('https://www.facebook.com/watch/?v=1852196449564912');
+      expect(r.domain, u).toBe('facebook.com');
+    }
+    expect(ok('https://www.facebook.com/watch/').kind).toBe('post');
+    expect(ok('https://www.facebook.com/reel/abc').kind).toBe('post');
   });
 });
 
@@ -136,6 +154,9 @@ describe('classifyKind', () => {
     expect(classifyKind(yt, { ogType: 'article' })).toBe('video');
     const fb = ok('https://www.facebook.com/a/posts/1') as Extract<ParsedLink, { status: 'ok' }>;
     expect(classifyKind(fb, { ogType: 'video' })).toBe('post');
+    const fbVideo = ok('https://www.facebook.com/reel/1') as Extract<ParsedLink, { status: 'ok' }>;
+    expect(classifyKind(fbVideo)).toBe('video');
+    expect(classifyKind(fbVideo, { ogType: 'website' })).toBe('video');
   });
 });
 

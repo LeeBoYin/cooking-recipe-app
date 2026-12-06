@@ -190,7 +190,7 @@ interface Ancestor {
   url: string;                        // 洗掉追蹤參數、轉址後的正式網址
   kind: 'video' | 'article' | 'post' | 'link';   // 依網址與網頁自己標的類型判斷，使用者不用選（見 02 D 節）
   title?: string;                     // 抓到的標題；抓不到時為空，請使用者填菜名
-  thumbnailUrl?: string;              // 縮圖的原始網址，不另存檔案
+  thumbnailUrl?: string;              // 縮圖網址：平常是原始網址；原始網址會過期時（帶到期參數的 CDN 網址）是存在 link-thumbnails 的副本
   siteName?: string;                  // 來源名稱，例「YouTube」「愛料理」
   domain: string;                     // 抓不到卡片時顯示這個
   embeddable: boolean;                // YouTube 作者沒關嵌入時為 true：點縮圖才載入播放器
@@ -201,7 +201,7 @@ interface Ancestor {
 ```
 
 - 網址正規化與抓卡片的規則見 [02 D 節](02-features.md#d-外面的祖先)；由 `link` Edge Function 處理，前端不直接抓外部網頁。
-- 只存標題、縮圖網址、來源與連結，不存全文。
+- 只存標題、縮圖網址、來源與連結，不存全文。縮圖網址會過期的（Facebook、Instagram 等）另存一份縮圖，不然幾天後卡片就沒有圖。
 - **誰能讀**：自己的紀錄或想做用到的、看得到的紀錄或想做用到的。不開放列出全部，因為整張表等於「大家貼過什麼」。
 - 沒有網址的祖先（食譜書、餐廳、家傳）以後再加 `kind`，見〈之後可以擴充與檢討〉。
 

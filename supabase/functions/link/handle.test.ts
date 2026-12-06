@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { handleLink, upsertAncestorArgs, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
+import { handleLink, refreshAncestor, upsertAncestorArgs, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z');
 
@@ -14,6 +14,7 @@ interface Setup {
   deps: LinkDeps;
   upserts: UpsertInput[];
   fetched: string[];
+  stored: { path: string; size: number; contentType: string }[];
   rate: { value: 'ok' | 'limited' | 'inactive' };
   cache: { row: AncestorRow | null };
 }
@@ -21,6 +22,7 @@ interface Setup {
 function setup(routes: Record<string, () => Response> = {}): Setup {
   const upserts: UpsertInput[] = [];
   const fetched: string[] = [];
+  const stored: { path: string; size: number; contentType: string }[] = [];
   const rate = { value: 'ok' as 'ok' | 'limited' | 'inactive' };
   const cache = { row: null as AncestorRow | null };
   const deps: LinkDeps = {
@@ -31,6 +33,10 @@ function setup(routes: Record<string, () => Response> = {}): Setup {
       const r = routes[u];
       return Promise.resolve(r ? r() : new Response('nope', { status: 404 }));
     },
+    storeThumbnail: (path, bytes, contentType) => {
+      stored.push({ path, size: bytes.length, contentType });
+      return Promise.resolve(`http://127.0.0.1:54321/storage/v1/object/public/link-thumbnails/${path}`);
+    },
     rateCheck: () => Promise.resolve(rate.value),
     find: () => Promise.resolve(cache.row),
     upsert: (i) => {
@@ -38,7 +44,7 @@ function setup(routes: Record<string, () => Response> = {}): Setup {
       return Promise.resolve(fakeRow(i));
     },
   };
-  return { deps, upserts, fetched, rate, cache };
+  return { deps, upserts, fetched, stored, rate, cache };
 }
 const body = (url: unknown) => JSON.stringify({ url });
 const html = (head: string) => () => new Response(`<html><head>${head}</head><body></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
@@ -99,8 +105,8 @@ Deno.test('TikTok：oEmbed 沒有標題與縮圖就讀 OpenGraph', async () => {
   assertEquals(s.upserts[0]!.fetchStatus, 'ok');
 });
 
-Deno.test('IG、Threads、Facebook、小紅書不硬抓：只有網域與連結', async () => {
-  for (const u of ['https://www.instagram.com/p/C1a2B3c/', 'https://www.threads.net/@a/post/C1a2B3c', 'https://www.facebook.com/a/posts/1', 'https://www.xiaohongshu.com/explore/65abc']) {
+Deno.test('Threads、Facebook 的一般貼文、小紅書不硬抓：只有網域與連結', async () => {
+  for (const u of ['https://www.threads.net/@a/post/C1a2B3c', 'https://www.facebook.com/a/posts/1', 'https://www.xiaohongshu.com/explore/65abc']) {
     const s = setup();
     await handleLink(s.deps, body(u));
     assertEquals(s.fetched.length, 0, u);
@@ -108,6 +114,75 @@ Deno.test('IG、Threads、Facebook、小紅書不硬抓：只有網域與連結'
     assertEquals(s.upserts[0]!.kind, 'post');
     assertEquals(s.upserts[0]!.title, null);
   }
+});
+
+Deno.test('Facebook 的影片與 Reel：讀 OpenGraph 的縮圖與標題，當影片', async () => {
+  const s = setup({
+    'https://www.facebook.com/watch/?v=1852196449564912': html(
+      '<meta property="og:type" content="video.other"><meta property="og:title" content="533K views &#xb7; 5.1K reactions | 清燉牛肉湯&#10;作法"><meta property="og:image" content="https://scontent.example.net/a.jpg"><title>Facebook</title>',
+    ),
+  });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1852196449564912?fs=e&rdid=x'));
+  assertEquals(s.upserts[0]!.key, 'web:facebook.com/watch?v=1852196449564912');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '清燉牛肉湯');
+  assertEquals(s.upserts[0]!.thumbnailUrl, 'https://scontent.example.net/a.jpg');
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+});
+
+Deno.test('Facebook 的影片抓不到：還是影片，只有網域與連結', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': html('<title>Facebook</title>') });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, null);
+  assertEquals(s.upserts[0]!.fetchStatus, 'failed');
+});
+
+Deno.test('Instagram：讀 OpenGraph 的縮圖與標題；Reel 是影片、一般貼文是貼文', async () => {
+  const head = '<meta property="og:type" content="article"><meta property="og:title" content="Airi的日常 on Instagram: &quot;鹽昆布溫拌豆腐&#10;做法&quot;"><meta property="og:image" content="https://scontent.cdninstagram.com/a.jpg"><title>Instagram</title>';
+  const s = setup({ 'https://www.instagram.com/reel/Df1zqi0S6gr/': html(head), 'https://www.instagram.com/p/C1a2B3c/': html(head) });
+  await handleLink(s.deps, body('https://www.instagram.com/reel/Df1zqi0S6gr/?igsh=x'));
+  await handleLink(s.deps, body('https://www.instagram.com/p/C1a2B3c/'));
+  assertEquals(s.upserts[0]!.key, 'instagram:Df1zqi0S6gr');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '鹽昆布溫拌豆腐');
+  assertEquals(s.upserts[0]!.thumbnailUrl, 'https://scontent.cdninstagram.com/a.jpg');
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+  assertEquals(s.upserts[1]!.kind, 'post');
+  assertEquals(s.upserts[1]!.title, '鹽昆布溫拌豆腐');
+});
+
+const FB_IMG = 'https://scontent.fbcdn.net/v/a.jpg?oh=1&oe=6938F4E4';
+const fbPage = (img = FB_IMG) => html(`<meta property="og:type" content="video.other"><meta property="og:title" content="牛肉湯"><meta property="og:image" content="${img.replaceAll('&', '&amp;')}">`);
+const image = (size: number, type = 'image/jpeg') => () => new Response(new Uint8Array(size), { headers: { 'content-type': type } });
+
+Deno.test('縮圖網址會過期：存一份副本，卡片改用副本的網址', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: image(30000) });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+  assertEquals(s.stored.length, 1);
+  assertEquals(s.stored[0]!.contentType, 'image/jpeg');
+  assertEquals(s.stored[0]!.size, 30000);
+  assertEquals(/^[0-9a-f]{64}\.jpg$/.test(s.stored[0]!.path), true);
+  assertEquals(s.upserts[0]!.thumbnailUrl, `http://127.0.0.1:54321/storage/v1/object/public/link-thumbnails/${s.stored[0]!.path}?v=${NOW}`);
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+});
+
+Deno.test('縮圖存不成：太大、不是圖片、抓不到，都留原本的網址', async () => {
+  for (const r of [image(512001), image(100, 'text/html'), () => new Response('x', { status: 403 })]) {
+    const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: r });
+    await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+    assertEquals(s.stored.length, 0);
+    assertEquals(s.upserts[0]!.thumbnailUrl, FB_IMG);
+  }
+});
+
+Deno.test('縮圖網址不會過期：不存副本', async () => {
+  const img = 'https://icook.tw/a.jpg';
+  const s = setup({ 'https://icook.tw/recipes/1': html(`<meta property="og:title" content="滷肉飯"><meta property="og:image" content="${img}">`), [img]: image(100) });
+  await handleLink(s.deps, body('https://icook.tw/recipes/1'));
+  assertEquals(s.stored.length, 0);
+  assertEquals(s.fetched.includes(img), false);
+  assertEquals(s.upserts[0]!.thumbnailUrl, img);
 });
 
 Deno.test('其他網站：讀 OpenGraph，依 og:type 判斷 article', async () => {
@@ -217,4 +292,16 @@ Deno.test('upsert_ancestor 的參數：空值是 null、不是 undefined，九�
   assertEquals(args.p_title, null);
   assertEquals(args.p_thumbnail_url, null);
   assertEquals(args.p_site_name, null);
+});
+
+Deno.test('重抓舊資料：用現在的規則抓，寫回原本的鍵值', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: image(100) });
+  const status = await refreshAncestor({ key: 'web:facebook.com/reel/1?fs=e', url: 'https://www.facebook.com/reel/1?fs=e' }, s.deps);
+  assertEquals(status, 'ok');
+  assertEquals(s.upserts[0]!.key, 'web:facebook.com/reel/1?fs=e');
+  assertEquals(s.upserts[0]!.url, 'https://www.facebook.com/watch/?v=1');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '牛肉湯');
+  assertEquals(s.stored.length, 1);
+  assertEquals(await refreshAncestor({ key: 'x', url: 'not a url' }, s.deps), null);
 });

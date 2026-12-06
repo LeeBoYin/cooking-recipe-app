@@ -45,7 +45,7 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const CODE = /^[A-Za-z0-9_-]+$/;
 const DIGITS = /^\d+$/;
 
-// 網址本身就說明是貼文的網站（大多抓不到卡片，見 02 D「抓卡片的層次」）
+// 網址本身就說明是貼文的網站（大多抓不到卡片，見 02 D「抓卡片的層次」）；Facebook 的影片另外判斷
 const POST_HOSTS = new Set(['facebook.com', 'fb.com', 'xiaohongshu.com', 'xhslink.com']);
 // 要先轉址的短網址網域
 const SHORT_HOSTS = new Set(['vm.tiktok.com', 'vt.tiktok.com', 'fb.watch', 'xhslink.com']);
@@ -142,7 +142,9 @@ export function parseLink(raw: string): ParsedLink {
     const code = parts[i + 1] ?? '';
     if (i >= 0 && CODE.test(code)) {
       const type = parts[i] === 'reels' ? 'reel' : parts[i];
-      return ok(`instagram:${code}`, `https://www.instagram.com/${type}/${code}/`, 'post', 'instagram', 'instagram.com');
+      // Reel、IGTV 是影片；網頁的 og:type 一律寫 article，不能拿來判斷
+      const kind: LinkKind = type === 'p' ? 'post' : 'video';
+      return ok(`instagram:${code}`, `https://www.instagram.com/${type}/${code}/`, kind, 'instagram', 'instagram.com');
     }
   }
 
@@ -155,7 +157,26 @@ export function parseLink(raw: string): ParsedLink {
     }
   }
 
+  // Facebook 的影片與 Reel：抓得到縮圖，當影片；同一支影片的各種網址配在一起
+  if (host === 'facebook.com' || host === 'fb.com') {
+    const id = facebookVideoId(u, parts);
+    if (id) return ok(`web:facebook.com/watch?v=${id}`, `https://www.facebook.com/watch/?v=${id}`, 'video', 'web', 'facebook.com');
+  }
+
   return webLinkFrom(u);
+}
+
+// /reel/ID、/watch/?v=ID、/粉專/videos/ID、/粉專/videos/說明/ID
+function facebookVideoId(u: URL, parts: string[]): string | null {
+  if (parts[0] === 'reel' || parts[0] === 'reels') return DIGITS.test(parts[1] ?? '') ? parts[1]! : null;
+  if (parts[0] === 'watch') {
+    const v = u.searchParams.get('v') ?? '';
+    return DIGITS.test(v) ? v : null;
+  }
+  const i = parts.indexOf('videos');
+  if (i < 0) return null;
+  const id = parts.slice(i + 1).reverse().find((p) => DIGITS.test(p));
+  return id ?? null;
 }
 
 // 不判斷平台，直接當一般網址處理（短網址轉址後落在不認得的頁面時用）
@@ -192,7 +213,7 @@ export interface LinkTypeHints {
 
 export function classifyKind(link: Extract<ParsedLink, { status: 'ok' }>, hints: LinkTypeHints = {}): LinkKind {
   if (link.provider !== 'web') return link.kind;
-  if (link.kind === 'post') return 'post';
+  if (link.kind === 'post' || link.kind === 'video') return link.kind;
   const og = (hints.ogType ?? '').trim().toLowerCase();
   const oembed = (hints.oembedType ?? '').trim().toLowerCase();
   if (oembed === 'video' || og.startsWith('video')) return 'video';

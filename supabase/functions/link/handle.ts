@@ -2,8 +2,9 @@
 // 16 第六節：rate_check → 正規化 → 短網址先轉址 → 快取 → 抓卡片 → 判斷 kind → upsert_ancestor。
 // 抓不到不是錯誤，回只有網域與連結的卡片（fetch_status = 'failed'）。紀錄只有原因代號，不含網址。
 import { classifyKind, displayDomain, parseLink, parseWebLink, type ParsedLink } from '../../../packages/core/src/index.ts';
-import { decodeHtml, fetchStatusOf, parseOEmbed, parseOpenGraph, type CardMeta } from './card.ts';
+import { decodeHtml, fetchStatusOf, parseOEmbed, parseOpenGraph, type CardMeta, type SocialSite } from './card.ts';
 import { BlockedError, readLimited, safeFetch, TIMEOUT_MS, type FetchDeps } from './ssrf.ts';
+import { copyThumbnail, isExpiringUrl, type ThumbnailDeps } from './thumbnail.ts';
 
 export const RATE_PER_MINUTE = 20;
 export const RATE_PER_HOUR = 120;
@@ -56,7 +57,7 @@ export function upsertAncestorArgs(i: UpsertInput) {
   };
 }
 
-export interface LinkDeps extends FetchDeps {
+export interface LinkDeps extends ThumbnailDeps {
   now(): number;
   // 回 'inactive' = 帳號不是啟用中
   rateCheck(): Promise<'ok' | 'limited' | 'inactive'>;
@@ -102,26 +103,49 @@ export async function handleLink(deps: LinkDeps, rawBody: string): Promise<LinkR
     const cached = await deps.find(link.key);
     if (cached && isFresh(cached, deps.now())) return { status: 200, ancestor: cached };
 
-    const card = await fetchCard(link, deps, signal);
-    const kind = classifyKind(link, { ogType: card.og?.type, oembedType: card.oembed?.type });
-    const meta = { ...card.og, ...stripEmpty(card.oembed) } as CardMeta;
-    const fetchStatus = fetchStatusOf(meta);
-    const ancestor = await deps.upsert({
-      key: link.key,
-      url: link.url,
-      kind,
-      title: meta.title ?? null,
-      thumbnailUrl: meta.thumbnailUrl ?? null,
-      siteName: meta.siteName ?? null,
-      domain: link.domain,
-      embeddable: card.embeddable,
-      fetchStatus,
-    });
+    const ancestor = await deps.upsert(await buildCard(link, link.key, deps, signal));
     return { status: 200, ancestor };
   } catch (e) {
     console.error('link: failed', e instanceof Error ? e.constructor.name : 'unknown');
     return { status: 500, error: 'server_error' };
   }
+}
+
+// 抓卡片、判斷類型、需要時存縮圖副本，組成要寫進祖先的資料。key 是要寫進哪一筆（重抓舊資料時沿用原本的鍵值）
+async function buildCard(link: Extract<ParsedLink, { status: 'ok' }>, key: string, deps: ThumbnailDeps, signal: AbortSignal): Promise<UpsertInput> {
+  const card = await fetchCard(link, deps, signal);
+  const kind = classifyKind(link, { ogType: card.og?.type, oembedType: card.oembed?.type });
+  const meta = { ...card.og, ...stripEmpty(card.oembed) } as CardMeta;
+  const fetchStatus = fetchStatusOf(meta);
+  // 縮圖網址會過期：存一份副本，卡片改用副本的網址
+  if (meta.thumbnailUrl && isExpiringUrl(meta.thumbnailUrl)) {
+    meta.thumbnailUrl = (await copyThumbnail(meta.thumbnailUrl, key, deps, signal)) ?? meta.thumbnailUrl;
+  }
+  return {
+    key,
+    url: link.url,
+    kind,
+    title: meta.title ?? null,
+    thumbnailUrl: meta.thumbnailUrl ?? null,
+    siteName: meta.siteName ?? null,
+    domain: link.domain,
+    embeddable: card.embeddable,
+    fetchStatus,
+  };
+}
+
+export interface RefreshDeps extends ThumbnailDeps {
+  upsert(input: UpsertInput): Promise<AncestorRow>;
+}
+
+// 一次性重抓已經存在的祖先（maintenance 的 refresh_ancestors）：用現在的規則重抓，
+// 寫回原本那一筆（鍵值不變），用到它的想做與紀錄就一起修好。回傳這次抓到的程度；網址解析不了回 null
+export async function refreshAncestor(row: { key: string; url: string }, deps: RefreshDeps): Promise<UpsertInput['fetchStatus'] | null> {
+  const link = parseLink(row.url);
+  if (link.status !== 'ok') return null;
+  const input = await buildCard(link, row.key, deps, AbortSignal.timeout(TIMEOUT_MS));
+  await deps.upsert(input);
+  return input.fetchStatus;
 }
 
 function isFresh(row: AncestorRow, now: number): boolean {
@@ -156,8 +180,8 @@ interface FetchedCard {
 // 抓不到一律吞掉、回空的卡片（只記原因代號）
 async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: FetchDeps, signal: AbortSignal): Promise<FetchedCard> {
   const result: FetchedCard = { embeddable: false };
-  // IG、Threads、Facebook、小紅書大多抓不到，不硬抓
-  if (link.kind === 'post') return result;
+  // Threads、Facebook 的一般貼文、小紅書大多抓不到，不硬抓（Facebook 的影片與 Instagram 照常讀 OpenGraph）
+  if (link.kind === 'post' && link.provider !== 'instagram') return result;
   try {
     if (link.provider === 'youtube') {
       const oembed = await fetchOEmbed(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(link.url)}`, deps, signal);
@@ -174,7 +198,7 @@ async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: Fetc
         if (oembed.title && oembed.thumbnailUrl) return result;
       }
     }
-    result.og = await fetchOpenGraph(link.url, deps, signal);
+    result.og = await fetchOpenGraph(link.url, deps, signal, socialSite(link));
   } catch (e) {
     console.error('link: card failed', e instanceof BlockedError ? e.reason : 'fetch_error');
   }
@@ -196,7 +220,13 @@ async function fetchOEmbed(endpoint: string, deps: FetchDeps, signal: AbortSigna
   }
 }
 
-async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal): Promise<CardMeta | undefined> {
+function socialSite(link: Extract<ParsedLink, { status: 'ok' }>): SocialSite | undefined {
+  if (link.provider === 'instagram') return 'instagram';
+  if (link.domain === 'facebook.com') return 'facebook';
+  return undefined;
+}
+
+async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal, site?: SocialSite): Promise<CardMeta | undefined> {
   const { finalUrl, response } = await safeFetch(url, deps, signal);
   const type = response.headers.get('content-type') ?? '';
   if (!response.ok || !/text\/html|application\/xhtml/i.test(type)) {
@@ -204,7 +234,7 @@ async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal)
     return undefined;
   }
   const bytes = await readLimited(response, undefined, /<\/head>/i);
-  return parseOpenGraph(decodeHtml(bytes, type), finalUrl);
+  return parseOpenGraph(decodeHtml(bytes, type), finalUrl, { site });
 }
 
 export { displayDomain };

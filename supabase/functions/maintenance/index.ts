@@ -1,8 +1,13 @@
-// maintenance：需要 Storage API 的維護工作（16 第六節）。目前只有掃孤兒照片檔。
+// maintenance：需要 Storage API 的維護工作（16 第六節）：掃孤兒照片檔（預設），
+// 以及一次性重抓已經存在的祖先（body 帶 { task: 'refresh_ancestors', after }，手動觸發）。
 // 只有排程（GitHub Actions 每週）呼叫：要帶 MAINTENANCE_TOKEN，不開放給一般使用者。
 // 回傳數字給呼叫端寫進錯誤紀錄，不回傳檔名。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { chunk, planOrphanRemoval, safeEqual, type StoredFile } from './orphans.ts';
+import { refreshPage, type RefreshRow } from './refresh.ts';
+import { refreshAncestor, upsertAncestorArgs } from '../link/handle.ts';
+import { denoResolver } from '../link/ssrf.ts';
+import { thumbnailStore, upsertAncestorWith } from '../link/store.ts';
 
 const BUCKET = 'photos';
 const PAGE = 1000;
@@ -59,6 +64,16 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json({ error: 'not_configured' }, 500);
   const client = createClient(url, serviceKey, { auth: { persistSession: false } });
 
+  let body: { task?: unknown; after?: unknown } = {};
+  try {
+    const text = await req.text();
+    if (text.trim()) body = JSON.parse(text);
+  } catch {
+    return json({ error: 'invalid_input' }, 400);
+  }
+  if (body.task === 'refresh_ancestors') return refreshAncestors(client, typeof body.after === 'string' ? body.after : null);
+  if (body.task !== undefined) return json({ error: 'unknown_task' }, 400);
+
   let stage = 'list';
   try {
     const [files, referenced] = await Promise.all([listAll(client), referencedPaths(client)]);
@@ -80,3 +95,32 @@ Deno.serve(async (req) => {
     return json({ error: 'failed', stage, message: message.slice(0, 300) }, 500);
   }
 });
+
+async function refreshAncestors(client: SupabaseClient, after: string | null): Promise<Response> {
+  try {
+    const result = await refreshPage(
+      {
+        async list(after, limit) {
+          const { data, error } = await client.rpc('list_ancestors_to_refresh', { p_after: after, p_limit: limit });
+          if (error) throw error;
+          return data as RefreshRow[];
+        },
+        refresh: (row) =>
+          refreshAncestor(row, {
+            now: () => Date.now(),
+            fetch: (u, init) => fetch(u, init),
+            resolve: denoResolver,
+            storeThumbnail: thumbnailStore(client),
+            upsert: async (i) => (await upsertAncestorWith(client, upsertAncestorArgs(i))) as never,
+          }),
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      },
+      after,
+    );
+    return json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
+    console.error('maintenance failed', 'refresh_ancestors', message);
+    return json({ error: 'failed', stage: 'refresh_ancestors', message: message.slice(0, 300) }, 500);
+  }
+}
