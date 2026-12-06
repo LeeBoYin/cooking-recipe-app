@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
+import { BAR_FADE } from './barFade.ts';
 import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
 
@@ -22,11 +23,11 @@ export function TopBar({
   const navigate = useNavigate();
   const hidden = useNavHidden();
   // sticky 貼在畫面頂端，往上拉進外層的上方留白，這樣沒捲動時位置不變、貼住時蓋住狀態列的安全區域。
-  // 底色是垂直漸層：狀態列那一段不透明（和狀態列同色，沒有分界），往下漸漸透出底下的內容，底部約 70%；模糊也從上往下漸入（before 用遮罩）
+  // 底色是垂直漸層（BAR_FADE）
   return (
     <div
       inert={hidden}
-      className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center gap-2 bg-[linear-gradient(to_bottom,var(--color-bg)_0,var(--color-bg)_env(safe-area-inset-top),color-mix(in_srgb,var(--color-bg)_70%,transparent)_100%)] px-4 pt-[calc(10px+env(safe-area-inset-top))] pb-2.5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-md before:[mask-image:linear-gradient(to_bottom,transparent,black_70%)] ${hidden ? '-translate-y-full' : ''} ${className}`}
+      className={`nav-motion sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center gap-2 ${BAR_FADE} px-4 pt-[calc(10px+env(safe-area-inset-top))] pb-2.5 ${hidden ? '-translate-y-full' : ''} ${className}`}
     >
       <button
         type="button"
