@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { photoFrameRatio, photoRatio, rememberPhotoRatio } from '../../data/photoHints.ts';
 import { t } from '../../i18n/index.ts';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
+import { markImageSeen, seenImageAttrs } from '../../ui/seenImage.ts';
 import { Tag } from '../../ui/Tag.tsx';
 
 // 照片橫向滑動：一次停一張（scroll-snap），只有一張時不能滑；右上角「1 / N」跟著目前這張。
@@ -51,9 +52,12 @@ export function PhotoSwiper({
             {urls?.[path] && <PinchZoomImage
                 src={urls[path]}
                 alt=""
-                loading="lazy"
+                {...seenImageAttrs(urls[path])}
                 draggable={false}
-                onLoad={(e) => rememberPhotoRatio(path, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                onLoad={(e) => {
+                  markImageSeen(urls[path]);
+                  rememberPhotoRatio(path, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
+                }}
                 className="size-full object-cover"
               />}
           </span>

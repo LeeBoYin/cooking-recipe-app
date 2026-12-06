@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CookError } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
+import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { setWishShared, type Wish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { requestPushAsk } from '../../pwa/pushAsk.ts';
@@ -24,7 +25,7 @@ export function WishShareSheet({ wish, onClose }: { wish: Wish; onClose: () => v
     try {
       await setWishShared(wish.id, true, text.trim());
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
-      void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+      refreshFeedAfterOwnPost(queryClient);
       toast(t('wish.shareSheet.saved'));
       void requestPushAsk('wish_shared');
       close();
