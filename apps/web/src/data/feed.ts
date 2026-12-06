@@ -42,7 +42,8 @@ export interface FeedWishItem extends FeedBase {
   // 從朋友的哪一筆紀錄收進來（看得到那筆紀錄才有；有網址的想做沒有）
   sourceCookId: string | null;
   // 從誰的想做、誰的紀錄收進來（看得到那則想做、那筆紀錄才有）：標題寫成「小明 想做 阿美的薑母鴨」
-  origin: { authorId: string; authorName: string } | null;
+  // kind：來源是朋友的想做（標題「也想做阿美想做的 薑母鴨」）還是朋友的紀錄（標題「想做 阿美的薑母鴨」）
+  origin: { kind: 'wish' | 'cook'; authorId: string; authorName: string } | null;
   // 做出來了：那一筆紀錄（看得到才有）
   cooked: { cookId: string; title: string } | null;
   // 「也想做」「做過」的人數與名字、自己是否已經有同一則
@@ -112,8 +113,8 @@ interface WelcomePayload {
 
 // 來源的作者：先看從哪一則想做收進來的，沒有（或看不到）再看從哪一筆紀錄收進來的
 function toOrigin(w: WishPayload): FeedWishItem['origin'] {
-  if (w.source_wish_author_id && w.source_wish_author_name) return { authorId: w.source_wish_author_id, authorName: w.source_wish_author_name };
-  if (w.source_cook_author_id && w.source_cook_author_name) return { authorId: w.source_cook_author_id, authorName: w.source_cook_author_name };
+  if (w.source_wish_author_id && w.source_wish_author_name) return { kind: 'wish', authorId: w.source_wish_author_id, authorName: w.source_wish_author_name };
+  if (w.source_cook_author_id && w.source_cook_author_name) return { kind: 'cook', authorId: w.source_cook_author_id, authorName: w.source_cook_author_name };
   return null;
 }
 
