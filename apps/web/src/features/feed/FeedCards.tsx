@@ -121,13 +121,17 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   // 來源是自己的紀錄時，也想做的人就是想做我做過的菜，不顯示「我也想做」
   const sourceCookId = item.ancestor ? null : item.sourceCookId;
   const sourceRef = useWishSourceRef(sourceCookId);
+  const viewerId = useSession()?.user.id;
+  const wishTitle = item.origin
+    ? t('feed.wish.titleFrom', { name: item.origin.authorId === viewerId ? t('feed.wish.originYou') : item.origin.authorName, dish: item.title })
+    : item.title;
   const hideAlso = self || sourceRef.data?.mine === true;
   return (
     <article className="flex flex-col gap-2">
       <span className="mb-2 flex items-center">
         <span className="min-w-0 flex-1">
           <AuthorRow item={item}>
-            <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
+            <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{wishTitle}</b>
           </AuthorRow>
         </span>
         {self && (
