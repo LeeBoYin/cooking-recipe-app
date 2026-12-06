@@ -222,7 +222,7 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序（呼叫者的 `user_settings.feed_order` 是 `time` 時不調整，只照 `published_at desc, id desc`；兩種排序共用同一種游標，因為排序只發生在一頁之內）；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給）；`wish` 多回來源的作者（`source_wish_author_id/name`：從哪一則朋友的想做收進來，看得到那則才給；`source_cook_author_id/name`：從哪一筆朋友的紀錄收進來，看得到那筆才給；由 `private.wish_origin` 算，`post_card` 相同），動態標題才寫「阿美的薑母鴨」 |
+| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序（呼叫者的 `user_settings.feed_order` 是 `time` 時不調整，只照 `published_at desc, id desc`；兩種排序共用同一種游標，因為排序只發生在一頁之內）；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給）；`cook` 多回 `from_wish_title`（想做那一筆的菜名，和 `from_wish` 同一個條件）；`wish` 多回來源的作者（`source_wish_author_id/name`：從哪一則朋友的想做收進來，看得到那則才給；`source_cook_author_id/name`：從哪一筆朋友的紀錄收進來，看得到那筆才給；由 `private.wish_origin` 算，`post_card` 相同），動態標題才寫「阿美的薑母鴨」 |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應；第一次按（這個人對這則動態從沒通知過）時通知動態的作者（`reaction`，依 `notification_merge_minutes` 合併進還沒讀的同一則）；自己按自己的、有封鎖、作者看不到、作者關掉這一類時不通知（關掉期間不記下，打開之後再按仍會通知） |
 | `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
