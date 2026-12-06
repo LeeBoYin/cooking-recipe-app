@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { listDrafts } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -13,8 +12,11 @@ import { MyDishes } from './MyDishes.tsx';
 type View = 'cooks' | 'dishes';
 
 // 「我的菜」分頁：最上面是草稿列（有草稿才出現），接著分段切換「每一次｜每道菜」，預設「每一次」（02 資訊架構）
+// 目前切到哪一邊記在網址的 ?view=（取代目前這一筆歷史），從內頁返回才會回到原本那一邊
 export function MinePage() {
-  const [view, setView] = useState<View>('cooks');
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('view') === 'dishes' ? 'dishes' : 'cooks';
+  const setView = (v: View) => setParams(v === 'cooks' ? {} : { view: v }, { replace: true });
   const navigate = useNavigate();
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
   return (
