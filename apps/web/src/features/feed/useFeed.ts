@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
@@ -7,6 +7,13 @@ import { track } from '../../data/track.ts';
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
 const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
 const LATEST_POLL_MS = 60_000;
+
+// 自己剛發佈（或收回）了會出現在動態的東西：動態整份重讀，回到動態就是最新的，不用手動重新整理。
+// 用 reset 而不是 invalidate：動態沒在畫面上時，invalidate 只標成過期，回去會先看到舊的那份
+export function refreshFeedAfterOwnPost(queryClient: QueryClient): void {
+  void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
+  void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+}
 
 // 自己和朋友的動態，一頁一頁往下載入
 export function useFeed() {

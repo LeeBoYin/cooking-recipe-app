@@ -16,6 +16,7 @@ import {
   type Visibility,
 } from '../../data/cooks.ts';
 import { useMySettings } from '../../data/hooks.ts';
+import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
 import type { FriendCook } from '../../data/cooks.ts';
@@ -415,7 +416,7 @@ export function RecordPage() {
       if (resumedRef.current) track('cook.draft_published');
       if (wishId) track('wish.cooked');
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
-      void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+      refreshFeedAfterOwnPost(queryClient);
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       setCelebrating(true);
