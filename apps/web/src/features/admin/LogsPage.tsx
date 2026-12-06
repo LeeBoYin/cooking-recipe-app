@@ -2,7 +2,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { adminApi, type AuditLog } from '../../data/admin.ts';
 import { formatDate, t, tOr } from '../../i18n/index.ts';
-import { btn, Card, ErrorText } from './ui.tsx';
+import { Card, ErrorText } from './ui.tsx';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 function shortId(id: string | null): string {
   return id ? id.slice(-6) : '';
@@ -76,11 +77,7 @@ export function LogsPage() {
           ))}
         </ul>
       )}
-      {logs.hasNextPage && (
-        <button type="button" className={`${btn} mt-3`} disabled={logs.isFetchingNextPage} onClick={() => void logs.fetchNextPage()}>
-          {t('admin.logs.more')}
-        </button>
-      )}
+      <LoadMore query={logs} />
     </Card>
   );
 }

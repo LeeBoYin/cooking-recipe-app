@@ -16,9 +16,10 @@ import { EmptyState } from './EmptyState.tsx';
 import { FeedIllustration } from './illustrations/index.tsx';
 import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
-// 沒有朋友的內容時只有自己的紀錄；往下按「載入更多」，不做無限捲動。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
+// 沒有朋友的內容時只有自己的紀錄；往下捲到快到底時自動載入下一頁（無限捲動，LoadMore），看完時顯示「你已經看完朋友最近的分享了」。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
 export function FeedPage() {
   const navigate = useNavigate();
   const hidden = useNavHidden();
@@ -99,11 +100,7 @@ export function FeedPage() {
               </li>
             ))}
           </ul>
-          {feed.hasNextPage && (
-            <Button variant="secondary" disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>
-              {t('feed.more')}
-            </Button>
-          )}
+          <LoadMore query={feed} />
           {finished && <p className="m-0 py-4 text-center text-caption text-ink-muted">{t('feed.end')}</p>}
           {!hasFriends && (
             <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>
