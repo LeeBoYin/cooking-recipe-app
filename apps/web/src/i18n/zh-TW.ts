@@ -3,7 +3,6 @@ export const zhTW = {
   "app.name": "今仔日煮啥",
   "pwa.updateReady": "有新版本了，要重新整理嗎？",
   "pwa.reload": "重新整理",
-  "pwa.later": "之後再說",
   "pwa.updateUnsaved": "還有改的地方沒儲存，重新整理會不見。",
   "pwa.saveFirst": "先儲存",
   "pwa.reloadAnyway": "還是重新整理",
