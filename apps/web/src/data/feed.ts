@@ -29,6 +29,8 @@ export interface FeedCookItem extends FeedBase {
   photos: FeedPhoto[];
   // 從某一則想做做出來的（看得到那則想做才是 true）
   fromWish: boolean;
+  // 那則想做的菜名（和 fromWish 同一個條件才有）：標題寫「小明 做了他想做的 薑母鴨」
+  fromWishTitle: string | null;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -39,6 +41,8 @@ export interface FeedWishItem extends FeedBase {
   ancestor: Ancestor | null;
   // 從朋友的哪一筆紀錄收進來（看得到那筆紀錄才有；有網址的想做沒有）
   sourceCookId: string | null;
+  // 從誰的想做、誰的紀錄收進來（看得到那則想做、那筆紀錄才有）：標題寫成「小明 想做 阿美的薑母鴨」
+  origin: { authorId: string; authorName: string } | null;
   // 做出來了：那一筆紀錄（看得到才有）
   cooked: { cookId: string; title: string } | null;
   // 「也想做」「做過」的人數與名字、自己是否已經有同一則
@@ -77,6 +81,7 @@ interface CookPayload {
   cooked_on: string;
   photos: FeedPhoto[];
   from_wish?: boolean;
+  from_wish_title?: string | null;
 }
 
 interface WishPayload {
@@ -86,6 +91,10 @@ interface WishPayload {
   cooked_cook_id: string | null;
   cooked_title: string | null;
   source_cook_id?: string | null;
+  source_wish_author_id?: string | null;
+  source_wish_author_name?: string | null;
+  source_cook_author_id?: string | null;
+  source_cook_author_name?: string | null;
   also_count?: number;
   also_name?: string | null;
   also_user_ids?: string[];
@@ -101,6 +110,13 @@ interface WelcomePayload {
   relation: WelcomeRelation;
 }
 
+// 來源的作者：先看從哪一則想做收進來的，沒有（或看不到）再看從哪一筆紀錄收進來的
+function toOrigin(w: WishPayload): FeedWishItem['origin'] {
+  if (w.source_wish_author_id && w.source_wish_author_name) return { authorId: w.source_wish_author_id, authorName: w.source_wish_author_name };
+  if (w.source_cook_author_id && w.source_cook_author_name) return { authorId: w.source_cook_author_id, authorName: w.source_cook_author_name };
+  return null;
+}
+
 function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
   return {
     ...base,
@@ -109,6 +125,7 @@ function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
     shareText: w.share_text,
     ancestor: w.ancestor,
     sourceCookId: w.ancestor ? null : (w.source_cook_id ?? null),
+    origin: toOrigin(w),
     cooked: w.cooked_cook_id ? { cookId: w.cooked_cook_id, title: w.cooked_title ?? '' } : null,
     companions: toCompanionSummary(w),
   };
@@ -152,7 +169,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {
