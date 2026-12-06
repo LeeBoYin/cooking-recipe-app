@@ -625,6 +625,7 @@ export const zhTW = {
   "feed.invite": "加好友",
   "feed.wish.verb": "想做",
   "feed.wish.titleFrom": "{name}的{dish}",
+  "feed.wish.alsoFrom": "也想做{name}想做的",
   "feed.wish.originYou": "你",
   "feed.wish.cooked": "做出來了 →",
   "feed.wish.also": "我也想做",
