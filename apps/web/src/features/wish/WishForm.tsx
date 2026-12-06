@@ -185,6 +185,10 @@ export function WishForm({
     void navigate('/record', { state: { from: { title: title.trim(), ancestor: linked } } });
   };
 
+  // 從「＋」新增時，網址還沒加進來之前只有網址一格；加進來（抓不到卡片也算）後才展開菜名、分享與備註。
+  // 從朋友的紀錄、想做收進來，或編輯舊的想做，一開始就有內容，直接展開
+  const revealed = ancestor !== null || !adding || title.trim() !== '' || !!initial?.sourceCookId || !!initial?.sourceWishId;
+
   return (
     <div className="flex flex-col gap-3">
       {ancestor ? (
@@ -228,46 +232,57 @@ export function WishForm({
         </div>
       )}
 
-      <TextField
-        label={t('wish.title.label')}
-        value={title}
-        maxLength={TITLE_MAX}
-        autoComplete="off"
-        placeholder={t('record.write.dishNamePlaceholder')}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      {ancestor && ancestor.fetch_status === 'failed' && title.trim() === '' && (
-        <p className="m-0 -mt-2 text-small text-ink-muted">{t('wish.title.hintNoCard')}</p>
-      )}
-      <MultilineInput
-        label={t('wish.note.label')}
-        value={note}
-        maxLength={noteMax}
-        placeholder={t('wish.note.placeholder')}
-        onChange={setNote}
-      />
-      <div className="flex flex-col gap-1">
-        <Checkbox label={t('wish.share.label')} hint={t('wish.share.hint')} checked={shared} onChange={setShared} />
-        {shared && (
-          <MultilineInput
-            label={t('wish.shareText.label')}
-            value={shareText}
-            maxLength={shareTextMax}
-            placeholder={t('wish.shareText.placeholder')}
-            onChange={setShareText}
+      {revealed && (
+        <>
+          <TextField
+            label={t('wish.title.label')}
+            value={title}
+            maxLength={TITLE_MAX}
+            autoComplete="off"
+            placeholder={t('record.write.dishNamePlaceholder')}
+            onChange={(e) => setTitle(e.target.value)}
           />
-        )}
-      </div>
+          {ancestor && ancestor.fetch_status === 'failed' && title.trim() === '' && (
+            <p className="m-0 -mt-2 text-small text-ink-muted">{t('wish.title.hintNoCard')}</p>
+          )}
+          <div className="flex flex-col gap-1">
+            <Checkbox label={t('wish.share.label')} checked={shared} onChange={setShared} />
+            {shared && (
+              <MultilineInput
+                ariaLabel={t('wish.shareText.label')}
+                value={shareText}
+                maxLength={shareTextMax}
+                placeholder={t('wish.shareText.placeholder')}
+                onChange={setShareText}
+              />
+            )}
+          </div>
+          <MultilineInput
+            label={t('wish.note.labelPrivate')}
+            value={note}
+            maxLength={noteMax}
+            placeholder=""
+            onChange={setNote}
+          />
+        </>
+      )}
 
       <div className="flex flex-col gap-2">
-        {missingHint && !saving && <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>}
-        <Button disabled={!canSave} onClick={() => void save()}>
-          {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
-        </Button>
-        {withRecord && (
-          <Button variant="secondary" disabled={saving || resolve.isPending} onClick={() => void record()}>
-            {t('wish.recordInstead')}
-          </Button>
+        {/* 網址還沒加進來時，只有「打了網址卻沒按右邊的按鈕」才提示；新增與直接發紀錄等展開後才出現 */}
+        {missingHint && !saving && (revealed || (missingLink && url.trim() !== '')) && (
+          <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>
+        )}
+        {revealed && (
+          <>
+            <Button disabled={!canSave} onClick={() => void save()}>
+              {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
+            </Button>
+            {withRecord && (
+              <Button variant="secondary" disabled={saving || resolve.isPending} onClick={() => void record()}>
+                {t('wish.recordInstead')}
+              </Button>
+            )}
+          </>
         )}
       </div>
     </div>
