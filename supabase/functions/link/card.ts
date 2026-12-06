@@ -62,7 +62,7 @@ function attrs(tag: string): Record<string, string> {
 }
 
 // 只看 <head>（沒有 </head> 就看到結尾）的 meta 與 title
-export function parseOpenGraph(html: string, baseUrl: string): CardMeta {
+export function parseOpenGraph(html: string, baseUrl: string, opts: { facebook?: boolean } = {}): CardMeta {
   const end = html.search(/<\/head>/i);
   const head = end >= 0 ? html.slice(0, end) : html;
   const meta: Record<string, string> = {};
@@ -72,12 +72,24 @@ export function parseOpenGraph(html: string, baseUrl: string): CardMeta {
     if (k && a.content !== undefined && !(k in meta)) meta[k] = a.content;
   }
   const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1];
+  const rawTitle = meta['og:title'] ?? meta['twitter:title'] ?? titleTag;
   return {
-    title: clean(meta['og:title'] ?? meta['twitter:title'] ?? titleTag, 300),
+    title: opts.facebook ? facebookTitle(rawTitle) : clean(rawTitle, 300),
     thumbnailUrl: httpUrl(meta['og:image'] ?? meta['og:image:url'] ?? meta['twitter:image'], baseUrl),
     siteName: clean(meta['og:site_name'], 100),
     type: clean(meta['og:type'], 50)?.toLowerCase(),
   };
+}
+
+// Facebook 的標題是整篇貼文，前面可能帶觀看與心情的次數（介面不顯示次數）：
+// 拿掉次數，只留第一行；只有「Facebook」的不算標題
+const FB_COUNTS = /^[^|\n]*\d[^|\n]*(views|reactions|comments|plays|觀看|心情|留言|播放)[^|\n]*\|\s*/i;
+export function facebookTitle(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const text = decodeEntities(raw).replace(FB_COUNTS, '');
+  const line = text.split(/\r?\n/).find((l) => l.trim() !== '');
+  const t = clean(line, 100);
+  return t && !/^facebook$/i.test(t) ? t : undefined;
 }
 
 // oEmbed 的 JSON：只取 title、thumbnail_url、provider_name、type

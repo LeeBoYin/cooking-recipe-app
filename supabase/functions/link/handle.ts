@@ -156,7 +156,7 @@ interface FetchedCard {
 // 抓不到一律吞掉、回空的卡片（只記原因代號）
 async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: FetchDeps, signal: AbortSignal): Promise<FetchedCard> {
   const result: FetchedCard = { embeddable: false };
-  // IG、Threads、Facebook、小紅書大多抓不到，不硬抓
+  // IG、Threads、Facebook 的一般貼文、小紅書大多抓不到，不硬抓（Facebook 的影片是 video，照常讀 OpenGraph）
   if (link.kind === 'post') return result;
   try {
     if (link.provider === 'youtube') {
@@ -174,7 +174,7 @@ async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: Fetc
         if (oembed.title && oembed.thumbnailUrl) return result;
       }
     }
-    result.og = await fetchOpenGraph(link.url, deps, signal);
+    result.og = await fetchOpenGraph(link.url, deps, signal, link.domain === 'facebook.com');
   } catch (e) {
     console.error('link: card failed', e instanceof BlockedError ? e.reason : 'fetch_error');
   }
@@ -196,7 +196,7 @@ async function fetchOEmbed(endpoint: string, deps: FetchDeps, signal: AbortSigna
   }
 }
 
-async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal): Promise<CardMeta | undefined> {
+async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal, facebook = false): Promise<CardMeta | undefined> {
   const { finalUrl, response } = await safeFetch(url, deps, signal);
   const type = response.headers.get('content-type') ?? '';
   if (!response.ok || !/text\/html|application\/xhtml/i.test(type)) {
@@ -204,7 +204,7 @@ async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal)
     return undefined;
   }
   const bytes = await readLimited(response, undefined, /<\/head>/i);
-  return parseOpenGraph(decodeHtml(bytes, type), finalUrl);
+  return parseOpenGraph(decodeHtml(bytes, type), finalUrl, { facebook });
 }
 
 export { displayDomain };

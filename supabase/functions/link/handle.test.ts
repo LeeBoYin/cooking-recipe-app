@@ -110,6 +110,28 @@ Deno.test('IG、Threads、Facebook、小紅書不硬抓：只有網域與連結'
   }
 });
 
+Deno.test('Facebook 的影片與 Reel：讀 OpenGraph 的縮圖與標題，當影片', async () => {
+  const s = setup({
+    'https://www.facebook.com/watch/?v=1852196449564912': html(
+      '<meta property="og:type" content="video.other"><meta property="og:title" content="533K views &#xb7; 5.1K reactions | 清燉牛肉湯&#10;作法"><meta property="og:image" content="https://scontent.example.net/a.jpg"><title>Facebook</title>',
+    ),
+  });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1852196449564912?fs=e&rdid=x'));
+  assertEquals(s.upserts[0]!.key, 'web:facebook.com/watch?v=1852196449564912');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '清燉牛肉湯');
+  assertEquals(s.upserts[0]!.thumbnailUrl, 'https://scontent.example.net/a.jpg');
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+});
+
+Deno.test('Facebook 的影片抓不到：還是影片，只有網域與連結', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': html('<title>Facebook</title>') });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, null);
+  assertEquals(s.upserts[0]!.fetchStatus, 'failed');
+});
+
 Deno.test('其他網站：讀 OpenGraph，依 og:type 判斷 article', async () => {
   const s = setup({
     'https://icook.tw/recipes/1?a=1': html('<meta property="og:title" content="滷肉飯"><meta property="og:type" content="article"><meta property="og:site_name" content="愛料理">'),

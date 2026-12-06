@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { decodeHtml, decodeEntities, fetchStatusOf, parseOEmbed, parseOpenGraph } from './card.ts';
+import { decodeHtml, decodeEntities, facebookTitle, fetchStatusOf, parseOEmbed, parseOpenGraph } from './card.ts';
 
 Deno.test('OpenGraph：標題、縮圖（相對網址補全）、站名、類型，HTML 實體解碼', () => {
   const html = `<html><head><meta charset="utf-8">
@@ -48,4 +48,14 @@ Deno.test('decodeHtml：依 content-type 或 meta 的 charset 解碼（Big5）',
 
 Deno.test('decodeEntities', () => {
   assertEquals(decodeEntities('a &lt;b&gt; &#39;c&#39; &unknown; &#0;'), "a <b> 'c' &unknown; &#0;");
+});
+
+Deno.test('Facebook 的標題：拿掉次數、只留第一行，只有「Facebook」不算', () => {
+  assertEquals(facebookTitle('533K views &#xb7; 5.1K reactions | ｜清燉牛肉湯｜\n\n亞洲人的胃就是要喝湯！\n作法：…'), '｜清燉牛肉湯｜');
+  assertEquals(facebookTitle('1.2萬次觀看 · 300 個心情 | 滷肉飯\n做法'), '滷肉飯');
+  assertEquals(facebookTitle('\n  麻油雞 | 冬天\n'), '麻油雞 | 冬天');
+  assertEquals(facebookTitle('Facebook'), undefined);
+  assertEquals(facebookTitle(undefined), undefined);
+  const html = '<meta property="og:title" content="10 views · 1 reaction | 蛋炒飯&#10;第二行"><meta property="og:type" content="video.other">';
+  assertEquals(parseOpenGraph(html, 'https://www.facebook.com/x', { facebook: true }).title, '蛋炒飯');
 });

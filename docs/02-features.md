@@ -215,7 +215,7 @@
 | 功能 | 階段 | 說明 |
 |---|---|---|
 | 從手機分享進來 | 一 | 在 YouTube、IG、網頁按分享，選「今仔日煮啥」，收進想做或直接發紀錄。iPhone 的 PWA 進不了分享選單時，改成複製網址再貼上 |
-| 判斷連結的類型 | 一 | 依網址（youtube.com、tiktok.com 是影片；instagram.com、threads.net／threads.com、facebook.com 是貼文）與網頁自己標的類型（OpenGraph 的 `og:type`、oEmbed 的 `type`），分成影片、文章、貼文、一般連結；使用者不用自己選。各類型的卡片樣式見 [17](17-visual-design.md#祖先卡片連結卡片) |
+| 判斷連結的類型 | 一 | 依網址（youtube.com、tiktok.com、Facebook 的影片與 Reel 是影片；instagram.com、threads.net／threads.com、facebook.com 的其他網址是貼文）與網頁自己標的類型（OpenGraph 的 `og:type`、oEmbed 的 `type`），分成影片、文章、貼文、一般連結；使用者不用自己選。各類型的卡片樣式見 [17](17-visual-design.md#祖先卡片連結卡片) |
 | 祖先卡片 | 一 | 只顯示標題、縮圖、來源和連結，不轉貼全文。連結是影片時，YouTube 平常只顯示縮圖，點了才載入嵌入的播放器（作者關掉嵌入時改成連結卡片）；其他平台顯示連結卡片，點了開原本的 App |
 | 同一個祖先配在一起 | 一 | 網址解析成統一的鍵值（例如 `youtube:影片編號`），朋友看了同一支影片就會看到彼此（見下方） |
 | 不是網址的祖先 | 以後 | 食譜書、電視節目、餐廳、「外婆的做法」這類沒有網址的來源，先不支援；做家傳菜時一起設計 |
@@ -225,6 +225,7 @@
 
 - 入庫前解析成統一鍵值：`youtube:影片編號`、`instagram:貼文代碼`、`tiktok:影片編號`等；其他網址洗掉追蹤參數（`utm_*`、`si`、`fbclid` 等）。
 - 同一支 YouTube 影片的不同寫法（`youtu.be/ID`、`youtube.com/watch?v=ID&si=…`、`youtube.com/shorts/ID`、`m.youtube.com/…&t=45`）都對到同一個鍵值。
+- 同一支 Facebook 影片的不同寫法（`facebook.com/reel/ID`、`facebook.com/watch/?v=ID`、`facebook.com/粉專/videos/ID`）都對到 `facebook.com/watch/?v=ID`。
 - 短網址（`youtu.be`、`vm.tiktok.com`、`vt.tiktok.com`、`tiktok.com/t/`、`fb.watch`、`facebook.com/share/`、`xhslink.com`）先在伺服器跟著轉址，再解析。
 - 同一個鍵值才算同一個祖先。
 
@@ -234,7 +235,8 @@
 |---|---|
 | YouTube | 公開的 oEmbed |
 | TikTok | 公開的 oEmbed（實測沒有標題與縮圖），沒有就讀網頁的 OpenGraph |
-| IG、Threads、Facebook、小紅書 | 大多抓不到，不假設抓得到 |
+| Facebook 的影片與 Reel | 讀網頁的 OpenGraph：縮圖通常拿得到，但網址幾天後會失效，失效就顯示連結圖示；標題是整篇貼文，只留第一行，並拿掉前面的觀看與心情次數 |
+| IG、Threads、Facebook 的其他貼文、小紅書 | 大多抓不到，不假設抓得到 |
 | 其他網站 | 讀網頁的 OpenGraph |
 
 抓不到時只顯示來源網域與連結，並請使用者填菜名。
