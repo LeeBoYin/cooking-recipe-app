@@ -239,18 +239,11 @@ export function WishForm({
       {ancestor && ancestor.fetch_status === 'failed' && title.trim() === '' && (
         <p className="m-0 -mt-2 text-small text-ink-muted">{t('wish.title.hintNoCard')}</p>
       )}
-      <MultilineInput
-        label={t('wish.note.label')}
-        value={note}
-        maxLength={noteMax}
-        placeholder={t('wish.note.placeholder')}
-        onChange={setNote}
-      />
       <div className="flex flex-col gap-1">
-        <Checkbox label={t('wish.share.label')} hint={t('wish.share.hint')} checked={shared} onChange={setShared} />
+        <Checkbox label={t('wish.share.label')} checked={shared} onChange={setShared} />
         {shared && (
           <MultilineInput
-            label={t('wish.shareText.label')}
+            ariaLabel={t('wish.shareText.label')}
             value={shareText}
             maxLength={shareTextMax}
             placeholder={t('wish.shareText.placeholder')}
@@ -258,6 +251,13 @@ export function WishForm({
           />
         )}
       </div>
+      <MultilineInput
+        label={t('wish.note.labelPrivate')}
+        value={note}
+        maxLength={noteMax}
+        placeholder=""
+        onChange={setNote}
+      />
 
       <div className="flex flex-col gap-2">
         {missingHint && !saving && <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>}

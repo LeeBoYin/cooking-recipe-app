@@ -37,6 +37,8 @@ function applyNative(el: HTMLTextAreaElement, next: string): boolean {
 export function MultilineInput(props: {
   id?: string;
   label?: string;
+  // 沒有可見的標題時，給讀屏軟體的名稱
+  ariaLabel?: string;
   value: string;
   onChange: (v: string) => void;
   maxLength: number;
@@ -105,6 +107,7 @@ export function MultilineInput(props: {
         rows={props.minHeight ? 1 : undefined}
         maxLength={props.maxLength}
         placeholder={props.placeholder}
+        aria-label={props.label ? undefined : props.ariaLabel}
         onChange={(e) => props.onChange(e.target.value)}
         onKeyDown={(e) => {
           // 注音、手寫選字時的 Enter 是確認選字，不能當換行（iOS 的 keyCode 229 也是）
