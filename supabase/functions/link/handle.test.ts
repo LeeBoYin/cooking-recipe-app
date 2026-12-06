@@ -99,8 +99,8 @@ Deno.test('TikTok：oEmbed 沒有標題與縮圖就讀 OpenGraph', async () => {
   assertEquals(s.upserts[0]!.fetchStatus, 'ok');
 });
 
-Deno.test('IG、Threads、Facebook、小紅書不硬抓：只有網域與連結', async () => {
-  for (const u of ['https://www.instagram.com/p/C1a2B3c/', 'https://www.threads.net/@a/post/C1a2B3c', 'https://www.facebook.com/a/posts/1', 'https://www.xiaohongshu.com/explore/65abc']) {
+Deno.test('Threads、Facebook 的一般貼文、小紅書不硬抓：只有網域與連結', async () => {
+  for (const u of ['https://www.threads.net/@a/post/C1a2B3c', 'https://www.facebook.com/a/posts/1', 'https://www.xiaohongshu.com/explore/65abc']) {
     const s = setup();
     await handleLink(s.deps, body(u));
     assertEquals(s.fetched.length, 0, u);
@@ -130,6 +130,20 @@ Deno.test('Facebook 的影片抓不到：還是影片，只有網域與連結', 
   assertEquals(s.upserts[0]!.kind, 'video');
   assertEquals(s.upserts[0]!.title, null);
   assertEquals(s.upserts[0]!.fetchStatus, 'failed');
+});
+
+Deno.test('Instagram：讀 OpenGraph 的縮圖與標題；Reel 是影片、一般貼文是貼文', async () => {
+  const head = '<meta property="og:type" content="article"><meta property="og:title" content="Airi的日常 on Instagram: &quot;鹽昆布溫拌豆腐&#10;做法&quot;"><meta property="og:image" content="https://scontent.cdninstagram.com/a.jpg"><title>Instagram</title>';
+  const s = setup({ 'https://www.instagram.com/reel/Df1zqi0S6gr/': html(head), 'https://www.instagram.com/p/C1a2B3c/': html(head) });
+  await handleLink(s.deps, body('https://www.instagram.com/reel/Df1zqi0S6gr/?igsh=x'));
+  await handleLink(s.deps, body('https://www.instagram.com/p/C1a2B3c/'));
+  assertEquals(s.upserts[0]!.key, 'instagram:Df1zqi0S6gr');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '鹽昆布溫拌豆腐');
+  assertEquals(s.upserts[0]!.thumbnailUrl, 'https://scontent.cdninstagram.com/a.jpg');
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+  assertEquals(s.upserts[1]!.kind, 'post');
+  assertEquals(s.upserts[1]!.title, '鹽昆布溫拌豆腐');
 });
 
 Deno.test('其他網站：讀 OpenGraph，依 og:type 判斷 article', async () => {

@@ -2,7 +2,7 @@
 // 16 第六節：rate_check → 正規化 → 短網址先轉址 → 快取 → 抓卡片 → 判斷 kind → upsert_ancestor。
 // 抓不到不是錯誤，回只有網域與連結的卡片（fetch_status = 'failed'）。紀錄只有原因代號，不含網址。
 import { classifyKind, displayDomain, parseLink, parseWebLink, type ParsedLink } from '../../../packages/core/src/index.ts';
-import { decodeHtml, fetchStatusOf, parseOEmbed, parseOpenGraph, type CardMeta } from './card.ts';
+import { decodeHtml, fetchStatusOf, parseOEmbed, parseOpenGraph, type CardMeta, type SocialSite } from './card.ts';
 import { BlockedError, readLimited, safeFetch, TIMEOUT_MS, type FetchDeps } from './ssrf.ts';
 
 export const RATE_PER_MINUTE = 20;
@@ -156,8 +156,8 @@ interface FetchedCard {
 // 抓不到一律吞掉、回空的卡片（只記原因代號）
 async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: FetchDeps, signal: AbortSignal): Promise<FetchedCard> {
   const result: FetchedCard = { embeddable: false };
-  // IG、Threads、Facebook 的一般貼文、小紅書大多抓不到，不硬抓（Facebook 的影片是 video，照常讀 OpenGraph）
-  if (link.kind === 'post') return result;
+  // Threads、Facebook 的一般貼文、小紅書大多抓不到，不硬抓（Facebook 的影片與 Instagram 照常讀 OpenGraph）
+  if (link.kind === 'post' && link.provider !== 'instagram') return result;
   try {
     if (link.provider === 'youtube') {
       const oembed = await fetchOEmbed(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(link.url)}`, deps, signal);
@@ -174,7 +174,7 @@ async function fetchCard(link: Extract<ParsedLink, { status: 'ok' }>, deps: Fetc
         if (oembed.title && oembed.thumbnailUrl) return result;
       }
     }
-    result.og = await fetchOpenGraph(link.url, deps, signal, link.domain === 'facebook.com');
+    result.og = await fetchOpenGraph(link.url, deps, signal, socialSite(link));
   } catch (e) {
     console.error('link: card failed', e instanceof BlockedError ? e.reason : 'fetch_error');
   }
@@ -196,7 +196,13 @@ async function fetchOEmbed(endpoint: string, deps: FetchDeps, signal: AbortSigna
   }
 }
 
-async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal, facebook = false): Promise<CardMeta | undefined> {
+function socialSite(link: Extract<ParsedLink, { status: 'ok' }>): SocialSite | undefined {
+  if (link.provider === 'instagram') return 'instagram';
+  if (link.domain === 'facebook.com') return 'facebook';
+  return undefined;
+}
+
+async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal, site?: SocialSite): Promise<CardMeta | undefined> {
   const { finalUrl, response } = await safeFetch(url, deps, signal);
   const type = response.headers.get('content-type') ?? '';
   if (!response.ok || !/text\/html|application\/xhtml/i.test(type)) {
@@ -204,7 +210,7 @@ async function fetchOpenGraph(url: string, deps: FetchDeps, signal: AbortSignal,
     return undefined;
   }
   const bytes = await readLimited(response, undefined, /<\/head>/i);
-  return parseOpenGraph(decodeHtml(bytes, type), finalUrl, { facebook });
+  return parseOpenGraph(decodeHtml(bytes, type), finalUrl, { site });
 }
 
 export { displayDomain };

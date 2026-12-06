@@ -142,7 +142,9 @@ export function parseLink(raw: string): ParsedLink {
     const code = parts[i + 1] ?? '';
     if (i >= 0 && CODE.test(code)) {
       const type = parts[i] === 'reels' ? 'reel' : parts[i];
-      return ok(`instagram:${code}`, `https://www.instagram.com/${type}/${code}/`, 'post', 'instagram', 'instagram.com');
+      // Reel、IGTV 是影片；網頁的 og:type 一律寫 article，不能拿來判斷
+      const kind: LinkKind = type === 'p' ? 'post' : 'video';
+      return ok(`instagram:${code}`, `https://www.instagram.com/${type}/${code}/`, kind, 'instagram', 'instagram.com');
     }
   }
 

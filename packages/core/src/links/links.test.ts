@@ -62,7 +62,7 @@ describe('Instagram', () => {
     ]) {
       const r = ok(u);
       expect(r.key, u).toBe('instagram:C1a2B3c');
-      expect(r.kind).toBe('post');
+      expect(r.kind, u).toBe(/\/(reels?|tv)\//.test(u) ? 'video' : 'post');
     }
   });
   it('帳號首頁當一般連結', () => {
