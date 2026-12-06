@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { adminApi, type AiAlert, type AiAlertResolution, type AiAlertStatus } from '../../data/admin.ts';
 import { formatDate, t, tOr } from '../../i18n/index.ts';
 import { btn, Card, ErrorText, field } from './ui.tsx';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 const PAGE = 50;
 const RESOLUTIONS: AiAlertResolution[] = ['ok', 'override_raised', 'ai_paused'];
@@ -115,11 +116,7 @@ export function AiAlertsCard() {
           ))}
         </ul>
       )}
-      {alerts.hasNextPage && (
-        <button type="button" className={`${btn} mt-3`} disabled={alerts.isFetchingNextPage} onClick={() => void alerts.fetchNextPage()}>
-          {t('admin.logs.more')}
-        </button>
-      )}
+      <LoadMore query={alerts} />
     </Card>
   );
 }
