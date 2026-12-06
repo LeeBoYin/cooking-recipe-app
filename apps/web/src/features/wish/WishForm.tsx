@@ -268,14 +268,21 @@ export function WishForm({
       )}
 
       <div className="flex flex-col gap-2">
-        {missingHint && !saving && <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>}
-        <Button disabled={!canSave} onClick={() => void save()}>
-          {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
-        </Button>
-        {withRecord && (
-          <Button variant="secondary" disabled={saving || resolve.isPending} onClick={() => void record()}>
-            {t('wish.recordInstead')}
-          </Button>
+        {/* 網址還沒加進來時，只有「打了網址卻沒按右邊的按鈕」才提示；新增與直接發紀錄等展開後才出現 */}
+        {missingHint && !saving && (revealed || (missingLink && url.trim() !== '')) && (
+          <p className="m-0 text-center text-small text-ink-muted">{missingHint}</p>
+        )}
+        {revealed && (
+          <>
+            <Button disabled={!canSave} onClick={() => void save()}>
+              {saving ? t('common.loading') : t(adding ? 'wish.add.save' : 'wish.save')}
+            </Button>
+            {withRecord && (
+              <Button variant="secondary" disabled={saving || resolve.isPending} onClick={() => void record()}>
+                {t('wish.recordInstead')}
+              </Button>
+            )}
+          </>
         )}
       </div>
     </div>
