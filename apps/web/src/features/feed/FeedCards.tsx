@@ -97,8 +97,10 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       >
         {/* 頭像列和下面的內容空 16px（卡片的 gap-2 加 mb-2），和細線到頭像、左右內距一樣 */}
         <span className="mb-2 flex flex-col gap-1">
-          <AuthorRow item={item}><b>{item.authorName}</b></AuthorRow>
-          {item.fromWish && <span className="text-small text-ink-muted">{t('feed.wish.cookedFrom')}</span>}
+          <AuthorRow item={item}>
+            <b>{item.authorName}</b>
+            {item.fromWishTitle ? <>{` ${t('feed.cook.fromWish')} `}<b>{item.fromWishTitle}</b></> : null}
+          </AuthorRow>
         </span>
         <PhotoSwiper photos={item.photos} urls={urls} />
         <span className="break-words">
@@ -121,13 +123,17 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   // 來源是自己的紀錄時，也想做的人就是想做我做過的菜，不顯示「我也想做」
   const sourceCookId = item.ancestor ? null : item.sourceCookId;
   const sourceRef = useWishSourceRef(sourceCookId);
+  const viewerId = useSession()?.user.id;
+  const wishTitle = item.origin
+    ? t('feed.wish.titleFrom', { name: item.origin.authorId === viewerId ? t('feed.wish.originYou') : item.origin.authorName, dish: item.title })
+    : item.title;
   const hideAlso = self || sourceRef.data?.mine === true;
   return (
     <article className="flex flex-col gap-2">
       <span className="mb-2 flex items-center">
         <span className="min-w-0 flex-1">
           <AuthorRow item={item}>
-            <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{item.title}</b>
+            <b>{item.authorName}</b>{` ${t('feed.wish.verb')} `}<b>{wishTitle}</b>
           </AuthorRow>
         </span>
         {self && (

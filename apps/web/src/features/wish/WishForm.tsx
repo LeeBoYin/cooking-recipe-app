@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { TextField } from '../../ui/TextField.tsx';
+import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -149,6 +150,8 @@ export function WishForm({
       });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       // 從朋友的想做按「我也想做」：動態上的按鈕要換成「已在想做」、人數也變了
+      // 分享到動態的想做：回到動態就要看得到
+      if (shared) refreshFeedAfterOwnPost(queryClient);
       if (initial?.sourceWishId) {
         void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
         void queryClient.invalidateQueries({ queryKey: ['post-card'] });
@@ -160,7 +163,10 @@ export function WishForm({
           label: t('wish.undo'),
           onClick: () => {
             void deleteWish(wish.id)
-              .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
+              .then(() => {
+                refreshFeedAfterOwnPost(queryClient);
+                return queryClient.invalidateQueries({ queryKey: ['wishes'] });
+              })
               .catch(() => toast(t('wish.error.generic')));
           },
         },

@@ -10,6 +10,8 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // - 跟手：抽屜位移等於手指位移，背景遮罩跟著變淡。
 // - 放開時位移超過抽屜高度的 25%，或往下速度超過 0.5px/ms 就關；沒過就彈回（拖到一半推回去也算沒過）。
 // - prefers-reduced-motion：不放動畫，直接關或回原位。
+// - 內容已經捲到最底（內容不足一屏、不用捲也算）時，手指繼續往上拉：整個抽屜跟著往上位移（有阻力，最多 PULL_MAX），放開彈回，
+//   讓人知道已經到底、沒有更多了（原生的橡皮筋被關掉了，所以自己做；捲到一半才碰到底的同一次滑動也算；減少動態時不做）。
 // 打開：抽屜從下方滑上來、遮罩淡入（reduced-motion 直接出現）。
 // 關閉（按鈕、遮罩、Escape、拖曳）一律先滑下去、遮罩淡出，動畫結束才呼叫 onClose 讓上層卸載；
 // 內容裡的按鈕要關抽屜時，用 children 的函式形式拿到 requestClose，不要直接把上層的狀態清掉（那樣會沒有關閉動畫）。
@@ -20,10 +22,25 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
+const PULL_MAX = 56; // 到底再往上拉，抽屜最多被拉起幾 px
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
 const ANIM_MS = 220; // 和下層頁轉場同一組：約 220ms、ease-out
 
-type Drag = { x: number; y: number; decided: boolean; active: boolean; fromHandle: boolean; samples: { t: number; y: number }[]; offset: number };
+type Drag = {
+  x: number;
+  y: number;
+  decided: boolean;
+  active: boolean;
+  // 往上捲內容的那一次滑動：碰到底之後可以把抽屜往上拉；pullFrom 是開始拉的那一刻的手指位置
+  scrolling: boolean;
+  pullFrom: number | null;
+  fromHandle: boolean;
+  samples: { t: number; y: number }[];
+  offset: number;
+};
+
+// 拉得越多越吃力，漸近 PULL_MAX
+const damp = (pull: number) => PULL_MAX * (1 - Math.exp(-pull / (PULL_MAX * 1.6)));
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -145,7 +162,7 @@ export function Sheet({
 
     function start(x: number, y: number, t: number, target: EventTarget | null) {
       if (closing.current || lockedRef.current) return;
-      drag = { x, y, decided: false, active: false, fromHandle: target instanceof Node && handleEl!.contains(target), samples: [{ t, y }], offset: 0 };
+      drag = { x, y, decided: false, active: false, scrolling: false, pullFrom: null, fromHandle: target instanceof Node && handleEl!.contains(target), samples: [{ t, y }], offset: 0 };
     }
 
     // 回傳 true 代表這次移動是拖抽屜（呼叫端要擋掉原本的捲動）
@@ -157,11 +174,13 @@ export function Sheet({
         if (Math.abs(dy) < SLOP && Math.abs(dx) < SLOP) return false;
         drag.decided = true;
         drag.active = dy > 0 && Math.abs(dy) > Math.abs(dx) && (drag.fromHandle || bodyEl!.scrollTop <= 0);
-        if (!drag.active) {
+        drag.scrolling = !drag.active && !drag.fromHandle && dy < 0 && Math.abs(dy) > Math.abs(dx) && !reduced();
+        if (!drag.active && !drag.scrolling) {
           drag = null;
           return false;
         }
       }
+      if (drag.scrolling) return pull(drag, y);
       drag.offset = Math.max(0, dy);
       drag.samples.push({ t, y });
       if (drag.samples.length > 6) drag.samples.shift();
@@ -170,9 +189,34 @@ export function Sheet({
       return true;
     }
 
+    // 往上捲內容的那一次滑動：內容還捲得動就放行；捲到底了，再往上拉的部分拿來拉起抽屜。回傳 true 代表要擋掉原本的捲動
+    function pull(d: Drag, y: number): boolean {
+      const atBottom = bodyEl!.scrollTop + bodyEl!.clientHeight >= bodyEl!.scrollHeight - 1;
+      if (!atBottom) {
+        d.pullFrom = null;
+        return false;
+      }
+      d.pullFrom ??= y;
+      const amount = d.pullFrom - y;
+      if (amount <= 0) {
+        // 往回推到原位：把起點跟著手指，再往上拉才重新算
+        d.pullFrom = y;
+        d.offset = 0;
+        place(0, false, 1);
+        return true;
+      }
+      d.offset = -damp(amount);
+      place(d.offset, false, 1);
+      return true;
+    }
+
     function end() {
       const d = drag;
       drag = null;
+      if (d?.scrolling && d.offset < 0) {
+        place(0, true, 1);
+        return;
+      }
       if (!d || !d.active) return;
       const first = d.samples[0]!;
       const last = d.samples[d.samples.length - 1]!;

@@ -35,8 +35,9 @@ async function reloadWhenActivated(): Promise<void> {
   window.location.reload();
 }
 
-// 偵測到新版時由使用者決定何時更新（04 ADR-09）。放在畫面上方，不會蓋到底部的分頁列與動作列。
-// 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載。
+// 偵測到新版時顯示更新提示（04 ADR-09），只有「重新整理」一個按鈕，不能略過。放在畫面下方、和提示（Toast）同一個位置：在底部分頁列或動作列上方 8px，導覽收起時跟著往下移（--bottom-ui，見 bottomUi.ts）；
+// 提示出現時蓋在它上面幾秒，之後又看得到。
+// 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載；那時才有「先儲存」可以回去存。
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -73,22 +74,25 @@ export function UpdatePrompt() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 top-[calc(12px+env(safe-area-inset-top))] z-50 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
+      className="toast-motion fixed inset-x-4 bottom-[calc(var(--bottom-ui,max(env(safe-area-inset-bottom),16px))+8px)] z-40 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <p className="m-0 flex-1 text-caption">
           {t(warn ? 'pwa.updateUnsaved' : 'pwa.updateReady')}
         </p>
-        <button
-          type="button"
-          className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
-          onClick={() => {
-            setWarn(false);
-            setNeedRefresh(false);
-          }}
-        >
-          {t(warn ? 'pwa.saveFirst' : 'pwa.later')}
-        </button>
+        {/* 平常只有「重新整理」，不給「之後再說」；只有改到一半還沒儲存時，才留「先儲存」讓人不會丟掉內容 */}
+        {warn && (
+          <button
+            type="button"
+            className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
+            onClick={() => {
+              setWarn(false);
+              setNeedRefresh(false);
+            }}
+          >
+            {t('pwa.saveFirst')}
+          </button>
+        )}
         <button type="button" className="h-11 rounded-full border-0 bg-brand px-4 text-caption font-bold text-on-brand" onClick={reload}>
           {t(warn ? 'pwa.reloadAnyway' : 'pwa.reload')}
         </button>
