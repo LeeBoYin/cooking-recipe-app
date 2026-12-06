@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleLink, RATE_PER_HOUR, RATE_PER_MINUTE, upsertAncestorArgs, type AncestorRow } from './handle.ts';
 import { denoResolver } from './ssrf.ts';
+import { THUMBNAIL_BUCKET } from './thumbnail.ts';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -53,6 +54,13 @@ Deno.serve(async (req) => {
         if (error) throw new Error('find_ancestor');
         const row = data as AncestorRow | null;
         return row && row.id ? row : null;
+      },
+      async storeThumbnail(path, bytes, contentType) {
+        const bucket = client.storage.from(THUMBNAIL_BUCKET);
+        const { error } = await bucket.upload(path, bytes, { contentType, upsert: true, cacheControl: '31536000' });
+        if (error) throw new Error('store_thumbnail');
+        // 本機的 SUPABASE_URL 是 Docker 內部的 kong:8000，瀏覽器連不到，換成本機對外的位址；雲端是公開網址，不受影響
+        return bucket.getPublicUrl(path).data.publicUrl.replace(/^http:\/\/kong:8000\//, 'http://127.0.0.1:54321/');
       },
       async upsert(i) {
         const { data, error } = await client.rpc('upsert_ancestor', upsertAncestorArgs(i));

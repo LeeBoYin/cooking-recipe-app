@@ -14,6 +14,7 @@ interface Setup {
   deps: LinkDeps;
   upserts: UpsertInput[];
   fetched: string[];
+  stored: { path: string; size: number; contentType: string }[];
   rate: { value: 'ok' | 'limited' | 'inactive' };
   cache: { row: AncestorRow | null };
 }
@@ -21,6 +22,7 @@ interface Setup {
 function setup(routes: Record<string, () => Response> = {}): Setup {
   const upserts: UpsertInput[] = [];
   const fetched: string[] = [];
+  const stored: { path: string; size: number; contentType: string }[] = [];
   const rate = { value: 'ok' as 'ok' | 'limited' | 'inactive' };
   const cache = { row: null as AncestorRow | null };
   const deps: LinkDeps = {
@@ -31,6 +33,10 @@ function setup(routes: Record<string, () => Response> = {}): Setup {
       const r = routes[u];
       return Promise.resolve(r ? r() : new Response('nope', { status: 404 }));
     },
+    storeThumbnail: (path, bytes, contentType) => {
+      stored.push({ path, size: bytes.length, contentType });
+      return Promise.resolve(`http://127.0.0.1:54321/storage/v1/object/public/link-thumbnails/${path}`);
+    },
     rateCheck: () => Promise.resolve(rate.value),
     find: () => Promise.resolve(cache.row),
     upsert: (i) => {
@@ -38,7 +44,7 @@ function setup(routes: Record<string, () => Response> = {}): Setup {
       return Promise.resolve(fakeRow(i));
     },
   };
-  return { deps, upserts, fetched, rate, cache };
+  return { deps, upserts, fetched, stored, rate, cache };
 }
 const body = (url: unknown) => JSON.stringify({ url });
 const html = (head: string) => () => new Response(`<html><head>${head}</head><body></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
@@ -144,6 +150,39 @@ Deno.test('Instagram：讀 OpenGraph 的縮圖與標題；Reel 是影片、一�
   assertEquals(s.upserts[0]!.fetchStatus, 'ok');
   assertEquals(s.upserts[1]!.kind, 'post');
   assertEquals(s.upserts[1]!.title, '鹽昆布溫拌豆腐');
+});
+
+const FB_IMG = 'https://scontent.fbcdn.net/v/a.jpg?oh=1&oe=6938F4E4';
+const fbPage = (img = FB_IMG) => html(`<meta property="og:type" content="video.other"><meta property="og:title" content="牛肉湯"><meta property="og:image" content="${img.replaceAll('&', '&amp;')}">`);
+const image = (size: number, type = 'image/jpeg') => () => new Response(new Uint8Array(size), { headers: { 'content-type': type } });
+
+Deno.test('縮圖網址會過期：存一份副本，卡片改用副本的網址', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: image(30000) });
+  await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+  assertEquals(s.stored.length, 1);
+  assertEquals(s.stored[0]!.contentType, 'image/jpeg');
+  assertEquals(s.stored[0]!.size, 30000);
+  assertEquals(/^[0-9a-f]{64}\.jpg$/.test(s.stored[0]!.path), true);
+  assertEquals(s.upserts[0]!.thumbnailUrl, `http://127.0.0.1:54321/storage/v1/object/public/link-thumbnails/${s.stored[0]!.path}?v=${NOW}`);
+  assertEquals(s.upserts[0]!.fetchStatus, 'ok');
+});
+
+Deno.test('縮圖存不成：太大、不是圖片、抓不到，都留原本的網址', async () => {
+  for (const r of [image(512001), image(100, 'text/html'), () => new Response('x', { status: 403 })]) {
+    const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: r });
+    await handleLink(s.deps, body('https://www.facebook.com/reel/1'));
+    assertEquals(s.stored.length, 0);
+    assertEquals(s.upserts[0]!.thumbnailUrl, FB_IMG);
+  }
+});
+
+Deno.test('縮圖網址不會過期：不存副本', async () => {
+  const img = 'https://icook.tw/a.jpg';
+  const s = setup({ 'https://icook.tw/recipes/1': html(`<meta property="og:title" content="滷肉飯"><meta property="og:image" content="${img}">`), [img]: image(100) });
+  await handleLink(s.deps, body('https://icook.tw/recipes/1'));
+  assertEquals(s.stored.length, 0);
+  assertEquals(s.fetched.includes(img), false);
+  assertEquals(s.upserts[0]!.thumbnailUrl, img);
 });
 
 Deno.test('其他網站：讀 OpenGraph，依 og:type 判斷 article', async () => {

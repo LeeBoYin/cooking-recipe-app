@@ -4,6 +4,7 @@
 import { classifyKind, displayDomain, parseLink, parseWebLink, type ParsedLink } from '../../../packages/core/src/index.ts';
 import { decodeHtml, fetchStatusOf, parseOEmbed, parseOpenGraph, type CardMeta, type SocialSite } from './card.ts';
 import { BlockedError, readLimited, safeFetch, TIMEOUT_MS, type FetchDeps } from './ssrf.ts';
+import { copyThumbnail, isExpiringUrl, type ThumbnailDeps } from './thumbnail.ts';
 
 export const RATE_PER_MINUTE = 20;
 export const RATE_PER_HOUR = 120;
@@ -56,7 +57,7 @@ export function upsertAncestorArgs(i: UpsertInput) {
   };
 }
 
-export interface LinkDeps extends FetchDeps {
+export interface LinkDeps extends ThumbnailDeps {
   now(): number;
   // 回 'inactive' = 帳號不是啟用中
   rateCheck(): Promise<'ok' | 'limited' | 'inactive'>;
@@ -106,6 +107,10 @@ export async function handleLink(deps: LinkDeps, rawBody: string): Promise<LinkR
     const kind = classifyKind(link, { ogType: card.og?.type, oembedType: card.oembed?.type });
     const meta = { ...card.og, ...stripEmpty(card.oembed) } as CardMeta;
     const fetchStatus = fetchStatusOf(meta);
+    // 縮圖網址會過期：存一份副本，卡片改用副本的網址
+    if (meta.thumbnailUrl && isExpiringUrl(meta.thumbnailUrl)) {
+      meta.thumbnailUrl = (await copyThumbnail(meta.thumbnailUrl, link.key, deps, signal)) ?? meta.thumbnailUrl;
+    }
     const ancestor = await deps.upsert({
       key: link.key,
       url: link.url,
