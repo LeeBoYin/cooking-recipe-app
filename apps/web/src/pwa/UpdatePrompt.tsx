@@ -35,8 +35,8 @@ async function reloadWhenActivated(): Promise<void> {
   window.location.reload();
 }
 
-// 偵測到新版時由使用者決定何時更新（04 ADR-09）。放在畫面上方，不會蓋到底部的分頁列與動作列。
-// 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載。
+// 偵測到新版時顯示更新提示（04 ADR-09），只有「重新整理」一個按鈕，不能略過。放在畫面上方，不會蓋到底部的分頁列與動作列。
+// 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載；那時才有「先儲存」可以回去存。
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -79,16 +79,19 @@ export function UpdatePrompt() {
         <p className="m-0 flex-1 text-caption">
           {t(warn ? 'pwa.updateUnsaved' : 'pwa.updateReady')}
         </p>
-        <button
-          type="button"
-          className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
-          onClick={() => {
-            setWarn(false);
-            setNeedRefresh(false);
-          }}
-        >
-          {t(warn ? 'pwa.saveFirst' : 'pwa.later')}
-        </button>
+        {/* 平常只有「重新整理」，不給「之後再說」；只有改到一半還沒儲存時，才留「先儲存」讓人不會丟掉內容 */}
+        {warn && (
+          <button
+            type="button"
+            className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
+            onClick={() => {
+              setWarn(false);
+              setNeedRefresh(false);
+            }}
+          >
+            {t('pwa.saveFirst')}
+          </button>
+        )}
         <button type="button" className="h-11 rounded-full border-0 bg-brand px-4 text-caption font-bold text-on-brand" onClick={reload}>
           {t(warn ? 'pwa.reloadAnyway' : 'pwa.reload')}
         </button>
