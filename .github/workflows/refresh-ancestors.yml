@@ -1,0 +1,46 @@
+name: Refresh ancestors
+
+# 一次性重抓已經存在的祖先（16 第六節 maintenance 的 refresh_ancestors）：
+# Facebook、Instagram 的祖先（以前不抓，卡片是空的），以及縮圖網址會過期、還沒存副本的。
+# 用現在的規則重抓、寫回原本那一筆，用到它的想做與紀錄一起修好。
+# 只能手動執行：先跑測試站確認，再跑正式台。輸出只有數字，不含網址與標題。
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 要跑哪個專案
+        type: choice
+        options:
+          - staging
+          - production
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 重抓祖先
+        env:
+          PROJECT_ID: ${{ inputs.target == 'production' && 'dvlfioarakgddstcwfiu' || 'usnsgpcutztcmnjbqopg' }}
+          MAINTENANCE_TOKEN: ${{ inputs.target == 'production' && secrets.MAINTENANCE_TOKEN_PRODUCTION || secrets.MAINTENANCE_TOKEN_STAGING }}
+        run: |
+          token=$(printf '%s' "$MAINTENANCE_TOKEN" | tr -d '[:space:]')
+          after=""
+          # 一次一頁（20 筆），一直叫到沒有下一頁；最多 100 頁，避免意外的無限迴圈
+          for page in $(seq 1 100); do
+            if [ -z "$after" ]; then payload='{"task":"refresh_ancestors"}'; else payload=$(jq -nc --arg a "$after" '{task:"refresh_ancestors",after:$a}'); fi
+            if ! body=$(curl -sS --fail-with-body -m 300 -X POST \
+                -H "Authorization: Bearer $token" -H 'content-type: application/json' \
+                -d "$payload" "https://$PROJECT_ID.supabase.co/functions/v1/maintenance"); then
+              echo "函式回應：$body"
+              echo "::error::第 $page 頁失敗"
+              exit 1
+            fi
+            echo "第 $page 頁：$(echo "$body" | jq -c 'del(.next_after)')"
+            after=$(echo "$body" | jq -r '.next_after // empty')
+            [ -z "$after" ] && break
+          done

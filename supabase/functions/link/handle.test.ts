@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { handleLink, upsertAncestorArgs, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
+import { handleLink, refreshAncestor, upsertAncestorArgs, type AncestorRow, type LinkDeps, type UpsertInput } from './handle.ts';
 
 const NOW = Date.parse('2026-12-02T10:00:00Z');
 
@@ -292,4 +292,16 @@ Deno.test('upsert_ancestor 的參數：空值是 null、不是 undefined，九�
   assertEquals(args.p_title, null);
   assertEquals(args.p_thumbnail_url, null);
   assertEquals(args.p_site_name, null);
+});
+
+Deno.test('重抓舊資料：用現在的規則抓，寫回原本的鍵值', async () => {
+  const s = setup({ 'https://www.facebook.com/watch/?v=1': fbPage(), [FB_IMG]: image(100) });
+  const status = await refreshAncestor({ key: 'web:facebook.com/reel/1?fs=e', url: 'https://www.facebook.com/reel/1?fs=e' }, s.deps);
+  assertEquals(status, 'ok');
+  assertEquals(s.upserts[0]!.key, 'web:facebook.com/reel/1?fs=e');
+  assertEquals(s.upserts[0]!.url, 'https://www.facebook.com/watch/?v=1');
+  assertEquals(s.upserts[0]!.kind, 'video');
+  assertEquals(s.upserts[0]!.title, '牛肉湯');
+  assertEquals(s.stored.length, 1);
+  assertEquals(await refreshAncestor({ key: 'x', url: 'not a url' }, s.deps), null);
 });

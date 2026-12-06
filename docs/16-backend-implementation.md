@@ -268,6 +268,7 @@
 | `complete_organize_cook` | 只有 `service_role` | `p_job`、`p_result`（程式檢查過的 `{ text_hash, compared_to_cook_ids, changes, ai_distance, model, dish_id }`）。`p_result` 是 `null`＝沒有東西要寫（紀錄已刪除、帳號停用或暫停 AI），任務直接完成，回 `skipped`。紀錄的 `text_hash` 和讀取時不同＝讀取之後又改過，不寫、任務放回佇列（5 分鐘後、不算一次嘗試），回 `requeued`。否則 upsert `cook_diffs`（`stale` 設假），版本的 `dish_id` 還是空的才寫（`dish_matched_by = 'ai'`，原版與同一組另開的版本一起），回 `done`。字典 ID 不存在丟 `22023 invalid_dictionary_id`。AI 認不出一道菜（`dish_id` 為 `null`）時階段一不另外記：階段二的 `unmatched_dish_names` 每日從沒有 `dish_id` 的版本匯總。`posts.dish_id` 同步在階段二 |
 | `compare_versions_context`、`complete_compare_versions` | 只有 `service_role`（階段三） | 讀兩筆紀錄的菜名與文字、字典候選；寫回改動（程式檢查過的）。讀取之後任一邊又改過就不寫，任務放回佇列 |
 | `ai_guard_check`、`ai_record_usage`、`ai_budget_state` | 只有 `service_role` | 呼叫前檢查全站預算、個人的每日／每月上限；呼叫後寫用量紀錄、累加每月累計、80%／100% 提醒、異常偵測 |
+| `list_ancestors_to_refresh` | 只有 `service_role` | `list_ancestors_to_refresh(p_after, p_limit)`：一次性重抓祖先用。依 id 排序，回 `p_after` 之後最多 `p_limit`（1–100）筆的 `id`、`key`、`url` |
 | `rate_check` | 只有 `service_role` | `rate_check(p_user, p_scope, p_per_minute, p_per_hour)`：條件式原子遞增 `ai_rate_counters`（和 AI 共用同一張表，`link` 用 `link_minute`／`link_hour` 兩個 bucket，不和 AI 的計數混在一起），回 `true` 放行、`false` 被擋，被擋的不增加計數；帳號不是啟用中丟 `42501`。目前只有 `link` 呼叫；AI 的速率仍在 `ai_guard_check` 裡算 |
 | `find_ancestor`、`upsert_ancestor` | 只有 `service_role` | `find_ancestor(p_key)` 依鍵值查祖先（`link` 判斷 30 天快取）；`upsert_ancestor(...)` 依 `key` 新增或更新，同一個鍵值只有一筆。這次抓失敗、但已有抓到的卡片時不蓋掉舊的，直接回舊的 |
 
@@ -299,7 +300,7 @@
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
 | `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
-| `maintenance` | 只有排程 | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片） |
+| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
 

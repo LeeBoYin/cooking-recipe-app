@@ -103,30 +103,49 @@ export async function handleLink(deps: LinkDeps, rawBody: string): Promise<LinkR
     const cached = await deps.find(link.key);
     if (cached && isFresh(cached, deps.now())) return { status: 200, ancestor: cached };
 
-    const card = await fetchCard(link, deps, signal);
-    const kind = classifyKind(link, { ogType: card.og?.type, oembedType: card.oembed?.type });
-    const meta = { ...card.og, ...stripEmpty(card.oembed) } as CardMeta;
-    const fetchStatus = fetchStatusOf(meta);
-    // 縮圖網址會過期：存一份副本，卡片改用副本的網址
-    if (meta.thumbnailUrl && isExpiringUrl(meta.thumbnailUrl)) {
-      meta.thumbnailUrl = (await copyThumbnail(meta.thumbnailUrl, link.key, deps, signal)) ?? meta.thumbnailUrl;
-    }
-    const ancestor = await deps.upsert({
-      key: link.key,
-      url: link.url,
-      kind,
-      title: meta.title ?? null,
-      thumbnailUrl: meta.thumbnailUrl ?? null,
-      siteName: meta.siteName ?? null,
-      domain: link.domain,
-      embeddable: card.embeddable,
-      fetchStatus,
-    });
+    const ancestor = await deps.upsert(await buildCard(link, link.key, deps, signal));
     return { status: 200, ancestor };
   } catch (e) {
     console.error('link: failed', e instanceof Error ? e.constructor.name : 'unknown');
     return { status: 500, error: 'server_error' };
   }
+}
+
+// 抓卡片、判斷類型、需要時存縮圖副本，組成要寫進祖先的資料。key 是要寫進哪一筆（重抓舊資料時沿用原本的鍵值）
+async function buildCard(link: Extract<ParsedLink, { status: 'ok' }>, key: string, deps: ThumbnailDeps, signal: AbortSignal): Promise<UpsertInput> {
+  const card = await fetchCard(link, deps, signal);
+  const kind = classifyKind(link, { ogType: card.og?.type, oembedType: card.oembed?.type });
+  const meta = { ...card.og, ...stripEmpty(card.oembed) } as CardMeta;
+  const fetchStatus = fetchStatusOf(meta);
+  // 縮圖網址會過期：存一份副本，卡片改用副本的網址
+  if (meta.thumbnailUrl && isExpiringUrl(meta.thumbnailUrl)) {
+    meta.thumbnailUrl = (await copyThumbnail(meta.thumbnailUrl, key, deps, signal)) ?? meta.thumbnailUrl;
+  }
+  return {
+    key,
+    url: link.url,
+    kind,
+    title: meta.title ?? null,
+    thumbnailUrl: meta.thumbnailUrl ?? null,
+    siteName: meta.siteName ?? null,
+    domain: link.domain,
+    embeddable: card.embeddable,
+    fetchStatus,
+  };
+}
+
+export interface RefreshDeps extends ThumbnailDeps {
+  upsert(input: UpsertInput): Promise<AncestorRow>;
+}
+
+// 一次性重抓已經存在的祖先（maintenance 的 refresh_ancestors）：用現在的規則重抓，
+// 寫回原本那一筆（鍵值不變），用到它的想做與紀錄就一起修好。回傳這次抓到的程度；網址解析不了回 null
+export async function refreshAncestor(row: { key: string; url: string }, deps: RefreshDeps): Promise<UpsertInput['fetchStatus'] | null> {
+  const link = parseLink(row.url);
+  if (link.status !== 'ok') return null;
+  const input = await buildCard(link, row.key, deps, AbortSignal.timeout(TIMEOUT_MS));
+  await deps.upsert(input);
+  return input.fetchStatus;
 }
 
 function isFresh(row: AncestorRow, now: number): boolean {
