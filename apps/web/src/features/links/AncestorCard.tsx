@@ -3,6 +3,7 @@ import { youtubeEmbedUrl } from '@zhusha/core';
 import { t } from '../../i18n/index.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { Icon } from '../shell/Icon.tsx';
+import { markImageSeen, seenImageAttrs } from '../../ui/seenImage.ts';
 import { Tag } from '../../ui/Tag.tsx';
 
 const KIND_LABEL = {
@@ -88,7 +89,8 @@ function Thumb({ ancestor }: { ancestor: Ancestor }) {
         <img
           src={src}
           alt=""
-          loading="lazy"
+          {...seenImageAttrs(src)}
+          onLoad={() => markImageSeen(src)}
           referrerPolicy="no-referrer"
           onError={() => setBroken(true)}
           className="h-full w-full object-cover"
