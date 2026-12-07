@@ -1,4 +1,5 @@
-// 頂端列的底色：垂直漸層。狀態列的安全區域那一段不透明（和狀態列同色，沒有顏色分界），往下漸漸透出底下的內容，
-// 列的底部約 70%；背景模糊反過來：最上面最模糊、往下漸漸清晰，底部沒有模糊（before 用遮罩；越上面越模糊且不透明，越下面越清晰且透明）。內頁、動態、我的菜、想做的頂端列共用（17 第四節）
+// 頂端列的底色：垂直漸層。最上面不透明（和狀態列同色，沒有顏色分界），往下漸漸透出底下的內容，列的底部約 70%；
+// 背景模糊整條列平均。頂端列是 sticky＋z-index，自成一個 stacking context，負 z-index 的子層會畫在它自己的底色上面，
+// 所以模糊放 before（最下層）、底色漸層放 after（疊在模糊上面），不放在元素自己的 background。內頁、動態、我的菜、想做的頂端列共用（17 第四節）
 export const BAR_FADE =
-  'bg-[linear-gradient(to_bottom,var(--color-bg)_0,var(--color-bg)_env(safe-area-inset-top),color-mix(in_srgb,var(--color-bg)_70%,transparent)_100%)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-md before:[mask-image:linear-gradient(to_bottom,black_25%,transparent)]';
+  'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:backdrop-blur-md after:pointer-events-none after:absolute after:inset-0 after:-z-[5] after:bg-[linear-gradient(to_bottom,var(--color-bg)_0,var(--color-bg)_env(safe-area-inset-top),color-mix(in_srgb,var(--color-bg)_70%,transparent)_100%)]';
