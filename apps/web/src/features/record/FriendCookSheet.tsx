@@ -3,9 +3,9 @@ import { useSession } from '../../data/auth.ts';
 import { listFriendCooks, type FriendCook, type FriendCooksPage } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { dayLabel } from '../mine/model.ts';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 // 看得到的朋友的紀錄，新的在前（誰看得到由資料庫判斷）
 export function useFriendCooks() {
@@ -61,11 +61,7 @@ export function FriendCookSheet({ onPick, onClose }: { onPick: (cook: FriendCook
                   );
                 })}
               </ul>
-              {query.hasNextPage && (
-                <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-                  {t('mine.wall.more')}
-                </Button>
-              )}
+              <LoadMore query={query} />
             </>
           )}
         </div>

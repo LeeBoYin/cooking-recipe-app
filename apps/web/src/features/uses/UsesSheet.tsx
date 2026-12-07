@@ -1,10 +1,10 @@
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { usePublishedCooks } from '../mine/PublishedCooks.tsx';
 import { canPickUse, fromCook, type UsedItem } from './model.ts';
 import { UsedCookRow } from './UsedCookRow.tsx';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 // 17〈「參考了」與「用了」區塊〉：「＋ 用了我做的…」從下方滑出的面板，只列自己已經發佈的紀錄（朋友的紀錄不能挑）；
 // 最近做的在前，點一下就加上並關掉；已經選的不列、自己本身與比這一筆晚做的也不列
@@ -53,11 +53,7 @@ export function UsesSheet({
                   </li>
                 ))}
               </ul>
-              {query.hasNextPage && (
-                <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-                  {t('mine.wall.more')}
-                </Button>
-              )}
+              <LoadMore query={query} />
             </>
           )}
         </div>

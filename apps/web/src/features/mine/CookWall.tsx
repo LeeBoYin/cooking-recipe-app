@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
 import { WallSkeleton } from '../../ui/Skeleton.tsx';
 import { usePublishedCooks } from './PublishedCooks.tsx';
 import { RecordEmpty } from './RecordEmpty.tsx';
+import { LoadMore } from '../../ui/LoadMore.tsx';
 
 // 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，新的在前（02 資訊架構、17 畫面 9）
 export function CookWall() {
@@ -34,11 +34,7 @@ export function CookWall() {
           );
         })}
       </ul>
-      {cooks.hasNextPage && (
-        <Button variant="secondary" disabled={cooks.isFetchingNextPage} onClick={() => void cooks.fetchNextPage()}>
-          {t('mine.wall.more')}
-        </Button>
-      )}
+      <LoadMore query={cooks} />
     </div>
   );
 }
