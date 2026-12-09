@@ -83,6 +83,8 @@
 | `cook_sources` | `id` | `cook_id`（連動）；`source_cook_id` → `cooks`（限制：有人參考的紀錄只能變墓碑，不能刪）；`ancestor_id` → `ancestors`（限制）；`try_later_id` → `try_laters`（空值） | 一（`ancestor`）／二（`continue`）／三（`adopt`） |
 | `ancestors` | `id` | — | 一。`key` 唯一；只由 `link` 函式經 `upsert_ancestor` 寫 |
 | `wishes` | `id` | `user_id`（連動）；`dish_id`（空值）；`source_cook_id` → `cooks`（限制，同 `cook_sources`）；`ancestor_id`（限制）；`cooked_cook_id` → `cooks`（空值）；`source_wish_id` → `wishes`（空值，那則真正刪除時設成空：從哪一則朋友的想做按「我也想做」） | 一（`source_wish_id`：二） |
+| `wish_collections` | `id` | `user_id`（連動） | 二。想做的清單；`name` 去掉前後空白後存，長度依 `text_limits.wish_collection_name`（20）；`(user_id, btrim(name)) WHERE deleted_at IS NULL` 唯一 |
+| `wish_collection_items` | `(collection_id, wish_id)` | `collection_id` → `wish_collections`（連動）；`wish_id` → `wishes`（連動）；`user_id`（連動） | 二。另建 `(wish_id)` 索引 |
 | `try_laters` | `id` | `user_id`（連動）；`source_cook_id` → `cooks`（限制）；`version_id`（空值）；`adopted_cook_id`（空值） | 三。`change_key`、`label` 從版本比較的差異標籤按的才有 |
 | `photos` | `id` | `user_id`（連動） | 一。`owner_type` 只有 `cook`、`avatar`；`owner_id` 不設外鍵，依 `owner_type` 由觸發器檢查；資料列直接刪除（沒有 `deleted_at`）；`(owner_type, owner_id, sort_order)` 唯一，延到交易結束才檢查 |
 | `cook_diffs` | `cook_id` | `cooks`（連動） | 一。只由 `complete_organize_cook` 寫 |
@@ -162,6 +164,7 @@
 | `cook_sources` | 看得到那筆紀錄的人（來源紀錄看不到時，只回傳「有一筆來源」，不帶來源 ID，由函式組） | 函式 | — | 函式 |
 | `ancestors` | 自己的紀錄或想做用到的；看得到的紀錄或想做用到的 | 函式（`upsert_ancestor`，只給 `service_role`） | 同新增 | — |
 | `wishes` | 本人（備註只有本人看得到，所以朋友不直接讀這張表；分享出去的想做由動態的讀取函式只回傳菜名、動態的話、祖先、做出來的紀錄） | 本人（經 `add_wish`） | 本人（只能改 `note`；分享與動態的話經 `set_wish_shared`） | 函式（軟刪除） |
+| `wish_collections`、`wish_collection_items` | 本人 | 函式 | 函式 | 函式 |
 | `try_laters` | 本人 | 函式（`add_try_later`，來源要看得到） | 函式 | 本人 |
 | `version_comparisons` | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 | 函式 | 函式 | 函式 |
 | `photos` | 紀錄的照片跟著 `can_view_cook`；大頭貼跟著 `user_identities` | 函式（`save_cook`、`update_cook` 的 `p_photos`、`set_avatar`） | 函式 | 函式 |
@@ -205,18 +208,23 @@
 | `dish_name_in_text` | 已登入的人 | `p_text`。收進想做時從祖先的標題找菜名：正規化後，找出 `match_terms` 有哪一個詞出現在文字裡，取最長的那個詞的字典菜，回傳 `dishes.name`；沒有就回 `null`。不含淘汰的，不叫 AI |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
 | `deletion_retention_days` | 登入的人 | 回傳 `app_config.soft_delete_retention_days`（App 不能直接讀 `app_config`），最近刪除用它算到期日 |
-| `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`、`wish_share_text`） |
+| `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`、`wish_share_text`），清單名稱的輸入框取 `wish_collection_name` |
 
 ### 想做與下次試試
 
 | 函式 | 誰能呼叫 | 做什麼 | 階段 |
 |------|---------|-------|---|
-| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`p_source_wish_id`（階段二，選填：朋友已分享、看得到、不是自己的想做，否則 `source_invalid`；舊版 App 不送照常能存）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
+| `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`p_source_wish_id`（階段二，選填：朋友已分享、看得到、不是自己的想做，否則 `source_invalid`；舊版 App 不送照常能存）；`dish_id` 沒給就從來源紀錄的版本帶。新增重送（ID 已經是自己的）直接回傳。`p_collection_ids`（2-36，選填）：一起放進這些清單，每個都要是自己沒刪除的清單，否則 `collection_not_found`，整筆不存；舊版 App 不送照常能存。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
 | `wish_companions` | 已登入的人 | 一則想做的「也想做」與「做過」名單（`p_wish_id`）：呼叫者要是作者或看得到這則分享的想做，否則回零列。同一則的定義、只算已分享、同一人只算一次見 05 Wish；名字照身分規則（朋友的朋友匿名、封鎖的不列），不含呼叫者自己；做過的帶看得到的那筆紀錄 ID。`feed_page`、`post_card` 的 `wish` 與想做清單只多回 `also_count`、`cooked_count`、各一位可以顯示的名字（`also_name`、`cooked_name`）、最多三位疊頭像用的 `also_user_ids`、`cooked_user_ids`，以及自己是否已有同一則（`already_mine`；網址相同或已從這則按過、沒刪除的想做，不管有沒有分享），名單點了才呼叫這個函式；一頁的人數由 `private.wish_social` 一次算完（內部的 `wish_group_pairs` 找同一則、`wish_companion_rows` 照可見範圍與身分規則列人） | 二 |
 | `wish_list_social` | 本人 | 想做清單的「也想做」「做過」：`p_ids`（自己的想做 ID，一次最多 200 則，超過回 `invalid_argument: p_ids`）；別人的與已刪除的略過不回。欄位與 `feed_page` 的 `wish` 相同（不含 `already_mine`），由 `private.wish_social` 計算 | 二 |
 | `set_wish_shared` | 本人 | 之後才分享、取消分享、改動態的話：`p_id`、`p_shared`、`p_share_text`（沒給就沿用原本的）；建立 `posts` 或把它改成 `private`，取消分享時動態的話保留；第一次分享才通知 | 二 |
 | `delete_wish`、`restore_wish` | 本人 | 軟刪除與復原（保留期限內才能復原，否則 `wish_not_restorable`） | 一 |
 | `mark_wish_done`、`unmark_wish_done` | 本人 | 先標成做過了（寫入 `wishes.done_at`，已標過保留原時間）與復原；只能改自己、沒刪除的想做，否則 `wish_not_found` | 二 |
+| `create_wish_collection` | 本人 | 建立清單：`p_id`（手機產生）、`p_name`（去掉前後空白，1–20 字，否則 `invalid_argument: name`；和自己沒刪除的清單同名回 `collection_name_taken`）；新增重送（ID 已經是自己的）直接回傳 | 二 |
+| `rename_wish_collection` | 本人 | 改名：`p_id`、`p_name`，檢查同上；不是自己沒刪除的清單回 `collection_not_found` | 二 |
+| `delete_wish_collection`、`restore_wish_collection` | 本人 | 軟刪除與復原（只為了提示上的復原，不進最近刪除）；保留期限內才能復原，否則 `collection_not_restorable`；復原時已經有同名的清單回 `collection_name_taken` | 二 |
+| `update_wish_collection_items` | 本人 | 加進、拿掉清單裡的想做：`p_collection_id`、`p_add`、`p_remove`（想做 ID，各最多 200 則，超過回 `invalid_argument`）；清單要是自己沒刪除的（否則 `collection_not_found`），想做要是自己的（別人的、不存在的回 `wish_not_found`，整批不做）；已經在的再加、不在的再拿掉都算成功（卡片勾一下、「從這個清單拿掉」與它的復原、「從想做挑…」都用這一個）。回傳 `added`、`removed` 實際改了幾則 | 二 |
+| `my_wish_collections` | 本人 | 想做頁的清單區塊：自己沒刪除的清單，照 `created_at` 排（新的在最後），每個帶 `id`、`name`、`open_count`（還沒做）、`done_count`（做過了：`cooked_cook_id` 或 `done_at` 有值）、`cover_wish_ids`（照清單裡的順序前 4 則，縮圖由前端照想做卡片的取法）；刪除的想做不算、不當封面。清單頁的想做直接讀 `wishes` 加 `wish_collection_items` 篩選（RLS 只有本人），分頁和想做頁相同；一則想做在哪些清單也直接讀 `wish_collection_items` | 二 |
 | `add_try_later`、`dismiss_try_later` | 本人 | 下次試試：來源要看得到、不是自己的；`p_change_key` 選填（從比較的差異標籤按的，要在那組比較的改動裡，`label` 由函式從比較抄過來）；`dish_id`、`version_id` 由函式帶；通知來源作者（`try_later_your_cook`） | 三 |
 | `comparison_for_cook` | 已登入的人 | 看一筆紀錄時：如果看的人有同一道菜的版本、而且有算好的比較，回傳差異標籤（方向已經換成「比你…」）與兩筆紀錄的 ID；沒有就回空 | 三 |
 | `pending_try_laters` | 本人 | 發紀錄時該問的：同一個版本或同一個 `dish_id`、進行中的 | 三 |
@@ -322,7 +330,8 @@
 |---------|-------|
 | 每張表新增、修改 | 設定 `created_at`、`updated_at` |
 | `photos` 新增 | 檢查擁有者存在、是自己的紀錄；先鎖住那筆紀錄，再依 `app_config.max_photos_per_cook` 檢查張數，同時送出也不會超過；三個檔案都要已經在 Storage。修改時歸屬與路徑不能改 |
-| `versions`、`cooks`、`wishes`、`photos` 新增、修改 | 文字長度依 `app_config.text_limits`（`private.assert_text_limit`，超過回 22001，detail 寫上限與超過幾個字）；紀錄接的版本要是自己的；另開的版本要從自己的、不是另開的版本開出來 |
+| `wish_collection_items` 新增 | 清單與想做的主人都要是這一列的 `user_id`，否則拒絕 |
+| `versions`、`cooks`、`wishes`、`wish_collections`、`photos` 新增、修改 | 文字長度依 `app_config.text_limits`（`private.assert_text_limit`，超過回 22001，detail 寫上限與超過幾個字）；紀錄接的版本要是自己的；另開的版本要從自己的、不是另開的版本開出來 |
 | `cooks` 刪除 | 該筆紀錄的照片資料列一起刪（`owner_id` 沒有外鍵） |
 | `cook_sources` 新增 | `continue` 每筆最多一個；來源紀錄的作者不是自己、比這筆早發佈；欄位依 `kind` 對得上 |
 | `versions` 修改 `starred_cook_id` | 指向的紀錄要屬於這個版本 |
@@ -356,7 +365,7 @@
 |------|------|-------|
 | 反應推播 | 每分鐘（`pg_cron`，`reaction-push`） | `private.dispatch_due_pushes`：把 `push_due_at` 到期的反應通知認領（清成空值，不會重複送）、逐則用 `pg_net` 叫 `push`；超過 1 小時還沒送的（Vault 沒設、排程停過）直接清掉不補送 |
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
-| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
+| 每日維護 | 每天凌晨（UTC） | 軟刪除到期的想做的清單（`purge_deleted_wish_collections`，連同清單裡的關係）、紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日（台灣時間 3:30） | 產生上個月的 `product_metrics_monthly`（階段二）；每日維護也會重算，所以月底後一定有完整的一份 |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical） |
 
@@ -378,6 +387,7 @@
 | 階段一開始 | **清理**：拿掉食材、廚具、購物清單、廚房與家人、食譜與收藏、大廚的點子與對話、口味地圖、食材正規化相關的表、函式、Edge Functions（`ai` 的使用者任務一起拿掉）、字典（過敏原、飲食限制、口味維度、題庫、舒肥與中心溫度表、美國加州與日本的地區資料）、多語系的結構（字典的 `LocalizedText` 改成一般字串、語言與地區的設定、ICU MessageFormat；介面文字仍集中在一個檔案，不做語言切換）；正式與測試專案的內容清掉（食譜、食材、照片檔等），帳號保留：`auth.users`、`user_profiles`、`user_identities`、`user_settings`、`entitlements`、`invites`、管理員與操作紀錄留著，測試者不用重新註冊（動手前先告訴使用者） |
 | 階段一 | `dishes` 與字典匯入（含 `match_terms`）、`versions`、`cooks`、`cook_sources`（`ancestor`）、`ancestors` 與 `link`、`wishes`、`photos`（新的擁有者）、`cook_diffs` 與 `organize_cook`（AI 共用程式搬到 `_shared/ai/`）、`rate_counters`、`user_settings` 的新欄位；`save_cook`、`publish_cook`、`update_cook`、`star_cook`、`delete_cook`、`add_wish`、`my_dishes`、`version_history`；權限的自動化測試（只有本人的部分） |
 | 階段二 | `friendships`、`friend_preferences`、`blocks`、`posts`、`comments`、`reactions`、`notifications`；`can_view_cook` 的場地規則與完整的權限測試；`feed_page`、好友代號、封鎖、邀請即成為好友、使用者發邀請；`unmatched_dish_names` 與後台字典審查；產品數據模組、回饋 |
+| 階段二（2-36） | `wish_collections`、`wish_collection_items` 與它們的函式；`add_wish` 加 `p_collection_ids`；權限測試（只有本人、清單與想做要同一個人） |
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段三（3-06b） | `push_subscriptions` 與 `push` |
 | 階段四 | `share_links` 與 `share`、季節卡與食曆 |
