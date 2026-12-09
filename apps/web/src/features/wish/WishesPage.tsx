@@ -5,6 +5,8 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TabHeader, TabHeaderButton } from '../shell/TabHeader.tsx';
 import { WishList } from './WishList.tsx';
+import { CollectionNameSheet, CollectionShelf, useWishCollections } from './collections.tsx';
+import { useNavigate } from 'react-router';
 import { WishSheet } from './WishSheet.tsx';
 import { readWishFilter, writeWishFilter, type WishFilter } from './model.ts';
 
@@ -15,6 +17,10 @@ const FILTERS: WishFilter[] = ['all', 'todo', 'done'];
 export function WishesPage() {
   const [adding, setAdding] = useState(false);
   const [filtering, setFiltering] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+  const collections = useWishCollections();
+  const hasCollections = (collections.data?.length ?? 0) > 0;
   const [filter, setFilterState] = useState<WishFilter>(readWishFilter);
   const setFilter = (f: WishFilter) => {
     writeWishFilter(f);
@@ -23,12 +29,19 @@ export function WishesPage() {
   return (
     <section className="flex flex-col gap-3.5">
       <TabHeader title={t('tab.wish')}>
+        <TabHeaderButton label={t('wishCollection.new')} icon="listAdd" onClick={() => setCreating(true)} />
         <span className="relative">
           <TabHeaderButton label={t('wish.filter.button')} icon="filter" onClick={() => setFiltering(true)} />
           {filter !== 'all' && <span aria-hidden className="pointer-events-none absolute top-2.5 right-2.5 size-2 rounded-full bg-brand" />}
         </span>
         <TabHeaderButton label={t('add.wish')} icon="plus" onClick={() => setAdding(true)} />
       </TabHeader>
+      {hasCollections && collections.data && (
+        <>
+          <CollectionShelf collections={collections.data} />
+          <h2 className="m-0 mt-3 text-caption font-bold text-ink">{t('wishCollection.all')}</h2>
+        </>
+      )}
       {filter !== 'all' && (
         <div className="flex items-center justify-between gap-2 text-caption text-ink-muted">
           <span>{t(filter === 'todo' ? 'wish.filter.onlyTodo' : 'wish.filter.onlyDone')}</span>
@@ -39,6 +52,13 @@ export function WishesPage() {
       )}
       <WishList filter={filter} />
       {adding && <WishSheet adding onClose={() => setAdding(false)} />}
+      {creating && (
+        <CollectionNameSheet
+          entry="header"
+          onSaved={(id) => void navigate(`/wishes/collections/${id}`)}
+          onClose={() => setCreating(false)}
+        />
+      )}
       {filtering && (
         <Sheet label={t('wish.filter.button')} onClose={() => setFiltering(false)}>
           {(close) => (

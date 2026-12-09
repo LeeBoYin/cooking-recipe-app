@@ -789,6 +789,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wish_collection_items": {
+                  Row: {
+                    "collection_id": string,"created_at": string,"user_id": string,"wish_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"created_at"?: string,"user_id": string,"wish_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"created_at"?: string,"user_id"?: string,"wish_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wish_collection_items_collection_id_fkey"
+      columns: ["collection_id"]
+isOneToOne: false
+      referencedRelation: "wish_collections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wish_collection_items_wish_id_fkey"
+      columns: ["wish_id"]
+isOneToOne: false
+      referencedRelation: "wishes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wish_collections": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"id": string,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"id": string,"name": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"wishes": {
                   Row: {
                     "ancestor_id": string | null,"cooked_cook_id": string | null,"created_at": string,"deleted_at": string | null,"dish_id": string | null,"done_at": string | null,"id": string,"note": string | null,"share_text": string | null,"shared_to_feed": boolean,"source_cook_id": string | null,"source_wish_id": string | null,"title": string,"updated_at": string,"user_id": string
@@ -858,7 +898,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "add_wish":
-{ Args: { "p_ancestor_id"?: string,"p_dish_id"?: string,"p_id": string,"p_note"?: string,"p_share_text"?: string,"p_shared"?: boolean,"p_source_cook_id"?: string,"p_source_wish_id"?: string,"p_title": string }; Returns: {
+{ Args: { "p_ancestor_id"?: string,"p_collection_ids"?: (string)[],"p_dish_id"?: string,"p_id": string,"p_note"?: string,"p_share_text"?: string,"p_shared"?: boolean,"p_source_cook_id"?: string,"p_source_wish_id"?: string,"p_title": string }; Returns: {
               "ancestor_id": string | null,
 "cooked_cook_id": string | null,
 "created_at": string,
@@ -1010,6 +1050,21 @@ isOneToOne: false
               "expires_at": string,"invite_id": string,"token": string
             }[]
                            },
+"create_wish_collection":
+{ Args: { "p_id": string,"p_name": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"name": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wish_collections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "delete_comment":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1017,6 +1072,9 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "delete_wish":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_wish_collection":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "deletion_retention_days":
@@ -1154,6 +1212,11 @@ isOneToOne: false
               "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
             }[]
                            },
+"my_wish_collections":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cover_wish_ids": (string)[],"created_at": string,"done_count": number,"id": string,"name": string,"open_count": number
+            }[]
+                           },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
                            },
@@ -1222,6 +1285,21 @@ isOneToOne: false
 "remove_friend":
 { Args: { "p_friend_id": string }; Returns: undefined
                            },
+"rename_wish_collection":
+{ Args: { "p_id": string,"p_name": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"name": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wish_collections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "respond_friend_request":
 { Args: { "p_accept": boolean,"p_friendship_id": string }; Returns: string
                            },
@@ -1273,6 +1351,21 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "wishes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"restore_wish_collection":
+{ Args: { "p_id": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"id": string,
+"name": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "wish_collections"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -1463,6 +1556,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"update_wish_collection_items":
+{ Args: { "p_add"?: (string)[],"p_collection_id": string,"p_remove"?: (string)[] }; Returns: {
+              "added": number,"removed": number
+            }[]
+                           },
 "upsert_ancestor":
 { Args: { "p_domain": string,"p_embeddable": boolean,"p_fetch_status": string,"p_key": string,"p_kind": string,"p_site_name": string,"p_thumbnail_url": string,"p_title": string,"p_url": string }; Returns: {
               "created_at": string,

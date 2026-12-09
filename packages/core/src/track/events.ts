@@ -10,6 +10,7 @@ export const TRACK_SCREENS = [
   'home', // 動態
   'mine', // 我的菜
   'wishes', // 想做
+  'wish_collection', // 想做的清單頁
   'me', // 我
   'settings',
   'trash',
@@ -80,6 +81,10 @@ export const TRACK_EVENTS = {
   // 先標成做過了（還沒寫紀錄）
   'wish.marked_done': {},
   'wish.deleted': {},
+  // 想做的清單（14：想做的清單）。不記清單名稱
+  'wish_collection.created': { entry: e(['header', 'wish_panel', 'add_to_sheet']) },
+  'wish_collection.deleted': {},
+  'wish_collection.items_changed': { entry: e(['wish_panel', 'add_to_sheet', 'picker', 'remove']), added: i(200), removed: i(200) },
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
   // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
   'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person']) },
