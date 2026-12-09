@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 const SHOWN = 6;
 
@@ -68,7 +69,7 @@ export function InviterCooksStep({ onDone, onAutoSkip }: { onDone: () => void; o
                 className="relative block aspect-square w-full overflow-hidden rounded-tag border-0 bg-surface p-0"
               >
                 {url ? (
-                  <img src={url} alt="" className="size-full object-cover" />
+                  <SeenImg lazy={false} src={url} alt="" className="size-full object-cover" />
                 ) : (
                   <span className="grid size-full place-items-center px-1 text-small text-ink-muted">{item.cook.title}</span>
                 )}
@@ -104,7 +105,7 @@ function CookPreview({ item, wished, onWish }: { item: PublishedCook; wished: bo
         <div className="-mx-4 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {item.photos.map((p) => (
             <div key={p.feed_path} className="aspect-[4/5] w-full min-w-full snap-center bg-surface">
-              {urls.data?.[p.feed_path] && <img src={urls.data[p.feed_path]} alt="" className="size-full object-cover" />}
+              {urls.data?.[p.feed_path] && <SeenImg lazy={false} src={urls.data[p.feed_path]} alt="" className="size-full object-cover" />}
             </div>
           ))}
         </div>

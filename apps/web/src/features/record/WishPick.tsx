@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { wishDateParts } from '../wish/model.ts';
 import { wishIsDone } from './model.ts';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 自己的想做清單（和想做分頁共用同一份快取）
 export const useWishList = () => useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
@@ -23,7 +24,7 @@ export function WishThumb({ wish }: { wish: WishWithAncestor }) {
   const src = wish.ancestors?.thumbnail_url ?? (friendPath ? urls.data?.[friendPath] : undefined);
   return (
     <span className="size-10 shrink-0 overflow-hidden rounded-tag bg-surface-2">
-      {src && <img src={src} alt="" loading="lazy" className="size-full object-cover" />}
+      {src && <SeenImg src={src} alt="" className="size-full object-cover" />}
     </span>
   );
 }

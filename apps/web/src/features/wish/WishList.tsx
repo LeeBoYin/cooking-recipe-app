@@ -21,6 +21,7 @@ import { SourceCookCard } from './SourceCookCard.tsx';
 import { WishCompanionLines } from './WishCompanions.tsx';
 import { WishSheet } from './WishSheet.tsx';
 import { WishShareSheet } from './WishShareSheet.tsx';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 「想做」分頁的清單：新收進來的在前面（篩選不改順序）；不顯示放了多久、不提醒（02 C）。
 export function WishList({ filter = 'all' }: { filter?: WishFilter }) {
@@ -67,7 +68,7 @@ function ymdText(ymd: string): string {
 function CookThumb({ path, size }: { path: string | null; size: number }) {
   const urls = usePhotoUrls(path ? [path] : []);
   const url = path ? urls.data?.[path] : undefined;
-  return url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" style={{ width: size, height: size }} /> : null;
+  return url ? <SeenImg src={url} alt="" className="size-full object-cover" style={{ width: size, height: size }} /> : null;
 }
 
 function WishCard({ wish }: { wish: WishWithAncestor }) {

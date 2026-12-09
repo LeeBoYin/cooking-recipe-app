@@ -6,6 +6,10 @@ export function markImageSeen(src: string | undefined): void {
   if (src) seen.add(src);
 }
 
-export function seenImageAttrs(src: string | undefined): { loading: 'lazy' | 'eager'; decoding: 'async' | 'sync' } {
-  return src && seen.has(src) ? { loading: 'eager', decoding: 'sync' } : { loading: 'lazy', decoding: 'async' };
+// lazy=false：第一次載入也立刻載入（一進畫面就要看到的圖）
+export function seenImageAttrs(
+  src: string | undefined,
+  lazy = true,
+): { loading: 'lazy' | 'eager'; decoding: 'async' | 'sync' } {
+  return src && seen.has(src) ? { loading: 'eager', decoding: 'sync' } : { loading: lazy ? 'lazy' : 'eager', decoding: 'async' };
 }

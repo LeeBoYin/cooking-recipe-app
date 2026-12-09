@@ -14,6 +14,7 @@ import { DraftIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { dayLabelFromTimestamp } from './model.ts';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 5d 草稿列表：代表照縮圖、菜名（沒寫顯示「還沒取名」）、最後編輯的日期；點一筆繼續寫；
 // 每列右邊的「⋯」開底部面板，裡面有「丟棄草稿」，丟棄前再確認一次（17 畫面 5d）
@@ -47,7 +48,7 @@ export function DraftsPage() {
                   className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-ink"
                 >
                   <span className="size-14 shrink-0 overflow-hidden rounded-thumb bg-surface-2">
-                    {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+                    {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <b className="truncate text-list">{name}</b>
