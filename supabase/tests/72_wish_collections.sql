@@ -62,8 +62,10 @@ select throws_ok(format($$insert into public.wish_collection_items (collection_i
 -- 封面與數量
 update public.wishes set done_at = now() where id = :'w2';
 update public.wishes set deleted_at = now() where id = :'w4';
--- 同一個交易裡 now() 都一樣，明確給建立時間
+-- 同一個交易裡 now() 都一樣，明確給建立時間（set_timestamps 會保留原本的 created_at，先關掉；整個測試最後 rollback）
+alter table public.wish_collections disable trigger set_timestamps;
 update public.wish_collections set created_at = now() - interval '1 hour' where id = :'c1';
+alter table public.wish_collections enable trigger set_timestamps;
 select tests.login_as(:'alice');
 select results_eq(
   $$select name, open_count, done_count, cardinality(cover_wish_ids) from public.my_wish_collections()$$,
