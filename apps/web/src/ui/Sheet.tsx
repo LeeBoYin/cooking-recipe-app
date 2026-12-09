@@ -19,13 +19,13 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // 內容放在可捲動的 body 裡，把手固定在上方。
 // size：固定高度的白底面板，高度跟著鍵盤上方的可見範圍，header、footer 固定不跟著捲。
 // 這兩種面板的滑動都不傳到整個網頁。tall 約 85%；half 約 60%：後面的頁面看得到，遮罩淡一點、點了不關。
-// keyboard：自動高度的抽屜裡有輸入框時開，貼著鍵盤上方、不留縫；最矮 55%，讓輸入框一開始就在鍵盤上方，iOS 不會為了顯示它把整頁往上推。
 // onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
 const PULL_MAX = 56; // 到底再往上拉，抽屜最多被拉起幾 px
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
-const ANIM_MS = 220; // 和下層頁轉場同一組：約 220ms、ease-out
+export const SHEET_ANIM_MS = 220;
+const ANIM_MS = SHEET_ANIM_MS; // 和下層頁轉場同一組：約 220ms、ease-out
 
 type Drag = {
   x: number;
@@ -50,7 +50,6 @@ export function Sheet({
   onClose,
   locked = false,
   size,
-  keyboard = false,
   onClosing,
   header,
   footer,
@@ -60,15 +59,13 @@ export function Sheet({
   onClose: () => void;
   locked?: boolean;
   size?: 'tall' | 'half';
-  keyboard?: boolean;
   onClosing?: () => void;
   header?: (requestClose: () => void) => ReactNode;
   footer?: ReactNode;
   children: ReactNode | ((requestClose: () => void) => ReactNode);
 }) {
   const root = useRef<HTMLDivElement>(null);
-  // keyboard：內容有輸入框的自動高度抽屜，和 size 一樣追著鍵盤上方的可見範圍
-  const track = !!size || keyboard;
+  const track = !!size;
   const viewport = useVisualViewportFit(root, track);
   useContainTouchScroll(root, track);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -286,7 +283,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet pb-[var(--kb-acc,0px)] after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface after:content-[''] ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : `${keyboard ? 'min-h-[55%] max-h-[90%]' : 'max-h-[90dvh]'} bg-surface`}`}
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet pb-[var(--kb-acc,0px)] after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface after:content-[''] ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
           <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-surface-2" />

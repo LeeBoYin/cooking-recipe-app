@@ -869,7 +869,7 @@ export const zhTW = {
   "wishCollection.new": "新清單",
   "wishCollection.newChip": "＋ 新清單",
   "wishCollection.field": "清單",
-  "wishCollection.name.label": "清單名稱",
+  "wishCollection.name.label": "清單",
   "wishCollection.create": "建立",
   "wishCollection.rename": "改名",
   "wishCollection.nameTaken": "已經有叫這個名字的清單了",
