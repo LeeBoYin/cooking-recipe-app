@@ -19,6 +19,7 @@ import { AncestorCard } from '../links/AncestorCard.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { CollectionChips, refreshCollections } from './collections.tsx';
 import { autoAttachUrl, pastedUrl } from './model.ts';
 
 export const TITLE_MAX = 60;
@@ -42,6 +43,7 @@ export function WishForm({
   initial,
   withRecord = false,
   adding = false,
+  collectionIds,
   onSaved,
 }: {
   initialUrl?: string | null;
@@ -49,6 +51,8 @@ export function WishForm({
   withRecord?: boolean;
   // 從「＋」新增：用「新增」的文案；收下已經存在的內容用「收進想做」
   adding?: boolean;
+  // 預先勾好的清單（從清單的頁面新增時）
+  collectionIds?: string[];
   onSaved: () => void;
 }) {
   const toast = useToast();
@@ -66,6 +70,7 @@ export function WishForm({
   const [shared, setShared] = useState(true);
   const [shareText, setShareText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [collections, setCollections] = useState<string[]>(collectionIds ?? []);
 
   // 抓到標題後，菜名還空著就用標題裡最長的字典菜名自動填；使用者已經打字就不動。找不到或出錯都算了
   const fillTitleFrom = async (text: string | null | undefined) => {
@@ -143,12 +148,17 @@ export function WishForm({
         sourceWishId: initial?.sourceWishId,
         shared,
         shareText: shareText.trim() || null,
+        collectionIds: collections,
       });
       track('wish.add', {
         entry: initial?.sourceWishId ? 'friend_wish' : initial?.sourceCookId ? 'friend_cook' : initialUrl ? 'share_in' : linked ? 'link' : 'manual',
         shared,
       });
+      if (collections.length > 0) {
+        track('wish_collection.items_changed', { entry: 'wish_panel', added: collections.length, removed: 0 });
+      }
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      refreshCollections(queryClient);
       // 從朋友的想做按「我也想做」：動態上的按鈕要換成「已在想做」、人數也變了
       // 分享到動態的想做：回到動態就要看得到
       if (shared) refreshFeedAfterOwnPost(queryClient);
@@ -165,6 +175,7 @@ export function WishForm({
             void deleteWish(wish.id)
               .then(() => {
                 refreshFeedAfterOwnPost(queryClient);
+                refreshCollections(queryClient);
                 return queryClient.invalidateQueries({ queryKey: ['wishes'] });
               })
               .catch(() => toast(t('wish.error.generic')));
@@ -257,6 +268,7 @@ export function WishForm({
               />
             )}
           </div>
+          <CollectionChips selected={collections} onChange={setCollections} />
           <MultilineInput
             label={t('wish.note.labelPrivate')}
             value={note}
