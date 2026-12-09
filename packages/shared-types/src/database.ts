@@ -163,6 +163,46 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"comment_reaction_notices": {
+                  Row: {
+                    "actor_id": string,"comment_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"comment_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string,"comment_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comment_reaction_notices_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"comment_reactions": {
+                  Row: {
+                    "comment_id": string,"created_at": string,"id": string,"kind": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment_id": string,"created_at"?: string,"id"?: string,"kind"?: string,"user_id": string
+                  }
+                  Update: {
+                    "comment_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comment_reactions_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"comments": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"id": string,"parent_comment_id": string | null,"post_id": string,"text": string,"updated_at": string,"user_id": string | null
@@ -944,6 +984,16 @@ isOneToOne: false
 "claim_background_jobs":
 { Args: { "p_kind": string,"p_limit"?: number }; Returns: Json
                            },
+"comment_hearts":
+{ Args: { "p_post_id": string }; Returns: {
+              "comment_id": string,"count": number,"mine": boolean
+            }[]
+                           },
+"comment_reactors":
+{ Args: { "p_comment_id": string }; Returns: {
+              "created_at": string,"display_name": string,"kind": string,"level": string,"person": number,"user_id": string
+            }[]
+                           },
 "complete_google_signup":
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_token": string }; Returns: undefined
                            },
@@ -1119,7 +1169,7 @@ isOneToOne: false
                            },
 "post_social":
 { Args: { "p_post_ids": (string)[] }; Returns: {
-              "comment_count": number,"latest_comment": Json,"post_id": string,"reactions": Json,"reactor_count": number
+              "comment_count": number,"latest_comment": Json,"post_id": string,"preview_comments": Json,"reactions": Json,"reactor_count": number
             }[]
                            },
 "publish_cook":
@@ -1346,6 +1396,9 @@ isOneToOne: false
                            },
 "text_limits":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"toggle_comment_reaction":
+{ Args: { "p_comment_id": string,"p_kind"?: string }; Returns: boolean
                            },
 "toggle_reaction":
 { Args: { "p_kind": string,"p_post_id": string }; Returns: boolean

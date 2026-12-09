@@ -8,6 +8,7 @@ export type NotificationType =
   | 'comment'
   | 'comment_reply'
   | 'reaction'
+  | 'comment_reaction'
   | 'invitee_joined'
   | 'friend_request';
 

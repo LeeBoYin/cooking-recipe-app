@@ -8,6 +8,7 @@ export type NotificationType =
   | 'comment'
   | 'comment_reply'
   | 'reaction'
+  | 'comment_reaction'
   | 'invitee_joined'
   | 'friend_request';
 
@@ -38,9 +39,10 @@ export function notificationPath(n: NotificationTargetInput): string {
       const id = n.targetCookId ?? n.postId;
       return id ? `/cook/${id}` : '/';
     }
-    // 留言、回覆、反應：紀錄去那一筆紀錄；想做與歡迎卡片去單一動態頁。留言類直接打開留言
+    // 留言、回覆、反應、留言的愛心：紀錄去那一筆紀錄；想做與歡迎卡片去單一動態頁。留言類直接打開留言
     case 'comment':
     case 'comment_reply':
+    case 'comment_reaction':
     case 'reaction': {
       if (!n.postId) return '/';
       const hash = n.type === 'reaction' ? '' : COMMENTS_HASH;

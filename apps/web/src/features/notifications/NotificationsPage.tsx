@@ -33,6 +33,7 @@ export function notificationText(n: NotificationItem): string {
     case 'adopted_your_cook': return t('notifications.adopted_your_cook', { who, dish });
     case 'comment': return t('notifications.comment', { who, dish });
     case 'comment_reply': return t('notifications.comment_reply', { who, dish });
+    case 'comment_reaction': return t('notifications.comment_reaction', { who, dish });
     case 'reaction': {
       const emojis = reactionEmojis(n.reactionKinds);
       return emojis ? t('notifications.reactionWith', { who, dish, emojis }) : t('notifications.reaction', { who, dish });

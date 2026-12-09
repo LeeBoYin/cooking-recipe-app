@@ -36,8 +36,12 @@ describe('validateEvent', () => {
     ok('settings.changed', { key: 'feed_order' });
     ok('settings.changed', { key: 'suggest_me' });
     ok('settings.changed', { key: 'show_suggestions' });
-    ok('social.reactors_opened', { target: 'wish' });
-    bad('social.reactors_opened', { target: 'comment' });
+    ok('social.reactors_opened', { target: 'wish', of: 'post' });
+    ok('social.reactors_opened', { target: 'cook', of: 'comment' });
+    bad('social.reactors_opened', { target: 'comment', of: 'post' });
+    bad('social.reactors_opened', { target: 'wish', of: 'reply' });
+    ok('social.comment_reaction', { target: 'cook', added: true, reply: false });
+    bad('social.comment_reaction', { target: 'cook', added: true, reply: false, text: '內容' });
     bad('settings.changed', { key: 'theme', value: 'dark' });
     ok('onboarding.step', { step: 'inviter_cooks', action: 'skip' });
     ok('error', { kind: 'link_fetch' });

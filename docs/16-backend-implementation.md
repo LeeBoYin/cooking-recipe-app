@@ -233,6 +233,7 @@
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
 | `toggle_comment_reaction` | 看得到那則留言的人 | 按或取消留言的愛心；留言已刪除、和留言的人互相封鎖時擋下。第一次按（這個人對這則留言從沒通知過）時通知留言的人（`comment_reaction`，依 `notification_merge_minutes` 合併進同一則動態還沒讀的那則）；自己按自己的、留言的人看不到那則動態、關掉「留言與回覆」時不通知 |
 | `comment_reactors` | 看得到那則留言的人 | 一則留言按愛心的人，照身分規則回傳（和 `post_reactors` 一樣） |
+| `comment_hearts` | 登入的人 | 一則動態底下每則留言的愛心數與自己有沒有按（留言面板用）；用呼叫者的權限執行，看不到的留言、互相封鎖的人按的不算 |
 | `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、`reactor_count`（按了反應的人數，同一個人按幾種都算一人）、留言數、`preview_comments`（卡片上的留言預覽：最多 2 則，挑法見 02 G 節〈卡片上的留言〉；每則有 id、文字、時間、愛心數、照身分規則算好的顯示名字）；舊版 App 用的 `latest_comment` 保留一版；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
 | `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |

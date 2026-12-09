@@ -4,7 +4,16 @@ import { newId } from '@zhusha/core';
 import { getIdentityName } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
 import { useAvatar, useTextLimit } from '../../data/hooks.ts';
-import { SocialError, addComment, deleteComment, listComments, type CommentRow } from '../../data/social.ts';
+import {
+  SocialError,
+  addComment,
+  deleteComment,
+  listComments,
+  loadCommentHearts,
+  toggleCommentHeart,
+  type CommentHeart,
+  type CommentRow,
+} from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -16,8 +25,11 @@ import { CookBody } from '../body/CookBody.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { socialKey, type PostKind } from './ReactionBar.tsx';
+import { CommentReactorsSheet } from './ReactorsSheet.tsx';
+import { Icon } from '../shell/Icon.tsx';
 
 const commentsKey = (postId: string) => ['comments', postId] as const;
+const heartsKey = (postId: string) => ['comment-hearts', postId] as const;
 
 export function useComments(postId: string) {
   return useQuery({ queryKey: commentsKey(postId), queryFn: () => listComments(postId) });
@@ -62,12 +74,18 @@ function CommentItem({
   onReply,
   onDelete,
   nested,
+  heart,
+  onHeart,
+  onOpenHearters,
 }: {
   row: CommentRow;
   canDelete: boolean;
   onReply?: () => void;
   onDelete: () => void;
   nested?: boolean;
+  heart: CommentHeart;
+  onHeart: () => void;
+  onOpenHearters: () => void;
 }) {
   const avatar = useAvatar(row.userId ?? undefined);
   const name = useQuery({ queryKey: ['identity-name', row.userId], queryFn: () => getIdentityName(row.userId as string), enabled: !!row.userId });
@@ -95,6 +113,35 @@ function CommentItem({
           )}
         </span>
       </div>
+      <HeartButton heart={heart} onHeart={onHeart} onOpenHearters={onOpenHearters} />
+    </div>
+  );
+}
+
+// 17〈留言的愛心〉：右邊一顆 16px 愛心（點擊範圍 44px），沒按是空心、按了是 brand 的實心；
+// 有人按時下面是人數，點人數打開誰按了
+function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; onHeart: () => void; onOpenHearters: () => void }) {
+  return (
+    <div className="flex w-11 shrink-0 flex-col items-center">
+      <button
+        type="button"
+        aria-pressed={heart.mine}
+        aria-label={t(heart.mine ? 'social.unheart' : 'social.heart')}
+        onClick={onHeart}
+        className={`grid size-11 place-items-center border-0 bg-transparent p-0 ${heart.mine ? 'text-brand' : 'text-ink-muted'}`}
+      >
+        <Icon name={heart.mine ? 'heartFilled' : 'heart'} size={16} />
+      </button>
+      {heart.count > 0 && (
+        <button
+          type="button"
+          aria-label={t('social.heartCount', { n: heart.count })}
+          onClick={onOpenHearters}
+          className={`-mt-3 min-h-6 min-w-11 border-0 bg-transparent p-0 text-small ${heart.mine ? 'text-ink' : 'text-ink-muted'}`}
+        >
+          {heart.count}
+        </button>
+      )}
     </div>
   );
 }
@@ -110,6 +157,8 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
   const [deleting, setDeleting] = useState<CommentRow | null>(null);
+  const [hearters, setHearters] = useState<string | null>(null);
+  const hearts = useQuery({ queryKey: heartsKey(postId), queryFn: () => loadCommentHearts(postId) });
   const replyName = useQuery({
     queryKey: ['identity-name', replyTo?.userId ?? null],
     queryFn: () => getIdentityName(replyTo?.userId as string),
@@ -120,6 +169,33 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
     void queryClient.invalidateQueries({ queryKey: socialKey(postId) });
+    void queryClient.invalidateQueries({ queryKey: heartsKey(postId) });
+  };
+
+  // 按或取消愛心：畫面先變，失敗再改回來
+  const heart = useMutation({
+    mutationFn: (row: CommentRow) => toggleCommentHeart(row.id),
+    onMutate: async (row) => {
+      await queryClient.cancelQueries({ queryKey: heartsKey(postId) });
+      const prev = queryClient.getQueryData<Record<string, CommentHeart>>(heartsKey(postId));
+      const cur = prev?.[row.id] ?? { count: 0, mine: false };
+      queryClient.setQueryData<Record<string, CommentHeart>>(heartsKey(postId), {
+        ...prev,
+        [row.id]: { count: cur.count + (cur.mine ? -1 : 1), mine: !cur.mine },
+      });
+      return { prev };
+    },
+    onSuccess: (added, row) => track('social.comment_reaction', { target, added, reply: row.parentId !== null }),
+    onError: (e, _row, ctx) => {
+      queryClient.setQueryData(heartsKey(postId), ctx?.prev);
+      toast(t(e instanceof SocialError && e.code === 'comment_not_found' ? 'social.commentGone' : 'social.heartFailed'));
+    },
+    onSettled: refresh,
+  });
+  const heartOf = (r: CommentRow) => hearts.data?.[r.id] ?? { count: 0, mine: false };
+  const openHearters = (r: CommentRow) => {
+    setHearters(r.id);
+    track('social.reactors_opened', { target, of: 'comment' });
   };
 
   const send = useMutation({
@@ -151,12 +227,29 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
         threads.map((th) => (
           <div key={th.parentId} className="flex flex-col">
             {th.parent ? (
-              <CommentItem row={th.parent} canDelete={canDelete(th.parent)} onReply={() => setReplyTo(th.parent)} onDelete={() => setDeleting(th.parent)} />
+              <CommentItem
+                row={th.parent}
+                canDelete={canDelete(th.parent)}
+                onReply={() => setReplyTo(th.parent)}
+                onDelete={() => setDeleting(th.parent)}
+                heart={heartOf(th.parent)}
+                onHeart={() => th.parent && heart.mutate(th.parent)}
+                onOpenHearters={() => th.parent && openHearters(th.parent)}
+              />
             ) : (
               <p className="m-0 text-caption text-ink-muted">{t('social.deleted')}</p>
             )}
             {th.replies.map((r) => (
-              <CommentItem key={r.id} row={r} nested canDelete={canDelete(r)} onDelete={() => setDeleting(r)} />
+              <CommentItem
+                key={r.id}
+                row={r}
+                nested
+                canDelete={canDelete(r)}
+                onDelete={() => setDeleting(r)}
+                heart={heartOf(r)}
+                onHeart={() => heart.mutate(r)}
+                onOpenHearters={() => openHearters(r)}
+              />
             ))}
           </div>
         ))
@@ -177,6 +270,7 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
           trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
         />
       </div>
+      {hearters && <CommentReactorsSheet commentId={hearters} onClose={() => setHearters(null)} />}
       {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
   );

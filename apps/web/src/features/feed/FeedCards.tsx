@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getIdentityName } from '../../data/account.ts';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
@@ -8,6 +7,7 @@ import { CookError } from '../../data/cooks.ts';
 import { hideWelcomePost } from '../../data/friends.ts';
 import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
+import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
@@ -46,18 +46,26 @@ export function FeedCard({ item, urls, inPage }: { item: FeedItem; urls: Urls; i
   }
 }
 
-// 卡片底下的反應列；留言數與最新一則留言（分享的想做才顯示預覽）點了都開留言面板
-function CardSocial({ item, preview, inPage, extra }: { item: FeedItem; preview?: boolean; inPage?: boolean; extra?: ReactNode }) {
+// 卡片底下的反應列與卡片上的留言（02 G〈卡片上的留言〉）；留言數與留言預覽點了都開留言面板
+function CardSocial({ item, inPage, extra }: { item: FeedItem; inPage?: boolean; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const social = usePostSocial(item.postId);
-  const latest = social.data?.latestComment;
   if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} extra={extra} />;
+  const preview = social.data?.previewComments ?? [];
+  const total = social.data?.commentCount ?? 0;
   return (
     <>
       <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} extra={extra} />
-      {preview && latest && (
-        <button type="button" onClick={() => setOpen(true)} className="min-w-0 border-0 bg-transparent p-0 text-left text-caption text-ink-muted">
-          <LatestComment userId={latest.userId} text={latest.text} />
+      {preview.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-w-0 flex-col gap-0.5 border-0 bg-transparent p-0 text-left text-caption"
+        >
+          {total > preview.length && <span className="text-ink-muted">{t('social.previewAll', { n: total })}</span>}
+          {preview.map((c) => (
+            <PreviewLine key={c.id} comment={c} />
+          ))}
         </button>
       )}
       {open && <CommentsSheet postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} onClose={() => setOpen(false)} />}
@@ -65,13 +73,22 @@ function CardSocial({ item, preview, inPage, extra }: { item: FeedItem; preview?
   );
 }
 
-function LatestComment({ userId, text }: { userId: string | null; text: string }) {
-  const name = useQuery({ queryKey: ['identity-name', userId], queryFn: () => getIdentityName(userId as string), enabled: !!userId });
+// 17〈卡片上的留言〉：一行；名字粗體 ink、內文 ink-muted，超過一行截掉；有人按愛心時行尾接「♡ 3」（不截掉）
+function PreviewLine({ comment }: { comment: PreviewComment }) {
+  const name =
+    comment.level === 'gone' ? t('social.someone') : comment.level === 'anonymous' ? t('social.reactorsAnonymous') : (comment.name ?? '');
   return (
-    <span className="line-clamp-2 break-words">
-      <b className="text-ink">{userId ? (name.data ?? '') : t('social.someone')}</b>
-      {'：'}
-      {text}
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="min-w-0 flex-1 truncate text-ink-muted">
+        <b className="text-ink">{name}</b>
+        {'：'}
+        {comment.text.replace(/\s+/g, ' ')}
+      </span>
+      {comment.hearts > 0 && (
+        <span className="shrink-0 text-small text-ink-muted" aria-label={t('social.heartCount', { n: comment.hearts })}>
+          {`♡ ${comment.hearts}`}
+        </span>
+      )}
     </span>
   );
 }
@@ -159,7 +176,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
         </Link>
       )}
       <WishCompanionLines wishId={item.postId} summary={item.companions} />
-      <CardSocial item={item} preview inPage={inPage} extra={hideAlso ? undefined : <AlsoWishButton item={item} />} />
+      <CardSocial item={item} inPage={inPage} extra={hideAlso ? undefined : <AlsoWishButton item={item} />} />
       {menu && (
         <WishMenuSheet
           wishId={item.postId}

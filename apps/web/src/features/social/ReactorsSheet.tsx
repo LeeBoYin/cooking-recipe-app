@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { REACTION_EMOJI, type ReactionKind } from '@zhusha/core';
 import { useAvatar } from '../../data/hooks.ts';
-import { groupReactors, loadReactors, type ReactorPerson } from '../../data/social.ts';
+import { groupReactors, loadCommentReactors, loadReactors, type ReactorPerson } from '../../data/social.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
@@ -87,7 +87,32 @@ function TabPill({
   );
 }
 
-// 一個人一列。「全部」顯示他按的每一種，單一反應的分頁只顯示那一種
+// 留言的「誰按了」（17〈留言的愛心〉）：只有愛心一種，所以沒有分頁、每列也不放圖案
+export function CommentReactorsSheet({ commentId, onClose }: { commentId: string; onClose: () => void }) {
+  const reactors = useQuery({ queryKey: ['comment-reactors', commentId], queryFn: () => loadCommentReactors(commentId), staleTime: 0, gcTime: 0 });
+  const people = reactors.data ?? [];
+  return (
+    <Sheet
+      label={t('social.reactorsTitle')}
+      onClose={onClose}
+      header={() => <h2 className="m-0 px-4 text-card-title font-bold">{t('social.reactorsTitle')}</h2>}
+    >
+      {reactors.isError ? (
+        <p role="alert" className="m-0 text-caption text-error">{t('social.reactorsFailed')}</p>
+      ) : reactors.isSuccess && people.length === 0 ? (
+        <p className="m-0 text-caption text-ink-muted">{t('social.reactorsEmpty')}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {people.map((p) => (
+            <ReactorRow key={p.person} person={{ ...p, kinds: [] }} only={null} />
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}
+
+// 一個人一列。「全部」顯示他按的每一種，單一反應的分頁只顯示那一種；留言的愛心沒有圖案
 function ReactorRow({ person, only }: { person: ReactorPerson; only: ReactionKind | null }) {
   const named = person.level !== 'anonymous' && person.userId !== null;
   const avatar = useAvatar(named ? (person.userId ?? undefined) : undefined);
