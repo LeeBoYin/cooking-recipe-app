@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { dayLabel } from '../mine/model.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 看得到的朋友的紀錄，新的在前（誰看得到由資料庫判斷）
 export function useFriendCooks() {
@@ -48,7 +49,7 @@ export function FriendCookSheet({ onPick, onClose }: { onPick: (cook: FriendCook
                         className="flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-0 py-1 text-left font-[inherit]"
                       >
                         <span className="size-10 shrink-0 overflow-hidden rounded-tag bg-surface-2">
-                          {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+                          {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
                         </span>
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate text-list text-ink">{c.title}</span>

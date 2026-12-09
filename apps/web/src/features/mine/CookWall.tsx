@@ -5,6 +5,7 @@ import { WallSkeleton } from '../../ui/Skeleton.tsx';
 import { usePublishedCooks } from './PublishedCooks.tsx';
 import { RecordEmpty } from './RecordEmpty.tsx';
 import { LoadMore } from '../../ui/LoadMore.tsx';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，新的在前（02 資訊架構、17 畫面 9）
 export function CookWall() {
@@ -28,7 +29,7 @@ export function CookWall() {
                 aria-label={cook.title}
                 className="relative block aspect-square overflow-hidden rounded-tag bg-surface"
               >
-                {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+                {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
               </Link>
             </li>
           );

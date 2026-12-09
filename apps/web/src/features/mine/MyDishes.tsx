@@ -7,6 +7,7 @@ import { DishGridSkeleton } from '../../ui/Skeleton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { dishSubtitle, isStarredCover } from './model.ts';
 import { RecordEmpty } from './RecordEmpty.tsx';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 「我的」的「我的菜」分頁：兩欄方格，標星的那次當封面（02 資訊架構、17 畫面 8）
 export function MyDishes() {
@@ -35,7 +36,7 @@ function DishTile({ dish, url }: { dish: MyDish; url: string | undefined }) {
   return (
     <Link to={`/history/${versionId}`} className="flex flex-col gap-1.5 text-ink no-underline">
       <span className="relative block aspect-square overflow-hidden rounded-card bg-surface">
-        {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+        {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
         {isStarredCover(dish) && (
           <span
             role="img"

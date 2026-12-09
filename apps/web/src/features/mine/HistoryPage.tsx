@@ -15,6 +15,7 @@ import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { dayLabel, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 「又做了一次」：先進 5a-0；帶著菜名與版本，發紀錄時接在這個版本後面
 export function startAgain(navigate: ReturnType<typeof useNavigate>, versionId: string, title: string) {
@@ -118,7 +119,7 @@ function Featured({ entry, url }: { entry: VersionHistoryEntry; url: string | un
   return (
     <Link to={`/cook/${entry.cook_id}`} className="flex flex-col gap-2 text-ink no-underline">
       <span className="relative block aspect-[4/3] overflow-hidden rounded-card bg-surface">
-        {url && <img src={url} alt="" className="size-full object-cover" />}
+        {url && <SeenImg lazy={false} src={url} alt="" className="size-full object-cover" />}
         {entry.is_starred && (
           <span className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-bg/80 text-brand-text">
             <Icon name="star" size={18} className="fill-current" />
@@ -142,7 +143,7 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
       <span aria-hidden className={`relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ${entry.is_starred ? 'bg-brand' : 'bg-line'}`} />
       <Link to={`/cook/${entry.cook_id}`} className="flex min-w-0 flex-1 gap-3 text-ink no-underline">
         <span className="size-[72px] shrink-0 overflow-hidden rounded-thumb bg-surface">
-          {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+          {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1 text-caption text-ink-muted">

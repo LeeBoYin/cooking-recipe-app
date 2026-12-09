@@ -4,6 +4,7 @@ import { getIdentityName } from '../../data/account.ts';
 import { t } from '../../i18n/index.ts';
 import { dayLabel } from '../mine/model.ts';
 import type { UsedItem } from './model.ts';
+import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 用了、用在的一個小卡：代表照 40px、菜名（這一次的名字）、做的日期。來源已刪除時只有「已刪除的紀錄」
 export function UsedCookRow({ item, url, link = false }: { item: UsedItem; url?: string; link?: boolean }) {
@@ -16,7 +17,7 @@ export function UsedCookRow({ item, url, link = false }: { item: UsedItem; url?:
   const body = (
     <>
       <span className="size-10 shrink-0 overflow-hidden rounded-tag bg-surface-2">
-        {!item.deleted && url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
+        {!item.deleted && url && <SeenImg src={url} alt="" className="size-full object-cover" />}
       </span>
       <span className="flex min-w-0 flex-col">
         {item.deleted ? (
