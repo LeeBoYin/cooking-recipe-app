@@ -104,8 +104,10 @@
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
+| `comment_reactions` | `id` | `comment_id` → `comments`（連動）；`user_id`（連動） | 二 |
 | `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆） | 二 |
 | `reaction_notices` | `post_id`、`actor_id` | `post_id`、`actor_id`（連動） | 二。記「誰對哪一則動態通知過反應」，同一個人對同一則只通知一次（取消再按、按別種都不再通知）；App 完全讀不到，只有 `toggle_reaction` 用 |
+| `comment_reaction_notices` | `comment_id`、`actor_id` | `comment_id`、`actor_id`（連動） | 二。記「誰對哪一則留言通知過愛心」，同一個人對同一則留言只通知一次；App 完全讀不到，只有 `toggle_comment_reaction` 用 |
 
 ### 只在後端
 
@@ -168,6 +170,7 @@
 | `posts` | `can_view_post` | 函式 | 函式 | 函式 |
 | `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`） | — | 函式（`delete_comment`：留言的人、動態的作者） |
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
+| `comment_reactions` | 看得到那則留言的人（不含和自己互相封鎖的人按的） | 看得到那則留言的人（經 `toggle_comment_reaction`） | — | 本人（經 `toggle_comment_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `friend_codes` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
 | `friend_code_lookups` | 沒有（只在函式裡判斷） | 函式 | — | 函式（查詢時順便清掉一天前的） |
@@ -228,7 +231,9 @@
 | `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
 | `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則；通知動態的作者（`comment`，依 `notification_merge_minutes` 合併進還沒讀的同一則）或被回覆的人（`comment_reply`）；自己留言不通知自己 |
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
-| `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、`reactor_count`（按了反應的人數，同一個人按幾種都算一人）、留言數、最新一則留言；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
+| `toggle_comment_reaction` | 看得到那則留言的人 | 按或取消留言的愛心；留言已刪除、和留言的人互相封鎖時擋下。第一次按（這個人對這則留言從沒通知過）時通知留言的人（`comment_reaction`，依 `notification_merge_minutes` 合併進同一則動態還沒讀的那則）；自己按自己的、留言的人看不到那則動態、關掉「留言與回覆」時不通知 |
+| `comment_reactors` | 看得到那則留言的人 | 一則留言按愛心的人，照身分規則回傳（和 `post_reactors` 一樣） |
+| `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、`reactor_count`（按了反應的人數，同一個人按幾種都算一人）、留言數、`preview_comments`（卡片上的留言預覽：最多 2 則，挑法見 02 G 節〈卡片上的留言〉；每則有 id、文字、時間、愛心數、照身分規則算好的顯示名字）；舊版 App 用的 `latest_comment` 保留一版；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
 | `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
@@ -298,7 +303,7 @@
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
-| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。紀錄只有數量 |
+| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
 | `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
@@ -327,6 +332,7 @@
 | `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次）；有 `source_wish_id` 時通知那則想做的作者，`post_id` 是那則想做（文案「小明也想做薑母鴨」，同一類開關） |
 | `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者，`post_id` 是作者被接著做的那一筆、`target_cook_id` 是新發佈的這一筆；作者看不到這一筆（私人、場地）時不通知 |
 | `reactions` 新增（經 `toggle_reaction`） | `reaction`：通知動態的作者，見 `toggle_reaction` |
+| `comment_reactions` 新增（經 `toggle_comment_reaction`） | `comment_reaction`：通知留言的人，見 `toggle_comment_reaction`；不推播 |
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
 | `admin_audit_logs` 修改、刪除 | 擋下 |
 
