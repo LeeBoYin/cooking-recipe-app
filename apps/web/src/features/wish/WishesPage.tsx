@@ -5,7 +5,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TabHeader, TabHeaderButton } from '../shell/TabHeader.tsx';
 import { WishList } from './WishList.tsx';
-import { CollectionNameSheet, CollectionShelf, useWishCollections } from './collections.tsx';
+import { CollectionNameDialog, CollectionShelf, useWishCollections } from './collections.tsx';
 import { useNavigate } from 'react-router';
 import { WishSheet } from './WishSheet.tsx';
 import { readWishFilter, writeWishFilter, type WishFilter } from './model.ts';
@@ -53,7 +53,7 @@ export function WishesPage() {
       <WishList filter={filter} />
       {adding && <WishSheet adding onClose={() => setAdding(false)} />}
       {creating && (
-        <CollectionNameSheet
+        <CollectionNameDialog
           entry="header"
           onSaved={(id) => void navigate(`/wishes/collections/${id}`)}
           onClose={() => setCreating(false)}

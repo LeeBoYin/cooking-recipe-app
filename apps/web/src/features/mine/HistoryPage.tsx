@@ -10,7 +10,7 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
-import { TextField } from '../../ui/TextField.tsx';
+import { InputDialog } from '../../ui/InputDialog.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -110,7 +110,7 @@ export function HistoryPage() {
           )}
         </Sheet>
       )}
-      {renaming && version && <RenameSheet versionId={versionId} initial={version.label ?? ''} onClose={() => setRenaming(false)} />}
+      {renaming && version && <RenameDialog versionId={versionId} initial={version.label ?? ''} onClose={() => setRenaming(false)} />}
     </section>
   );
 }
@@ -168,13 +168,12 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
 }
 
 // 版本改名：留空就用菜名當名字（另開的版本一定要有名字）
-function RenameSheet({ versionId, initial, onClose }: { versionId: string; initial: string; onClose: () => void }) {
-  const [label, setLabel] = useState(initial);
+function RenameDialog({ versionId, initial, onClose }: { versionId: string; initial: string; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  const save = async (close: () => void) => {
+  const save = async (label: string, close: () => void) => {
     setBusy(true);
     setError(null);
     try {
@@ -188,29 +187,20 @@ function RenameSheet({ versionId, initial, onClose }: { versionId: string; initi
   };
 
   return (
-    <Sheet label={t('history.renameTitle')} onClose={onClose} locked={busy}>
-      {(close) => (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save(close);
-          }}
-        >
-          <h2 className="m-0 text-card-title font-bold">{t('history.renameTitle')}</h2>
-          <TextField
-            autoFocus
-            label={t('history.renameLabel')}
-            placeholder={t('history.renamePlaceholder')}
-            maxLength={20}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <p className="m-0 text-small text-ink-muted">{t('history.renameHint')}</p>
-          {error && <p role="alert" className="m-0 text-small text-error">{error}</p>}
-          <Button type="submit" disabled={busy}>{t('history.renameSave')}</Button>
-        </form>
-      )}
-    </Sheet>
+    <InputDialog
+      title={t('history.renameTitle')}
+      label={t('history.renameLabel')}
+      initialValue={initial}
+      placeholder={t('history.renamePlaceholder')}
+      maxLength={20}
+      hint={t('history.renameHint')}
+      error={error}
+      submitLabel={t('history.renameSave')}
+      busy={busy}
+      allowEmpty
+      onChange={() => setError(null)}
+      onSubmit={(label, close) => void save(label, close)}
+      onClose={onClose}
+    />
   );
 }
