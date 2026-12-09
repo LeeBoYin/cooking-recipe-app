@@ -86,6 +86,9 @@ export type CookErrorCode =
   | 'wish_not_restorable'
   | 'dish_not_found'
   | 'source_not_available'
+  | 'collection_not_found'
+  | 'collection_name_taken' // 已經有同名的清單
+  | 'collection_not_restorable'
   | 'invalid_argument'
   | 'unknown';
 
@@ -127,6 +130,9 @@ const KNOWN: ReadonlySet<string> = new Set<CookErrorCode>([
   'wish_not_restorable',
   'dish_not_found',
   'source_not_available',
+  'collection_not_found',
+  'collection_name_taken',
+  'collection_not_restorable',
 ]);
 
 // PostgREST 的錯誤 { code, message, details } 轉成畫面用的代碼；沒見過的都算 unknown

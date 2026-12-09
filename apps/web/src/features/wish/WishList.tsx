@@ -15,7 +15,9 @@ import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { WishIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { filterWishes, wishDateParts, type WishFilter } from './model.ts';
+import { filterWishes, wishDateParts, wishesInCollection, type WishFilter } from './model.ts';
+import { AddToCollectionsSheet, refreshCollections, useCollectionItems } from './collections.tsx';
+import { updateCollectionItems } from '../../data/wishCollections.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from './SourceCookCard.tsx';
 import { WishCompanionLines } from './WishCompanions.tsx';
@@ -24,12 +26,16 @@ import { WishShareSheet } from './WishShareSheet.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 「想做」分頁的清單：新收進來的在前面（篩選不改順序）；不顯示放了多久、不提醒（02 C）。
-export function WishList({ filter = 'all' }: { filter?: WishFilter }) {
+// collectionId：清單的頁面只列這個清單裡的（空的清單由清單的頁面自己顯示）
+export function WishList({ filter = 'all', collectionId }: { filter?: WishFilter; collectionId?: string }) {
   const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
+  const items = useCollectionItems();
   const [adding, setAdding] = useState(false);
-  if (wishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
-  if (!wishes.data) return <RowsSkeleton />;
-  if (wishes.data.length === 0) {
+  if (wishes.isError || (collectionId && items.isError)) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
+  if (!wishes.data || (collectionId && !items.data)) return <RowsSkeleton />;
+  const base = collectionId ? wishesInCollection(wishes.data, items.data ?? [], collectionId) : wishes.data;
+  if (collectionId && base.length === 0) return null;
+  if (base.length === 0) {
     // 「新增想做」和「＋」面板裡的是同一個面板
     return (
       <>
@@ -42,13 +48,13 @@ export function WishList({ filter = 'all' }: { filter?: WishFilter }) {
       </>
     );
   }
-  const shown = filterWishes(wishes.data, filter);
+  const shown = filterWishes(base, filter);
   if (shown.length === 0) return <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('wish.filter.none')}</p>;
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {shown.map((w) => (
         <li key={w.id}>
-          <WishCard wish={w} />
+          <WishCard wish={w} collectionId={collectionId} />
         </li>
       ))}
     </ul>
@@ -71,12 +77,17 @@ function CookThumb({ path, size }: { path: string | null; size: number }) {
   return url ? <SeenImg src={url} alt="" className="size-full object-cover" style={{ width: size, height: size }} /> : null;
 }
 
-function WishCard({ wish }: { wish: WishWithAncestor }) {
+function WishCard({ wish, collectionId }: { wish: WishWithAncestor; collectionId?: string }) {
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['wishes'] });
+  // 做過了、刪除會改到清單的數量與封面
+  const refresh = () => {
+    refreshCollections(queryClient);
+    return queryClient.invalidateQueries({ queryKey: ['wishes'] });
+  };
   const [menu, setMenu] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [cooking, setCooking] = useState(false);
@@ -112,6 +123,28 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
           label: t('wish.undo'),
           onClick: () => {
             void unmarkWishDone(wish.id).then(refresh).catch(() => toast(t('wish.error.generic')));
+          },
+        },
+      });
+    } catch {
+      toast(t('wish.error.generic'));
+    }
+  };
+
+  // 從這個清單拿掉（清單的頁面才有）：馬上拿掉，提示可以復原
+  const removeFromCollection = async () => {
+    if (!collectionId) return;
+    try {
+      const res = await updateCollectionItems(collectionId, { remove: [wish.id] });
+      track('wish_collection.items_changed', { entry: 'remove', added: 0, removed: res.removed });
+      refreshCollections(queryClient);
+      toast(t('wishCollection.removed'), {
+        action: {
+          label: t('wish.undo'),
+          onClick: () => {
+            void updateCollectionItems(collectionId, { add: [wish.id] })
+              .then(() => refreshCollections(queryClient))
+              .catch(() => toast(t('wish.error.generic')));
           },
         },
       });
@@ -225,11 +258,16 @@ function WishCard({ wish }: { wish: WishWithAncestor }) {
               {!wish.shared_to_feed && (
                 <ListRow icon="share" label={t('wish.shareAction')} onClick={() => { close(); setSharing(true); }} />
               )}
+              <ListRow icon="listAdd" label={t('wishCollection.addTo')} onClick={() => { close(); setCollecting(true); }} />
+              {collectionId && (
+                <ListRow icon="close" label={t('wishCollection.removeFrom')} onClick={() => { close(); void removeFromCollection(); }} />
+              )}
               <ListRow danger icon="trash" label={t('wish.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>
           )}
         </Sheet>
       )}
+      {collecting && <AddToCollectionsSheet wish={wish} onClose={() => setCollecting(false)} />}
       {sharing && <WishShareSheet wish={wish} onClose={() => setSharing(false)} />}
       {editing && <NoteSheet wish={wish} onClose={() => setEditing(false)} onSaved={() => { toast(t('wish.noteSaved')); void refresh(); }} />}
     </div>

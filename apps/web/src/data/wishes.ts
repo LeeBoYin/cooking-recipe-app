@@ -41,6 +41,8 @@ export interface AddWishInput {
   // 同時分享到動態，與動態的話（分享時才用）
   shared?: boolean;
   shareText?: string | null;
+  // 一起放進這些清單（自己沒刪除的）
+  collectionIds?: string[];
 }
 
 export async function addWish(input: AddWishInput): Promise<Wish> {
@@ -54,6 +56,7 @@ export async function addWish(input: AddWishInput): Promise<Wish> {
     p_source_wish_id: input.sourceWishId,
     p_shared: input.shared ?? false,
     p_share_text: input.shared ? (input.shareText ?? undefined) : undefined,
+    p_collection_ids: input.collectionIds?.length ? input.collectionIds : undefined,
   });
   if (error) throw toCookError(error);
   return data as Wish;

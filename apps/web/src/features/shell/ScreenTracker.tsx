@@ -8,6 +8,7 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/$/, 'home'],
   [/^\/dishes$/, 'mine'],
   [/^\/wishes$/, 'wishes'],
+  [/^\/wishes\/collections\/[^/]+$/, 'wish_collection'],
   [/^\/me$/, 'me'],
   [/^\/settings$/, 'settings'],
   [/^\/trash$/, 'trash'],
