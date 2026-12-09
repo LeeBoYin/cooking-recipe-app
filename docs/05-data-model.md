@@ -47,6 +47,9 @@ erDiagram
   Wish }o--o| Cook : "從朋友的紀錄"
   Wish }o--o| Ancestor : "從網址"
   Wish |o--o| Cook : "做出來了"
+  User ||--o{ WishCollection : "清單"
+  WishCollection ||--o{ WishCollectionItem : "放了哪些想做"
+  Wish ||--o{ WishCollectionItem : "在哪些清單"
   User ||--o{ TryLater : "下次試試"
   TryLater }o--|| Cook : "想試的改法"
   Cook ||--o| Post : "發佈成動態"
@@ -228,6 +231,28 @@ interface Wish extends UserEntity {
 - **備註與動態的話分開**：`note` 永遠只有本人讀得到；朋友看到的是 `shareText`。所以想做這張表只有本人能讀，朋友經資料庫函式拿動態需要的欄位（菜名、動態的話、祖先、做出來的紀錄），不經過 `note`。
 - 想做的場地是想做的人自己：看得到的是他的朋友。
 - **同一則想做**（「也想做」「做過」用）：`ancestorId` 相同，或 `sourceWishId` 指向它。只有網址相同才跨人比對；沒有網址的只看 `sourceWishId`，不用菜名或 `dishId` 比，因為同一道菜有很多種做法。「也想做」只算已分享的；名單由資料庫函式照可見範圍與身分規則回傳，不經過 `note`。
+
+### WishCollection、WishCollectionItem — 想做的清單（階段二）
+
+```ts
+interface WishCollection extends UserEntity {
+  name: string;                       // 清單名稱，1–20 字；同一個人沒刪除的清單不能同名（去掉前後空白後比）
+}
+
+interface WishCollectionItem {
+  collectionId: string;
+  wishId: string;
+  userId: string;                     // 清單與想做的主人（兩邊一定是同一個人），RLS 用
+  createdAt: Instant;                 // 加進來的時間
+}
+```
+
+- 自己建的分組，像播放清單：一則想做可以在好幾個清單裡，所以用多對多的表，不在 `Wish` 上加欄位。
+- 名字叫 collection，不叫 list：「想做清單」已經是整個想做分頁（例如 `wish_list_social`），避免混在一起。介面上叫「清單」。
+- 只有本人讀寫。以後要給朋友看時，在 `WishCollection` 加一個預設 `private` 的 `visibility`，現在不先加。
+- 清單裡的順序和想做頁相同（想做的 `createdAt` 新的在前），不另外存排序；清單照 `createdAt` 排，新的在最後。
+- 封面與數量（還沒做、做過了）都在查詢時算，不存衍生欄位；刪除的想做不算，也不顯示。
+- `deletedAt` 只為了刪除後提示上的「復原」，不進「最近刪除」。
 
 ### TryLater — 下次試試（階段三）
 
@@ -688,6 +713,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
     body: number;                     // 做法和心得 3,000
     wishNote: number;                 // 想做的備註 500
     wishShareText: number;            // 想做的動態的話 500
+    wishCollectionName: number;       // 想做的清單名稱 20
     comment: number;                  // 500
     bio: number;                      // 100
     versionLabel: number;             // 20
@@ -910,7 +936,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 留言、反應 | 看得到那則 `Post` 的人 |
 | 族譜的節點 | 「有誰」對所有參與的人都看得到；名字與頭像只給二層內（朋友、朋友的朋友），更遠的是匿名節點；內容照上面第一列 |
 | 版本之間的比較 | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 |
-| 草稿、沒分享的想做、下次試試、設定、通知 | 只有本人 |
+| 草稿、沒分享的想做、想做的清單、下次試試、設定、通知 | 只有本人 |
 
 - **封鎖優先於所有規則**：看的人和作者（或留言的人）之間有任何一方封鎖，就當作對方不存在：看不到紀錄、留言、反應，族譜裡顯示成匿名節點。
 - 判斷都寫成 `SECURITY DEFINER` 的資料庫函式（是不是朋友、是不是朋友的朋友、有沒有封鎖），RLS 只呼叫它們；不靠前端隱藏。
@@ -928,6 +954,8 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 來源紀錄是別人的、而且比較早 | 觸發器：`source_cook_id` 的作者不是自己，`published_at` 早於這一筆 |
 | 每種來源欄位對得上 | `CHECK`：continue、adopt 要有 `source_cook_id`；ancestor 要有 `ancestor_id` |
 | 同一個祖先只有一筆 | `ancestors (key)` |
+| 想做的清單不同名 | `wish_collections (user_id, btrim(name)) WHERE deleted_at IS NULL` 唯一 |
+| 一則想做在一個清單只放一次、兩邊是同一個人 | `wish_collection_items (collection_id, wish_id)` 主鍵；觸發器檢查清單與想做的主人都是 `user_id` |
 | 一則動態對一個本體 | `posts.id` 等於紀錄或想做的 ID；只由資料庫函式建立 |
 | 每人對每則動態，每種反應最多一個 | `reactions (user_id, post_id, kind)` |
 | 每人對每則留言，每種反應最多一個 | `comment_reactions (user_id, comment_id, kind)` |
@@ -975,10 +1003,11 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪 |
 | 紀錄 | 軟刪除，`AppConfig.softDeleteRetentionDays`（預設 30 天）內可以從「最近刪除」復原；期間 `Post` 一起隱藏，族譜裡顯示「已刪除的紀錄」。到期後：**沒有人參考**（沒有別人的 `CookSource`、`Wish`、`TryLater` 指向它）就整筆刪除，連同照片、`Post`、留言、反應、`CookDiff`；**有人參考**就留下墓碑：清掉菜名、內容、照片、留言與反應，填上 `purgedAt`，保留 `id`、版本與血緣，族譜才不會斷 |
 | 版本 | 不能單獨刪除；最後一筆紀錄真正刪除時跟著刪除（墓碑也算還在） |
-| 想做 | 軟刪除，保留期限同上；到期後連同 `Post`、留言、反應刪除 |
+| 想做 | 軟刪除，保留期限同上；到期後連同 `Post`、留言、反應、在清單裡的關係刪除。軟刪除期間清單裡的關係保留（不顯示、不算數量），復原時回到原本的清單 |
+| 想做的清單 | 軟刪除（只為了提示上的復原，不進最近刪除）；保留期限到了連同清單裡的關係真正刪除；裡面的想做不受影響 |
 | 下次試試 | 直接刪除 |
 | 留言 | 軟刪除；有回覆時顯示「這則留言已刪除」並保留回覆；隨紀錄或想做一起真正刪除 |
-| 帳號 | 依 [04 安全與隱私](04-architecture.md#安全與隱私)：紀錄照上面的規則處理（有人參考的留墓碑、`userId` 改成空，族譜顯示「一位使用者」），內容不保留；想做、下次試試、反應、好友、封鎖、設定、身分、通知全部刪除；留言刪除，有回覆的留下「這則留言已刪除」；別人版本上的 `venueUserId` 改成空；分析 ID 的對照刪除 |
+| 帳號 | 依 [04 安全與隱私](04-architecture.md#安全與隱私)：紀錄照上面的規則處理（有人參考的留墓碑、`userId` 改成空，族譜顯示「一位使用者」），內容不保留；想做、想做的清單、下次試試、反應、好友、封鎖、設定、身分、通知全部刪除；留言刪除，有回覆的留下「這則留言已刪除」；別人版本上的 `venueUserId` 改成空；分析 ID 的對照刪除 |
 | 照片檔 | 照片資料列刪除時，排程清掉 Storage 裡的檔案；每週再掃一次沒有對應資料列的孤兒檔案 |
 
 **字典 ID 永遠不刪、不改名**
@@ -1002,6 +1031,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 草稿 | `cooks (user_id) WHERE status = 'draft'` |
 | 一個人發佈的紀錄（自己的照片牆、朋友的紀錄往下載入） | `cooks (user_id, published_at DESC, id DESC) WHERE status = 'published' AND deleted_at IS NULL` |
 | 想做清單 | `wishes (user_id, created_at DESC) WHERE deleted_at IS NULL` |
+| 想做的清單、清單裡的想做 | `wish_collections (user_id, created_at)`；`wish_collection_items (collection_id, wish_id)` 主鍵、`wish_collection_items (wish_id)` |
 | 朋友的動態 | `posts (author_id, published_at DESC)` 與 `posts (venue_user_id, published_at DESC)`，部分索引只含 `visibility = 'friends' AND deleted_at IS NULL`；先取好友清單，再用這兩個索引取。往下載入用上一頁最後一則的 `(published_at, id)` 當游標 |
 | 是不是好友、有沒有封鎖（RLS 每次都要判斷） | `friendships (user_low_id, user_high_id)` 唯一、`friendships (user_high_id)`；`blocks (user_id, blocked_user_id)` 唯一、`blocks (blocked_user_id)` |
 | 族譜：誰接著這一筆做 | `cook_sources (source_cook_id)`；往上往下都用遞迴查詢 |
