@@ -165,7 +165,7 @@ export function CollectionNameSheet({
   };
 
   return (
-    <Sheet label={title} onClose={onClose} locked={saving}>
+    <Sheet label={title} onClose={onClose} locked={saving} keyboard>
       {(close) => (
         <form
           className="flex flex-col gap-3"
@@ -180,7 +180,11 @@ export function CollectionNameSheet({
               label={t('wishCollection.name.label')}
               value={name}
               maxLength={max}
+              name="wish-collection-title"
               autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
               autoFocus
               onChange={(e) => {
                 setName(e.target.value);
