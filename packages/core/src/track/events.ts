@@ -97,10 +97,13 @@ export const TRACK_EVENTS = {
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
   'social.comment_deleted': { by: e(['commenter', 'post_author']) },
   // 點「N 人按了」打開誰按了的面板
-  'social.reactors_opened': { target: e(['cook', 'wish', 'welcome']) },
+  // of：在動態（post）還是在留言（comment）打開
+  'social.reactors_opened': { target: e(['cook', 'wish', 'welcome']), of: e(['post', 'comment']) },
+  // 按或取消留言的愛心；reply：按的是不是回覆
+  'social.comment_reaction': { target: e(['cook', 'wish', 'welcome']), added: b, reply: b },
   // 通知：點開一則通知（記哪一類，不記內容）
   'notification.opened': {
-    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'reaction', 'invitee_joined', 'friend_request']),
+    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request']),
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關

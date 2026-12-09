@@ -9,10 +9,15 @@ export interface ReactionSummary {
   mine: boolean;
 }
 
-export interface LatestComment {
+// 卡片上的留言（02 G）：挑哪幾則、名字看不看得到都由資料庫判斷。
+// level：self 自己、named 看得到名字、anonymous 看不到身分、gone 刪除帳號
+export interface PreviewComment {
   id: string;
-  userId: string | null;
   text: string;
+  createdAt: string;
+  hearts: number;
+  level: 'self' | 'named' | 'anonymous' | 'gone';
+  name: string | null;
 }
 
 export interface PostSocial {
@@ -20,7 +25,8 @@ export interface PostSocial {
   // 按了反應的人數（不是反應數：同一個人按兩種只算一人）
   reactorCount: number;
   commentCount: number;
-  latestComment: LatestComment | null;
+  // 最多 2 則，舊的在前
+  previewComments: PreviewComment[];
 }
 
 export interface CommentRow {
@@ -50,8 +56,17 @@ interface SocialRow {
   post_id: string | null;
   reactions: unknown;
   comment_count: number | null;
-  latest_comment: unknown;
   reactor_count: number | null;
+  preview_comments: unknown;
+}
+
+interface PreviewRow {
+  id: string;
+  text: string;
+  created_at: string;
+  hearts: number;
+  level: PreviewComment['level'];
+  display_name: string | null;
 }
 
 export async function loadPostSocial(postIds: string[]): Promise<Record<string, PostSocial>> {
@@ -61,12 +76,18 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
   const out: Record<string, PostSocial> = {};
   for (const r of data as SocialRow[]) {
     if (!r.post_id) continue;
-    const latest = r.latest_comment as { id: string; user_id: string | null; text: string } | null;
     out[r.post_id] = {
       reactions: (r.reactions as ReactionSummary[] | null) ?? [],
       reactorCount: r.reactor_count ?? 0,
       commentCount: r.comment_count ?? 0,
-      latestComment: latest ? { id: latest.id, userId: latest.user_id, text: latest.text } : null,
+      previewComments: ((r.preview_comments as PreviewRow[] | null) ?? []).map((c) => ({
+        id: c.id,
+        text: c.text,
+        createdAt: c.created_at,
+        hearts: c.hearts,
+        level: c.level,
+        name: c.display_name,
+      })),
     };
   }
   return out;
@@ -74,7 +95,7 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
 
 export async function loadOnePostSocial(postId: string): Promise<PostSocial> {
   const all = await loadPostSocial([postId]);
-  return all[postId] ?? { reactions: [], reactorCount: 0, commentCount: 0, latestComment: null };
+  return all[postId] ?? { reactions: [], reactorCount: 0, commentCount: 0, previewComments: [] };
 }
 
 // 一則動態的留言，舊的在前。刪除的與互相封鎖的人的留言讀不到（資料庫的 RLS）
@@ -109,6 +130,39 @@ export async function toggleReaction(postId: string, kind: ReactionKind): Promis
   const { data, error } = await supabase().rpc('toggle_reaction', { p_post_id: postId, p_kind: kind });
   if (error) throw toError(error);
   return data;
+}
+
+// 留言的愛心（02 J）：一則動態底下每則留言的愛心數與自己有沒有按
+export interface CommentHeart {
+  count: number;
+  mine: boolean;
+}
+
+export async function loadCommentHearts(postId: string): Promise<Record<string, CommentHeart>> {
+  const { data, error } = await supabase().rpc('comment_hearts', { p_post_id: postId });
+  if (error) throw error;
+  const out: Record<string, CommentHeart> = {};
+  for (const r of data) out[r.comment_id] = { count: r.count, mine: r.mine };
+  return out;
+}
+
+// 回傳按完之後是不是按著
+export async function toggleCommentHeart(commentId: string): Promise<boolean> {
+  const { data, error } = await supabase().rpc('toggle_comment_reaction', { p_comment_id: commentId });
+  if (error) throw toError(error);
+  return data;
+}
+
+// 一則留言按愛心的人：和 loadReactors 同一套身分規則，一個人一列
+export async function loadCommentReactors(commentId: string): Promise<Omit<ReactorPerson, 'kinds'>[]> {
+  const { data, error } = await supabase().rpc('comment_reactors', { p_comment_id: commentId });
+  if (error) throw toError(error);
+  return data.map((r) => ({
+    person: r.person,
+    level: r.level as Reactor['level'],
+    userId: r.user_id ?? null,
+    name: r.display_name ?? null,
+  }));
 }
 
 // 誰按了（02 J）：名單由資料庫照身分規則回傳。看不到身分的人 userId 與名字都是 null，只剩 person（同一份名單裡同一個人的編號）

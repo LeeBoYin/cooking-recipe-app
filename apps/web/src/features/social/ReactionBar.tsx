@@ -124,7 +124,7 @@ export function ReactionBar({
             type="button"
             onClick={() => {
               setReactors(true);
-              track('social.reactors_opened', { target });
+              track('social.reactors_opened', { target, of: 'post' });
             }}
             className="h-11 shrink-0 border-0 bg-transparent px-1 text-small text-ink-muted"
           >

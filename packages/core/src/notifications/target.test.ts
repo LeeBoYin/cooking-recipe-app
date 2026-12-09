@@ -22,6 +22,7 @@ describe('通知點了去哪裡', () => {
   it('留言與回覆：紀錄打開留言；想做與歡迎卡片去單一動態頁並打開留言', () => {
     expect(notificationPath(base)).toBe('/cook/p1#comments');
     expect(notificationPath({ ...base, type: 'comment_reply' })).toBe('/cook/p1#comments');
+    expect(notificationPath({ ...base, type: 'comment_reaction' })).toBe('/cook/p1#comments');
     expect(notificationPath({ ...base, postKind: 'wish' })).toBe('/post/p1#comments');
     expect(notificationPath({ ...base, postKind: 'member_joined' })).toBe('/post/p1#comments');
   });

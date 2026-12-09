@@ -48,12 +48,14 @@ const PATHS = {
   // 送出：向上箭頭
   send: 'M12 19V5M6 11l6-6 6 6',
   comment: 'M4 5h16v11H11l-4 4v-4H4z',
+  heart: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z',
+  heartFilled: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z',
   pot: 'M4 10h16v6a3 3 0 01-3 3H7a3 3 0 01-3-3zM2 10h2M20 10h2M9 6.5c0-1 1-1.5 3-1.5s3 .5 3 1.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-const FILLED = new Set<string>(['grid3', 'grid2']);
+const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled']);
 
 export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {
   return (
