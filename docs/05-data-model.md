@@ -378,6 +378,23 @@ interface Reaction {
 - 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對）。
 - 反應列顯示「N 人按了」（人數，不是反應數）。點開的名單由資料庫函式 `post_reactors` 照身分規則回傳：好友與朋友的朋友顯示暱稱與頭像，更遠的人只標成匿名，不回傳 `userId`；和看的人互相封鎖的人不出現。
 
+### CommentReaction — 留言的愛心（階段二）
+
+```ts
+interface CommentReaction {
+  id: string;
+  userId: string;
+  commentId: string;                  // 留言和回覆都能按；留言真正刪除時一起刪
+  kind: 'heart';                      // 目前只有愛心；text＋CHECK，之後要加種類只放寬檢查
+  createdAt: Instant;
+}
+```
+
+- 每人對每則留言最多按一次。
+- 和料理反應分開一張表：動態的反應計數、`post_social` 與既有的權限測試都不受影響，權限也只看「看不看得到那則留言」。
+- 留言被刪（`deletedAt` 有值）後，它的愛心不再顯示、也不能再按；資料留著，跟著留言真正刪除時一起刪。
+- 動態卡片上的留言預覽用愛心數挑「最多人按的一則」（見 02 G 節〈卡片上的留言〉）。
+
 ### Photo — 照片（階段一）
 
 ```ts
@@ -513,6 +530,7 @@ type NotificationType =
   | 'comment'                         // 阿傑在你的紅燒肉留言
   | 'comment_reply'                   // 回覆了你的留言
   | 'reaction'                        // 阿傑對你的紅燒肉按了 😋 🥰（反應種類不存在通知裡，顯示與推播時讀現在的反應）
+  | 'comment_reaction'                // 阿傑對你在紅燒肉的留言按了 ❤️（只進通知中心、不推播；和留言同一類開關）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
@@ -912,6 +930,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 同一個祖先只有一筆 | `ancestors (key)` |
 | 一則動態對一個本體 | `posts.id` 等於紀錄或想做的 ID；只由資料庫函式建立 |
 | 每人對每則動態，每種反應最多一個 | `reactions (user_id, post_id, kind)` |
+| 每人對每則留言，每種反應最多一個 | `comment_reactions (user_id, comment_id, kind)` |
 | 留言的回覆只有一層 | 觸發器：`parent_comment_id` 指向的留言本身沒有上層，且屬於同一則動態 |
 | 同一個改動的下次試試只有一筆進行中 | `try_laters (user_id, source_cook_id, coalesce(change_key, '')) WHERE status = 'open' AND deleted_at IS NULL` |
 | 兩個版本的比較只有一筆 | `version_comparisons (version_a_id, version_b_id)`，並檢查 `version_a_id < version_b_id` |
@@ -990,7 +1009,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 一道菜的頁面 | `versions (dish_id)`、`posts (dish_id, published_at DESC)` |
 | 下次發紀錄時該問的下次試試 | `try_laters (user_id, status)` |
 | 看朋友的紀錄時找比較 | `version_comparisons (version_a_id)`、`version_comparisons (version_b_id)` |
-| 一則動態的反應與留言 | `reactions (post_id)`、`comments (post_id, created_at) WHERE deleted_at IS NULL` |
+| 一則動態的反應與留言 | `reactions (post_id)`、`comments (post_id, created_at) WHERE deleted_at IS NULL`、`comment_reactions (comment_id)` |
 | 通知（鈴鐺的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
 | 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；PGroonga 全文索引，不能用時退回 `pg_trgm` |
 | 產品事件 | `product_events (at)`；量大時改成依月份分割資料表 |

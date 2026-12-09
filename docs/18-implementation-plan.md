@@ -132,6 +132,8 @@
 | [x] 2-31 | **想做卡片改版**：想做清單的卡片（來源卡、備註、動態的話）；動態上從朋友紀錄收進來的想做補來源小卡（只改前端；資料不夠時讀取函式補欄位） | Sonnet・medium | 02 C、G；17 畫面 1、10 |
 | [x] 2-32 | **我也想做與誰也想做、誰做過**：`wishes.source_wish_id`（空值）、`add_wish` 的 `p_source_wish_id`（選填，舊版 App 照常能存）、`wish_companions`、`feed_page`／`post_card` 的人數與名字、通知（`wish_your_cook` 指向想做）；權限測試涵蓋沒分享的不算、封鎖、朋友的朋友匿名；`gen:types`；動態卡片的「我也想做」「已在想做」、兩行與名單面板 | Sonnet・high | 02 C、G、K；05 Wish；16 |
 | [x] 2-33 | **想做清單的也想做、做過與卡片版型**：清單讀取帶人數與名字，卡片的兩行與名單面板（共用 2-32 的元件）；祖先卡片改成外框、精簡與大圖兩種大小（動態的想做用大圖）；想做卡片的備註與動態的話改成「圖示＋一行字」，拿掉底色框；清單的人數用 `wish_list_social`（一次一批自己的想做） | Sonnet・medium | 02 C；17 畫面 10 |
+| [ ] 2-34 | **留言的愛心**：`comment_reactions`、`comment_reaction_notices` 與 RLS；權限測試涵蓋看不到的留言、已刪除的留言、互相封鎖、朋友的朋友匿名、每人每則一次；`toggle_comment_reaction`（含 `comment_reaction` 通知的合併、只通知一次、不推播）、`comment_reactors`；留言清單帶愛心數與自己有沒有按；`gen:types`；留言面板每則右邊的愛心與人數、誰按了面板（共用 `ReactorsSheet`）、通知中心文案、產品事件 `social.comment_reaction` 與 `social.reactors_opened` 的 `of` | Sonnet・high | 02 J、K；05 CommentReaction；16；17〈留言的愛心〉；14 |
+| [ ] 2-35 | **卡片上的留言**：`post_social` 多回傳 `preview_comments`（最新一則＋至少 2 人按愛心的最多的一則，否則最新兩則；顯示名字在資料庫照身分規則算好），`latest_comment` 留一版；權限測試涵蓋挑法、封鎖、刪除、匿名；紀錄、想做、歡迎三種卡片的預覽區塊取代想做卡片的最新一則留言 | Sonnet・medium | 02 G；16 `post_social`；17〈卡片上的留言〉 |
 
 ---
 
