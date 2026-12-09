@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { newId } from '@zhusha/core';
 import { getIdentityName } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
@@ -186,10 +186,35 @@ function refreshComments(queryClient: QueryClient, postId: string) {
   void queryClient.invalidateQueries({ queryKey: heartsKey(postId) });
 }
 
-function CommentComposer({ c }: { c: Composer }) {
+// 找最近一層會捲動的祖先（抽屜的內容區），找不到就是整個網頁
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return null;
+}
+
+// focusOnMount：回覆時輸入列才長出來。先把它捲到可見範圍的上方，再聚焦：
+// 輸入框一開始就在鍵盤上方，iPhone 不會為了顯示它把整頁往上平移；聚焦要在點「回覆」的同一次點擊裡做，iPhone 才會出鍵盤。
+function CommentComposer({ c, focusOnMount = false }: { c: Composer; focusOnMount?: boolean }) {
   const { text, setText, replyTo, setReplyTo, replyName, max, send } = c;
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!focusOnMount || !el) return;
+    const scroller = scrollParent(el);
+    const rect = el.getBoundingClientRect();
+    if (scroller) {
+      const top = scroller.getBoundingClientRect().top;
+      scroller.scrollTop += rect.top - top - scroller.clientHeight * 0.25;
+    } else {
+      window.scrollBy(0, rect.top - window.innerHeight * 0.25);
+    }
+    el.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [focusOnMount]);
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       {replyTo && (
         <span className="flex items-center gap-2 text-small text-ink-muted">
           <span className="min-w-0 flex-1 truncate">{t('social.replyingTo', { name: replyTo.userId ? (replyName.data ?? '') : t('social.someone') })}</span>
@@ -208,18 +233,13 @@ function CommentComposer({ c }: { c: Composer }) {
   );
 }
 
-// 頁面上：列表加輸入列，接在一起
+// 頁面上：留言列表，輸入列在列表裡（最後面，或回覆的那則留言下面）
 export function CommentsSection({ postId, postKind, postAuthorId }: { postId: string; postKind: PostKind; postAuthorId: string }) {
   const c = useComposer(postId, postKind);
-  return (
-    <div className="flex flex-col gap-3">
-      <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} onReply={c.setReplyTo} />
-      <CommentComposer c={c} />
-    </div>
-  );
+  return <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} composer={c} />;
 }
 
-function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: string; postKind: PostKind; postAuthorId: string; onReply: (r: CommentRow) => void }) {
+function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: string; postKind: PostKind; postAuthorId: string; composer: Composer }) {
   const me = useSession()?.user.id;
   const comments = useComments(postId);
   const toast = useToast();
@@ -259,6 +279,9 @@ function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: str
 
   const threads = buildThreads(comments.data ?? []);
   const canDelete = (r: CommentRow) => r.userId === me || postAuthorId === me;
+  // 回覆時輸入列在被回覆的那則留言下面；找不到那則（剛好被刪了）就退回最後面
+  const replyHere = (th: Thread) => !!composer.replyTo && th.parent?.id === composer.replyTo.id;
+  const replyShown = threads.some(replyHere);
 
   return (
     <div className="flex flex-col gap-3">
@@ -273,7 +296,7 @@ function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: str
               <CommentItem
                 row={th.parent}
                 canDelete={canDelete(th.parent)}
-                onReply={() => th.parent && onReply(th.parent)}
+                onReply={() => th.parent && composer.setReplyTo(th.parent)}
                 onDelete={() => setDeleting(th.parent)}
                 heart={heartOf(th.parent)}
                 onHeart={() => th.parent && heart.mutate(th.parent)}
@@ -281,6 +304,11 @@ function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: str
               />
             ) : (
               <p className="m-0 text-caption text-ink-muted">{t('social.deleted')}</p>
+            )}
+            {replyHere(th) && (
+              <div className="ml-9 mt-1">
+                <CommentComposer c={composer} focusOnMount />
+              </div>
             )}
             {th.replies.map((r) => (
               <CommentItem
@@ -297,6 +325,9 @@ function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: str
           </div>
         ))
       )}
+      {!replyShown && <CommentComposer c={composer} />}
+      {/* 回覆時多留一段空白，輸入列才捲得到可見範圍的上方 */}
+      {replyShown && <div aria-hidden className="h-[45dvh] flex-none" />}
       {hearters && <CommentReactorsSheet commentId={hearters} onClose={() => setHearters(null)} />}
       {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
@@ -338,21 +369,11 @@ function DeleteCommentSheet({ row, byAuthor, onDone, onClose }: { row: CommentRo
 // 動態卡片上的留言：開一個底部面板，裡面是完整的留言與輸入框
 export function CommentsSheet({ postId, postKind, postAuthorId, onClose }: { postId: string; postKind: PostKind; postAuthorId: string; onClose: () => void }) {
   const c = useComposer(postId, postKind);
-  // 輸入列放在 footer（固定在抽屜底部、不跟著捲），鍵盤出來時才一直看得到
   return (
-    <Sheet
-      label={t('social.commentsTitle')}
-      onClose={onClose}
-      size="tall"
-      footer={
-        <div className="flex-none border-0 border-t border-solid border-divider px-4 pt-3 pb-[max(calc(env(safe-area-inset-bottom)*var(--kb-safe,1)),12px)]">
-          <CommentComposer c={c} />
-        </div>
-      }
-    >
+    <Sheet label={t('social.commentsTitle')} onClose={onClose} size="tall">
       <div className="flex flex-col gap-3">
         <h2 className="m-0 text-card-title font-bold">{t('social.commentsTitle')}</h2>
-        <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} onReply={c.setReplyTo} />
+        <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} composer={c} />
       </div>
     </Sheet>
   );
