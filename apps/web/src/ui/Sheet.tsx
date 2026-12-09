@@ -24,8 +24,7 @@ const CLOSE_RATIO = 0.25;
 const CLOSE_VELOCITY = 0.5; // px/ms
 const PULL_MAX = 56; // 到底再往上拉，抽屜最多被拉起幾 px
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
-export const SHEET_ANIM_MS = 220;
-const ANIM_MS = SHEET_ANIM_MS; // 和下層頁轉場同一組：約 220ms、ease-out
+const ANIM_MS = 220; // 和下層頁轉場同一組：約 220ms、ease-out
 
 type Drag = {
   x: number;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { newId } from '@zhusha/core';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -18,7 +18,7 @@ import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
-import { Sheet, SHEET_ANIM_MS } from '../../ui/Sheet.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
 import { TextField } from '../../ui/TextField.tsx';
 import { useWishList, wishAddedText } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -144,13 +144,6 @@ export function CollectionNameSheet({
   const [saving, setSaving] = useState(false);
   const title = t(rename ? 'wishCollection.rename' : 'wishCollection.new');
   const trimmed = name.trim();
-  // 抽屜滑上來之後才聚焦：滑動中輸入框還在畫面外，iOS 會為了追它把整頁往上平移
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const timer = window.setTimeout(() => input.current?.focus({ preventScroll: true }), SHEET_ANIM_MS + 30);
-    return () => window.clearTimeout(timer);
-  }, []);
-
   const save = async (close: () => void) => {
     if (trimmed === '' || saving) return;
     setSaving(true);
@@ -192,7 +185,6 @@ export function CollectionNameSheet({
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="done"
-              inputRef={input}
               onChange={(e) => {
                 setName(e.target.value);
                 setTaken(false);
