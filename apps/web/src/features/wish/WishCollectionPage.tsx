@@ -13,7 +13,7 @@ import { useWishList } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { CollectionNameSheet, PickWishesSheet, refreshCollections, useCollectionItems, useWishCollections } from './collections.tsx';
+import { CollectionNameDialog, PickWishesSheet, refreshCollections, useCollectionItems, useWishCollections } from './collections.tsx';
 import { collectionCounts, wishesInCollection, type WishFilter } from './model.ts';
 import { WishList } from './WishList.tsx';
 import { WishSheet } from './WishSheet.tsx';
@@ -147,7 +147,7 @@ export function WishCollectionPage() {
       {picking && <PickWishesSheet collectionId={id} items={items.data} onClose={() => setPicking(false)} />}
       {adding && <WishSheet adding collectionIds={[id]} onClose={() => setAdding(false)} />}
       {renaming && (
-        <CollectionNameSheet rename={{ id, name: collection.name }} onSaved={() => undefined} onClose={() => setRenaming(false)} />
+        <CollectionNameDialog rename={{ id, name: collection.name }} onSaved={() => undefined} onClose={() => setRenaming(false)} />
       )}
     </SubPage>
   );

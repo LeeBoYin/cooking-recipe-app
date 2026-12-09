@@ -18,8 +18,8 @@ import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
+import { InputDialog } from '../../ui/InputDialog.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
-import { TextField } from '../../ui/TextField.tsx';
 import { useWishList, wishAddedText } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -124,7 +124,7 @@ export function CollectionShelf({ collections }: { collections: WishCollection[]
 }
 
 // 新清單與改名（17 畫面 10c）。建好回傳清單的 ID
-export function CollectionNameSheet({
+export function CollectionNameDialog({
   rename,
   entry,
   onSaved,
@@ -139,12 +139,12 @@ export function CollectionNameSheet({
   const queryClient = useQueryClient();
   const max = useTextLimit('wish_collection_name');
   const id = useRef(rename?.id ?? newId());
-  const [name, setName] = useState(rename?.name ?? '');
   const [taken, setTaken] = useState(false);
   const [saving, setSaving] = useState(false);
   const title = t(rename ? 'wishCollection.rename' : 'wishCollection.new');
-  const trimmed = name.trim();
-  const save = async (close: () => void) => {
+
+  const save = async (name: string, close: () => void) => {
+    const trimmed = name.trim();
     if (trimmed === '' || saving) return;
     setSaving(true);
     try {
@@ -164,40 +164,18 @@ export function CollectionNameSheet({
   };
 
   return (
-    <Sheet label={title} onClose={onClose} locked={saving} size="tall">
-      {(close) => (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save(close);
-          }}
-        >
-          <h2 className="m-0 text-card-title font-bold">{title}</h2>
-          <div className="flex flex-col gap-1">
-            <TextField
-              label={t('wishCollection.name.label')}
-              hideLabel
-              value={name}
-              maxLength={max}
-              name="wish-collection-title"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="done"
-              onChange={(e) => {
-                setName(e.target.value);
-                setTaken(false);
-              }}
-            />
-            {taken && <p role="alert" className="m-0 text-small text-error">{t('wishCollection.nameTaken')}</p>}
-          </div>
-          <Button type="submit" disabled={trimmed === '' || saving}>
-            {saving ? t('common.loading') : t(rename ? 'common.save' : 'wishCollection.create')}
-          </Button>
-        </form>
-      )}
-    </Sheet>
+    <InputDialog
+      title={title}
+      label={t('wishCollection.name.label')}
+      initialValue={rename?.name ?? ''}
+      maxLength={max}
+      error={taken ? t('wishCollection.nameTaken') : undefined}
+      submitLabel={saving ? t('common.loading') : t(rename ? 'common.save' : 'wishCollection.create')}
+      busy={saving}
+      onChange={() => setTaken(false)}
+      onSubmit={(name, close) => void save(name, close)}
+      onClose={onClose}
+    />
   );
 }
 
@@ -236,7 +214,7 @@ export function CollectionChips({ selected, onChange }: { selected: string[]; on
         </button>
       </div>
       {creating && (
-        <CollectionNameSheet
+        <CollectionNameDialog
           entry="wish_panel"
           onSaved={(id) => onChange([...selected, id])}
           onClose={() => setCreating(false)}
@@ -314,7 +292,7 @@ export function AddToCollectionsSheet({ wish, onClose }: { wish: WishWithAncesto
         )}
       </div>
       {creating && (
-        <CollectionNameSheet
+        <CollectionNameDialog
           entry="add_to_sheet"
           onSaved={(id) => void setIn(id, true)}
           onClose={() => setCreating(false)}

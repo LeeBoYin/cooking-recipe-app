@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { newId } from '@zhusha/core';
 import type { MyDish } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
+import { InputDialog } from '../../ui/InputDialog.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
-import { TextField } from '../../ui/TextField.tsx';
 import type { VersionSheetPick } from './model.ts';
 
 // 這道菜已經有紀錄時：選這次接在哪個版本，或另開一個版本（另開的要取名字）
@@ -24,7 +23,6 @@ export function VersionSheet({
   onClose: () => void;
 }) {
   const [branching, setBranching] = useState(false);
-  const [label, setLabel] = useState('');
   const base = group.versions.find((v) => !v.branched)?.version_id ?? group.versions[0]?.version_id ?? '';
 
   return (
@@ -42,19 +40,20 @@ export function VersionSheet({
             {onNotThis && <ListRow label={t('record.dish.notThis')} onClick={() => { onNotThis(); close(); }} />}
           </ListGroup>
           {branching && (
-            <form
-              className="flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!label.trim()) return;
+            <InputDialog
+              title={t('record.version.branchLabel')}
+              label={t('record.version.branchField')}
+              placeholder={t('record.version.branchPlaceholder')}
+              maxLength={20}
+              submitLabel={t('record.version.confirm')}
+              onSubmit={(label, closeDialog) => {
                 // 每次都用新的 ID：改名字時，原本空的新版本會被丟掉
                 onPick({ kind: 'branch', id: newId(), label: label.trim(), from: base });
+                closeDialog();
                 close();
               }}
-            >
-              <TextField autoFocus label={t('record.version.branchLabel')} placeholder={t('record.version.branchPlaceholder')} maxLength={20} value={label} onChange={(e) => setLabel(e.target.value)} />
-              <Button type="submit" disabled={!label.trim()}>{t('record.version.confirm')}</Button>
-            </form>
+              onClose={() => setBranching(false)}
+            />
           )}
         </div>
       )}
