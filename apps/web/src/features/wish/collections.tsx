@@ -184,6 +184,7 @@ export function CollectionNameSheet({
           <div className="flex flex-col gap-1">
             <TextField
               label={t('wishCollection.name.label')}
+              hideLabel
               value={name}
               maxLength={max}
               name="wish-collection-title"
