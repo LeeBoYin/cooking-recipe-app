@@ -24,6 +24,7 @@ export function useVisualViewportFit(root: RefObject<HTMLDivElement | null>, ena
         const keyboardOpen = window.innerHeight - h > KEYBOARD_MIN;
         el.style.height = `${h + (keyboardOpen ? KEYBOARD_BAR : 0)}px`;
         el.style.setProperty('--kb-acc', keyboardOpen ? `${KEYBOARD_BAR}px` : '0px');
+        el.style.setProperty('--kb-safe', keyboardOpen ? '0' : '1'); // 鍵盤開著時，底部橫條的安全區域被鍵盤蓋住，不再留
         el.style.top = `${top}px`;
         if (h !== lastH) setHeight(h);
         lastH = h;

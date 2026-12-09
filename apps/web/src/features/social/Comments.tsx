@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { newId } from '@zhusha/core';
 import { getIdentityName } from '../../data/account.ts';
@@ -148,29 +148,88 @@ function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; 
 
 // 留言與回覆（02 J）：回覆只有一層。留言的人可以刪自己的，動態的作者可以刪底下任何人的。
 // 輸入用共用的多行輸入框（可以列點與貼連結），顯示照內文格式。
-export function CommentsSection({ postId, postKind, postAuthorId }: { postId: string; postKind: PostKind; postAuthorId: string }) {
-  const me = useSession()?.user.id;
-  const comments = useComments(postId);
+// 留言輸入列的狀態：列表的「回覆」要設定回覆對象，所以和列表分開放，由外面（頁面或抽屜）持有
+function useComposer(postId: string, postKind: PostKind) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const max = useTextLimit('comment');
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
-  const [deleting, setDeleting] = useState<CommentRow | null>(null);
-  const [hearters, setHearters] = useState<string | null>(null);
-  const hearts = useQuery({ queryKey: heartsKey(postId), queryFn: () => loadCommentHearts(postId) });
   const replyName = useQuery({
     queryKey: ['identity-name', replyTo?.userId ?? null],
     queryFn: () => getIdentityName(replyTo?.userId as string),
     enabled: !!replyTo?.userId,
   });
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
+  const send = useMutation({
+    mutationFn: () => addComment({ id: newId(), postId, text: text.trim(), parentId: replyTo?.id ?? null }),
+    onSuccess: () => {
+      track('social.comment', { target, reply: replyTo !== null });
+      setText('');
+      setReplyTo(null);
+      refreshComments(queryClient, postId);
+    },
+    onError: (e) => {
+      if (e instanceof SocialError && e.code === 'post_not_found') toast(t('social.commentGone'));
+      else if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, text.length - max) }));
+      else toast(t('social.commentFailed'));
+      refreshComments(queryClient, postId);
+    },
+  });
+  return { text, setText, replyTo, setReplyTo, replyName, max, send };
+}
+type Composer = ReturnType<typeof useComposer>;
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
-    void queryClient.invalidateQueries({ queryKey: socialKey(postId) });
-    void queryClient.invalidateQueries({ queryKey: heartsKey(postId) });
-  };
+function refreshComments(queryClient: QueryClient, postId: string) {
+  void queryClient.invalidateQueries({ queryKey: commentsKey(postId) });
+  void queryClient.invalidateQueries({ queryKey: socialKey(postId) });
+  void queryClient.invalidateQueries({ queryKey: heartsKey(postId) });
+}
+
+function CommentComposer({ c }: { c: Composer }) {
+  const { text, setText, replyTo, setReplyTo, replyName, max, send } = c;
+  return (
+    <div className="flex flex-col gap-2">
+      {replyTo && (
+        <span className="flex items-center gap-2 text-small text-ink-muted">
+          <span className="min-w-0 flex-1 truncate">{t('social.replyingTo', { name: replyTo.userId ? (replyName.data ?? '') : t('social.someone') })}</span>
+          <IconButton icon="close" label={t('social.replyCancel')} size={18} onClick={() => setReplyTo(null)} />
+        </span>
+      )}
+      <MultilineInput
+        value={text}
+        onChange={setText}
+        maxLength={max}
+        placeholder={t('social.commentPlaceholder')}
+        minHeight={48}
+        trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
+      />
+    </div>
+  );
+}
+
+// 頁面上：列表加輸入列，接在一起
+export function CommentsSection({ postId, postKind, postAuthorId }: { postId: string; postKind: PostKind; postAuthorId: string }) {
+  const c = useComposer(postId, postKind);
+  return (
+    <div className="flex flex-col gap-3">
+      <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} onReply={c.setReplyTo} />
+      <CommentComposer c={c} />
+    </div>
+  );
+}
+
+function CommentsList({ postId, postKind, postAuthorId, onReply }: { postId: string; postKind: PostKind; postAuthorId: string; onReply: (r: CommentRow) => void }) {
+  const me = useSession()?.user.id;
+  const comments = useComments(postId);
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [deleting, setDeleting] = useState<CommentRow | null>(null);
+  const [hearters, setHearters] = useState<string | null>(null);
+  const hearts = useQuery({ queryKey: heartsKey(postId), queryFn: () => loadCommentHearts(postId) });
+  const target = postKind === 'member_joined' ? 'welcome' : postKind;
+
+  const refresh = () => refreshComments(queryClient, postId);
 
   // 按或取消愛心：畫面先變，失敗再改回來
   const heart = useMutation({
@@ -198,22 +257,6 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
     track('social.reactors_opened', { target, of: 'comment' });
   };
 
-  const send = useMutation({
-    mutationFn: () => addComment({ id: newId(), postId, text: text.trim(), parentId: replyTo?.id ?? null }),
-    onSuccess: () => {
-      track('social.comment', { target, reply: replyTo !== null });
-      setText('');
-      setReplyTo(null);
-      refresh();
-    },
-    onError: (e) => {
-      if (e instanceof SocialError && e.code === 'post_not_found') toast(t('social.commentGone'));
-      else if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, text.length - max) }));
-      else toast(t('social.commentFailed'));
-      refresh();
-    },
-  });
-
   const threads = buildThreads(comments.data ?? []);
   const canDelete = (r: CommentRow) => r.userId === me || postAuthorId === me;
 
@@ -230,7 +273,7 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
               <CommentItem
                 row={th.parent}
                 canDelete={canDelete(th.parent)}
-                onReply={() => setReplyTo(th.parent)}
+                onReply={() => th.parent && onReply(th.parent)}
                 onDelete={() => setDeleting(th.parent)}
                 heart={heartOf(th.parent)}
                 onHeart={() => th.parent && heart.mutate(th.parent)}
@@ -254,22 +297,6 @@ export function CommentsSection({ postId, postKind, postAuthorId }: { postId: st
           </div>
         ))
       )}
-      <div className="flex flex-col gap-2">
-        {replyTo && (
-          <span className="flex items-center gap-2 text-small text-ink-muted">
-            <span className="min-w-0 flex-1 truncate">{t('social.replyingTo', { name: replyTo.userId ? (replyName.data ?? '') : t('social.someone') })}</span>
-            <IconButton icon="close" label={t('social.replyCancel')} size={18} onClick={() => setReplyTo(null)} />
-          </span>
-        )}
-        <MultilineInput
-          value={text}
-          onChange={setText}
-          maxLength={max}
-          placeholder={t('social.commentPlaceholder')}
-          minHeight={48}
-          trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
-        />
-      </div>
       {hearters && <CommentReactorsSheet commentId={hearters} onClose={() => setHearters(null)} />}
       {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
@@ -310,11 +337,22 @@ function DeleteCommentSheet({ row, byAuthor, onDone, onClose }: { row: CommentRo
 
 // 動態卡片上的留言：開一個底部面板，裡面是完整的留言與輸入框
 export function CommentsSheet({ postId, postKind, postAuthorId, onClose }: { postId: string; postKind: PostKind; postAuthorId: string; onClose: () => void }) {
+  const c = useComposer(postId, postKind);
+  // 輸入列放在 footer（固定在抽屜底部、不跟著捲），鍵盤出來時才一直看得到
   return (
-    <Sheet label={t('social.commentsTitle')} onClose={onClose} size="tall">
+    <Sheet
+      label={t('social.commentsTitle')}
+      onClose={onClose}
+      size="tall"
+      footer={
+        <div className="flex-none border-0 border-t border-solid border-divider px-4 pt-3 pb-[max(calc(env(safe-area-inset-bottom)*var(--kb-safe,1)),12px)]">
+          <CommentComposer c={c} />
+        </div>
+      }
+    >
       <div className="flex flex-col gap-3">
         <h2 className="m-0 text-card-title font-bold">{t('social.commentsTitle')}</h2>
-        <CommentsSection postId={postId} postKind={postKind} postAuthorId={postAuthorId} />
+        <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} onReply={c.setReplyTo} />
       </div>
     </Sheet>
   );
