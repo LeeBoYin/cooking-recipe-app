@@ -64,8 +64,9 @@ export function Sheet({
   children: ReactNode | ((requestClose: () => void) => ReactNode);
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const viewport = useVisualViewportFit(root, !!size);
-  useContainTouchScroll(root, !!size);
+  const track = !!size;
+  const viewport = useVisualViewportFit(root, track);
+  useContainTouchScroll(root, track);
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -274,14 +275,14 @@ export function Sheet({
 
   // 掛到 body：放在有 backdrop-filter／transform 的祖先裡（例如頂端列）時，fixed 會改以那個祖先為基準而縮小
   return createPortal(
-    <div ref={root} className={`fixed z-50 flex items-end ${size && viewport ? 'inset-x-0' : 'inset-0'}`}>
+    <div ref={root} className={`fixed z-50 flex items-end ${track && viewport ? 'inset-x-0' : 'inset-0'}`}>
       <div ref={backdrop} aria-hidden="true" onClick={size === 'half' ? undefined : requestClose} className={`absolute inset-0 bg-scrim`} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface after:content-[''] ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
+        className={`relative mx-auto flex w-full max-w-[560px] flex-col rounded-t-sheet pb-[var(--kb-acc,0px)] after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface after:content-[''] ${size === 'tall' ? 'h-[85%] bg-surface' : size === 'half' ? 'h-[60%] min-h-[min(320px,100%)] bg-surface' : 'max-h-[90dvh] bg-surface'}`}
       >
         <div ref={handle} data-sheet-handle="" className="flex flex-none cursor-grab touch-none justify-center pt-2.5 pb-2">
           <span aria-hidden="true" className="h-[5px] w-10 rounded-sm bg-surface-2" />

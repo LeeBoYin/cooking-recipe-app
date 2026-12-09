@@ -144,7 +144,6 @@ export function CollectionNameSheet({
   const [saving, setSaving] = useState(false);
   const title = t(rename ? 'wishCollection.rename' : 'wishCollection.new');
   const trimmed = name.trim();
-
   const save = async (close: () => void) => {
     if (trimmed === '' || saving) return;
     setSaving(true);
@@ -165,7 +164,7 @@ export function CollectionNameSheet({
   };
 
   return (
-    <Sheet label={title} onClose={onClose} locked={saving}>
+    <Sheet label={title} onClose={onClose} locked={saving} size="tall">
       {(close) => (
         <form
           className="flex flex-col gap-3"
@@ -178,10 +177,14 @@ export function CollectionNameSheet({
           <div className="flex flex-col gap-1">
             <TextField
               label={t('wishCollection.name.label')}
+              hideLabel
               value={name}
               maxLength={max}
+              name="wish-collection-title"
               autoComplete="off"
-              autoFocus
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
               onChange={(e) => {
                 setName(e.target.value);
                 setTaken(false);
