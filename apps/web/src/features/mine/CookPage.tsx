@@ -55,7 +55,7 @@ import { cookOrdinal, dayLabel } from './model.ts';
 const FIELD = 'w-full rounded-full border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
 // 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
-// 「⋯」開面板：標星、分享、編輯、刪除；底部「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
+// 「⋯」開面板：標星、分享、編輯、刪除；菜名右邊「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
 export function OwnCookPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -146,7 +146,7 @@ export function OwnCookPage() {
   };
 
   return (
-    <section className="pb-28">
+    <section className="pb-8">
       <TopBar className=""
         title={name ? t('cook.title', { name, dish: cook.title }) : cook.title}
         right={
@@ -174,9 +174,16 @@ export function OwnCookPage() {
           </span>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
-        {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
+      {/* 菜名很長時在左邊換行，按鈕固定在右邊、對齊第一行 */}
+      <div className="mt-3 flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <h2 className="m-0 min-w-0 break-words text-[22px] leading-tight font-bold">{cook.title}</h2>
+          {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
+        </div>
+        <Button variant="outline" className="-mt-0.5 shrink-0" onClick={() => startAgain(navigate, versionId, cook.title)}>
+          <Icon name="plus" size={16} />
+          {t('history.again')}
+        </Button>
       </div>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
       <CookOrigin sources={sources.data ?? []} />
@@ -190,7 +197,6 @@ export function OwnCookPage() {
       {cook.status === 'published' && cook.visibility !== 'private' && (
         <SocialSection postId={cook.id} postKind="cook" postAuthorId={cook.user_id as string} />
       )}
-      <BottomActionBar primary={<Button onClick={() => startAgain(navigate, versionId, cook.title)}>{t('history.again')}</Button>} />
       {menu && (
         <Sheet label={t('cook.more')} onClose={() => setMenu(false)}>
           {(close) => (
@@ -419,7 +425,7 @@ function EditView({
 
   return (
     <section className="pb-28">
-      <TopBar title={t('cook.edit.title')} onBack={tryClose} />
+      <TopBar className="" title={t('cook.edit.title')} onBack={tryClose} />
       <div className="mb-4">
         {photoRows.isError ? (
           <p role="alert" className="m-0 py-6 text-center text-caption text-error">{t('cook.edit.photosLoadFailed')}</p>

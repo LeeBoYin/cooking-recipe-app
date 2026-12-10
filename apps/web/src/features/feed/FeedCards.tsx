@@ -55,8 +55,9 @@ function CardSocial({ item, inPage, extra }: { item: FeedItem; inPage?: boolean;
   if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} extra={extra} />;
   const preview = social.data?.previewComments ?? [];
   const total = social.data?.commentCount ?? 0;
+  // 間距放在這裡：紀錄卡的 article 沒有 gap，反應列和留言仍要空 8px（17〈卡片上的留言〉）
   return (
-    <>
+    <div className="flex flex-col gap-2">
       <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} extra={extra} />
       {preview.length > 0 && (
         <button
@@ -71,26 +72,19 @@ function CardSocial({ item, inPage, extra }: { item: FeedItem; inPage?: boolean;
         </button>
       )}
       {open && <CommentsSheet postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} onClose={() => setOpen(false)} />}
-    </>
+    </div>
   );
 }
 
-// 17〈卡片上的留言〉：一行；名字粗體 ink、內文 ink-muted，超過一行截掉；有人按愛心時行尾接「♡ 3」（不截掉）
+// 17〈卡片上的留言〉：一行；名字粗體 ink、內文 ink-muted，超過一行截掉
 function PreviewLine({ comment }: { comment: PreviewComment }) {
   const name =
     comment.level === 'gone' ? t('social.someone') : comment.level === 'anonymous' ? t('social.reactorsAnonymous') : (comment.name ?? '');
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span className="min-w-0 flex-1 truncate text-ink-muted">
-        <b className="text-ink">{name}</b>
-        {'：'}
-        {comment.text.replace(/\s+/g, ' ')}
-      </span>
-      {comment.hearts > 0 && (
-        <span className="shrink-0 text-small text-ink-muted" aria-label={t('social.heartCount', { n: comment.hearts })}>
-          {`♡ ${comment.hearts}`}
-        </span>
-      )}
+    <span className="truncate text-ink-muted">
+      <b className="text-ink">{name}</b>
+      {'：'}
+      {comment.text.replace(/\s+/g, ' ')}
     </span>
   );
 }

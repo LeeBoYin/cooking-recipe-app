@@ -554,6 +554,7 @@ export const zhTW = {
   "tab.me": "我",
   "tab.add": "新增",
   "wordmark.label": "煮啥",
+  "wordmark.home": "煮啥，回到最上面",
   "notifications.bell": "通知",
   "notifications.hasNew": "有新的通知",
   "notifications.title": "通知",

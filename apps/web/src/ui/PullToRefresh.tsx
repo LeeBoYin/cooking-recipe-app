@@ -36,6 +36,19 @@ export function useRefetchActive() {
   return () => qc.refetchQueries({ type: 'active' }, { throwOnError: true });
 }
 
+const REFRESH_EVENT = 'zhusha:refresh';
+
+// 點分頁或字標「回到最上面」：還沒在頂端就捲回去；已經在頂端、而且這頁要重新整理時，
+// 請畫面上的下拉元件跑一次（同一個轉圈和錯誤提示）
+export function backToTop({ refresh }: { refresh: boolean }) {
+  if (window.scrollY > 0) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  } else if (refresh) {
+    window.dispatchEvent(new Event(REFRESH_EVENT));
+  }
+}
+
 // 下拉重新整理（17 第七節）：只有整頁在最上面、一指往下拉才接手。
 // 拉的時候：內容用 position: relative 的 top 往下移（不用 transform，免得 fixed 的子元素被拖著跑）；
 // 頂端列用 --ptr-pull 反向抵銷，所以頂端列不動、圓圈出現在它下面，也就不會和「捲動時收起導覽」互相影響
@@ -204,6 +217,11 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
       else mode = 'idle';
     };
 
+    const onRequest = () => {
+      if (!busy && mode === 'idle') void refresh();
+    };
+
+    window.addEventListener(REFRESH_EVENT, onRequest);
     root.addEventListener('touchstart', onStart, { passive: true });
     root.addEventListener('touchmove', onMove, { passive: false });
     root.addEventListener('touchend', onEnd, { passive: true });
@@ -212,6 +230,7 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
       alive = false;
       unlock();
       cancelAnimationFrame(raf);
+      window.removeEventListener(REFRESH_EVENT, onRequest);
       root.removeEventListener('touchstart', onStart);
       root.removeEventListener('touchmove', onMove);
       root.removeEventListener('touchend', onEnd);

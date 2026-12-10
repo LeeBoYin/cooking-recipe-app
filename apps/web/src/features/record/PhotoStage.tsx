@@ -30,7 +30,7 @@ export function PhotoStage({
 }) {
   return (
     <section className="pb-24">
-      <TopBar title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
+      <TopBar className="" title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
       <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} />
       <BottomActionBar
         primary={<Button disabled={items.length === 0} onClick={onNext}>{t('record.photos.next')}</Button>}

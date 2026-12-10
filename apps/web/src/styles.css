@@ -228,6 +228,26 @@ html[data-vt='back']::view-transition-new(root) {
   .reaction-pop { animation: none; }
 }
 
+/* 留言的愛心（17〈留言的愛心〉）：按下心跳兩下，取消時實心淡出；減少動態時直接切換 */
+@keyframes heart-beat {
+  25% { transform: scale(1.25); }
+  50% { transform: scale(1); }
+  75% { transform: scale(1.12); }
+}
+.heart-beat {
+  animation: heart-beat 0.4s ease-in-out;
+}
+@keyframes heart-fade {
+  to { opacity: 0; }
+}
+.heart-fade {
+  animation: heart-fade 0.25s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-beat { animation: none; }
+  .heart-fade { display: none; }
+}
+
 /* 捲動時收起導覽（17 第四節）：200ms，收起 ease-in、出現 ease-out；
    transition 用的是「目標狀態」的曲線，所以把 ease-in 掛在收起的狀態上 */
 .nav-motion {

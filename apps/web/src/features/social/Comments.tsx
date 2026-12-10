@@ -100,49 +100,59 @@ function CommentItem({
           <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
         </span>
         <CookBody body={row.text} className="text-caption" />
-        <span className="flex gap-1">
+        {/* 按鈕高 44px，用負的外距收成看起來的間距（17〈留言的間距〉） */}
+        <span className="-mt-2 -mb-3.5 flex gap-1">
+          <HeartButton heart={heart} onHeart={onHeart} onOpenHearters={onOpenHearters} />
           {onReply && (
-            <button type="button" onClick={onReply} className="min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
+            <button type="button" onClick={onReply} className="relative z-10 min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
               {t('social.reply')}
             </button>
           )}
           {canDelete && (
-            <button type="button" onClick={onDelete} className="min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
+            <button type="button" onClick={onDelete} className="relative z-10 min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
               {t('social.delete')}
             </button>
           )}
         </span>
       </div>
-      <HeartButton heart={heart} onHeart={onHeart} onOpenHearters={onOpenHearters} />
     </div>
   );
 }
 
-// 17〈留言的愛心〉：右邊一顆 16px 愛心（點擊範圍 44px），沒按是空心、按了是 brand 的實心；
-// 有人按時下面是人數，點人數打開誰按了
+// 17〈留言的愛心〉：操作列最左邊一顆 16px 愛心（點擊範圍 44px），沒按是空心、按了是 brand 的實心；
+// 有人按時右邊是人數，點人數打開誰按了。動畫只在自己點的時候放
 function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; onHeart: () => void; onOpenHearters: () => void }) {
+  const [tapped, setTapped] = useState(false);
   return (
-    <div className="flex w-11 shrink-0 flex-col items-center">
+    <>
       <button
         type="button"
         aria-pressed={heart.mine}
         aria-label={t(heart.mine ? 'social.unheart' : 'social.heart')}
-        onClick={onHeart}
-        className={`grid size-11 place-items-center border-0 bg-transparent p-0 ${heart.mine ? 'text-brand' : 'text-ink-muted'}`}
+        onClick={() => {
+          setTapped(true);
+          onHeart();
+        }}
+        // -ml-3.5：點擊範圍往左突出，愛心的左緣才會對齊內文
+        className={`relative z-10 -ml-3.5 grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 ${heart.mine ? 'text-brand' : 'text-ink-muted'}`}
       >
-        <Icon name={heart.mine ? 'heartFilled' : 'heart'} size={16} />
+        <span className={`relative grid ${tapped && heart.mine ? 'heart-beat' : ''}`}>
+          <Icon name={heart.mine ? 'heartFilled' : 'heart'} size={16} />
+          {/* 取消時實心蓋在空心上面淡出 */}
+          {tapped && !heart.mine && <Icon name="heartFilled" size={16} className="heart-fade absolute inset-0 text-brand" />}
+        </span>
       </button>
       {heart.count > 0 && (
         <button
           type="button"
           aria-label={t('social.heartCount', { n: heart.count })}
           onClick={onOpenHearters}
-          className={`-mt-3 min-h-6 min-w-11 border-0 bg-transparent p-0 text-small ${heart.mine ? 'text-ink' : 'text-ink-muted'}`}
+          className={`relative z-10 -ml-3 min-h-11 min-w-6 border-0 bg-transparent p-0 pr-3 text-left text-small ${heart.mine ? 'text-ink' : 'text-ink-muted'}`}
         >
           {heart.count}
         </button>
       )}
-    </div>
+    </>
   );
 }
 
@@ -215,10 +225,13 @@ function CommentComposer({ c, focusOnMount = false }: { c: Composer; focusOnMoun
   }, [focusOnMount]);
   return (
     <div ref={box} className="flex flex-col gap-2">
+      {/* ✕ 高 44px，用負的外距收起來；它疊在輸入框上緣仍點得到 */}
       {replyTo && (
-        <span className="flex items-center gap-2 text-small text-ink-muted">
+        <span className="-mt-1 -mb-[7px] flex items-center gap-2 text-small text-ink-muted">
           <span className="min-w-0 flex-1 truncate">{t('social.replyingTo', { name: replyTo.userId ? (replyName.data ?? '') : t('social.someone') })}</span>
-          <IconButton icon="close" label={t('social.replyCancel')} size={18} onClick={() => setReplyTo(null)} />
+          <span className="relative z-10 -my-2 flex">
+            <IconButton icon="close" label={t('social.replyCancel')} size={18} onClick={() => setReplyTo(null)} />
+          </span>
         </span>
       )}
       <MultilineInput
@@ -284,14 +297,14 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
   const replyShown = threads.some(replyHere);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       {comments.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('feed.loadError')}</p>
       ) : comments.data && threads.length === 0 ? (
         <p className="m-0 text-caption text-ink-muted">{t('social.commentsEmpty')}</p>
       ) : (
         threads.map((th) => (
-          <div key={th.parentId} className="flex flex-col">
+          <div key={th.parentId} className="flex flex-col gap-3">
             {th.parent ? (
               <CommentItem
                 row={th.parent}
@@ -306,7 +319,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
               <p className="m-0 text-caption text-ink-muted">{t('social.deleted')}</p>
             )}
             {replyHere(th) && (
-              <div className="ml-9 mt-1">
+              <div className="ml-9">
                 <CommentComposer c={composer} focusOnMount />
               </div>
             )}
