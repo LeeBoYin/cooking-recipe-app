@@ -879,6 +879,8 @@ export const zhTW = {
   "wishCollection.count": "{count} 則想做",
   "wishCollection.emptyCount": "還沒有想做",
   "wishCollection.open": "打開清單「{name}」",
+  "wishCollection.none": "還沒有清單",
+  "wishCollection.seeAll": "看全部",
   "wishCollection.more": "這個清單的更多動作",
   "wishCollection.pick": "挑選想做加入「{name}」",
   "wishCollection.addWish": "新增想做",
