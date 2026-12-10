@@ -131,7 +131,8 @@ export function WishForm({
   const missingLink = linkRequired && !ancestor;
   const missingTitle = title.trim() === '';
   const canSave = !missingLink && !missingTitle && !saving && !resolve.isPending;
-  const missingHint = missingLink || missingTitle ? t(missingLink && url.trim() !== '' ? 'wish.hint.pressAdd' : 'wish.hint.missing') : null;
+  // 正在讀網址時不提示：網址已經加進去了
+  const missingHint = !resolve.isPending && (missingLink || missingTitle) ? t(missingLink && url.trim() !== '' ? 'wish.hint.pressAdd' : 'wish.hint.missing') : null;
 
   const save = async () => {
     if (!canSave) return;
