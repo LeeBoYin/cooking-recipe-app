@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoAttachUrl, collectionCountParts, collectionCounts, collectionCovers, filterWishes, pastedUrl, sharedUrl, wishDateParts, wishesInCollection } from './model.ts';
+import { autoAttachUrl, collectionCovers, filterWishes, pastedUrl, sharedUrl, wishDateParts, wishesInCollection } from './model.ts';
 
 describe('sharedUrl', () => {
   it('url 欄位是網址就直接用', () => {
@@ -60,19 +60,12 @@ describe('autoAttachUrl', () => {
 
 describe('想做的清單', () => {
   const w = (id: string, done = false) => ({ id, cooked: done ? {} : null, done_at: null });
-  it('數量：做過了含寫出紀錄的與只標記的', () => {
-    expect(collectionCounts([w('a'), w('b', true), { cooked: null, done_at: '2026-12-01' }])).toEqual({ open: 1, done: 2 });
-  });
-  it('數量那一行：0 的那一項不寫', () => {
-    expect(collectionCountParts({ open: 5, done: 3 })).toEqual(['open', 'done']);
-    expect(collectionCountParts({ open: 0, done: 3 })).toEqual(['done']);
-    expect(collectionCountParts({ open: 2, done: 0 })).toEqual(['open']);
-    expect(collectionCountParts({ open: 0, done: 0 })).toEqual([]);
-  });
-  it('封面：4 則以上拼 2×2，不到 4 則用第一則', () => {
-    expect(collectionCovers([1, 2, 3, 4, 5])).toEqual([1, 2, 3, 4]);
-    expect(collectionCovers([1, 2, 3])).toEqual([1]);
-    expect(collectionCovers([])).toEqual([]);
+  it('封面：最近加入清單的 4 則，同時加進來的照原本的順序', () => {
+    const at = (wishId: string, day: number, collectionId = 'x') => ({ collectionId, wishId, addedAt: `2026-12-0${day}T00:00:00+00:00` });
+    const items = [at('a', 1), at('b', 3), at('c', 1), at('d', 2), at('e', 5), at('a', 9, 'y')];
+    const wishes = ['a', 'b', 'c', 'd', 'e'].map((id) => w(id));
+    expect(collectionCovers(wishes, items, 'x').map((v) => v.id)).toEqual(['e', 'b', 'd', 'a']);
+    expect(collectionCovers([], items, 'x')).toEqual([]);
   });
   it('清單裡的想做照原本的順序', () => {
     const items = [

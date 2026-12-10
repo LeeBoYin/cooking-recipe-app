@@ -3,6 +3,7 @@ import type { MyDish, Visibility } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
@@ -118,18 +119,15 @@ export function WriteStage(props: {
         </Sheet>
       )}
       {menu === 'delete' && (
-        <Sheet label={t('record.write.deleteTitle')} onClose={() => setMenu(null)} locked={props.busy}>
-          {(close) => (
-            <div className="flex flex-col gap-3">
-              <h2 className="m-0 text-card-title font-bold">{t('record.write.deleteTitle')}</h2>
-              <p className="m-0 text-body text-ink-muted">{t('record.write.deleteWarn')}</p>
-              <Button variant="secondary" className="!text-error" disabled={props.busy} onClick={() => void props.onDelete()}>
-                {t('record.write.deleteConfirm')}
-              </Button>
-              <Button variant="text" disabled={props.busy} onClick={close}>{t('record.write.deleteCancel')}</Button>
-            </div>
-          )}
-        </Sheet>
+        <ConfirmDialog
+          title={t('record.write.deleteTitle')}
+          body={t('record.write.deleteWarn')}
+          cancelLabel={t('record.write.deleteCancel')}
+          confirmLabel={t('record.write.deleteConfirm')}
+          busy={props.busy}
+          onConfirm={() => void props.onDelete()}
+          onClose={() => setMenu(null)}
+        />
       )}
 
       <button
@@ -187,7 +185,7 @@ export function WriteStage(props: {
 
         <ListGroup>
           <DateRow value={props.cookedOn} max={todayLocal()} onChange={props.onCookedOn} />
-          <ListRow
+          <ListRow chevron
             label={t('record.write.visibility')}
             icon={props.visibility === 'friends' ? 'people' : 'lock'}
             value={t(`record.write.visibility.${props.visibility}`)}

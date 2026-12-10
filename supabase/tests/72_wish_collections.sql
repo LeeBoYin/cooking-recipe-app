@@ -1,6 +1,6 @@
 -- 2-36 想做的清單：只有本人讀寫；清單與想做要同一個人；同名、刪除與復原；add_wish 的 p_collection_ids；封面與數量
 begin;
-select plan(34);
+select plan(35);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -64,15 +64,26 @@ update public.wishes set done_at = now() where id = :'w2';
 update public.wishes set deleted_at = now() where id = :'w4';
 -- 同一個交易裡 now() 都一樣，明確給建立時間（set_timestamps 會保留原本的 created_at，先關掉；整個測試最後 rollback）
 alter table public.wish_collections disable trigger set_timestamps;
-update public.wish_collections set created_at = now() - interval '1 hour' where id = :'c1';
+update public.wish_collections set created_at = now() - interval '2 hours' where id = :'c1';
+update public.wish_collections set created_at = now() - interval '1 hour' where id = :'c2';
 alter table public.wish_collections enable trigger set_timestamps;
+-- w1 最早收進來、最晚加進清單
+update public.wish_collection_items set created_at = now() - interval '10 minutes' where collection_id = :'c1' and wish_id <> :'w1';
 select tests.login_as(:'alice');
 select results_eq(
   $$select name, open_count, done_count, cardinality(cover_wish_ids) from public.my_wish_collections()$$,
   $$values ('過年要做'::text, 2, 1, 3), ('帶便當'::text, 0, 0, 0)$$,
-  '照建立順序；刪除的想做不算；做過了含只標記的'
+  '最近有加入的清單在前；刪除的想做不算；做過了含只標記的'
 );
-select is((select cover_wish_ids from public.my_wish_collections() where id = :'c1'), array[:'w3', :'w2', :'w1']::uuid[], '封面照清單裡的順序（新收進來的在前）、不含刪除的');
+select is((select cover_wish_ids from public.my_wish_collections() where id = :'c1'), array[:'w1', :'w3', :'w2']::uuid[], '封面照加入清單的時間（新的在前）、不含刪除的');
+select tests.logout();
+update public.wish_collection_items set created_at = now() - interval '3 hours' where collection_id = :'c1';
+select tests.login_as(:'alice');
+select results_eq(
+  $$select name from public.my_wish_collections()$$,
+  $$values ('帶便當'::text), ('過年要做'::text)$$,
+  '加入的時間比別的清單建立時間早時，排在後面'
+);
 select tests.logout();
 select tests.login_as(:'bob');
 select is((select count(*)::int from public.my_wish_collections()), 1, '別人只拿到自己的清單');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
@@ -51,18 +51,15 @@ export function FirstStepMenu({ canSaveDraft, needConfirm, busy, onSaveDraft, on
         </Sheet>
       )}
       {menu === 'discard' && (
-        <Sheet label={t('record.first.discardTitle')} onClose={() => setMenu(null)} locked={busy}>
-          {(close) => (
-            <div className="flex flex-col gap-3">
-              <h2 className="m-0 text-card-title font-bold">{t('record.first.discardTitle')}</h2>
-              <p className="m-0 text-body text-ink-muted">{t('record.write.deleteWarn')}</p>
-              <Button variant="secondary" className="!text-error" disabled={busy} onClick={() => void onDiscard()}>
-                {t('record.first.discardConfirm')}
-              </Button>
-              <Button variant="text" disabled={busy} onClick={close}>{t('record.write.deleteCancel')}</Button>
-            </div>
-          )}
-        </Sheet>
+        <ConfirmDialog
+          title={t('record.first.discardTitle')}
+          body={t('record.write.deleteWarn')}
+          cancelLabel={t('record.write.deleteCancel')}
+          confirmLabel={t('record.first.discardConfirm')}
+          busy={busy}
+          onConfirm={() => void onDiscard()}
+          onClose={() => setMenu(null)}
+        />
       )}
     </>
   );

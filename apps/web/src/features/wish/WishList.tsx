@@ -254,7 +254,7 @@ function WishCard({ wish, collectionId }: { wish: WishWithAncestor; collectionId
         <Sheet label={t('wish.more')} onClose={() => setMenu(false)}>
           {(close) => (
             <ListGroup>
-              <ListRow icon="edit" label={t('wish.editNote')} onClick={() => { close(); setEditing(true); }} />
+              <ListRow icon="edit" label={t(wish.note ? 'wish.editNote' : 'wish.addNote')} onClick={() => { close(); setEditing(true); }} />
               {!wish.shared_to_feed && (
                 <ListRow icon="share" label={t('wish.shareAction')} onClick={() => { close(); setSharing(true); }} />
               )}
@@ -295,7 +295,7 @@ function NoteSheet({ wish, onClose, onSaved }: { wish: WishWithAncestor; onClose
       {(close) => (
         <div className="flex flex-col gap-3">
           <h2 className="m-0 text-card-title font-bold">{t('wish.editNote.title')}</h2>
-          <MultilineInput label={t('wish.note.label')} value={note} maxLength={max} placeholder={t('wish.note.placeholder')} onChange={setNote} />
+          <MultilineInput ariaLabel={t('wish.note.label')} value={note} maxLength={max} placeholder={t('wish.note.placeholder')} onChange={setNote} />
           <Button disabled={saving} onClick={() => void save(close)}>{saving ? t('common.loading') : t('common.save')}</Button>
         </div>
       )}

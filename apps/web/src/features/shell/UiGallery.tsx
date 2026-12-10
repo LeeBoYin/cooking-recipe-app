@@ -50,8 +50,8 @@ export default function UiGallery() {
       <Tabs variant="segmented" label="分段" items={items} value={seg} onChange={setSeg} />
       <Tabs variant="underline" label="底線" items={[...items, { id: 'c', label: '好友' }]} value={line} onChange={setLine} />
       <ListGroup>
-        <ListRow label="跟原版差多少" icon="edit" value="差不多" onClick={() => undefined} />
-        <ListRow label="誰看得到" icon="lock" value="朋友" onClick={() => undefined} />
+        <ListRow chevron label="跟原版差多少" icon="edit" value="差不多" onClick={() => undefined} />
+        <ListRow chevron label="誰看得到" icon="lock" value="朋友" onClick={() => undefined} />
         <ListRow label="登出" danger onClick={() => undefined} />
       </ListGroup>
       <Checkbox checked={checked} onChange={setChecked} label="同時分享到動態" hint="朋友會在動態看到" />

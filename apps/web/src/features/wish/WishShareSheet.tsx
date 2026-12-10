@@ -41,7 +41,7 @@ export function WishShareSheet({ wish, onClose }: { wish: Wish; onClose: () => v
         <div className="flex flex-col gap-3">
           <h2 className="m-0 text-card-title font-bold">{t('wish.shareSheet.title')}</h2>
           <MultilineInput
-            label={t('wish.shareText.label')}
+            ariaLabel={t('wish.shareText.label')}
             value={text}
             maxLength={max}
             placeholder={t('wish.shareText.placeholder')}

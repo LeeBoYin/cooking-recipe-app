@@ -23,6 +23,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
@@ -37,8 +38,6 @@ import { VersionSheet } from './VersionSheet.tsx';
 import { VisibilitySheet } from './VisibilitySheet.tsx';
 import { WriteStage, type SaveStatus } from './WriteStage.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { Sheet } from '../../ui/Sheet.tsx';
-import { Button } from '../../ui/Button.tsx';
 
 const SAVE_DELAY_MS = 900;
 
@@ -529,19 +528,16 @@ export function RecordPage() {
     onSaveDraft: () => void saveAndLeave(1),
     onDiscard: () => discardAndLeave(1),
   };
-  const leaveSheet = leaveAsk && (
-    <Sheet label={t('record.leave.title')} onClose={() => setLeaveAsk(false)} locked={busy}>
-      {(close) => (
-        <div className="flex flex-col gap-3">
-          <h2 className="m-0 text-card-title font-bold">{t('record.leave.title')}</h2>
-          <Button disabled={busy} onClick={() => void saveAndLeave(1)}>{t('record.leave.save')}</Button>
-          <Button variant="secondary" className="!text-error" disabled={busy} onClick={() => void discardAndLeave()}>
-            {t('record.leave.discard')}
-          </Button>
-          <Button variant="text" disabled={busy} onClick={close}>{t('record.leave.keep')}</Button>
-        </div>
-      )}
-    </Sheet>
+  const leaveDialog = leaveAsk && (
+    <ConfirmDialog
+      title={t('record.leave.title')}
+      primary={{ label: t('record.leave.save'), onClick: () => void saveAndLeave(1) }}
+      confirmLabel={t('record.leave.discard')}
+      cancelLabel={t('record.leave.keep')}
+      busy={busy}
+      onConfirm={() => void discardAndLeave()}
+      onClose={() => setLeaveAsk(false)}
+    />
   );
 
   if (loadFailed) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('record.loadFailed')}</p>;
@@ -551,13 +547,13 @@ export function RecordPage() {
     // 草稿不存在、也沒有照片可以接：當成還沒選照片
     return <>
       <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
-      {leaveSheet}
+      {leaveDialog}
     </>;
   }
   if (photos.items.length === 0) {
     return <>
       <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
-      {leaveSheet}
+      {leaveDialog}
     </>;
   }
 
@@ -621,7 +617,7 @@ export function RecordPage() {
           onBack={() => void navigate(-1)}
         />
       )}
-      {leaveSheet}
+      {leaveDialog}
       {sheet === 'version' && link.kind === 'joined' && (
         <VersionSheet
           group={link.dish}

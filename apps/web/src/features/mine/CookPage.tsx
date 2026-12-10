@@ -21,6 +21,7 @@ import { getPhotoHint, photoFrameRatio, photoRatio, type PhotoHint } from '../..
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
@@ -456,7 +457,7 @@ function EditView({
         <SourcesBlock sources={sources} onChange={setSources} />
         <UsesBlock uses={uses} onChange={setUses} selfId={cook.id} cookedOn={cookedOn} />
         <ListGroup>
-          <ListRow
+          <ListRow chevron
             label={t('record.write.visibility')}
             icon={visibility === 'friends' ? 'people' : 'lock'}
             value={t(`record.write.visibility.${visibility}`)}
@@ -476,16 +477,14 @@ function EditView({
         }
       />
       {leave && (
-        <Sheet label={t('cook.edit.leaveTitle')} onClose={() => setLeave(false)}>
-          {(close) => (
-            <div className="flex flex-col gap-3">
-              <h2 className="m-0 text-card-title font-bold">{t('cook.edit.leaveTitle')}</h2>
-              <p className="m-0 text-body text-ink-muted">{t('cook.edit.leaveWarn')}</p>
-              <Button variant="secondary" className="!text-error" onClick={onClose}>{t('cook.edit.leaveConfirm')}</Button>
-              <Button variant="text" onClick={close}>{t('cook.edit.leaveStay')}</Button>
-            </div>
-          )}
-        </Sheet>
+        <ConfirmDialog
+          title={t('cook.edit.leaveTitle')}
+          body={t('cook.edit.leaveWarn')}
+          cancelLabel={t('cook.edit.leaveStay')}
+          confirmLabel={t('cook.edit.leaveConfirm')}
+          onConfirm={() => onClose()}
+          onClose={() => setLeave(false)}
+        />
       )}
       {sheet && <VisibilitySheet value={visibility} onPick={setVisibility} onClose={() => setSheet(false)} />}
     </section>

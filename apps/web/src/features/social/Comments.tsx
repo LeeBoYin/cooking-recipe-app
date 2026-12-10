@@ -16,7 +16,7 @@ import {
 } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
@@ -329,12 +329,12 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       {/* 回覆時多留一段空白，輸入列才捲得到可見範圍的上方 */}
       {replyShown && <div aria-hidden className="h-[45dvh] flex-none" />}
       {hearters && <CommentReactorsSheet commentId={hearters} onClose={() => setHearters(null)} />}
-      {deleting && <DeleteCommentSheet row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
+      {deleting && <DeleteCommentDialog row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
   );
 }
 
-function DeleteCommentSheet({ row, byAuthor, onDone, onClose }: { row: CommentRow; byAuthor: boolean; onDone: () => void; onClose: () => void }) {
+function DeleteCommentDialog({ row, byAuthor, onDone, onClose }: { row: CommentRow; byAuthor: boolean; onDone: () => void; onClose: () => void }) {
   const toast = useToast();
   const del = useMutation({
     mutationFn: () => deleteComment(row.id),
@@ -349,20 +349,15 @@ function DeleteCommentSheet({ row, byAuthor, onDone, onClose }: { row: CommentRo
     },
   });
   return (
-    <Sheet label={t('social.deleteTitle')} onClose={onClose} locked={del.isPending}>
-      {(close) => (
-        <div className="flex flex-col gap-3">
-          <h2 className="m-0 text-card-title font-bold">{t('social.deleteTitle')}</h2>
-          <p className="m-0 text-caption text-ink-muted">{t('social.deleteWarn')}</p>
-          <div className="flex gap-3">
-            <Button variant="secondary" className="flex-1" disabled={del.isPending} onClick={close}>{t('common.cancel')}</Button>
-            <Button variant="secondary" className="flex-[2] !text-error" disabled={del.isPending} onClick={() => del.mutate(undefined, { onSuccess: close, onError: close })}>
-              {t('social.delete')}
-            </Button>
-          </div>
-        </div>
-      )}
-    </Sheet>
+    <ConfirmDialog
+      title={t('social.deleteTitle')}
+      body={t('social.deleteWarn')}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('social.delete')}
+      busy={del.isPending}
+      onConfirm={(close) => del.mutate(undefined, { onSuccess: close, onError: close })}
+      onClose={onClose}
+    />
   );
 }
 

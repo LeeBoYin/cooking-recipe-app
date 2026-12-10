@@ -11,8 +11,10 @@ import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
+import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { PersonCard } from '../friends/PersonCard.tsx';
@@ -251,14 +253,15 @@ function WishMenuSheet({ wishId, onEdit, onClose }: { wishId: string; onEdit: ()
   return (
     <Sheet label={t('feed.wish.more')} onClose={onClose} locked={unshare.isPending}>
       {(close) => (
-        <div className="flex flex-col gap-2">
-          <Button variant="secondary" disabled={unshare.isPending} onClick={() => { close(); onEdit(); }}>
-            {t('feed.wish.editText')}
-          </Button>
-          <Button variant="secondary" className="!text-error" disabled={unshare.isPending} onClick={() => unshare.mutate(undefined, { onSuccess: close })}>
-            {t('feed.wish.unshare')}
-          </Button>
-        </div>
+        <ListGroup>
+          <ListRow icon="edit" label={t('feed.wish.editText')} onClick={() => { if (unshare.isPending) return; close(); onEdit(); }} />
+          <ListRow
+            danger
+            icon="close"
+            label={t('feed.wish.unshare')}
+            onClick={() => { if (!unshare.isPending) unshare.mutate(undefined, { onSuccess: close }); }}
+          />
+        </ListGroup>
       )}
     </Sheet>
   );
@@ -282,7 +285,7 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
       {(close) => (
         <div className="flex flex-col gap-3">
           <h2 className="m-0 text-card-title font-bold">{t('feed.wish.editTitle')}</h2>
-          <MultilineInput label={t('wish.shareText.label')} value={text} maxLength={max} placeholder={t('wish.shareText.placeholder')} onChange={setText} />
+          <MultilineInput ariaLabel={t('wish.shareText.label')} value={text} maxLength={max} placeholder={t('wish.shareText.placeholder')} onChange={setText} />
           <Button disabled={save.isPending} onClick={() => save.mutate(undefined, { onSuccess: close })}>
             {save.isPending ? t('common.loading') : t('wish.shareSheet.save')}
           </Button>
@@ -347,12 +350,12 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
         <PersonCard userId={item.authorId} name={item.authorName} already={sent ? 'sent' : undefined} via="person" onSent={() => setSent(true)} onClose={() => setCard(false)} />
       )}
       <CardSocial item={item} inPage={inPage} />
-      {menu && <HideWelcomeSheet postId={item.postId} onClose={() => setMenu(false)} />}
+      {menu && <HideWelcomeDialog postId={item.postId} onClose={() => setMenu(false)} />}
     </article>
   );
 }
 
-function HideWelcomeSheet({ postId, onClose }: { postId: string; onClose: () => void }) {
+function HideWelcomeDialog({ postId, onClose }: { postId: string; onClose: () => void }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const hide = useMutation({
@@ -366,24 +369,14 @@ function HideWelcomeSheet({ postId, onClose }: { postId: string; onClose: () => 
     onError: () => toast(t('friends.actionFailed')),
   });
   return (
-    <Sheet label={t('feed.welcome.hideTitle')} onClose={onClose} locked={hide.isPending}>
-      {(close) => (
-        <div className="flex flex-col gap-3">
-          <h2 className="m-0 text-card-title font-bold">{t('feed.welcome.hideTitle')}</h2>
-          <p className="m-0 text-caption text-ink-muted">{t('feed.welcome.hideWarn')}</p>
-          <div className="flex gap-3">
-            <Button variant="secondary" className="flex-1" disabled={hide.isPending} onClick={close}>{t('common.cancel')}</Button>
-            <Button
-              variant="secondary"
-              className="flex-[2] !text-error"
-              disabled={hide.isPending}
-              onClick={() => hide.mutate(undefined, { onSuccess: close })}
-            >
-              {t('feed.welcome.hide')}
-            </Button>
-          </div>
-        </div>
-      )}
-    </Sheet>
+    <ConfirmDialog
+      title={t('feed.welcome.hideTitle')}
+      body={t('feed.welcome.hideWarn')}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={t('feed.welcome.hide')}
+      busy={hide.isPending}
+      onConfirm={(close) => hide.mutate(undefined, { onSuccess: close })}
+      onClose={onClose}
+    />
   );
 }

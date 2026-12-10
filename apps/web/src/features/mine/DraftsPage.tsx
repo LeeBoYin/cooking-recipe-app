@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { deleteCook, listDraftCovers, listDrafts, type Cook } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
@@ -96,29 +96,27 @@ function DiscardSheet({ draft, onClose }: { draft: Cook; onClose: () => void }) 
     }
   };
 
+  if (confirming) {
+    return (
+      <ConfirmDialog
+        title={t('drafts.discardTitle')}
+        body={t('drafts.discardWarn')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('drafts.discardConfirm')}
+        busy={busy}
+        onConfirm={(close) => void discard(close)}
+        onClose={onClose}
+      />
+    );
+  }
   return (
-    <Sheet label={name} onClose={onClose} locked={busy}>
-      {(close) =>
-        confirming ? (
-          <div className="flex flex-col gap-3">
-            <h2 className="m-0 text-card-title font-bold">{t('drafts.discardTitle')}</h2>
-            <p className="m-0 text-caption text-ink-muted">{t('drafts.discardWarn')}</p>
-            <div className="flex gap-3">
-              <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>{t('common.cancel')}</Button>
-              <Button variant="secondary" className="flex-[2] !text-error" disabled={busy} onClick={() => void discard(close)}>
-                {t('drafts.discardConfirm')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <h2 className="m-0 truncate text-card-title font-bold">{name}</h2>
-            <ListGroup>
-              <ListRow danger icon="trash" label={t('drafts.discard')} onClick={() => setConfirming(true)} />
-            </ListGroup>
-          </div>
-        )
-      }
+    <Sheet label={name} onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        <h2 className="m-0 truncate text-card-title font-bold">{name}</h2>
+        <ListGroup>
+          <ListRow danger icon="trash" label={t('drafts.discard')} onClick={() => setConfirming(true)} />
+        </ListGroup>
+      </div>
     </Sheet>
   );
 }
