@@ -17,6 +17,7 @@ import { FeedIllustration } from './illustrations/index.tsx';
 import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
+import { backToTop } from '../../ui/PullToRefresh.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
 // 沒有朋友的內容時只有自己的紀錄；往下捲到快到底時自動載入下一頁（無限捲動，LoadMore），看完時顯示「你已經看完朋友最近的分享了」。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
@@ -41,7 +42,14 @@ export function FeedPage() {
         inert={hidden}
         className={`nav-motion ptr-pin sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] flex items-center justify-between ${BAR_FADE} px-4 pt-[calc(10px+env(safe-area-inset-top))] pb-2.5 ${hidden ? '-translate-y-full' : ''}`}
       >
-        <Wordmark label={t('wordmark.label')} />
+        <button
+          type="button"
+          aria-label={t('wordmark.home')}
+          onClick={() => backToTop({ refresh: true })}
+          className="flex h-11 items-center border-0 bg-transparent p-0"
+        >
+          <Wordmark label={t('wordmark.label')} />
+        </button>
         <div className="flex items-center">
           <button
             type="button"

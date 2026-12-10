@@ -1,8 +1,8 @@
 // 整理照片拖曳的排序計算（純函式，不碰畫面）。尺寸要和 PhotoStage 的縮圖一致。
 import { movePhoto } from './model.ts';
 
-export const THUMB = 64;
-export const GAP = 8;
+export const THUMB = 88;
+export const GAP = 12;
 export const STEP = THUMB + GAP;
 
 // 被拖的縮圖中心落在第幾格（0 起算，限制在 0～count-1）。dx 是縮圖相對原位置的水平位移

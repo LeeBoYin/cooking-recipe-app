@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { backToTop } from '../../ui/PullToRefresh.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { useBottomUi } from './bottomUi.ts';
@@ -26,12 +27,11 @@ function SideTab({
   avatar?: ReactNode;
 }) {
   const { pathname } = useLocation();
-  // 已經在這個分頁的首頁：不導頁，平滑捲回最上面（減少動態時直接跳）
+  // 已經在這個分頁的首頁：不導頁，捲回最上面；動態已經在最上面時重新整理
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (pathname !== to) return;
     e.preventDefault();
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    backToTop({ refresh: to === '/' });
   };
   return (
     <NavLink to={to} end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>

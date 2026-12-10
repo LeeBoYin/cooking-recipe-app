@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { t } from '../../i18n/index.ts';
+import { Icon } from './Icon.tsx';
 
 type ToastAction = { label: string; onClick: () => void };
 type ToastOptions = { action?: ToastAction; durationMs?: number };
@@ -9,7 +11,7 @@ const ToastContext = createContext<(message: string, options?: ToastOptions) => 
 const DEFAULT_MS = 4000;
 const ACTION_MS = 6000;
 
-// 共用的提示：一次一則，幾秒後自己消失，不擋操作（17〈提示〉）。
+// 共用的提示：一次一則，幾秒後自己消失（或按 ✕ 關掉），不擋操作（17〈提示〉）。
 // 在底部分頁列或動作列上方 8px（它們用 --bottom-ui 告訴提示自己占多高，見 bottomUi.ts）；
 // 都沒有時離底部安全區域和 16px 取較大的再加 8px。aria-live 讓讀屏軟體念出來。
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -44,9 +46,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-center justify-between gap-2 rounded-card bg-ink px-4 py-2 text-caption text-surface"
+            className="pointer-events-auto flex items-center gap-2 rounded-card bg-ink py-2 pr-1 pl-4 text-caption text-surface"
           >
-            <span>{toast.message}</span>
+            <span className="min-w-0 flex-1">{toast.message}</span>
             {action && (
               <button
                 type="button"
@@ -59,6 +61,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {action.label}
               </button>
             )}
+            {/* 按鈕高 44px，用負的外距收起來，提示不會因為多了 ✕ 變高 */}
+            <button
+              type="button"
+              aria-label={t('common.close')}
+              onClick={dismiss}
+              className="-my-3 grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-surface"
+            >
+              <Icon name="close" size={18} />
+            </button>
           </div>
         )}
       </div>
