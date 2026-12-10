@@ -26,6 +26,7 @@ import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
 import { WishCollectionPage } from './features/wish/WishCollectionPage.tsx';
+import { WishCollectionsPage } from './features/wish/WishCollectionsPage.tsx';
 import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
@@ -82,6 +83,7 @@ const signedInRoutes = (
         <Route path="invite-friends" element={<Navigate to="/add-friend" replace />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
         <Route path="cook/:id" element={<CookRoute />} />
+        <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />
         <Route path="post/:id" element={<PostPage />} />
       </Route>

@@ -11,6 +11,7 @@ export const TRACK_SCREENS = [
   'mine', // 我的菜
   'wishes', // 想做
   'wish_collection', // 想做的清單頁
+  'wish_collections', // 想做的清單列表
   'me', // 我
   'settings',
   'trash',

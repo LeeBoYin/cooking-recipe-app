@@ -135,6 +135,7 @@
 | [x] 2-34 | **留言的愛心**：`comment_reactions`、`comment_reaction_notices` 與 RLS；權限測試涵蓋看不到的留言、已刪除的留言、互相封鎖、朋友的朋友匿名、每人每則一次；`toggle_comment_reaction`（含 `comment_reaction` 通知的合併、只通知一次、不推播）、`comment_reactors`；留言清單帶愛心數與自己有沒有按；`gen:types`；留言面板每則右邊的愛心與人數、誰按了面板（共用 `ReactorsSheet`）、通知中心文案、產品事件 `social.comment_reaction` 與 `social.reactors_opened` 的 `of` | Sonnet・high | 02 J、K；05 CommentReaction；16；17〈留言的愛心〉；14 |
 | [x] 2-35 | **卡片上的留言**：`post_social` 多回傳 `preview_comments`（最新一則＋至少 2 人按愛心的最多的一則，否則最新兩則；顯示名字在資料庫照身分規則算好），`latest_comment` 留一版；權限測試涵蓋挑法、封鎖、刪除、匿名；紀錄、想做、歡迎三種卡片的預覽區塊取代想做卡片的最新一則留言 | Sonnet・medium | 02 G；16 `post_social`；17〈卡片上的留言〉 |
 | [x] 2-36 | **想做的清單**：`wish_collections`、`wish_collection_items`（新表，不動現有資料）與 RLS（只有本人）；`app_config.text_limits.wish_collection_name`（20）；權限測試涵蓋別人的清單與想做、清單與想做不同人、同名、刪除與復原；`create_wish_collection`、`rename_wish_collection`、`delete_wish_collection`、`restore_wish_collection`、`update_wish_collection_items`、`my_wish_collections`，`add_wish` 加選填的 `p_collection_ids`（舊版 App 照常能存）；每日維護清掉到期的清單；想做頁的清單區塊與封面、「全部」小標題、頂端列的「新清單」；清單的頁面（篩選、從這個清單拿掉）、新清單與改名的面板、卡片「⋯ 加入清單…」、從想做挑；新增想做面板的清單標籤；產品事件 `wish_collection.*` | Sonnet・high | 02 C；05 WishCollection；16；17 畫面 3、10、10b～10e、〈標籤〉；14 |
+| [x] 2-37 | **清單改兩欄、清單的列表**：想做頁的清單區塊改成兩欄往下排的封面、最多 4 個，標題右邊的「看全部」進新的清單列表頁（全部清單、「新清單」）；畫面代碼 `wish_collections`。不動資料庫 | Sonnet・medium | 02 C；17 畫面 10、10f；14 |
 
 ---
 

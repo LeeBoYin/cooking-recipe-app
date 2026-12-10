@@ -63,13 +63,14 @@ function CoverTile({ wish, big }: { wish: WishWithAncestor; big: boolean }) {
 
 // 外圓角＝格子圓角＋內距，轉角那一圈才和四邊一樣寬。
 // 封面像手機的資料夾：永遠是 2×2，放傳進來的那幾則（最多 4）；沒有縮圖的格子放想做的圖示，不到 4 則的空位留白
-export function CollectionCover({ wishes, size }: { wishes: WishWithAncestor[]; size: number }) {
-  const big = size >= 80;
+// size 不給就是撐滿欄寬的正方形
+export function CollectionCover({ wishes, size }: { wishes: WishWithAncestor[]; size?: number }) {
+  const big = size === undefined || size >= 80;
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 grid-cols-2 grid-rows-2 bg-surface-2 ${big ? 'gap-2.5 rounded-[18px] p-2.5' : 'gap-1 rounded-thumb p-1'}`}
-      style={{ width: size, height: size }}
+      className={`grid shrink-0 grid-cols-2 grid-rows-2 bg-surface-2 ${size === undefined ? 'aspect-square w-full' : ''} ${big ? 'gap-2.5 rounded-[18px] p-2.5' : 'gap-1 rounded-thumb p-1'}`}
+      style={size === undefined ? undefined : { width: size, height: size }}
     >
       {wishes.map((w) => (
         <CoverTile key={w.id} wish={w} big={big} />
@@ -78,34 +79,53 @@ export function CollectionCover({ wishes, size }: { wishes: WishWithAncestor[]; 
   );
 }
 
-// 想做頁的清單區塊（17 畫面 10）：有清單才出現，一排可以橫向捲動的封面，照建立的順序
-export function CollectionShelf({ collections }: { collections: WishCollection[] }) {
+// 清單的封面：兩欄往下排（想做頁的清單區塊與清單的列表共用，17 畫面 10、10f）
+export function CollectionGrid({ collections }: { collections: WishCollection[] }) {
   const wishes = useWishList();
   const items = useCollectionItems();
   return (
+    <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-4 p-0">
+      {collections.map((c) => {
+        const inside = wishes.data && items.data ? wishesInCollection(wishes.data, items.data, c.id) : [];
+        const ready = Boolean(wishes.data && items.data);
+        return (
+          <li key={c.id} className="min-w-0">
+            <Link
+              to={`/wishes/collections/${c.id}`}
+              aria-label={t('wishCollection.open', { name: c.name })}
+              className="flex flex-col gap-1.5 text-ink no-underline"
+            >
+              <CollectionCover wishes={collectionCovers(inside, items.data ?? [], c.id)} />
+              <span className="flex min-w-0 flex-col">
+                <b className="truncate text-caption">{c.name}</b>
+                <span className="text-tab text-ink-muted">{ready ? collectionCountText(inside) : '\u00a0'}</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// 想做頁最多露幾個清單，其他的進清單的列表看
+const SHELF_MAX = 4;
+
+// 想做頁的清單區塊（17 畫面 10）：有清單才出現；右上「看全部」進清單的列表
+export function CollectionShelf({ collections }: { collections: WishCollection[] }) {
+  return (
     <section aria-labelledby="wish-collections-heading" className="flex flex-col gap-2">
-      <h2 id="wish-collections-heading" className="m-0 text-caption font-bold text-ink">{t('wishCollection.section')}</h2>
-      <ul className="-mx-4 m-0 flex list-none gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {collections.map((c) => {
-          const inside = wishes.data && items.data ? wishesInCollection(wishes.data, items.data, c.id) : [];
-          const ready = Boolean(wishes.data && items.data);
-          return (
-            <li key={c.id} className="w-34 shrink-0">
-              <Link
-                to={`/wishes/collections/${c.id}`}
-                aria-label={t('wishCollection.open', { name: c.name })}
-                className="flex flex-col gap-1.5 text-ink no-underline"
-              >
-                <CollectionCover wishes={collectionCovers(inside, items.data ?? [], c.id)} size={136} />
-                <span className="flex min-w-0 flex-col">
-                  <b className="truncate text-caption">{c.name}</b>
-                  <span className="text-tab text-ink-muted">{ready ? collectionCountText(inside) : ' '}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex items-center justify-between">
+        <h2 id="wish-collections-heading" className="m-0 text-caption font-bold text-ink">{t('wishCollection.section')}</h2>
+        <Link
+          to="/wishes/collections"
+          className="relative inline-flex items-center gap-0.5 text-caption font-bold text-brand-text no-underline before:absolute before:-inset-y-3 before:-inset-x-2"
+        >
+          {t('wishCollection.seeAll')}
+          <Icon name="forward" size={16} />
+        </Link>
+      </div>
+      <CollectionGrid collections={collections.slice(0, SHELF_MAX)} />
     </section>
   );
 }
