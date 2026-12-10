@@ -250,8 +250,8 @@ interface WishCollectionItem {
 - 自己建的分組，像播放清單：一則想做可以在好幾個清單裡，所以用多對多的表，不在 `Wish` 上加欄位。
 - 名字叫 collection，不叫 list：「想做清單」已經是整個想做分頁（例如 `wish_list_social`），避免混在一起。介面上叫「清單」。
 - 只有本人讀寫。以後要給朋友看時，在 `WishCollection` 加一個預設 `private` 的 `visibility`，現在不先加。
-- 清單裡的順序和想做頁相同（想做的 `createdAt` 新的在前），不另外存排序；清單照 `createdAt` 排，新的在最後。
-- 封面與數量（還沒做、做過了）都在查詢時算，不存衍生欄位；刪除的想做不算，也不顯示。
+- 清單裡的順序和想做頁相同（想做的 `createdAt` 新的在前），不另外存排序；清單照「`createdAt` 與清單裡最後加入時間（`WishCollectionItem.createdAt`）較新的那個」排，新的在前；封面照加入時間排，新的在前。
+- 封面與數量都在查詢時算，不存衍生欄位；刪除的想做不算，也不顯示。
 - `deletedAt` 只為了刪除後提示上的「復原」，不進「最近刪除」。
 
 ### TryLater — 下次試試（階段三）

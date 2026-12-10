@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { blockUser, removeFriend, setFriendMuted } from '../../data/friends.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -12,7 +12,7 @@ import { BLOCKS_KEY, FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 type Step = 'menu' | 'remove' | 'block';
 
 // 好友（或收到邀請的人）的「⋯」面板：不看動態、移除好友、封鎖。
-// 移除與封鎖先換成確認畫面；封鎖要說清楚「雙方互相看不到」。
+// 移除與封鎖先跳確認對話框；封鎖要說清楚「雙方互相看不到」。
 export function PersonSheet({
   userId,
   name,
@@ -69,28 +69,27 @@ export function PersonSheet({
   });
   const busy = mute.isPending || remove.isPending || block.isPending;
 
-  const confirm = (title: string, warn: string, action: string, run: () => void, close: () => void) => (
-    <div className="flex flex-col gap-3">
-      <h2 className="m-0 text-card-title font-bold">{title}</h2>
-      <p className="m-0 text-caption text-ink-muted">{warn}</p>
-      <div className="flex gap-3">
-        <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>{t('common.cancel')}</Button>
-        <Button variant="secondary" className="flex-[2] !text-error" disabled={busy} onClick={run}>{action}</Button>
-      </div>
-    </div>
-  );
+  // 移除與封鎖的確認是畫面中間的對話框，不是面板裡的下一步
+  if (step !== 'menu') {
+    const action = step === 'remove' ? remove : block;
+    return (
+      <ConfirmDialog
+        title={t(`friends.${step}.title`, { name })}
+        body={t(`friends.${step}.warn`)}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t(`friends.${step}.confirm`)}
+        busy={busy}
+        onConfirm={(close) => action.mutate(undefined, { onSuccess: close })}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <Sheet label={name} onClose={onClose} locked={busy}>
       {(close) => {
         // 做完就關面板（動畫結束才卸載）
         const then = (m: { mutate: (v: void, o: { onSuccess: () => void }) => void }) => () => m.mutate(undefined, { onSuccess: close });
-        if (step === 'remove') {
-          return confirm(t('friends.remove.title', { name }), t('friends.remove.warn'), t('friends.remove.confirm'), then(remove), close);
-        }
-        if (step === 'block') {
-          return confirm(t('friends.block.title', { name }), t('friends.block.warn'), t('friends.block.confirm'), then(block), close);
-        }
         return (
           <div className="flex flex-col gap-2">
             <h2 className="m-0 text-card-title font-bold">{name}</h2>

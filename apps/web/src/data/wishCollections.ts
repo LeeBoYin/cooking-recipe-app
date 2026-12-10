@@ -5,19 +5,20 @@ import type { Row } from './types.ts';
 
 export type WishCollectionRow = Row<'wish_collections'>;
 
-// 想做頁的清單區塊：照建立的順序（新的在最後），數量與封面由資料庫算
+// 想做頁的清單區塊：最近有加入想做的在前，順序、數量與封面由資料庫算
 export interface WishCollection {
   id: string;
   name: string;
   openCount: number;
   doneCount: number;
-  // 封面用的前 4 則（照清單裡的順序）
+  // 封面用的前 4 則（最近加入清單的在前）
   coverWishIds: string[];
 }
 
 export interface CollectionItem {
   collectionId: string;
   wishId: string;
+  addedAt: string;
 }
 
 export async function listWishCollections(): Promise<WishCollection[]> {
@@ -34,9 +35,9 @@ export async function listWishCollections(): Promise<WishCollection[]> {
 
 // 自己每個清單放了哪些想做（RLS 只回自己的）；一則想做在哪些清單、清單頁要列哪些想做都從這裡算
 export async function listCollectionItems(): Promise<CollectionItem[]> {
-  const { data, error } = await supabase().from('wish_collection_items').select('collection_id, wish_id');
+  const { data, error } = await supabase().from('wish_collection_items').select('collection_id, wish_id, created_at');
   if (error) throw toCookError(error);
-  return data.map((r) => ({ collectionId: r.collection_id, wishId: r.wish_id }));
+  return data.map((r) => ({ collectionId: r.collection_id, wishId: r.wish_id, addedAt: r.created_at }));
 }
 
 export async function createWishCollection(id: string, name: string): Promise<WishCollectionRow> {

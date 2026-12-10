@@ -125,7 +125,7 @@ export function MePage() {
 
       {canInstall && (
         <ListGroup>
-          <ListRow label={t('me.install')} onClick={() => setInstallOpen(true)} />
+          <ListRow chevron label={t('me.install')} onClick={() => setInstallOpen(true)} />
         </ListGroup>
       )}
 

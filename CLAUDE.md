@@ -58,10 +58,10 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 **介面與內容**
 - 分頁的清單（動態、通知、照片牆、抽屜裡的清單、後台）一律無限捲動：清單後面放 `ui/LoadMore.tsx`，捲到離底部 600px 時自動載入下一頁，不放「載入更多」按鈕；載入失敗才出現「再試一次」。
-- 底部抽屜一律用 `ui/Sheet`（選單、清單、選擇、多行輸入）；單一欄位的短輸入（取名、改名）用 `ui/InputDialog`，放在畫面上方、掛載時直接聚焦，不放進 Sheet（輸入框在鍵盤那一側，iPhone 會把整頁往上推）。不自己手刻底部抽屜或對話框。
+- 底部抽屜一律用 `ui/Sheet`（選單、清單、選擇、多行輸入）；單一欄位的短輸入（取名、改名）用 `ui/InputDialog`，放在畫面上方、掛載時直接聚焦，不放進 Sheet（輸入框在鍵盤那一側，iPhone 會把整頁往上推）。刪除、丟棄、封鎖、離開前的確認用 `ui/ConfirmDialog`（畫面中間），不用 Sheet。不自己手刻底部抽屜或對話框。
 - 只做台灣繁體中文，不做語言切換：介面文字集中在一個檔案（`apps/web/src/i18n/zh-TW.ts`），不寫死在元件裡。字典與列舉的 ID 一律用英文代碼。
 - 季節、節日、時令一律用台灣的日曆；只有時區跟著人走。
-- 不顯示任何頻率、次數、連續天數，也不寫催促的文案（產品原則「偶爾用也完整」）；例外只有自己還剩幾個邀請名額，以及想做的清單裡幾則做過、幾則還沒做（只寫兩個數字，不用分數、百分比、進度條）。
+- 不顯示任何頻率、次數、連續天數，也不寫催促的文案（產品原則「偶爾用也完整」）；例外只有自己還剩幾個邀請名額，以及想做的清單裡有幾則（只寫數字，不用分數、百分比、進度條）。
 - 不做離線；網路斷了只顯示提示。不在手機暫存文字（草稿存到雲端）；沒傳完的照片暫存在手機。
 
 **照片**
@@ -102,6 +102,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | Edge Functions 的型別檢查與測試（Deno） | `pnpm check:functions` |
 | 建置 | `pnpm build` |
 | 本機資料庫：啟動／停止／重建 | `pnpm db:start`、`pnpm db:stop`、`pnpm db:reset`（重建時匯入字典，並套用 `supabase/seed.sql` 建一個本機開發帳號） |
+| 本機的 Edge Functions（抓連結、邀請、後台、產品事件要用；沒開時回 503） | `supabase functions serve` |
 | 改了字典檔後重新匯入本機 | `pnpm db:dict` 產生 SQL，再 `pnpm db:reset` |
 | 本機的假資料（阿美、阿傑兩個好友和 12 筆料理紀錄，可以重跑；要 `cwebp`） | `pnpm db:fake` |
 | 資料庫的權限測試（pgTAP） | `pnpm db:test`；測試放在 `supabase/tests/` |

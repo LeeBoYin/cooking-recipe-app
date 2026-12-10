@@ -60,7 +60,7 @@ function PushRow() {
     return (
       <>
         <ListGroup>
-          <ListRow label={t('settings.push.label')} value={t('settings.push.howInstall')} onClick={() => setInstall(true)} />
+          <ListRow chevron label={t('settings.push.label')} value={t('settings.push.howInstall')} onClick={() => setInstall(true)} />
         </ListGroup>
         <p className="m-0 text-small text-ink-muted">{t('settings.push.needsInstall')}</p>
         {install && <InstallSheet onClose={() => setInstall(false)} />}
@@ -151,6 +151,7 @@ export function SettingsPage() {
           <span className="text-caption text-ink-muted">{t('settings.share')}</span>
           <ListGroup>
             <ListRow
+              chevron={Boolean(s)}
               label={t('settings.defaultVisibility')}
               icon={visibility === 'friends' ? 'people' : 'lock'}
               value={t(`record.write.visibility.${visibility}`)}
@@ -242,8 +243,8 @@ export function SettingsPage() {
         </div>
 
         <ListGroup>
-          <ListRow label={t('blocks.title')} icon="lock" onClick={() => void navigate('/blocks')} />
-          <ListRow label={t('trash.title')} icon="trash" onClick={() => void navigate('/trash')} />
+          <ListRow chevron label={t('blocks.title')} icon="lock" onClick={() => void navigate('/blocks')} />
+          <ListRow chevron label={t('trash.title')} icon="trash" onClick={() => void navigate('/trash')} />
         </ListGroup>
 
         <ListGroup>

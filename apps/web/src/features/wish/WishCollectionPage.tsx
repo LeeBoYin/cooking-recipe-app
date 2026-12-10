@@ -1,24 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { track } from '../../data/track.ts';
 import { deleteWishCollection, restoreWishCollection } from '../../data/wishCollections.ts';
 import { t } from '../../i18n/index.ts';
+import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
-import { Tabs } from '../../ui/Tabs.tsx';
 import { useWishList } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CollectionNameDialog, PickWishesSheet, refreshCollections, useCollectionItems, useWishCollections } from './collections.tsx';
-import { collectionCounts, wishesInCollection, type WishFilter } from './model.ts';
+import { WishFilterButton, WishFilterNotice } from './filter.tsx';
+import { wishesInCollection, type WishFilter } from './model.ts';
 import { WishList } from './WishList.tsx';
 import { WishSheet } from './WishSheet.tsx';
 
-// 清單的頁面（17 畫面 10b）：分段切換兼篩選（預設全部、不記住），卡片和想做頁同一種
+// 清單的頁面（17 畫面 10b）：頂端列的篩選和想做頁同一種（預設全部、不記住），卡片和想做頁同一種
 export function WishCollectionPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -27,12 +28,23 @@ export function WishCollectionPage() {
   const collections = useWishCollections();
   const items = useCollectionItems();
   const wishes = useWishList();
-  const [tab, setTab] = useState<WishFilter>('all');
+  const [filter, setFilter] = useState<WishFilter>('all');
   const [menu, setMenu] = useState(false);
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
+
+  // 剛建好的清單第一次進來，直接打開挑選面板（還沒有任何想做就不開）。
+  // 記號只在這一筆瀏覽紀錄裡，用過就拿掉：重新整理、返回、再點進來都不會再跳。
+  const location = useLocation();
+  const justCreated = Boolean((location.state as { justCreated?: boolean } | null)?.justCreated);
+  const wishCount = wishes.data?.length;
+  useEffect(() => {
+    if (!justCreated || wishCount === undefined) return;
+    if (wishCount > 0) setPicking(true);
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [justCreated, wishCount, location.pathname, navigate]);
 
   if (collections.isError || items.isError || wishes.isError) {
     return (
@@ -61,7 +73,6 @@ export function WishCollectionPage() {
   }
 
   const inside = wishesInCollection(wishes.data, items.data, id);
-  const counts = collectionCounts(inside);
 
   const remove = async () => {
     try {
@@ -88,14 +99,17 @@ export function WishCollectionPage() {
     <SubPage
       title={collection.name}
       right={
-        <button
-          type="button"
-          aria-label={t('wishCollection.more')}
-          onClick={() => setMenu(true)}
-          className="flex size-11 items-center justify-center rounded-card border-0 bg-transparent text-ink"
-        >
-          <Icon name="more" />
-        </button>
+        <div className="flex items-center">
+          {inside.length > 0 && <WishFilterButton filter={filter} onChange={setFilter} />}
+          <button
+            type="button"
+            aria-label={t('wishCollection.more')}
+            onClick={() => setMenu(true)}
+            className="flex size-11 items-center justify-center rounded-card border-0 bg-transparent text-ink"
+          >
+            <Icon name="more" />
+          </button>
+        </div>
       }
     >
       {inside.length === 0 ? (
@@ -105,18 +119,8 @@ export function WishCollectionPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Tabs
-            variant="segmented"
-            label={t('wishCollection.tabs')}
-            value={tab}
-            onChange={setTab}
-            items={[
-              { id: 'all', label: t('wishCollection.tab.all', { count: inside.length }) },
-              { id: 'todo', label: t('wishCollection.tab.todo', { count: counts.open }) },
-              { id: 'done', label: t('wishCollection.tab.done', { count: counts.done }) },
-            ]}
-          />
-          <WishList filter={tab} collectionId={id} />
+          <WishFilterNotice filter={filter} onChange={setFilter} />
+          <WishList filter={filter} collectionId={id} />
         </div>
       )}
 
@@ -124,7 +128,7 @@ export function WishCollectionPage() {
         <Sheet label={t('wishCollection.more')} onClose={() => setMenu(false)}>
           {(close) => (
             <ListGroup>
-              <ListRow icon="check" label={t('wishCollection.pick')} onClick={() => { close(); setPicking(true); }} />
+              <ListRow icon="check" label={t('wishCollection.pick', { name: collection.name })} onClick={() => { close(); setPicking(true); }} />
               <ListRow icon="plus" label={t('wishCollection.addWish')} onClick={() => { close(); setAdding(true); }} />
               <ListRow icon="edit" label={t('wishCollection.rename')} onClick={() => { close(); setRenaming(true); }} />
               <ListRow danger icon="trash" label={t('wishCollection.delete')} onClick={() => { close(); setConfirming(true); }} />
@@ -133,18 +137,16 @@ export function WishCollectionPage() {
         </Sheet>
       )}
       {confirming && (
-        <Sheet label={t('wishCollection.delete')} onClose={() => setConfirming(false)}>
-          {(close) => (
-            <div className="flex flex-col gap-3">
-              <p className="m-0 text-list text-ink">{t('wishCollection.deleteConfirm', { name: collection.name })}</p>
-              <ListGroup>
-                <ListRow danger icon="trash" label={t('wishCollection.deleteConfirm.ok')} onClick={() => { close(); void remove(); }} />
-              </ListGroup>
-            </div>
-          )}
-        </Sheet>
+        <ConfirmDialog
+          title={t('wishCollection.deleteTitle', { name: collection.name })}
+          body={t('wishCollection.deleteWarn')}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('wishCollection.deleteOk')}
+          onConfirm={(close) => { close(); void remove(); }}
+          onClose={() => setConfirming(false)}
+        />
       )}
-      {picking && <PickWishesSheet collectionId={id} items={items.data} onClose={() => setPicking(false)} />}
+      {picking && <PickWishesSheet collectionId={id} name={collection.name} items={items.data} onClose={() => setPicking(false)} />}
       {adding && <WishSheet adding collectionIds={[id]} onClose={() => setAdding(false)} />}
       {renaming && (
         <CollectionNameDialog rename={{ id, name: collection.name }} onSaved={() => undefined} onClose={() => setRenaming(false)} />

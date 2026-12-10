@@ -70,20 +70,14 @@ export function wishDateParts(date: Date, now = new Date()): { year?: number; mo
   return date.getFullYear() === now.getFullYear() ? { month, day } : { year: date.getFullYear(), month, day };
 }
 
-// 清單的數量（02 C〈清單〉）：還沒做、做過了，做過了的定義和篩選相同
-export function collectionCounts(wishes: { cooked: unknown; done_at?: string | null }[]): { open: number; done: number } {
-  const done = wishes.filter(isWishDone).length;
-  return { open: wishes.length - done, done };
-}
-
-// 數量那一行：是 0 的那一項不寫；都沒有就是空的清單（「還沒有想做」）
-export function collectionCountParts({ open, done }: { open: number; done: number }): ('open' | 'done')[] {
-  return [...(open > 0 ? ['open' as const] : []), ...(done > 0 ? ['done' as const] : [])];
-}
-
-// 封面：前 4 則拼成 2×2；不到 4 則時第一則填滿；空的清單沒有
-export function collectionCovers<T>(wishes: T[]): T[] {
-  return wishes.length >= 4 ? wishes.slice(0, 4) : wishes.slice(0, 1);
+// 封面：最近加入清單的 4 則；同時加進來的照原本的順序（和 my_wish_collections 一樣）
+export function collectionCovers<T extends { id: string }>(
+  wishes: T[],
+  items: { collectionId: string; wishId: string; addedAt: string }[],
+  collectionId: string,
+): T[] {
+  const added = new Map(items.filter((i) => i.collectionId === collectionId).map((i) => [i.wishId, Date.parse(i.addedAt)]));
+  return [...wishes].sort((a, b) => (added.get(b.id) ?? 0) - (added.get(a.id) ?? 0)).slice(0, 4);
 }
 
 // 清單裡的想做：照想做頁的順序（新收進來的在前），只留在這個清單的

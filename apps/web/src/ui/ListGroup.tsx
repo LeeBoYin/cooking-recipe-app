@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../features/shell/Icon.tsx';
 
 // 17 第五節〈分組的列表〉：一張 surface 卡片，每列至少 48px，列之間 divider。
+// 右邊的箭頭要明講 chevron 才出現：頁面上通往下一頁、或點了改目前值的列才用；面板裡的動作選單不用。
 export function ListGroup({ children }: { children: ReactNode }) {
   return <div className="overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">{children}</div>;
 }
@@ -11,6 +12,7 @@ export function ListRow({
   icon,
   value,
   danger,
+  chevron,
   onClick,
   children,
 }: {
@@ -18,6 +20,7 @@ export function ListRow({
   icon?: IconName;
   value?: string;
   danger?: boolean;
+  chevron?: boolean;
   onClick?: () => void;
   children?: ReactNode;
 }) {
@@ -28,7 +31,7 @@ export function ListRow({
       <span className="flex-1">{label}</span>
       {value && <span className="text-caption text-ink-muted">{value}</span>}
       {children}
-      {onClick && !danger && !children && <Icon name="right" size={18} className="text-ink-muted" />}
+      {chevron && <Icon name="right" size={18} className="text-ink-muted" />}
     </>
   );
   return onClick ? (
