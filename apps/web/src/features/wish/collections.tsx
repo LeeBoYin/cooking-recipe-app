@@ -17,13 +17,14 @@ import {
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { Checkbox } from '../../ui/Checkbox.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { InputDialog } from '../../ui/InputDialog.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useWishList, wishAddedText } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { collectionCovers, isWishDone, wishesInCollection } from './model.ts';
+import { checklistRows, collectionCovers, isWishDone, wishesInCollection } from './model.ts';
 
 // 想做的清單（02 C〈清單〉、17 畫面 10、10b～10e）。清單、每個清單放了哪些想做各一份快取；
 // 數量與封面用想做頁同一份想做清單算，做過了的定義和篩選相同。
@@ -186,44 +187,45 @@ export function CollectionNameDialog({
   );
 }
 
-// 新增想做的面板裡的「清單」（17 畫面 3）：有清單時才出現，可以多選，最後一個「＋ 新清單」
-export function CollectionChips({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
+// 新增想做的面板裡的「加入清單」（17 畫面 3）：有清單時才出現，可以多選。一個清單一列勾選框，先露幾個，其他的展開看
+export function CollectionChecklist({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
   const collections = useWishCollections();
   const [creating, setCreating] = useState(false);
+  const [preselected] = useState(selected);
+  const [created, setCreated] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState(false);
   if (!collections.data || collections.data.length === 0) return null;
-  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
-  const chip = 'flex min-h-9 items-center gap-1 rounded-full border border-line px-3 font-[inherit] text-caption';
+  const { rows, hasMore } = checklistRows(collections.data, { preselected, created, expanded });
+  const action = 'flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-caption';
   return (
-    <div role="group" aria-labelledby="wish-collection-chips" className="flex flex-col gap-1">
-      <span id="wish-collection-chips" className="text-caption text-ink-muted">{t('wishCollection.field')}</span>
-      <div className="flex flex-wrap gap-2">
-        {collections.data.map((c) => {
-          const on = selected.includes(c.id);
-          return (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(c.id)}
-              className={`${chip} relative before:absolute before:-inset-y-1 before:inset-x-0 ${on ? 'bg-line font-bold text-ink' : 'bg-transparent text-ink'}`}
-            >
-              {on && <Icon name="check" size={16} />}
-              {c.name}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className={`${chip} relative bg-transparent text-ink-muted before:absolute before:-inset-y-1 before:inset-x-0`}
-        >
+    <div role="group" aria-labelledby="wish-collection-field" className="flex flex-col">
+      <span id="wish-collection-field" className="text-caption text-ink-muted">{t('wishCollection.field')}</span>
+      {rows.map((c) => (
+        <Checkbox
+          key={c.id}
+          label={<span className="block truncate">{c.name}</span>}
+          checked={selected.includes(c.id)}
+          onChange={(on) => onChange(on ? [...selected, c.id] : selected.filter((x) => x !== c.id))}
+        />
+      ))}
+      <div className="flex items-center justify-between">
+        {hasMore && (
+          <button type="button" onClick={() => setExpanded(true)} className={`${action} font-bold text-brand-text`}>
+            {t('wishCollection.expand')}
+            <Icon name="down" size={16} />
+          </button>
+        )}
+        <button type="button" onClick={() => setCreating(true)} className={`${action} text-ink-muted`}>
           {t('wishCollection.newChip')}
         </button>
       </div>
       {creating && (
         <CollectionNameDialog
           entry="wish_panel"
-          onSaved={(id) => onChange([...selected, id])}
+          onSaved={(id) => {
+            setCreated((prev) => [id, ...prev]);
+            onChange([...selected, id]);
+          }}
           onClose={() => setCreating(false)}
         />
       )}

@@ -23,7 +23,7 @@ export function Checkbox({
       >
         <Icon name="check" size={16} />
       </span>
-      <span className="flex flex-col">
+      <span className="flex min-w-0 flex-col">
         <span>{label}</span>
         {hint && <span className="text-small text-ink-muted">{hint}</span>}
       </span>
