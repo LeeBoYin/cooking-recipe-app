@@ -141,7 +141,7 @@
     {
       "id": "follow-06",
       "kind": "follow",
-      "note": "remix：只借了麻油雞的味道，做成素的乾煎菇。字典沒有這道菜（null）。改動只標文字明確寫的：雞換成兩種菇（拆成兩個 add 加一個 remove）、加醬油膏。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "note": "remix：只借了麻油雞的味道，做成素的乾煎菇。字典沒有這道菜（null）。「不用雞肉，改用猴頭菇和杏鮑菇」讀成猴頭菇換掉雞腿（replace）加上杏鮑菇（add）；煮成湯改成煎到焦香＝technique pan-fry；加醬油膏＝add；「米酒照放」不是改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
       "cook": {
         "title": "麻油猴頭菇",
         "body": "吃了阿美的麻油雞想到的。不用雞肉，改用猴頭菇和杏鮑菇，撕小塊，用黑麻油和老薑煎到焦香，米酒照放，最後淋一點醬油膏收乾，沒有湯。"
@@ -166,12 +166,9 @@
         "dishId": null,
         "changes": [
           {
-            "op": "remove",
-            "ingredientId": "chicken-thigh"
-          },
-          {
-            "op": "add",
-            "ingredientId": "lions-mane"
+            "op": "replace",
+            "ingredientId": "lions-mane",
+            "replacesIngredientId": "chicken-thigh"
           },
           {
             "op": "add",
@@ -180,6 +177,10 @@
           {
             "op": "add",
             "ingredientId": "dark-soy-sauce"
+          },
+          {
+            "op": "technique",
+            "techniqueId": "pan-fry"
           }
         ],
         "distance": "remix"
@@ -441,7 +442,7 @@
     {
       "id": "same-08",
       "kind": "same_version",
-      "note": "三項改動：糖減半、牛奶換椰奶、沙拉油換融化奶油。液體和油都換掉，標 major（介於 tweak 和 major 之間，待確認）",
+      "note": "三項改動：糖減半、牛奶換椰奶、沙拉油換融化奶油。做法和主要材料（蛋、麵粉）沒變，標 tweak",
       "cook": {
         "title": "戚風蛋糕",
         "body": "糖減到一半。牛奶換成椰奶，沙拉油換成融化的奶油，香味很不一樣。烤的溫度時間一樣。"
@@ -471,7 +472,7 @@
             "replacesIngredientId": "cooking-oil"
           }
         ],
-        "distance": "major"
+        "distance": "tweak"
       }
     },
     {
@@ -525,21 +526,21 @@
     {
       "id": "ancestor-03",
       "kind": "ancestor_only",
-      "note": "字典沒有的菜（null）：清冰箱的大雜燴；也沒有改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "note": "字典沒有的菜（null）：金桔醃小番茄（台式的醃番茄，不是日式醃漬小菜、也不是醃蘿蔔）；祖先標題提到梅汁，作者沒用，也沒有改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
       "cook": {
-        "title": "清冰箱大亂炒",
-        "body": "把剩下的高麗菜、紅蘿蔔、火腿、半顆洋蔥全部炒在一起，最後加一點蠔油。"
+        "title": "金桔醃小番茄",
+        "body": "小番茄劃十字，汆燙後去皮，用金桔汁、蜂蜜和一點鹽醃一個晚上，冰涼吃。"
       },
       "compare": [],
       "ancestors": [
-        "清冰箱料理｜剩菜也能變大餐"
+        "夏天必做！冰涼梅汁番茄"
       ],
       "hasDish": false,
       "candidates": {
         "dishes": [
-          "vegetable-stir-fry",
-          "egg-fried-rice",
-          "eight-treasure-vegetable"
+          "tsukemono",
+          "pickled-daikon",
+          "smashed-cucumber"
         ]
       },
       "expected": {
