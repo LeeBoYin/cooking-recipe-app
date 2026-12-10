@@ -80,6 +80,26 @@ export function collectionCovers<T extends { id: string }>(
   return [...wishes].sort((a, b) => (added.get(b.id) ?? 0) - (added.get(a.id) ?? 0)).slice(0, 4);
 }
 
+// 新增想做面板的清單勾選：收起時先露幾個
+export const CHECKLIST_MAX = 3;
+
+// 順序：這次新建的（新的在前）、打開面板時就勾好的、其他照原本的順序。勾選不會讓順序跳動。
+// 收起時露 CHECKLIST_MAX 個（勾好的比這多就全露），新建的另外多一列；只藏得掉一個時直接全列
+export function checklistRows<T extends { id: string }>(
+  all: T[],
+  { preselected, created, expanded }: { preselected: string[]; created: string[]; expanded: boolean },
+): { rows: T[]; hasMore: boolean } {
+  const rank = (c: T) => {
+    const made = created.indexOf(c.id);
+    if (made >= 0) return made - created.length;
+    return preselected.includes(c.id) ? 0 : 1;
+  };
+  const ordered = [...all].sort((a, b) => rank(a) - rank(b));
+  const limit = Math.max(CHECKLIST_MAX, preselected.length) + created.length;
+  if (expanded || ordered.length <= limit + 1) return { rows: ordered, hasMore: false };
+  return { rows: ordered.slice(0, limit), hasMore: true };
+}
+
 // 清單裡的想做：照想做頁的順序（新收進來的在前），只留在這個清單的
 export function wishesInCollection<T extends { id: string }>(
   wishes: T[],

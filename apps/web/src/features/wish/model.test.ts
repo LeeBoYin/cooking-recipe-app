@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoAttachUrl, collectionCovers, filterWishes, pastedUrl, sharedUrl, wishDateParts, wishesInCollection } from './model.ts';
+import { autoAttachUrl, checklistRows, collectionCovers, filterWishes, pastedUrl, sharedUrl, wishDateParts, wishesInCollection } from './model.ts';
 
 describe('sharedUrl', () => {
   it('url 欄位是網址就直接用', () => {
@@ -74,5 +74,29 @@ describe('想做的清單', () => {
       { collectionId: 'y', wishId: 'b' },
     ];
     expect(wishesInCollection([w('c'), w('b'), w('a')], items, 'x').map((v) => v.id)).toEqual(['c', 'a']);
+  });
+});
+
+describe('checklistRows', () => {
+  const all = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
+  const ids = (opts: Partial<{ preselected: string[]; created: string[]; expanded: boolean }>, list = all) => {
+    const r = checklistRows(list, { preselected: [], created: [], expanded: false, ...opts });
+    return [r.rows.map((c) => c.id).join(''), r.hasMore];
+  };
+  it('收起時露 3 個', () => {
+    expect(ids({})).toEqual(['abc', true]);
+  });
+  it('只藏得掉一個時直接全列', () => {
+    expect(ids({}, all.slice(0, 4))).toEqual(['abcd', false]);
+    expect(ids({}, all.slice(0, 5))).toEqual(['abc', true]);
+  });
+  it('打開時就勾好的排最前面', () => {
+    expect(ids({ preselected: ['e'] })).toEqual(['eab', true]);
+  });
+  it('新建的排最上面，原本露出的不會被擠掉', () => {
+    expect(ids({ preselected: ['e'], created: ['f'] })).toEqual(['feab', true]);
+  });
+  it('展開後全列，順序不變', () => {
+    expect(ids({ preselected: ['e'], expanded: true })).toEqual(['eabcdf', false]);
   });
 });

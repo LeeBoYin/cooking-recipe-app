@@ -19,7 +19,7 @@ import { AncestorCard } from '../links/AncestorCard.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { CollectionChips, refreshCollections } from './collections.tsx';
+import { CollectionChecklist, refreshCollections } from './collections.tsx';
 import { autoAttachUrl, pastedUrl } from './model.ts';
 
 export const TITLE_MAX = 60;
@@ -269,7 +269,7 @@ export function WishForm({
               />
             )}
           </div>
-          <CollectionChips selected={collections} onChange={setCollections} />
+          <CollectionChecklist selected={collections} onChange={setCollections} />
           <MultilineInput
             label={t('wish.note.labelPrivate')}
             value={note}
