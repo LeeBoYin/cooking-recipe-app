@@ -1,0 +1,802 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "follow-01",
+      "kind": "follow",
+      "note": "三項明確的改動：麻油減半＝less、九層塔多抓＝more、加辣椒＝add",
+      "cook": {
+        "title": "媽媽的三杯雞",
+        "body": "照阿美的做法，但麻油減半，家裡的人怕太油。起鍋前多抓一大把九層塔，另外丟了兩根辣椒，微辣剛好。"
+      },
+      "compare": [
+        {
+          "title": "三杯雞",
+          "body": "雞腿肉切塊。麻油煸薑片到捲起來，放蒜頭爆香，下雞肉炒到變色，加醬油、米酒、麻油各半杯，加蓋燜 10 分鐘，收汁後放九層塔拌一下。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "three-cup-chicken",
+        "changes": [
+          {
+            "op": "less",
+            "ingredientId": "sesame-oil"
+          },
+          {
+            "op": "more",
+            "ingredientId": "thai-basil"
+          },
+          {
+            "op": "add",
+            "ingredientId": "chili-pepper"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "follow-02",
+      "kind": "follow",
+      "note": "抓憑空多出：份量換一種說法（一小匙＝約 5 公克、2 顆＝兩顆）但實際一樣，沒有改動",
+      "cook": {
+        "title": "番茄炒蛋",
+        "body": "照你的份量做：番茄兩顆、蛋三顆，糖大約 5 公克，鹽一點點。很下飯，小孩吃了兩碗。"
+      },
+      "compare": [
+        {
+          "title": "番茄炒蛋",
+          "body": "番茄 2 顆切塊，蛋 3 顆打散。蛋先炒到半熟盛起，番茄炒出汁，加糖一小匙、鹽少許，蛋倒回去拌勻。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "tomato-egg",
+        "changes": [],
+        "distance": "same"
+      }
+    },
+    {
+      "id": "follow-03",
+      "kind": "follow",
+      "note": "來源沒寫做法（body 是空的）：比不出改動，作者也沒說改了什麼。distance 標 null 待確認：提示詞目前沒規定來源沒有文字時要填什麼",
+      "cook": {
+        "title": "我的滷肉飯",
+        "body": "五花肉切小丁，紅蔥頭炒到酥，加醬油、冰糖、米酒和水，小火滷一個半小時。"
+      },
+      "compare": [
+        {
+          "title": "滷肉飯",
+          "body": ""
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "lu-rou-fan",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "follow-04",
+      "kind": "follow",
+      "note": "major：湯底從豆瓣紅燒改成番茄為主。不放豆瓣醬＝remove、番茄多放＝more。一道菜是番茄牛肉麵，不是候選裡也會出現的紅燒牛肉麵",
+      "cook": {
+        "title": "番茄牛肉麵",
+        "body": "參考阿傑的紅燒牛肉麵，但我不放豆瓣醬，番茄多放三顆，湯底以番茄為主，不辣，小孩也能喝。牛腩一樣燉兩小時。"
+      },
+      "compare": [
+        {
+          "title": "紅燒牛肉麵",
+          "body": "牛腩切塊汆燙。豆瓣醬炒香，加洋蔥、番茄一顆、八角、醬油、米酒和水，小火燉兩小時，煮麵加青菜。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "tomato-beef-noodle",
+        "changes": [
+          {
+            "op": "remove",
+            "ingredientId": "doubanjiang"
+          },
+          {
+            "op": "more",
+            "ingredientId": "tomato"
+          }
+        ],
+        "distance": "major"
+      }
+    },
+    {
+      "id": "follow-05",
+      "kind": "follow",
+      "note": "改用氣炸鍋：照 cases.example.json 的慣例只標廚具（equipment），不另外標手法 air-fry（待確認這個慣例）",
+      "cook": {
+        "title": "氣炸豬排",
+        "body": "不想開油鍋，改用氣炸鍋 200 度 12 分鐘，中間翻面，表面噴一點油。裹粉的步驟一樣。"
+      },
+      "compare": [
+        {
+          "title": "炸豬排",
+          "body": "豬排肉拍薄、斷筋，撒鹽和胡椒，依序沾麵粉、蛋液、麵包粉，170 度油炸到金黃。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "tonkatsu",
+        "changes": [
+          {
+            "op": "equipment",
+            "equipmentTypeId": "air-fryer"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "follow-06",
+      "kind": "follow",
+      "note": "remix：只借了麻油雞的味道，做成素的乾煎菇。字典沒有這道菜（null）。「不用雞肉，改用猴頭菇和杏鮑菇」讀成猴頭菇換掉雞腿（replace）加上杏鮑菇（add）；煮成湯改成煎到焦香＝technique pan-fry；加醬油膏＝add；「米酒照放」不是改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "cook": {
+        "title": "麻油猴頭菇",
+        "body": "吃了阿美的麻油雞想到的。不用雞肉，改用猴頭菇和杏鮑菇，撕小塊，用黑麻油和老薑煎到焦香，米酒照放，最後淋一點醬油膏收乾，沒有湯。"
+      },
+      "compare": [
+        {
+          "title": "麻油雞",
+          "body": "老薑切片用黑麻油小火煸乾，雞腿剁塊下去炒到半熟，倒一整瓶米酒，煮滾後轉小火 20 分鐘。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "sesame-oil-chicken",
+          "three-cup-king-oyster",
+          "stir-fried-king-oyster",
+          "chicken-mushroom-soup"
+        ]
+      },
+      "expected": {
+        "dishId": null,
+        "changes": [
+          {
+            "op": "replace",
+            "ingredientId": "lions-mane",
+            "replacesIngredientId": "chicken-thigh"
+          },
+          {
+            "op": "add",
+            "ingredientId": "king-oyster-mushroom"
+          },
+          {
+            "op": "add",
+            "ingredientId": "dark-soy-sauce"
+          },
+          {
+            "op": "technique",
+            "techniqueId": "pan-fry"
+          }
+        ],
+        "distance": "remix"
+      }
+    },
+    {
+      "id": "follow-07",
+      "kind": "follow",
+      "note": "否定句：芝麻「想加但沒加」不是改動。豬油換奶油＝replace（ingredientId 是新的 butter）",
+      "cook": {
+        "title": "蔥油餅",
+        "body": "照著做，這次豬油換成奶油，香很多。本來想撒一點芝麻，後來還是沒有加。"
+      },
+      "compare": [
+        {
+          "title": "蔥油餅",
+          "body": "麵粉加熱水揉成團，醒 30 分鐘。擀開抹豬油、撒鹽和蔥花，捲起來盤成圈再擀平，小火煎到兩面金黃。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "scallion-pancake",
+        "changes": [
+          {
+            "op": "replace",
+            "ingredientId": "butter",
+            "replacesIngredientId": "lard"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "follow-08",
+      "kind": "follow",
+      "note": "兩個比較對象（接著做的那一筆，加上收下的改法）：加蘋果泥、咖哩塊少一塊、加蜂蜜",
+      "cook": {
+        "title": "週末咖哩飯",
+        "body": "照第一份的做法，再加上第二份說的蘋果泥。咖哩塊少放一塊，改加一小匙蜂蜜，甜味比較柔。"
+      },
+      "compare": [
+        {
+          "title": "咖哩飯",
+          "body": "洋蔥炒到焦糖色，加雞腿肉、紅蘿蔔、馬鈴薯拌炒，加水煮 20 分鐘，關火放咖哩塊四塊，再小火煮到濃稠。"
+        },
+        {
+          "title": "咖哩飯",
+          "body": "我的小撇步：磨半顆蘋果進去，會比較順口。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "japanese-curry-rice",
+        "changes": [
+          {
+            "op": "add",
+            "ingredientId": "apple"
+          },
+          {
+            "op": "less",
+            "ingredientId": "curry-roux"
+          },
+          {
+            "op": "add",
+            "ingredientId": "honey"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-01",
+      "kind": "same_version",
+      "note": "抓憑空多出：做法一樣，米粉泡太久是意外、「下次少泡五分鐘」是之後的打算，都不算這一次的改動",
+      "cook": {
+        "title": "炒米粉",
+        "body": "今天又炒了一次，做法一樣。米粉這次泡太久有點糊，下次少泡五分鐘。"
+      },
+      "compare": [
+        {
+          "title": "炒米粉",
+          "body": "米粉泡冷水 15 分鐘。紅蔥頭、蝦米、香菇、豬肉絲炒香，加高麗菜和紅蘿蔔絲，醬油、白胡椒調味，加一點水，放米粉拌炒到收乾。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [],
+        "distance": "same"
+      }
+    },
+    {
+      "id": "same-02",
+      "kind": "same_version",
+      "note": "冰糖少一點要標 rock-sugar，不是 sugar（「糖」也會出現在候選）；加滷蛋＝add egg",
+      "cook": {
+        "title": "滷肉飯",
+        "body": "冰糖這次少放一點，比較不膩。最後丟了五顆水煮蛋一起滷。"
+      },
+      "compare": [
+        {
+          "title": "滷肉飯",
+          "body": "五花肉切條，紅蔥頭炒香，加醬油、冰糖、米酒和水，小火滷一小時。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "less",
+            "ingredientId": "rock-sugar"
+          },
+          {
+            "op": "add",
+            "ingredientId": "egg"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-03",
+      "kind": "same_version",
+      "note": "鑄鐵鍋改電鍋：只標新的廚具。來源裡的「鑄鐵鍋」只是根據，不另外標",
+      "cook": {
+        "title": "咖哩牛肉",
+        "body": "沒時間顧爐火，改用電鍋，外鍋兩杯水跳兩次，其他都一樣。"
+      },
+      "compare": [
+        {
+          "title": "咖哩牛肉",
+          "body": "牛腩切塊，和洋蔥、紅蘿蔔一起放進鑄鐵鍋，小火燉兩小時，最後加咖哩塊。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "equipment",
+            "equipmentTypeId": "tatung-rice-cooker"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-04",
+      "kind": "same_version",
+      "note": "水煮改舒肥：手法的改動。文字沒寫用什麼機器，所以不標廚具",
+      "cook": {
+        "title": "蒜泥白肉",
+        "body": "這次改用舒肥，63 度 3 小時，肉嫩很多。醬汁一樣。"
+      },
+      "compare": [
+        {
+          "title": "蒜泥白肉",
+          "body": "五花肉整塊水煮 30 分鐘，泡冰水後切薄片，淋蒜泥、醬油膏和一點糖調的醬。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "technique",
+            "techniqueId": "sous-vide"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-05",
+      "kind": "same_version",
+      "note": "雞腿換雞胸＝replace；乾辣椒少一半要標 dried-chili，不是 chili-pepper；花生照放不算",
+      "cook": {
+        "title": "宮保雞丁",
+        "body": "雞腿換成雞胸肉，先抓一點太白粉比較不柴。乾辣椒少放一半，花生照放。"
+      },
+      "compare": [
+        {
+          "title": "宮保雞丁",
+          "body": "雞腿肉切丁，用醬油、太白粉抓醃。乾辣椒、花椒小火炒香，下雞丁炒熟，加醬油、糖、烏醋調的醬汁，最後拌花生。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "replace",
+            "ingredientId": "chicken-breast",
+            "replacesIngredientId": "chicken-thigh"
+          },
+          {
+            "op": "less",
+            "ingredientId": "dried-chili"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-06",
+      "kind": "same_version",
+      "note": "抓憑空多出：只是寫法不同（嫩豆腐／豆腐（嫩的）、100g／一百克、豆瓣醬／辣豆瓣醬、花椒粉／花椒），沒有改動",
+      "cook": {
+        "title": "麻婆豆腐",
+        "body": "豆腐一盒（嫩的），絞肉大約一百克，辣豆瓣醬 1 大匙，蒜、花椒，起鍋撒蔥。"
+      },
+      "compare": [
+        {
+          "title": "麻婆豆腐",
+          "body": "嫩豆腐一盒切塊。豬絞肉 100g 炒散，加豆瓣醬一大匙、蒜末炒香，加水和豆腐煮 5 分鐘，勾芡，撒花椒粉和蔥花。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [],
+        "distance": "same"
+      }
+    },
+    {
+      "id": "same-07",
+      "kind": "same_version",
+      "note": "版本還沒有一道菜：要認出鹹粥。加蛤蜊＝add、芹菜少放＝less",
+      "cook": {
+        "title": "阿嬤的鹹粥",
+        "body": "一樣的做法，這次多加了一盒蛤蜊，芹菜少放一點，小孩不愛。"
+      },
+      "compare": [
+        {
+          "title": "阿嬤的鹹粥",
+          "body": "白米洗好。紅蔥頭、蝦米、香菇、豬肉絲炒香，加水和米煮成粥，起鍋前撒芹菜末和白胡椒。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "salty-congee",
+        "changes": [
+          {
+            "op": "add",
+            "ingredientId": "clam"
+          },
+          {
+            "op": "less",
+            "ingredientId": "celery"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "same-08",
+      "kind": "same_version",
+      "note": "三項改動：糖減半、牛奶換椰奶、沙拉油換融化奶油。做法和主要材料（蛋、麵粉）沒變，標 tweak",
+      "cook": {
+        "title": "戚風蛋糕",
+        "body": "糖減到一半。牛奶換成椰奶，沙拉油換成融化的奶油，香味很不一樣。烤的溫度時間一樣。"
+      },
+      "compare": [
+        {
+          "title": "戚風蛋糕",
+          "body": "蛋黃加沙拉油、牛奶、低筋麵粉拌勻。蛋白分三次加糖打發，和蛋黃糊拌勻，烤箱 170 度 50 分鐘，倒扣放涼。"
+        }
+      ],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "less",
+            "ingredientId": "sugar"
+          },
+          {
+            "op": "replace",
+            "ingredientId": "coconut-milk",
+            "replacesIngredientId": "milk"
+          },
+          {
+            "op": "replace",
+            "ingredientId": "butter",
+            "replacesIngredientId": "cooking-oil"
+          }
+        ],
+        "distance": "tweak"
+      }
+    },
+    {
+      "id": "ancestor-01",
+      "kind": "ancestor_only",
+      "note": "作者自己說的改動：沒放八角＝remove、冰糖用二砂代替＝replace（二砂是 brown-sugar 的別名）",
+      "cook": {
+        "title": "滷肉飯",
+        "body": "跟著影片做，但家裡沒有八角就沒放，冰糖用二砂代替。顏色比較深一點。"
+      },
+      "compare": [],
+      "ancestors": [
+        "零失敗滷肉飯！加冰糖跟八角更香"
+      ],
+      "hasDish": false,
+      "expected": {
+        "dishId": "lu-rou-fan",
+        "changes": [
+          {
+            "op": "remove",
+            "ingredientId": "star-anise"
+          },
+          {
+            "op": "replace",
+            "ingredientId": "brown-sugar",
+            "replacesIngredientId": "rock-sugar"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-02",
+      "kind": "ancestor_only",
+      "note": "抓憑空多出：祖先標題提到九層塔，但作者沒寫有沒有放，不能從標題推測改動",
+      "cook": {
+        "title": "三杯杏鮑菇",
+        "body": "杏鮑菇切滾刀塊，先乾煎到上色，再加麻油、薑片、醬油、米酒，收汁。"
+      },
+      "compare": [],
+      "ancestors": [
+        "三杯的靈魂：九層塔要最後放！超簡單家常菜"
+      ],
+      "hasDish": false,
+      "expected": {
+        "dishId": "three-cup-king-oyster",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-03",
+      "kind": "ancestor_only",
+      "note": "字典沒有的菜（null）：金桔醃小番茄（台式的醃番茄，不是日式醃漬小菜、也不是醃蘿蔔）；祖先標題提到梅汁，作者沒用，也沒有改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "cook": {
+        "title": "金桔醃小番茄",
+        "body": "小番茄劃十字，汆燙後去皮，用金桔汁、蜂蜜和一點鹽醃一個晚上，冰涼吃。"
+      },
+      "compare": [],
+      "ancestors": [
+        "夏天必做！冰涼梅汁番茄"
+      ],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "tsukemono",
+          "pickled-daikon",
+          "smashed-cucumber"
+        ]
+      },
+      "expected": {
+        "dishId": null,
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-04",
+      "kind": "ancestor_only",
+      "note": "豬五花換牛肉片＝replace（「豬五花」是 pork-belly 的別名）；泡菜少放＝less kimchi（「泡菜」不是別名，名稱「韓式泡菜」在文字裡）",
+      "cook": {
+        "title": "韓式泡菜鍋",
+        "body": "影片用豬五花，我換成牛肉片。韓式泡菜少放一點，因為小孩也要吃。豆腐、洋蔥照放。"
+      },
+      "compare": [],
+      "ancestors": [
+        "韓國媽媽教你道地泡菜鍋"
+      ],
+      "hasDish": false,
+      "expected": {
+        "dishId": "kimchi-jjigae",
+        "changes": [
+          {
+            "op": "replace",
+            "ingredientId": "beef-slices",
+            "replacesIngredientId": "pork-belly"
+          },
+          {
+            "op": "less",
+            "ingredientId": "kimchi"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-05",
+      "kind": "ancestor_only",
+      "note": "加了豆腐＝add tofu。一道菜是日式漢堡排，不是候選裡可能出現的豆腐漢堡排（豆腐只是加進去的一樣料）",
+      "cook": {
+        "title": "日式漢堡排",
+        "body": "照影片，牛豬混絞，加洋蔥末、麵包粉、牛奶、蛋。我另外加了半塊豆腐，口感比較軟嫩。"
+      },
+      "compare": [],
+      "ancestors": [
+        "超多汁的日式漢堡排做法"
+      ],
+      "hasDish": false,
+      "expected": {
+        "dishId": "hamburg-steak",
+        "changes": [
+          {
+            "op": "add",
+            "ingredientId": "tofu"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-06",
+      "kind": "ancestor_only",
+      "note": "字典沒有的菜（null；字典有蛋塔，不是同一道）。糖減三分之一＝less sugar。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "cook": {
+        "title": "檸檬塔",
+        "body": "塔皮用低筋麵粉、奶油、糖粉，檸檬餡用檸檬汁、蛋、糖、奶油。影片的糖量我減了三分之一，原本太甜。"
+      },
+      "compare": [],
+      "ancestors": [
+        "法式檸檬塔 免模具版"
+      ],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "egg-tart",
+          "lemon-chicken",
+          "lemon-aiyu"
+        ]
+      },
+      "expected": {
+        "dishId": null,
+        "changes": [
+          {
+            "op": "less",
+            "ingredientId": "sugar"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "ancestor-07",
+      "kind": "ancestor_only",
+      "note": "沒有用全酒、加了一半的水＝less rice-wine（水不在字典，不標）",
+      "cook": {
+        "title": "麻油雞",
+        "body": "老薑煸到捲曲，雞腿肉、黑麻油、米酒。我不是坐月子，米酒只放一半，另一半用水，比較不會醉。"
+      },
+      "compare": [],
+      "ancestors": [
+        "月子餐麻油雞 全酒不加水"
+      ],
+      "hasDish": false,
+      "expected": {
+        "dishId": "sesame-oil-chicken",
+        "changes": [
+          {
+            "op": "less",
+            "ingredientId": "rice-wine"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-01",
+      "kind": "solo",
+      "note": "抓憑空多出：「下次醬油要多一點」是之後的打算，不是這一次的改動",
+      "cook": {
+        "title": "第一次挑戰紅燒牛肉麵",
+        "body": "牛腩汆燙，豆瓣醬炒香，加番茄、洋蔥、八角、醬油、米酒燉兩個半小時。湯頭偏甜，下次醬油要多一點。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "beef-noodle-soup",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-02",
+      "kind": "solo",
+      "note": "沒有來源，但作者自己說「平常雞胸、這次雞腿」＝replace",
+      "cook": {
+        "title": "親子丼",
+        "body": "平常都用雞胸肉，這次用雞腿肉，嫩很多。洋蔥、柴魚高湯、醬油、味醂煮滾，蛋液分兩次下，半熟就關火。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "oyakodon",
+        "changes": [
+          {
+            "op": "replace",
+            "ingredientId": "chicken-thigh",
+            "replacesIngredientId": "chicken-breast"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-03",
+      "kind": "solo",
+      "note": "字典沒有的菜（null；不是酪梨吐司或其他單一一道菜），沒有改動。一道菜的候選固定放幾道很像但不對的菜（正式環境用相似度挑，一定會有候選）",
+      "cook": {
+        "title": "週日早午餐拼盤",
+        "body": "烤兩片吐司，炒蛋、煎培根，配半顆酪梨和小番茄，一杯熱咖啡。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "avocado-toast",
+          "bacon-eggs",
+          "thick-toast"
+        ]
+      },
+      "expected": {
+        "dishId": null,
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-04",
+      "kind": "solo",
+      "note": "版本已經有一道菜，不評一道菜。作者說「第一次加蔥花，平常不放」＝add scallion；起鍋滴香油沒說是改動，不標",
+      "cook": {
+        "title": "薑絲蛤蜊湯",
+        "body": "薑絲煮滾，下蛤蜊，開口就加一點米酒關火。這次第一次加了蔥花，平常不放。起鍋前滴幾滴香油。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": true,
+      "expected": {
+        "changes": [
+          {
+            "op": "add",
+            "ingredientId": "scallion"
+          }
+        ],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-05",
+      "kind": "solo",
+      "note": "否定句：「聽說用太白粉比較脆，但我還是用地瓜粉」沒有改動",
+      "cook": {
+        "title": "鹽酥雞",
+        "body": "雞胸肉切塊，醬油、五香粉、蒜泥醃半小時，沾地瓜粉炸兩次。聽說用太白粉比較脆，但我還是用地瓜粉。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "salt-crispy-chicken",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-06",
+      "kind": "solo",
+      "note": "只寫了心得、沒寫做法：認出一道菜就好，沒有改動",
+      "cook": {
+        "title": "蔥爆牛肉",
+        "body": "超下飯，一下就吃光了！"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "scallion-beef",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-07",
+      "kind": "solo",
+      "note": "作者說「這次沒放糖」＝remove sugar；「醬油膏多一點」沒說和平常比，是描述不是改動（容易混淆，待確認）",
+      "cook": {
+        "title": "菜脯蛋",
+        "body": "菜脯先泡水去鹹，乾炒到香，和蔥花一起拌進蛋液，煎到兩面金黃。這次沒放糖，菜脯本身就夠甜了。吃的時候淋醬油膏，多一點比較好吃。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "expected": {
+        "dishId": "cai-pu-egg",
+        "changes": [
+          {
+            "op": "remove",
+            "ingredientId": "sugar"
+          }
+        ],
+        "distance": null
+      }
+    }
+  ]
+}
