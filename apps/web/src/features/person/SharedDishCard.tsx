@@ -48,6 +48,8 @@ function Card(props: CardProps) {
 
 const itemPath = (item: SharedItem) => (item.cookId ? `/cook/${item.cookId}` : `/post/${item.wishId}`);
 const day = (item: SharedItem) => dateText(new Date(item.at));
+// 做過的那一邊沒有縮圖時：只標成做過了的是想做，用想做圖示；紀錄用鍋子
+const doneIcon = (item: SharedItem): IconName => (item.markedOnly ? 'bulb' : 'pot');
 
 function DishName({ dish }: { dish: SharedDish }) {
   return (
@@ -112,7 +114,7 @@ function BothCooked({ dish, name, urls }: CardProps) {
       <div className="grid grid-cols-2 items-start gap-2">
         {sides.map(({ item, marked, by }, i) => (
           <Link key={i} to={itemPath(item)} className="flex min-w-0 flex-col gap-1 no-underline">
-            <Thumb item={item} urls={urls} icon="pot" className="aspect-square w-full rounded-card" />
+            <Thumb item={item} urls={urls} icon={doneIcon(item)} className="aspect-square w-full rounded-card" />
             <b className={TITLE}>{item.markedOnly ? marked : by}</b>
             {item.excerpt && <span className={`line-clamp-2 ${MUTED}`}>{item.excerpt}</span>}
           </Link>
@@ -166,7 +168,7 @@ function TheyCooked({ dish, name, urls }: CardProps) {
     <>
       <div className="flex items-start gap-3">
         <Link to={itemPath(theirs)} aria-label={t('person.us.theirs', { name, dish: dish.name })} className="block shrink-0 no-underline">
-          <Thumb item={theirs} urls={urls} icon="pot" className="size-28 rounded-card" />
+          <Thumb item={theirs} urls={urls} icon={doneIcon(theirs)} className="size-28 rounded-card" />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <DishName dish={dish} />

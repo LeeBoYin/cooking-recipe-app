@@ -41,8 +41,9 @@ function Group({ userId, group }: { userId: string; group: (typeof SHARED_GROUPS
       </SubPage>
     );
   }
+  // 標題帶朋友的暱稱，看得出是和誰；暱稱還沒讀到時先只給讀屏軟體
   return (
-    <SubPage title={t(group.title)}>
+    <SubPage title={person.data ? t(group.pageTitle, { name: person.data.displayName }) : undefined} srTitle={t(group.title)}>
       <p className="m-0 pb-3 text-tab text-ink-muted">{t(group.hint)}</p>
       {!person.data || !items ? (
         person.isError || dishes.isError ? (
