@@ -1176,6 +1176,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"mutual_friends_preview":
+{ Args: { "p_user_id": string }; Returns: {
+              "more_mutuals": boolean,"mutual_names": (string)[]
+            }[]
+                           },
 "my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_user_id": string,"created_at": string,"display_name": string

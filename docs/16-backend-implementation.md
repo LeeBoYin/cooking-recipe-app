@@ -253,6 +253,7 @@
 | `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；至少 2 位共同好友才列；依共同好友數排序（人數不回傳）。對方 `suggest_me` 關掉就不列；呼叫的人 `show_suggestions` 關掉時回空。排除規則見 05 `FriendSuggestionDismissal` |
 | `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；對方 `suggest_me` 關掉時同樣回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
 | `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
+| `mutual_friends_preview` | 已登入的人 | 個人小卡的「阿美、阿華的朋友」：最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多，畫面寫「等人」，不給人數）。停用的、和任一方有封鎖的共同好友不列。只對朋友的朋友回：好友、自己、彼此有封鎖、對方帳號停用、沒有可以列的人都回零列 |
 | `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
 | `person_dishes` | 好友 | 朋友的頁面「做過的」：和 `my_dishes` 同一種分組與欄位，但只算這個人已發佈、沒刪除、呼叫者 `can_view_cook` 的紀錄；封面是標星那一筆（看不到時用看得到的最近一筆）。不是好友回零列 |
 | `person_wishes` | 好友 | 朋友的頁面「想做」：這個人分享到動態、看得到的想做一頁（游標同上，欄位和 `feed_page` 的 `wish` 相同，互動另外用 `post_social`、`wish_companions`）。不分享的想做、清單不回。不是好友回零列 |
