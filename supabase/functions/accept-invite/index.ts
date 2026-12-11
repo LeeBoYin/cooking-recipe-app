@@ -1,7 +1,8 @@
 // accept-invite（16 第六節）。不開 JWT 驗證：呼叫的人還沒有帳號，憑邀請連結的 token 或 6 碼邀請碼。
 // 註冊本身不在這裡：Google 登入後由 App 呼叫資料庫的 complete_google_signup，憑連結的 token 認領邀請。
 // 動作（body.action）：
-// - open：打開邀請連結時產生 6 碼邀請碼（1 小時內有效，只存雜湊，重新產生時舊的作廢），一起回邀請者的暱稱。
+// - open：打開邀請連結時產生 6 碼邀請碼（1 小時內有效，只存雜湊，重新產生時舊的作廢），一起回邀請者精簡預覽。
+// - og：連結預覽卡片用（Netlify Edge Function），唯讀驗證 token 並只回邀請者暱稱，不寫入資料、不簽照片網址。
 // - redeem_code：從主畫面打開 App 時，用邀請碼換回邀請連結的 token（資料庫存連結本身，直接還原本的 token；
 //   邀請碼用掉）；同一個來源錯 5 次暫停 15 分鐘。
 // 回應與紀錄不含邀請碼的原始值以外的敏感資料；token 只在 redeem_code 的回應裡出現。
@@ -140,6 +141,19 @@ async function open(client: Db, raw: unknown): Promise<Response> {
   return json({ error: 'server_error' }, 500);
 }
 
+async function og(client: Db, raw: unknown): Promise<Response> {
+  const parsed = parseOpenBody(raw);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+  const { data: invite, error: lookupError } = await lookupByToken(client, parsed.token);
+  if (lookupError) {
+    console.error('accept-invite: og lookup failed', lookupError.code);
+    return json({ error: 'server_error' }, 500);
+  }
+  const problem = checkInviteState(invite, new Date());
+  if (problem || !invite) return json({ error: problem ?? 'invalid_invite' }, 400);
+  return json({ ok: true, inviterName: await inviterName(client, invite.id) });
+}
+
 async function redeemCode(client: Db, req: Request, raw: unknown): Promise<Response> {
   const parsed = parseRedeemBody(raw);
   if (!parsed.ok) return json({ error: parsed.error }, 400);
@@ -166,6 +180,8 @@ Deno.serve(async (req) => {
   switch (parseAction(raw)) {
     case 'open':
       return await open(client, raw);
+    case 'og':
+      return await og(client, raw);
     case 'redeem_code':
       return await redeemCode(client, req, raw);
     default:

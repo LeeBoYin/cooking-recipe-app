@@ -27,8 +27,9 @@ Deno.test('hashToken 是小寫十六進位的 SHA-256', async () => {
   assertEquals(await hashToken('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 });
 
-Deno.test('parseAction：只有 open 與 redeem_code', () => {
+Deno.test('parseAction：只有 open、og 與 redeem_code', () => {
   assertEquals(parseAction({ action: 'open' }), 'open');
+  assertEquals(parseAction({ action: 'og' }), 'og');
   assertEquals(parseAction({ action: 'redeem_code' }), 'redeem_code');
   assertEquals(parseAction({ action: 'signup' }), null);
   assertEquals(parseAction({ action: 'reset_password' }), null);

@@ -18,14 +18,14 @@ export interface InviteRow {
   expires_at: string;
 }
 
-// ---- 動作：open（打開邀請連結）、redeem_code（兌換邀請碼）----
+// ---- 動作：open（打開邀請連結）、redeem_code（兌換邀請碼）、og（預覽卡片唯讀查邀請者暱稱）----
 
-export type Action = 'open' | 'redeem_code';
+export type Action = 'open' | 'redeem_code' | 'og';
 
 export function parseAction(body: unknown): Action | null {
   if (typeof body !== 'object' || body === null) return null;
   const a = (body as Record<string, unknown>).action;
-  return a === 'open' || a === 'redeem_code' ? a : null;
+  return a === 'open' || a === 'redeem_code' || a === 'og' ? a : null;
 }
 
 // 去掉容易看錯的 0/O、1/I/L
