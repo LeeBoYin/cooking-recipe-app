@@ -9,7 +9,7 @@ import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
 import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
-import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
+import { listWishes, loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -25,6 +25,7 @@ import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from '../wish/SourceCookCard.tsx';
 import { WishCompanionLines } from '../wish/WishCompanions.tsx';
+import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
@@ -141,6 +142,10 @@ function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boo
   const self = useSession()?.user.id === item.authorId;
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [share, setShare] = useState(false);
+  const queryClient = useQueryClient();
+  // 現在有沒有分享要看本體：取消分享的想做，單一動態頁上卡片還在
+  const mine = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes(), enabled: self && (menu || share) }).data?.find((w) => w.id === item.postId);
   // 來源是自己的紀錄時，也想做的人就是想做我做過的菜，不顯示「我也想做」
   const sourceCookId = item.ancestor ? null : item.sourceCookId;
   const sourceRef = useWishSourceRef(sourceCookId);
@@ -196,7 +201,18 @@ function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boo
         <WishMenuSheet
           wishId={item.postId}
           onEdit={() => setEdit(true)}
+          onShare={mine && !mine.shared_to_feed ? () => setShare(true) : undefined}
           onClose={() => setMenu(false)}
+        />
+      )}
+      {share && mine && (
+        <WishShareSheet
+          wish={mine}
+          onClose={() => {
+            setShare(false);
+            // 分享時可能改了動態的話，卡片要重讀
+            void queryClient.invalidateQueries({ queryKey: ['post-card'] });
+          }}
         />
       )}
       {edit && <WishTextSheet wishId={item.postId} initial={item.shareText ?? ''} onClose={() => setEdit(false)} />}
@@ -257,7 +273,8 @@ function useWishFeedRefresh() {
   };
 }
 
-function WishMenuSheet({ wishId, onEdit, onClose }: { wishId: string; onEdit: () => void; onClose: () => void }) {
+// onShare 有值＝這則現在沒有分享：「不分享了」換成「分享到動態」
+function WishMenuSheet({ wishId, onEdit, onShare, onClose }: { wishId: string; onEdit: () => void; onShare?: () => void; onClose: () => void }) {
   const toast = useToast();
   const refresh = useWishFeedRefresh();
   const unshare = useMutation({
@@ -273,12 +290,16 @@ function WishMenuSheet({ wishId, onEdit, onClose }: { wishId: string; onEdit: ()
       {(close) => (
         <ListGroup>
           <ListRow icon="edit" label={t('feed.wish.editText')} onClick={() => { if (unshare.isPending) return; close(); onEdit(); }} />
-          <ListRow
-            danger
-            icon="close"
-            label={t('feed.wish.unshare')}
-            onClick={() => { if (!unshare.isPending) unshare.mutate(undefined, { onSuccess: close }); }}
-          />
+          {onShare ? (
+            <ListRow icon="share" label={t('wish.shareAction')} onClick={() => { close(); onShare(); }} />
+          ) : (
+            <ListRow
+              danger
+              icon="close"
+              label={t('feed.wish.unshare')}
+              onClick={() => { if (!unshare.isPending) unshare.mutate(undefined, { onSuccess: close }); }}
+            />
+          )}
         </ListGroup>
       )}
     </Sheet>
