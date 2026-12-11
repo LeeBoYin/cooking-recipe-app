@@ -256,7 +256,7 @@ function AlsoWishButton({ item }: { item: FeedWishItem }) {
 }
 
 // 從紀錄收進來的來源（朋友的或自己的）；讀不到那筆紀錄（看不到、已刪除）時是 undefined，不顯示小卡
-function useWishSourceRef(cookId: string | null | undefined) {
+export function useWishSourceRef(cookId: string | null | undefined) {
   return useQuery({
     queryKey: ['wish-source-cook', cookId],
     queryFn: () => loadWishSourceRef(cookId as string),

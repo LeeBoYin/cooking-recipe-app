@@ -14,15 +14,17 @@ const KIND_LABEL = {
 } as const;
 
 // 17〈祖先卡片（連結卡片）〉：透明底、1px line 外框；左邊 72×54 縮圖，右邊標題、「網站名稱・類型」。
-// 動態、想做清單、紀錄頁都用這一種
+// 動態、想做清單、紀錄頁都用這一種。large：縮圖撐滿卡片寬 16:9、字在下面（17 畫面 11c「你們都想做」收同一個網址時）
 // YouTube 平常只顯示縮圖，點了才在 App 裡載入播放器（youtube-nocookie.com）；
 // 作者關掉嵌入、其他平台都是連結卡片，點了開原本的網頁或 App。外部連結一律 noopener noreferrer。
 export function AncestorCard({
   ancestor,
   reference = false,
+  large = false,
 }: {
   ancestor: Ancestor;
   reference?: boolean;
+  large?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
   const embedUrl = ancestor.embeddable && ancestor.kind === 'video' ? youtubeEmbedUrl(ancestor.key) : null;
@@ -57,15 +59,16 @@ export function AncestorCard({
       </div>
     );
   }
-  const box = `flex w-full gap-3 p-2 text-left no-underline ${frame}`;
-  const thumbBox = 'relative block h-[54px] w-[72px] shrink-0 overflow-hidden rounded-thumb bg-surface-2';
+  const box = `flex w-full ${large ? 'flex-col' : 'gap-3 p-2'} text-left no-underline ${frame}`;
+  const thumbBox = `relative block overflow-hidden bg-surface-2 ${large ? 'aspect-video w-full' : 'h-[54px] w-[72px] shrink-0 rounded-thumb'}`;
+  const textLink = `flex min-w-0 no-underline ${large ? 'p-2' : 'flex-1'}`;
   if (embedUrl) {
     return (
       <div className={box}>
         <button type="button" onClick={() => setPlaying(true)} aria-label={t('link.play')} className={`${thumbBox} border-0 p-0`}>
           <Thumb ancestor={ancestor} />
         </button>
-        <a {...linkProps} className="flex min-w-0 flex-1 no-underline">{text}</a>
+        <a {...linkProps} className={textLink}>{text}</a>
       </div>
     );
   }
@@ -74,7 +77,7 @@ export function AncestorCard({
       <span className={thumbBox}>
         <Thumb ancestor={ancestor} />
       </span>
-      {text}
+      {large ? <span className="flex min-w-0 p-2">{text}</span> : text}
     </a>
   );
 }

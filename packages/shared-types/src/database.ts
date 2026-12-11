@@ -1485,8 +1485,8 @@ isOneToOne: false
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_user_id": string }; Returns: undefined
                            },
 "shared_dishes":
-{ Args: { "p_user_id": string }; Returns: {
-              "dish_key": string,"dish_name": string,"kind": string,"my_cook_id": string,"my_thumb_path": string,"my_thumb_url": string,"my_wish_id": string,"their_cook_id": string,"their_thumb_path": string,"their_thumb_url": string,"their_wish_id": string
+{ Args: { "p_before"?: Json,"p_kind"?: string,"p_limit"?: number,"p_user_id": string }; Returns: {
+              "dish_key": string,"dish_name": string,"kind": string,"latest_at": string,"my_ancestor": Json,"my_at": string,"my_cook_id": string,"my_excerpt": string,"my_marked_only": boolean,"my_note": string,"my_source_cook_id": string,"my_thumb_path": string,"my_thumb_url": string,"my_wish_id": string,"their_ancestor": Json,"their_at": string,"their_cook_id": string,"their_excerpt": string,"their_marked_only": boolean,"their_share_text": string,"their_source_cook_id": string,"their_thumb_path": string,"their_thumb_url": string,"their_wish_id": string
             }[]
                            },
 "star_cook":
