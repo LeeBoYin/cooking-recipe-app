@@ -294,6 +294,13 @@ export async function getVersionHistory(versionId: string): Promise<VersionHisto
 
 // ── 直接讀表（RLS 判斷看不看得到）──
 
+// 一個版本是誰的（成長紀錄要分自己的和朋友的）；看不到就是 null
+export async function getVersionOwner(versionId: string): Promise<string | null> {
+  const { data, error } = await supabase().from('versions').select('user_id').eq('id', versionId).maybeSingle();
+  if (error) throw error;
+  return data?.user_id ?? null;
+}
+
 export async function getCook(id: string): Promise<Cook | null> {
   const { data, error } = await supabase().from('cooks').select('*').eq('id', id).maybeSingle();
   if (error) throw error;

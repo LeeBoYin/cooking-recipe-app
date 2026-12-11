@@ -13,7 +13,7 @@ export interface FeedPhoto {
   height?: number;
 }
 
-interface FeedBase {
+export interface FeedBase {
   postId: string;
   authorId: string;
   authorName: string;
@@ -85,7 +85,7 @@ interface CookPayload {
   from_wish_title?: string | null;
 }
 
-interface WishPayload {
+export interface WishPayload {
   title: string;
   share_text: string | null;
   ancestor: Ancestor | null;
@@ -118,7 +118,7 @@ function toOrigin(w: WishPayload): FeedWishItem['origin'] {
   return null;
 }
 
-function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
+export function toWishItem(base: FeedBase, w: WishPayload): FeedWishItem {
   return {
     ...base,
     kind: 'wish',

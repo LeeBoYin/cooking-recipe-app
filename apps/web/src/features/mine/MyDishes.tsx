@@ -12,16 +12,19 @@ import { SeenImg } from '../../ui/SeenImg.tsx';
 // 「我的」的「我的菜」分頁：兩欄方格，標星的那次當封面（02 資訊架構、17 畫面 8）
 export function MyDishes() {
   const dishes = useQuery({ queryKey: ['my-dishes'], queryFn: listMyDishes });
-  const paths = (dishes.data ?? []).flatMap((d) => (d.cover_thumb_path ? [d.cover_thumb_path] : []));
-  const urls = usePhotoUrls(paths);
 
   if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!dishes.data) return <DishGridSkeleton />;
   if (dishes.data.length === 0) return <RecordEmpty />;
+  return <DishGrid dishes={dishes.data} />;
+}
 
+// 每道菜的兩欄方格：「我的菜」和朋友頁面的「做過的」共用
+export function DishGrid({ dishes }: { dishes: MyDish[] }) {
+  const urls = usePhotoUrls(dishes.flatMap((d) => (d.cover_thumb_path ? [d.cover_thumb_path] : [])));
   return (
     <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0">
-      {dishes.data.map((d) => (
+      {dishes.map((d) => (
         <li key={d.group_key}>
           <DishTile dish={d} url={d.cover_thumb_path ? urls.data?.[d.cover_thumb_path] : undefined} />
         </li>

@@ -18,6 +18,7 @@ export function PersonSheet({
   name,
   kind,
   muted = false,
+  onChanged,
   onClose,
 }: {
   userId: string;
@@ -25,6 +26,8 @@ export function PersonSheet({
   // friend：已經是好友；request：收到好友邀請、還沒確認（只能封鎖）
   kind: 'friend' | 'request';
   muted?: boolean;
+  // 做完之後通知外面（朋友的頁面移除或封鎖完要離開）
+  onChanged?: (action: 'mute' | 'remove' | 'block') => void;
   onClose: () => void;
 }) {
   const [step, setStep] = useState<Step>(kind === 'request' ? 'block' : 'menu');
@@ -46,6 +49,7 @@ export function PersonSheet({
       if (!muted) track('friend.muted');
       toast(t(muted ? 'friends.mute.off' : 'friends.mute.on', { name }));
       refresh();
+      onChanged?.('mute');
     },
     onError: fail,
   });
@@ -55,6 +59,7 @@ export function PersonSheet({
       track('friend.removed');
       toast(t('friends.remove.done', { name }));
       refresh();
+      onChanged?.('remove');
     },
     onError: fail,
   });
@@ -64,6 +69,7 @@ export function PersonSheet({
       track('friend.blocked');
       toast(t('friends.block.done', { name }));
       refresh();
+      onChanged?.('block');
     },
     onError: fail,
   });

@@ -11,6 +11,7 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/wishes\/collections$/, 'wish_collections'],
   [/^\/wishes\/collections\/[^/]+$/, 'wish_collection'],
   [/^\/me$/, 'me'],
+  [/^\/people\/[^/]+$/, 'person'],
   [/^\/settings$/, 'settings'],
   [/^\/trash$/, 'trash'],
   [/^\/drafts$/, 'drafts'],
