@@ -120,13 +120,13 @@ insert into public.wishes (id, user_id, title, source_cook_id) values (:'w_stale
 
 insert into public.dishes (id, origin, name, aliases, match_terms) values
   ('zz-moon', 'dictionary', '月光餅乾球', '{}', private.match_terms('月光餅乾球', '{}'));
-select ok(private.rematch_unmatched_versions() >= 4, '重新比對回傳補上的筆數');
+select ok(private.rematch_dishes() >= 4, '重新比對回傳補上的筆數');
 select is((select dish_id || ':' || dish_matched_by from public.versions where id = :'v_re'), 'zz-moon:suffix', '版本的結尾對到：補上並記 suffix');
 select is((select dish_id || ':' || dish_matched_by from public.versions where id = :'v_re_branch'), 'zz-moon:suffix', '另開的版本跟著原版');
 select is((select dish_id from public.wishes where id = :'w_re'), 'zz-moon', '還沒有一道菜的想做一起比對');
 select is((select dish_id from public.wishes where id = :'w_stale'), 'lu-rou-fan', '有來源版本的想做跟著來源，不用自己的菜名');
 select is((select dish_id from public.wishes where id = :'w_none'), null, '還是對不到的想做維持空著');
-select is((select dish_id || ':' || dish_matched_by from public.versions where id = :'v_exact'), 'tiramisu:dictionary', '已經有 dish_id 的不動');
+select is((select dish_id || ':' || dish_matched_by from public.versions where id = :'v_exact'), 'tiramisu:dictionary', '重算結果一樣的不寫');
 
 ---------------------------------------------------------------------------
 -- organize_cook_context：suffix 的版本照樣送候選
