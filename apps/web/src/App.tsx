@@ -83,7 +83,7 @@ const signedInRoutes = (
         <Route path="friend-link" element={<Navigate to="/add-friend" replace />} />
         <Route path="invite-friends" element={<Navigate to="/add-friend" replace />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
-        <Route path="people/:id" element={<PersonPage />} />
+        <Route path="people/:id" element={<RefreshPage><PersonPage /></RefreshPage>} />
         <Route path="cook/:id" element={<CookRoute />} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />

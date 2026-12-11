@@ -279,7 +279,7 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
   );
 }
 
-// 四個分頁（動態、我的菜、想做、「我」）用的：下拉時重新抓這一頁正在用的資料
+// 四個分頁（動態、我的菜、想做、「我」）和朋友的頁面用的：下拉時重新抓這一頁正在用的資料
 export function RefreshPage({ children }: { children: ReactNode }) {
   const refetch = useRefetchActive();
   return <PullToRefresh onRefresh={refetch}>{children}</PullToRefresh>;
