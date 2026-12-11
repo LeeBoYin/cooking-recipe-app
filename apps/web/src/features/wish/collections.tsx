@@ -70,7 +70,7 @@ export function CollectionCover({ wishes, size }: { wishes: WishWithAncestor[]; 
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 grid-cols-2 grid-rows-2 bg-surface-2 ${size === undefined ? 'aspect-square w-full' : ''} ${big ? 'gap-2.5 rounded-[18px] p-2.5' : 'gap-1 rounded-thumb p-1'}`}
+      className={`grid shrink-0 grid-cols-2 grid-rows-2 bg-surface-2 ${size === undefined ? 'aspect-square min-h-0 w-full' : ''} ${big ? 'gap-2.5 rounded-[18px] p-2.5' : 'gap-1 rounded-thumb p-1'}`}
       style={size === undefined ? undefined : { width: size, height: size }}
     >
       {wishes.map((w) => (
