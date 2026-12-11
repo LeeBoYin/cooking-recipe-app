@@ -137,7 +137,7 @@
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
 - 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`（階段四）參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
 - 匯入之後，同一個交易裡對 `dish_id` 還是空的版本與想做重新比對（`private.rematch_unmatched_versions`，不用叫 AI）：先 `private.match_dish`（`dish_matched_by = 'dictionary'`），對不到再 `private.match_dish_suffix`（`suffix`）。版本的原版用第一筆發佈的紀錄的菜名，另開的版本跟著原版；想做用自己的菜名（有來源紀錄、來源版本已經有一道菜的不在這裡算，跟著來源）。已經有 `dish_id` 的不動。部署與本機呼叫的 `private.import_dictionaries` 是外層，先呼叫 `import_dictionaries_core`（匯入）再重新比對；要改匯入內容就改 core。比對用 `dishes.match_terms` 的 GIN 索引；另有 `private.dish_trgm_text(match_terms)` 的 `pg_trgm` 索引，背景整理挑「一道菜的候選」時用相似度排序（1-13）。
-- **菜名的結尾比對**（`private.match_dish_suffix(p_title)`）：中文菜名的主體通常在最後面，前面是口味、做法、出處（版本的差異）。菜名先照 `normalize_term` 正規化，再拿掉表情符號與標點，找結尾是哪一個比對詞，取最長的。比對詞只用沒淘汰的**一道菜的正式名稱**與**正規化後三個字以上的別名**：兩個字的別名意思太寬（「香菇肉粥」會被「肉粥」對到皮蛋瘦肉粥）。對到淘汰的跟著 `replaced_by`。例：「白蘭地風味牛肉咖哩飯」→ 咖哩飯、「抹茶提拉米蘇」→ 提拉米蘇、「照燒雞肉炒麵」→ 炒麵。
+- **菜名的結尾比對**（`private.match_dish_suffix(p_title)`）：中文菜名的主體通常在最後面，前面是口味、做法、出處（版本的差異）。菜名先照 `normalize_term` 正規化，再拿掉表情符號與標點，找結尾是哪一個比對詞，取最長的。比對詞只用**一道菜的正式名稱**與**正規化後三個字以上的別名**：兩個字的別名意思太寬（「香菇肉粥」會被「肉粥」對到皮蛋瘦肉粥）。淘汰的菜有 `replaced_by` 才算，跟著它走到接替的那一道；沒有接替的不算。例：「白蘭地風味牛肉咖哩飯」→ 咖哩飯、「抹茶提拉米蘇」→ 提拉米蘇、「照燒雞肉炒麵」→ 炒麵。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`，所以外鍵用「限制」不會擋到部署。
 
 ## 四、權限（RLS）
@@ -284,7 +284,7 @@
 |------|---------|-------|
 | `claim_background_jobs`、`fail_background_job`、`release_background_jobs` | 只有 `service_role`（`background-jobs`） | 領一批到期的任務（執行中超過 10 分鐘視為中斷）；失敗（2、4、8、16 分鐘退避，次數用完標 `dead`）；暫時不能處理時放回佇列（不算一次嘗試） |
 | `private.enqueue_organize_cook` | 只有 `publish_cook`、`update_cook` | `p_cook_id`、`p_delay`。紀錄要是已發佈、沒刪除；帳號不是啟用中、或 AI 被暫停就不排（紀錄照常發佈）；AI 總開關關著時照排，等開了再補。同一筆排隊中只有一個任務（`dedupe_key` 是紀錄 ID，`requested_by` 是作者，`payload` 只有 `cook_id`）：還在排隊的再排一次時把 `run_after` 往後推（連續補寫只算一次），已經在執行的不動（寫回時發現文字又改過會放回佇列）。每人每小時排的整理超過 `ai_protection.perHour` 時，`run_after` 延到下一個整點，不丟掉 |
-| `organize_cook_context` | 只有 `service_role` | `p_job`（執行中的 `organize_cook` 任務）。回傳 JSON：`empty`（紀錄已刪除、墓碑、變回草稿時是 `true`，任務直接完成）、`user_id`、`text_hash`（菜名與做法的指紋，寫回時對照）、`cook`（菜名、做法截 3,000 字）、`ancestors`（祖先標題）、`uses`（用了的那幾筆的菜名；來源已刪除或墓碑的不送）、`compare`／`compare_ids`（比較對象，截 2,000 字；階段一只有「同一個版本目前標星的那一筆」，不是自己、已發佈、沒刪除、作者看得到）、`has_dish`、`dishes`（版本還沒有 `dish_id`、或是 `suffix` 對到的時候，最多 10 道，依序：結尾對到的那一道、菜名裡出現的其他字典菜（比對詞長的先）、剩下的照菜名對字典名稱與別名的相似度補）、`ingredients`／`techniques`／`equipment`（名稱或別名出現在所有文字裡的，名稱長的先，合計最多 60 個；每個帶 `terms`，是正規化後的名稱與別名，給程式檢查「找得到根據」用，不送給 AI）。任務不在執行中回 `P0002` |
+| `organize_cook_context` | 只有 `service_role` | `p_job`（執行中的 `organize_cook` 任務）。回傳 JSON：`empty`（紀錄已刪除、墓碑、變回草稿時是 `true`，任務直接完成）、`user_id`、`text_hash`（菜名與做法的指紋，寫回時對照）、`cook`（菜名、做法截 3,000 字）、`ancestors`（祖先標題）、`uses`（用了的那幾筆的菜名；來源已刪除或墓碑的不送）、`compare`／`compare_ids`（比較對象，截 2,000 字；階段一只有「同一個版本目前標星的那一筆」，不是自己、已發佈、沒刪除、作者看得到）、`has_dish`、`dishes`（版本還沒有 `dish_id`、或是 `suffix` 對到的時候，最多 10 道，依序：結尾對到的那一道、菜名裡出現的其他字典菜（比對詞長的先）、剩下的照菜名對字典名稱與別名的相似度補；`suffix` 的版本 `has_dish` 是 `false`，讓 AI 照樣認）、`ingredients`／`techniques`／`equipment`（名稱或別名出現在所有文字裡的，名稱長的先，合計最多 60 個；每個帶 `terms`，是正規化後的名稱與別名，給程式檢查「找得到根據」用，不送給 AI）。任務不在執行中回 `P0002` |
 | `complete_organize_cook` | 只有 `service_role` | `p_job`、`p_result`（程式檢查過的 `{ text_hash, compared_to_cook_ids, changes, ai_distance, model, dish_id }`）。`p_result` 是 `null`＝沒有東西要寫（紀錄已刪除、帳號停用或暫停 AI），任務直接完成，回 `skipped`。紀錄的 `text_hash` 和讀取時不同＝讀取之後又改過，不寫、任務放回佇列（5 分鐘後、不算一次嘗試），回 `requeued`。否則 upsert `cook_diffs`（`stale` 設假），版本的 `dish_id` 還是空的、或是 `suffix` 而 AI 選了另一道時才寫（`dish_matched_by = 'ai'`，原版與同一組另開的版本一起；AI 回 `null` 時保留 `suffix` 的結果），回 `done`。字典 ID 不存在丟 `22023 invalid_dictionary_id`。AI 認不出一道菜（`dish_id` 為 `null`）時階段一不另外記：階段二的 `unmatched_dish_names` 每日從沒有 `dish_id` 的版本匯總。`posts.dish_id` 同步在階段二 |
 | `compare_versions_context`、`complete_compare_versions` | 只有 `service_role`（階段三） | 讀兩筆紀錄的菜名與文字、字典候選；寫回改動（程式檢查過的）。讀取之後任一邊又改過就不寫，任務放回佇列 |
 | `ai_guard_check`、`ai_record_usage`、`ai_budget_state` | 只有 `service_role` | 呼叫前檢查全站預算、個人的每日／每月上限；呼叫後寫用量紀錄、累加每月累計、80%／100% 提醒、異常偵測 |
@@ -341,6 +341,7 @@
 | `cooks` 刪除 | 該筆紀錄的照片資料列一起刪（`owner_id` 沒有外鍵） |
 | `cook_sources` 新增 | `continue` 每筆最多一個；來源紀錄的作者不是自己、比這筆早發佈；欄位依 `kind` 對得上 |
 | `versions` 修改 `starred_cook_id` | 指向的紀錄要屬於這個版本 |
+| `versions` 修改 `dish_id`（有值） | 從這個版本的紀錄收進來的想做改成同一道菜（`private.sync_version_wishes`） |
 | `comments` 新增、修改 | 長度依 `app_config.text_limits.comment`；回覆只能一層、在同一則動態 |
 | `cooks`、`versions`、`wishes` 新增、修改、刪除 | 同步 `posts`（`private.sync_cook_post`、`sync_version_posts`、`sync_wish_post`）：紀錄發佈時建立；可見範圍、軟刪除、復原、版本的場地與一道菜跟著改；墓碑、退回草稿、真正刪除時刪掉（留言、反應、通知連動刪除）。想做第一次分享時建立，取消分享改成 `private` |
 | `notifications` 新增 | `notifications_rules`（BEFORE INSERT）：收件人關掉那一類（`user_settings.notify`）、動作的人和收件人封鎖了彼此、自己通知自己，一律不建立 |
@@ -352,7 +353,7 @@
 | `background_jobs` 變成 `dead` | `log_dead_job` 寫一筆 `error_logs` |
 | `admin_audit_logs` 修改、刪除 | 擋下 |
 
-衍生欄位裡，版本的場地與 `dish_id` 不靠觸發器，在 `publish_cook`、`complete_organize_cook` 等函式裡一起計算，比較好測試。`posts` 的各欄位例外，用上面的觸發器同步：改到紀錄、版本、想做的函式很多（發佈、補寫、刪除、復原、到期清理、AI 認出一道菜、字典重新比對），寫在每個函式裡容易漏，漏了就是動態看得到不該看的或少了該有的。
+衍生欄位裡，版本的場地與 `dish_id` 不靠觸發器，在 `publish_cook`、`complete_organize_cook` 等函式裡一起計算，比較好測試。`posts` 的各欄位和想做跟著來源版本的 `dish_id` 例外，用上面的觸發器同步：改到紀錄、版本、想做的函式很多（發佈、補寫、刪除、復原、到期清理、AI 認出一道菜、字典重新比對），寫在每個函式裡容易漏，漏了就是動態看得到不該看的或少了該有的。
 
 ## 八、註冊時建立的資料
 
