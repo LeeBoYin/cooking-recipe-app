@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NEAR_TOP, useNavHidden } from './navVisibility.ts';
+import { StatusBarCover } from './StatusBarCover.tsx';
 
 // 貼在畫面頂端、和底部分頁列一起收起與出現的頂端列外框（17 第四節）。
 // 共用的部分：sticky、往上收起、收起後不能點、下拉重新整理時不跟著動（ptr-pin）、蓋住狀態列的安全區域。
@@ -14,7 +15,7 @@ export function StickyBar({ className = '', children }: { className?: string; ch
       >
         {children}
       </div>
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
+      <StatusBarCover />
     </>
   );
 }

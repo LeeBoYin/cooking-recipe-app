@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
 import { takeBackState } from './backState.ts';
+import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 
 // 取代 <BrowserRouter>：react-router 8 只有 <RouterProvider>（資料路由）會用 View Transitions，
@@ -68,6 +69,8 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
         flushSync(() => setState({ action, location }));
         if (!samePath && action !== 'REPLACE') {
           window.scrollTo({ top: action === 'POP' ? (scrollByKeyMap.get(location.key) ?? 0) : 0, behavior: 'instant' });
+          // 還原位置不是使用者在捲：用還原後的位置重新起算，導覽才會照「換頁先顯示」
+          resetNav();
         }
       };
 

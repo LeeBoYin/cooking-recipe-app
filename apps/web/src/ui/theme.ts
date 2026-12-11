@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { refreshStatusBar } from './statusBar.ts';
 
 // 外觀：跟著手機、淺色、深色。選擇存在這支手機的瀏覽器（只是顯示偏好）。
 // 「跟著手機」時不設 data-theme，由 CSS 的 prefers-color-scheme 決定。
@@ -30,6 +31,7 @@ export function applyTheme(choice: ThemeChoice = readTheme()): void {
   if (choice === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', choice);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BG[resolved(choice)]);
+  refreshStatusBar();
 }
 
 export function setTheme(choice: ThemeChoice): void {
