@@ -21,14 +21,22 @@ export async function signOut(): Promise<void> {
   await supabase().auth.signOut();
 }
 
+// 上一次讀到的登入狀態。之後掛載的畫面第一格就用它：返回清單時內容要馬上畫出來，
+// 頁面才夠高、捲得回原本的位置
+let lastSession: Session | null | undefined;
+
 // undefined：還在讀取；null：沒有登入
 export function useSession(): Session | null | undefined {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [session, setSession] = useState(lastSession);
 
   useEffect(() => {
     const auth = supabase().auth;
-    void auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = auth.onAuthStateChange((_event, next) => setSession(next));
+    const update = (next: Session | null) => {
+      lastSession = next;
+      setSession(next);
+    };
+    void auth.getSession().then(({ data }) => update(data.session));
+    const { data } = auth.onAuthStateChange((_event, next) => update(next));
     return () => data.subscription.unsubscribe();
   }, []);
 

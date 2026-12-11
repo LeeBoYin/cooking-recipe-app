@@ -67,6 +67,8 @@
   --color-on-brand: var(--c-on-brand);
   --color-error: var(--c-error);
   --color-scrim: rgb(0 0 0 / 0.55);
+  /* 壓在照片與深色遮罩上的字，不跟著深淺色換 */
+  --color-white: #fff;
 
   --font-sans: -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
 
