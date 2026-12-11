@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { loadPostCard } from '../../data/feed.ts';
+import { listWishes } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { WishCard } from '../wish/WishList.tsx';
 import { FeedCard } from './FeedCards.tsx';
 
 // /post/:id（02 G〈單一動態頁〉）：從通知點進來看一則分享的想做、一張歡迎卡片——和動態上同一張卡片，
@@ -28,18 +30,29 @@ export function PostPage() {
       </section>
     );
   }
-  if (!post.data) {
-    return (
-      <section>
-        <TopBar srTitle={t('post.title')} />
-        <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('notifications.postGone')}</p>
-      </section>
-    );
-  }
+  if (!post.data) return <NoPost id={id} />;
   return (
     <section className="pb-8">
       <TopBar srTitle={t('post.title')} />
       <FeedCard item={post.data} urls={undefined} inPage />
+    </section>
+  );
+}
+
+// 沒有動態可看：自己從沒分享過的想做（「我們之間」點自己那一邊會到這裡）顯示想做頁的那張卡片，其他是看不到了
+function NoPost({ id }: { id: string }) {
+  const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
+  const mine = wishes.data?.find((w) => w.id === id);
+  return (
+    <section className="pb-8">
+      <TopBar srTitle={t('post.title')} />
+      {mine ? (
+        <WishCard wish={mine} />
+      ) : wishes.isPending ? (
+        <FeedSkeleton count={1} />
+      ) : (
+        <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('notifications.postGone')}</p>
+      )}
     </section>
   );
 }

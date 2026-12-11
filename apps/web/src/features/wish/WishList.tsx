@@ -77,7 +77,7 @@ function CookThumb({ path, size }: { path: string | null; size: number }) {
   return url ? <SeenImg src={url} alt="" className="size-full object-cover" style={{ width: size, height: size }} /> : null;
 }
 
-function WishCard({ wish, collectionId }: { wish: WishWithAncestor; collectionId?: string }) {
+export function WishCard({ wish, collectionId }: { wish: WishWithAncestor; collectionId?: string }) {
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();

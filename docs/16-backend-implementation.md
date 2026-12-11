@@ -257,7 +257,7 @@
 | `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
 | `person_dishes` | 好友 | 朋友的頁面「做過的」：和 `my_dishes` 同一種分組與欄位，但只算這個人已發佈、沒刪除、呼叫者 `can_view_cook` 的紀錄；封面是標星那一筆（看不到時用看得到的最近一筆）。不是好友回零列 |
 | `person_wishes` | 好友 | 朋友的頁面「想做」：這個人分享到動態、看得到的想做一頁（游標同上，欄位和 `feed_page` 的 `wish` 相同，互動另外用 `post_social`、`wish_companions`）。不分享的想做、清單不回。不是好友回零列 |
-| `shared_dishes` | 好友 | 朋友的頁面「我們之間」：每道菜一列，`kind`（`both_cooked`、`i_cooked_they_want`、`they_cooked_i_want`、`both_want`）、菜名、他的那一筆與我的那一筆（`cook_id` 或 `wish_id`、縮圖）。同一道菜：紀錄看版本的 `dish_id`，想做看 `dish_id`，沒有就看 `ancestor_id`；都對不到的不列。他那一邊只算 `can_view_cook` 的紀錄與他分享的想做，我這一邊算我全部的（含不分享的想做、只有自己的紀錄）；做過包括標成做過了的想做。同一道菜只出現在一組（順序同 `kind` 的排列）；不回數字。不是好友回零列 |
+| `shared_dishes` | 好友 | 朋友的頁面「我們之間」：每道菜一列，`kind`（`both_cooked`、`i_cooked_they_want`、`they_cooked_i_want`、`both_want`）、菜名、他的那一筆與我的那一筆（`cook_id` 或 `wish_id`、縮圖）。同一道菜：紀錄看版本的 `dish_id`，想做看 `dish_id`；沒有的看網址（紀錄是 `cook_sources` 的祖先，想做是 `ancestor_id`），同一個網址的另一筆有一道菜時算那一道；都對不到的不列。寫出的紀錄刪掉了、又沒標成做過了的想做算還想做；寫出的紀錄看得到時給那筆紀錄。他那一邊只算 `can_view_cook` 的紀錄與他分享的想做，我這一邊算我全部的（含不分享的想做、只有自己的紀錄）；做過包括標成做過了的想做。同一道菜只出現在一組（順序同 `kind` 的排列）；不回數字。不是好友回零列 |
 | `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |

@@ -50,3 +50,34 @@ export async function loadPersonWishes(userId: string, cursor: FeedCursor | null
   const last = data.at(-1);
   return { items, next: last?.has_more ? { publishedAt: last.published_at, id: last.post_id } : null };
 }
+
+export type SharedKind = 'both_cooked' | 'i_cooked_they_want' | 'they_cooked_i_want' | 'both_want';
+
+// 一邊的那一筆：紀錄或想做擇一；縮圖是照片的路徑（要簽名）或祖先的網址，都沒有就畫菜名的第一個字
+export interface SharedItem {
+  cookId: string | null;
+  wishId: string | null;
+  thumbPath: string | null;
+  thumbUrl: string | null;
+}
+
+export interface SharedDish {
+  kind: SharedKind;
+  key: string;
+  name: string;
+  theirs: SharedItem;
+  mine: SharedItem;
+}
+
+// 我們之間：已經照組的順序排好
+export async function listSharedDishes(userId: string): Promise<SharedDish[]> {
+  const { data, error } = await supabase().rpc('shared_dishes', { p_user_id: userId });
+  if (error) throw error;
+  return data.map((r) => ({
+    kind: r.kind as SharedKind,
+    key: r.dish_key,
+    name: r.dish_name,
+    theirs: { cookId: r.their_cook_id, wishId: r.their_wish_id, thumbPath: r.their_thumb_path, thumbUrl: r.their_thumb_url },
+    mine: { cookId: r.my_cook_id, wishId: r.my_wish_id, thumbPath: r.my_thumb_path, thumbUrl: r.my_thumb_url },
+  }));
+}
