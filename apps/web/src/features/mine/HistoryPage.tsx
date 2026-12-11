@@ -109,6 +109,7 @@ export function HistoryPage() {
           )}
           {featured && <Featured entry={featured} url={featured.cover_feed_path ? urls.data?.[featured.cover_feed_path] : undefined} />}
           <ol className="m-0 flex list-none flex-col p-0">
+            {mine && featured && entries.length === 1 && <NextSlot onAdd={() => startAgain(navigate, versionId, featured.title)} />}
             {entries.map((e, i) => (
               <TimelineItem
                 key={e.cook_id}
@@ -163,6 +164,25 @@ function Featured({ entry, url }: { entry: VersionHistoryEntry; url: string | un
           : t('history.latest', { day: dayLabel(entry.cooked_on) })}
       </b>
     </Link>
+  );
+}
+
+// 自己的版本只有一筆時，時間軸最上面留下一筆的虛位，讓人看得出之後會一筆一筆往上排；「＋」就是「又做了一次」
+function NextSlot({ onAdd }: { onAdd: () => void }) {
+  return (
+    <li className="relative flex gap-3 pb-4">
+      <span aria-hidden className="absolute top-3 bottom-0 left-[5px] border-l border-dashed border-line" />
+      <span aria-hidden className="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full border border-dashed border-ink-muted bg-bg" />
+      <button
+        type="button"
+        aria-label={t('history.again')}
+        onClick={onAdd}
+        className="grid size-[72px] shrink-0 place-items-center rounded-thumb border border-dashed border-line bg-transparent text-brand"
+      >
+        <Icon name="plus" size={24} />
+      </button>
+      <span className="self-center text-caption text-ink-muted">{t('history.next')}</span>
+    </li>
   );
 }
 

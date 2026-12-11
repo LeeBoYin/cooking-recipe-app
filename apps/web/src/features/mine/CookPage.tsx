@@ -259,7 +259,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   const natural = first.width && first.height ? first.width / first.height : photoRatio(first.feed_path) ?? 1;
   const ratio = photoFrameRatio(natural);
   return (
-    <div className="relative -mx-4">
+    <div className="-mx-4">
       <div
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         // overflowAnchor：照片順序換了（編輯存好後）也停在第一張，不讓瀏覽器為了留住原本那張而往旁邊捲
@@ -277,16 +277,11 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
         ))}
       </div>
       {photos.length > 1 && (
-        <>
-          <span className="absolute top-2 right-2 rounded-full bg-scrim px-2.5 py-0.5 text-small text-white">
-            {t('record.photos.position', { index: index + 1, total: photos.length })}
-          </span>
-          <div aria-hidden className="mt-2 flex justify-center gap-1.5">
-            {photos.map((p, i) => (
-              <span key={p.id} className={`size-1.5 rounded-full ${i === index ? 'bg-ink' : 'bg-line'}`} />
-            ))}
-          </div>
-        </>
+        <div aria-hidden className="mt-2 flex justify-center gap-1.5">
+          {photos.map((p, i) => (
+            <span key={p.id} className={`size-1.5 rounded-full ${i === index ? 'bg-ink' : 'bg-line'}`} />
+          ))}
+        </div>
       )}
     </div>
   );
