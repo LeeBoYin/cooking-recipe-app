@@ -100,6 +100,20 @@
     font-size: var(--text-body);
     line-height: 1.6;
   }
+  /* 操作用的元件長按不反白、不跳 iOS 的連結預覽（17 第七節〈長按與文字選取〉）。
+     外部連結（target="_blank"）和內文照舊可以選取、複製 */
+  button,
+  nav,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role='tablist'],
+  a:not([target='_blank']),
+  label:has(input[type='checkbox'], input[type='radio']) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
