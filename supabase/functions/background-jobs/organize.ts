@@ -25,6 +25,7 @@ export interface OrganizeContext {
   uses?: string[];
   compare: { id: string; title: string; body: string }[];
   compare_ids: string[];
+  // 版本已經有一道菜、不用認。菜名結尾對到的（suffix）算還沒有：照樣認，AI 選了另一道就改掉
   has_dish: boolean;
   dishes: { id: string; name: string }[];
   ingredients: Candidate[];
@@ -109,6 +110,7 @@ const STABLE = `你在背後幫一個記錄家常菜的 App 整理資料。使�
 
 - 只有在提示中出現「一道菜的候選」時才需要輸出 dish；沒有候選時 dish 輸出 null。
 - dishId 只能填候選清單裡的 ID，原樣照抄。菜名明顯就是候選裡的某一道（含別名、寫法不同、前面加了形容詞，例如「媽媽的滷肉飯」就是「滷肉飯」）才填；不確定、或都不像，dishId 填 null。寧可填 null，也不要硬猜。
+- 菜名裡有好幾道菜的名字時，主體通常是最後面的那一道，前面的是口味、做法或配料（例如「照燒雞肉炒麵」的主體是「炒麵」）。
 - dishId 為 null 時，suggestedName 填你覺得這道菜通用的名稱（台灣常見的說法，10 字以內）；dishId 有值時 suggestedName 填 null。
 
 ## 整理改了什麼（changes）

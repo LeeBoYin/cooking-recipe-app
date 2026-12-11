@@ -127,6 +127,10 @@ Deno.test('提示詞：使用者文字在 messages，候選在 volatile，stable
   assert(!m.includes('c1') && !m.includes('u1'));
 });
 
+Deno.test('提示詞：菜名裡有好幾道菜時，主體通常是最後面那一道', () => {
+  assert(buildOrganizePrompt(CTX).stable.includes('主體通常是最後面的那一道'));
+});
+
 Deno.test('提示詞：版本已經有 dish_id 就不送一道菜的候選；沒有來源時不送來源', () => {
   const p = buildOrganizePrompt({ ...CTX, has_dish: true, dishes: [], compare: [], compare_ids: [], ancestors: [] });
   assert(!p.volatile!.includes('一道菜的候選'));
