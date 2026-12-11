@@ -3,9 +3,9 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildre
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
 import { GoogleGate } from './features/auth/GoogleGate.tsx';
-import { InvitePage } from './features/auth/InvitePage.tsx';
 import { JoinInvitePage } from './features/auth/JoinInvitePage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
+import { isStandalone } from './pwa/install.ts';
 import { BlocksPage } from './features/friends/BlocksPage.tsx';
 import { AddFriendsPage } from './features/friends/AddFriendsPage.tsx';
 import { RecordEntry } from './features/record/RecordEntry.tsx';
@@ -39,10 +39,12 @@ import { OfflineBanner } from './pwa/OfflineBanner.tsx';
 import { PushHost } from './pwa/PushHost.tsx';
 import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
 
-// 管理後台：獨立的區塊，只有進 /admin 才下載（不進預先快取）
+// 管理後台與 Landing Page：獨立的區塊，已登入使用者不會下載或預快取 Landing Page
 // 開發模式才有的元件展示頁（正式建置不含）
 const UiGallery = import.meta.env.DEV ? lazy(() => import('./features/shell/UiGallery.tsx')) : null;
 const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'));
+const LandingPage = lazy(() => import('./features/landing/LandingPage.tsx').then((m) => ({ default: m.LandingPage })));
+const InvitePage = lazy(() => import('./features/auth/InvitePage.tsx').then((m) => ({ default: m.InvitePage })));
 
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
 function OnboardingGate() {
@@ -128,10 +130,13 @@ export function App() {
         </GoogleGate>
       ) : (
         <BrowserRouter>
-          <Routes>
-            <Route path="invite/:token" element={<InvitePage />} />
-            <Route path="*" element={<SignInPage />} />
-          </Routes>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="invite/:token" element={<InvitePage />} />
+              <Route path="login" element={<SignInPage />} />
+              <Route path="*" element={isStandalone() ? <SignInPage /> : <LandingPage />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       )}
       <OfflineBanner />

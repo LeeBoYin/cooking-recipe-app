@@ -44,18 +44,32 @@ async function call<T>(body: Record<string, unknown>): Promise<Result<T>> {
   }
 }
 
+export interface PreviewCook {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  cookedOn: string;
+  photoUrl: string;
+}
+
 export interface OpenedInvite {
   code: string; // 6 碼，1 小時內有效
   expiresAt: string;
   inviterName: string | null; // 邀請者的暱稱；沒有就不顯示「〇〇邀請你」
+  inviterAvatarUrl?: string | null;
+  previewCooks?: PreviewCook[];
 }
 
-// 打開邀請連結：驗證並產生 6 碼邀請碼。每次呼叫都會讓前一組邀請碼作廢，所以同一個 token 只呼叫一次。
+// 打開邀請連結：驗證並取邀請者精簡預覽（同時產生 6 碼邀請碼相容舊版）。同一個 token 成功後只呼叫一次；網路失敗時可重試。
 const opened = new Map<string, Promise<Result<OpenedInvite>>>();
-export function openInvite(token: string): Promise<Result<OpenedInvite>> {
+export function openInvite(token: string, opts?: { retry?: boolean }): Promise<Result<OpenedInvite>> {
+  if (opts?.retry) opened.delete(token);
   let p = opened.get(token);
   if (!p) {
-    p = call<OpenedInvite>({ action: 'open', token });
+    p = call<OpenedInvite>({ action: 'open', token }).then((r) => {
+      if (!r.ok && r.error === 'network') opened.delete(token);
+      return r;
+    });
     opened.set(token, p);
   }
   return p;
@@ -135,7 +149,15 @@ export async function completeGoogleSignupIfNeeded(userId: string): Promise<Goog
   try {
     const { data, error } = await supabase().from('user_settings').select('user_id').eq('user_id', userId).maybeSingle();
     if (error) return 'network';
-    if (data) return 'ready';
+    if (data) {
+      // 已經有帳號的人在未登入的瀏覽器點了朋友的邀請連結：直接成為好友，不消耗名額
+      const token = pendingInviteToken();
+      if (token) {
+        forgetInviteToken();
+        void befriendViaInvite(token);
+      }
+      return 'ready';
+    }
     const token = pendingInviteToken();
     if (!token) return 'no_invite';
     const { error: rpcError } = await supabase().rpc('complete_google_signup', { p_token: token, p_timezone: deviceDefaults().timezone });

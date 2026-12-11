@@ -1,8 +1,10 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import {
+  buildInvitePreview,
   checkInviteState,
   clientIp,
   CODE_ALPHABET,
+  collectPreviewPaths,
   generateInviteCode,
   hashCode,
   hashSource,
@@ -10,7 +12,9 @@ import {
   normalizeCode,
   parseAction,
   parseOpenBody,
+  parseRawPreview,
   parseRedeemBody,
+  toExternalStorageUrl,
   type InviteRow,
 } from './invite.ts';
 
@@ -82,4 +86,39 @@ Deno.test('checkInviteState 不看 email', () => {
   assertEquals(checkInviteState(invite(), NOW), null);
   assertEquals(checkInviteState(invite({ status: 'accepted' }), NOW), 'invite_used');
   assertEquals(checkInviteState(null, NOW), 'invalid_invite');
+});
+
+Deno.test('邀請者精簡預覽：解析、收集路徑、轉換本機網址與缺少簽名網址時省略', () => {
+  const raw = parseRawPreview({
+    inviter_name: '阿美',
+    inviter_avatar_path: 'users/u1/avatar/a1.webp',
+    cooks: [
+      { id: 'c1', title: '紅燒肉', subtitle: '冬至', cooked_on: '2026-11-20', feed_path: 'users/u1/p1_feed.webp', thumb_path: 'users/u1/p1_thumb.webp' },
+      { id: 'c2', title: '番茄炒蛋', subtitle: null, cooked_on: '2026-11-18', feed_path: 'users/u1/p2_feed.webp', thumb_path: 'users/u1/p2_thumb.webp' },
+      { invalid: true },
+    ],
+  });
+  assertEquals(raw?.cooks.length, 2);
+  assertEquals(collectPreviewPaths(raw!), ['users/u1/avatar/a1.webp', 'users/u1/p1_feed.webp', 'users/u1/p2_feed.webp']);
+
+  const preview = buildInvitePreview(raw, {
+    'users/u1/avatar/a1.webp': 'http://kong:8000/storage/v1/object/sign/photos/a1?token=x',
+    'users/u1/p1_feed.webp': 'https://example.supabase.co/storage/v1/object/sign/photos/p1?token=y',
+    // p2 故意缺簽名網址，應省略不讓圖片破圖
+  });
+  assertEquals(preview, {
+    inviterName: '阿美',
+    inviterAvatarUrl: 'http://127.0.0.1:54321/storage/v1/object/sign/photos/a1?token=x',
+    previewCooks: [
+      {
+        id: 'c1',
+        title: '紅燒肉',
+        subtitle: '冬至',
+        cookedOn: '2026-11-20',
+        photoUrl: 'https://example.supabase.co/storage/v1/object/sign/photos/p1?token=y',
+      },
+    ],
+  });
+  assertEquals(buildInvitePreview(null, {}), { inviterName: null, inviterAvatarUrl: null, previewCooks: [] });
+  assertEquals(toExternalStorageUrl('https://x.supabase.co/a'), 'https://x.supabase.co/a');
 });

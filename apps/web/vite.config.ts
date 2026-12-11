@@ -49,8 +49,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // 只預先快取 App 本身；資料一律即時向雲端讀取，不做離線（04 ADR-02）
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
-        // 管理後台的程式碼（02 L、04 ADR-15）只有管理員進 /admin 才下載，不放進預先快取
-        globIgnores: ['**/admin-*.js', '**/og-v*.png', '**/push-sw.js'],
+        // 管理後台（02 L、04 ADR-15）與未登入的 Landing Page 不放進已登入使用者的預先快取
+        globIgnores: ['**/admin-*.js', '**/landing-*.js', '**/landing-*.css', '**/iansui-landing*.woff2', '**/og-v*.png', '**/push-sw.js'],
         // 推播：收 push 與 notificationclick（public/push-sw.js）
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
@@ -60,10 +60,11 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
-        // 後台自己的程式與只有它用的套件放進同一個 admin-*.js
+        // 後台與 Landing Page 各自獨立打包，已登入使用者不下載 Landing Page 與其標題字型
         manualChunks(id) {
           if (id.includes('/src/features/admin/') || id.includes('/src/data/admin.ts')) return 'admin';
           if (/node_modules\/(qrcode|dijkstrajs|pngjs)\//.test(id)) return 'admin';
+          if (id.includes('/src/features/landing/') || id.includes('/src/features/auth/InvitePage.tsx')) return 'landing';
           return undefined;
         },
       },

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { signIn, type SignInError } from '../../data/auth.ts';
 import { signInWithGoogle, takeGoogleReturnError } from '../../data/invite.ts';
 import { t, type PlainTextKey } from '../../i18n/index.ts';
-import { CodePage } from './CodePage.tsx';
+import { isStandalone } from '../../pwa/install.ts';
+import { Wordmark } from '../../ui/Wordmark.tsx';
 import { ErrorLine, linkButton, primaryButton } from './AuthLayout.tsx';
 import { InAppBrowserNotice } from './InAppBrowserNotice.tsx';
 import { passwordLoginEnabled } from './loginMethods.ts';
@@ -22,8 +24,7 @@ export function SignInPage() {
   const [error, setError] = useState<SignInError | null>(null);
   const [pending, setPending] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(false);
-  const [showCode, setShowCode] = useState(false);
-  if (showCode) return <CodePage onBack={() => setShowCode(false)} />;
+  const standalone = isStandalone();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,11 +56,10 @@ export function SignInPage() {
   const googleError = googleFailed ? 'signIn.error.googleOther' : googleReturnError ? 'signIn.error.googleOther' : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
-      <h1 className="m-0 text-title leading-tight font-bold">
-        {t('app.name')}
-      </h1>
-      <p className="mt-2 mb-0 text-center text-caption text-ink-muted">
+    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col items-center px-4 pt-[calc(56px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
+      <Wordmark label={t('app.name')} height={34} />
+      <h1 className="sr-only">{t('app.name')}</h1>
+      <p className="mt-3 mb-0 text-center text-caption text-ink-muted">
         {t('signIn.tagline')}
       </p>
 
@@ -119,9 +119,11 @@ export function SignInPage() {
         </>
       )}
 
-      <button type="button" onClick={() => setShowCode(true)} className={`mt-1 ${linkButton}`}>
-        {t('signIn.haveCode')}
-      </button>
+      {!standalone && (
+        <Link to="/" className={`mt-2 inline-flex items-center no-underline ${linkButton}`}>
+          {t('signIn.backToLanding')}
+        </Link>
+      )}
       <p className="mt-auto mb-0 max-w-[320px] pt-8 text-center text-small text-ink-muted">
         {t('signIn.inviteOnly')}
       </p>

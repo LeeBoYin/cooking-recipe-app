@@ -7,7 +7,6 @@ import { DoneStep } from './DoneStep.tsx';
 import { InstallStep } from './InstallStep.tsx';
 import { InviterCooksStep } from './InviterCooksStep.tsx';
 import { isLastStep, nextStepId, type StepId } from './steps.ts';
-import { VisionStep } from './VisionStep.tsx';
 
 // 新手引導（12 第三節）。登入後 onboarding_completed_at 是空的就進來；做完的步驟記在 onboarding_completed_steps，
 // 再進來時跳過。走完最後一步才填 onboarding_completed_at。
@@ -52,11 +51,10 @@ function Steps({ completed }: { completed: string[] }) {
   if (current === null) return null;
   return (
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col gap-4 px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
-      {current === 'vision' && <VisionStep onDone={() => advance('vision', true)} onSkip={() => advance('vision', true, 'skip')} />}
-      {current === 'install' && <InstallStep onDone={() => advance('install', true)} onAutoSkip={() => advance('install', false)} />}
       {current === 'inviter_cooks' && (
         <InviterCooksStep onDone={() => advance('inviter_cooks', true)} onAutoSkip={() => advance('inviter_cooks', false)} />
       )}
+      {current === 'install' && <InstallStep onDone={() => advance('install', true)} onAutoSkip={() => advance('install', false)} />}
       {current === 'done' && <DoneStep onStart={() => advance('done', true)} />}
     </div>
   );

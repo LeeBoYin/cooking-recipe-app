@@ -1,0 +1,218 @@
+/* Landing Page 專用樣式（獨立 chunk，已登入使用者不載入）。
+   - 標題字型：芫荽體（Iansui）靜態子集，僅含 8 張圖卡主標的 56 個字（約 19 KB）。
+   - 捲動動效：優先使用原生 CSS Scroll-Driven Animations（animation-timeline: view()）；
+     不支援的瀏覽器（如 iOS 18 以下 Safari）由 useReveal 掛上 data-reveal-js，以 IntersectionObserver
+     觸發同風格的溫柔淡入與描線動畫；無 JS 或 prefers-reduced-motion 時直接完整呈現，絕不白屏。 */
+
+@font-face {
+  font-family: 'IansuiLanding';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./iansui-landing.woff2') format('woff2');
+}
+
+.landing-title {
+  font-family: 'IansuiLanding', var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.32;
+}
+
+/* 左側章節進度小圓點：切換時柔和變色與微微放大 */
+.landing-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-ink-muted) 38%, transparent);
+  transform: scale(1);
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 260ms ease-out;
+}
+
+.landing-dot[data-active='true'] {
+  background: var(--color-brand);
+  transform: scale(1.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-dot {
+    transition: none;
+  }
+}
+
+/* 向下滑動輕柔提示 */
+@keyframes landing-nudge {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+.landing-nudge {
+  animation: landing-nudge 2.4s ease-in-out infinite;
+}
+
+/* 首屏溫柔進場 */
+@keyframes landing-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-hero-in {
+  animation: landing-hero-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-hero-in-delay {
+  animation: landing-hero-in 750ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+@keyframes landing-hero-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.landing-hero-draw path,
+.landing-hero-draw circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: landing-hero-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+/* ---- 原生 CSS Scroll-Driven Animations ---- */
+@keyframes landing-fade-rise {
+  from {
+    opacity: 0.06;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-stroke-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes landing-card-lift {
+  from {
+    opacity: 0.15;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-reveal {
+      animation-name: landing-fade-rise;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 4% cover 30%;
+    }
+
+    .landing-draw path,
+    .landing-draw circle {
+      stroke-dasharray: 1;
+      animation-name: landing-stroke-draw;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 42%;
+    }
+
+    .landing-underline path {
+      stroke-dasharray: 1;
+      animation-name: landing-stroke-draw;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 36%;
+    }
+
+    .landing-thread path {
+      stroke-dasharray: 1;
+      animation-name: landing-stroke-draw;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 62%;
+    }
+
+    .landing-card-motion {
+      animation-name: landing-card-lift;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 6% cover 34%;
+    }
+  }
+}
+
+/* ---- 不支援 animation-timeline: view() 的瀏覽器：IntersectionObserver 漸進增強 ---- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-js='true'] .landing-reveal,
+  [data-reveal-js='true'] .landing-card-motion {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-reveal-js='true'] .landing-reveal[data-revealed='true'],
+  [data-reveal-js='true'] .landing-card-motion[data-revealed='true'] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  [data-reveal-js='true'] .landing-draw path,
+  [data-reveal-js='true'] .landing-draw circle,
+  [data-reveal-js='true'] .landing-underline path,
+  [data-reveal-js='true'] .landing-thread path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-reveal-js='true'] [data-revealed='true'] .landing-draw path,
+  [data-reveal-js='true'] [data-revealed='true'] .landing-draw circle,
+  [data-reveal-js='true'] [data-revealed='true'] .landing-underline path,
+  [data-reveal-js='true'] [data-revealed='true'] .landing-thread path,
+  [data-reveal-js='true'] .landing-thread[data-revealed='true'] path {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-nudge,
+  .landing-hero-in,
+  .landing-hero-in-delay,
+  .landing-hero-draw path,
+  .landing-hero-draw circle {
+    animation: none;
+  }
+}
