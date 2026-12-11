@@ -499,7 +499,7 @@
 |---|---|---|
 | 系統分享選單 | 二 | 呼叫手機原生分享，把邀請或一筆紀錄的連結傳到 LINE 等 App |
 | 給別人的網址 | 二 | 邀請連結、分享的紀錄，一律用正式網址（測試站與部署預覽用測試站的網址），不用瀏覽器當下的網址：舊網址加到主畫面的 App 打開時，當下的網址可能不是正式網址。Google 登入後導回來的網址例外，用當下的網址（登入狀態存在當下網址的瀏覽器資料裡） |
-| 連結預覽卡片 | 二 | 邀請、好友、一筆紀錄的網址貼到 LINE、Facebook 時，爬蟲不跑 JavaScript，所以預覽寫在 `index.html` 的 OpenGraph meta：固定一張 1200×630 的分享圖（[17](17-visual-design.md)）、標題與說明，不含邀請者、token 或紀錄內容。`og:url`、`og:image` 用絕對網址，依部署情境取 `VITE_PUBLIC_ORIGIN` |
+| 連結預覽卡片 | 二 | 預設的 OpenGraph meta 寫在 `index.html`：固定一張 1200×630 的分享圖（[17](17-visual-design.md)）、標題與說明，不含紀錄內容；`og:url`、`og:image` 用絕對網址，依部署情境取 `VITE_PUBLIC_ORIGIN`。邀請連結（`/invite/<token>`）由 Netlify Edge Function（`netlify/edge-functions/invite-og.ts`）在邊緣節點呼叫 `accept-invite` 唯讀查邀請者暱稱，動態改寫 `og:title`（「〇〇邀請你一起用『今仔日煮啥』」）、`og:description`（「只給朋友看的料理小地方。點進來看看〇〇最近煮了什麼，一起把菜越做越好。」）與 `og:url`；不露出料理照片或紀錄內容，連結過期、撤銷、用掉或逾時皆安靜退回靜態預設值 |
 | 公開分享頁 | 四 | 一筆紀錄產生公開網頁，對方不用安裝 App 就能看；貼到 LINE、Facebook 有預覽卡片；隨時可以撤銷 |
 | 紀錄圖卡 | 四 | 把一筆紀錄做成直式圖卡：代表照＋菜名＋心得，適合存相簿或貼 IG |
 
