@@ -968,6 +968,7 @@ export const zhTW = {
   "history.best": "最好吃的一次：{day}",
   "history.latest": "最近一次：{day}",
   "history.again": "又做了一次",
+  "history.next": "下一次做的會排在這裡",
   "history.more": "這個版本的更多動作",
   "history.rename": "幫這個版本取名",
   "history.renameTitle": "版本的名字",
