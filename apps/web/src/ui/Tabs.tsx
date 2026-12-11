@@ -1,5 +1,6 @@
 // 17 第五節〈分頁切換〉。segmented：分段切換；underline：底線式。
 import { Icon, type IconName } from '../features/shell/Icon.tsx';
+import { backToTop } from './PullToRefresh.tsx';
 
 type Item<T extends string> = { id: T; label: string; icon?: IconName };
 
@@ -19,7 +20,8 @@ export function Tabs<T extends string>({
   label: string;
   // sm：文字 14px、圖示 16px
   size?: 'md' | 'sm';
-  // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式、同樣高 60px
+  // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式、同樣高 60px。
+  // 再點一次目前那一段：捲回最上面，已經在最上面時重新整理（頁面要包 RefreshPage）；這時不呼叫 onChange
   floating?: boolean;
 }) {
   const segmented = variant === 'segmented';
@@ -45,7 +47,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={on}
-            onClick={() => onChange(item.id)}
+            onClick={() => (floating && on ? backToTop({ refresh: true }) : onChange(item.id))}
             className={`${cls} border-x-0 border-t-0 font-[inherit] ${small ? 'text-caption' : 'text-list'}`}
           >
             {item.icon ? (
