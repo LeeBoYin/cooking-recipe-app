@@ -104,7 +104,7 @@ interface Dish {
 ```ts
 interface Version extends UserEntity {
   dishId?: string;                    // 是哪一道菜；對不到字典時先空著，等 AI 補
-  dishMatchedBy?: 'dictionary' | 'ai' | 'admin';   // dictionary：發佈時用字典的名稱與別名直接比對到；ai：背景整理認出來；admin：後台字典審查時修正
+  dishMatchedBy?: 'dictionary' | 'suffix' | 'ai' | 'admin';   // dictionary：發佈時菜名和字典的名稱或別名完全相同；suffix：發佈時菜名的結尾對到（背景整理可以改）；ai：背景整理認出來；admin：後台字典審查時修正
   label?: string;                     // 版本名稱，例「快速版」「媽媽的做法」，1–20 字；預設的版本沒有名稱
   branchedFromVersionId?: string;     // 另開的版本：從自己的哪個版本開出來（一律指向最早那個版本）
   starredCookId?: string;             // 標星的那一筆；版本以它為準
@@ -215,7 +215,7 @@ interface Wish extends UserEntity {
   title: string;                      // 菜名，必填，1–40 字；從朋友的紀錄或祖先來時自動帶入，抓不到時請使用者填
   note?: string;                      // 備註，只有自己看得到，最多 500 字，選填
   shareText?: string;                 // 動態的話：分享成動態時給朋友看的一段話，最多 500 字，選填；取消分享後保留，再分享時沿用
-  dishId?: string;                    // 從一道菜的頁面收進來時直接有；其他由來源的版本帶入
+  dishId?: string;                    // 從一道菜的頁面收進來時直接有；從朋友的紀錄收進來的用來源版本的；其他照菜名比對字典（見下面〈想做的一道菜〉）
   sourceCookId?: string;              // 從朋友的哪一筆紀錄收進來（階段二）
   ancestorId?: string;                // 從哪個網址收進來
   sourceWishId?: string;              // 從朋友的哪一則想做按「我也想做」收進來（階段二）；那則刪除後清空
@@ -230,6 +230,7 @@ interface Wish extends UserEntity {
 - 分享出去的想做會有一筆 `Post`，可以按反應、留言（階段二）。沒分享的永遠只有自己看得到，也不通知來源紀錄的作者。
 - **備註與動態的話分開**：`note` 永遠只有本人讀得到；朋友看到的是 `shareText`。所以想做這張表只有本人能讀，朋友經資料庫函式拿動態需要的欄位（菜名、動態的話、祖先、做出來的紀錄），不經過 `note`。
 - 想做的場地是想做的人自己：看得到的是他的朋友。
+- **想做的一道菜**：從一道菜的頁面收進來的就是那一道。從朋友的紀錄收進來的，來源版本有一道菜就用它；沒有的話照菜名比對，之後來源版本有了一道菜時改成跟著它。其他（網址、自己打的、朋友的想做）照菜名比對：規則和紀錄發佈時一樣（完全相同，再來是結尾，見 16 `private.match_dish_suffix`），只用程式、不叫 AI，因為想做只有菜名，AI 幫不上太多。想做建立後菜名不能改，所以只在建立時算，字典更新時再比對一次還沒有一道菜的。
 - **同一則想做**（「也想做」「做過」用）：`ancestorId` 相同，或 `sourceWishId` 指向它。只有網址相同才跨人比對；沒有網址的只看 `sourceWishId`，不用菜名或 `dishId` 比，因為同一道菜有很多種做法。「也想做」只算已分享的；名單由資料庫函式照可見範圍與身分規則回傳，不經過 `note`。
 
 ### WishCollection、WishCollectionItem — 想做的清單（階段二）
@@ -1051,10 +1052,11 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 欄位 | 來源 | 何時重算 |
 |------|------|---------|
 | `Version.continuedFromCookId`、`venueUserId` | 版本第一筆紀錄的 `continue` 來源與它的作者 | 第一筆紀錄發佈時；來源作者刪除帳號時把 `venueUserId` 改成空 |
-| `Version.dishId`（`dictionary`） | 菜名對到字典的名稱或別名 | 版本的第一筆紀錄發佈時 |
-| `Version.dishId`（`ai`） | 背景整理認出來的 | `organize_cook` 完成時；同一組另開的版本一起更新 |
+| `Version.dishId`（`dictionary`、`suffix`） | 菜名和字典的名稱或別名完全相同；或菜名的結尾對到 | 版本的第一筆紀錄發佈時；字典更新時補還沒有的 |
+| `Version.dishId`（`ai`） | 背景整理認出來的；可以改掉 `suffix` | `organize_cook` 完成時；同一組另開的版本一起更新 |
 | `Post` 的 `authorId`、`venueUserId`、`visibility`、`dishId`、`deletedAt` | 紀錄（與它的版本）或想做 | 本體或版本改變時，在同一個交易裡更新 |
-| `Wish.dishId`、`TryLater.dishId` | 來源紀錄的版本的 `dishId` | 建立時；來源版本的 `dishId` 改變時 |
+| `Wish.dishId` | 來源紀錄的版本的 `dishId`；沒有來源紀錄（或來源版本還沒有）時照菜名比對字典 | 建立時；來源版本的 `dishId` 改變時；字典更新時補還沒有的 |
+| `TryLater.dishId` | 來源紀錄的版本的 `dishId` | 建立時；來源版本的 `dishId` 改變時 |
 | `CookDiff` | 這筆紀錄與比較對象的菜名和文字 | 發佈時排隊；補寫文字或比較對象改變時標成 `stale` 再排隊 |
 | `DishChangeStat` | 所有 `CookDiff` 的 `changes` | 每日排程 |
 | `VersionComparison` | 兩個版本用來比的那兩筆紀錄的菜名和文字 | 新的版本有了 `dishId`、或和朋友有了同一道菜時建立並排隊；任一邊換了標星、發了新的一筆、補寫了比較用的那一筆時標成 `stale` 再排隊 |
