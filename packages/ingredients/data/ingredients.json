@@ -3602,5 +3602,146 @@
     ],
     "family": "starch-family",
     "category": "other"
+  },
+  {
+    "id": "garland-chrysanthemum",
+    "name": "茼蒿",
+    "aliases": [
+      "打某菜",
+      "春菊",
+      "しゅんぎく",
+      "garland chrysanthemum"
+    ],
+    "family": "garland-chrysanthemum-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "pea-shoots",
+    "name": "豆苗",
+    "aliases": [
+      "豌豆苗",
+      "大豆苗",
+      "豆苗菜",
+      "pea shoots"
+    ],
+    "family": "pea-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "amaranth",
+    "name": "莧菜",
+    "aliases": [
+      "紅莧菜",
+      "白莧菜",
+      "杏菜",
+      "amaranth"
+    ],
+    "family": "amaranth-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "malabar-spinach",
+    "name": "皇宮菜",
+    "aliases": [
+      "落葵",
+      "木耳菜",
+      "malabar spinach"
+    ],
+    "family": "basella-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "madeira-vine",
+    "name": "川七",
+    "aliases": [
+      "藤三七",
+      "洋落葵"
+    ],
+    "family": "basella-family",
+    "category": "vegetable"
+  },
+  {
+    "id": "swordfish",
+    "name": "旗魚",
+    "aliases": [
+      "旗魚排",
+      "旗魚片",
+      "劍旗魚",
+      "めかじき",
+      "swordfish"
+    ],
+    "family": "swordfish-family",
+    "category": "seafood"
+  },
+  {
+    "id": "white-miso",
+    "name": "白味噌",
+    "aliases": [
+      "西京味噌",
+      "西京白味噌",
+      "白みそ",
+      "西京みそ"
+    ],
+    "family": "fermented-paste-family",
+    "category": "sauce"
+  },
+  {
+    "id": "mascarpone",
+    "name": "馬斯卡彭起司",
+    "aliases": [
+      "馬斯卡彭",
+      "馬斯卡邦",
+      "マスカルポーネ",
+      "mascarpone"
+    ],
+    "family": "cheese-family",
+    "category": "dairy"
+  },
+  {
+    "id": "gelatin",
+    "name": "吉利丁",
+    "aliases": [
+      "吉利丁片",
+      "吉利丁粉",
+      "明膠",
+      "ゼラチン",
+      "gelatin"
+    ],
+    "family": "gelatin-family",
+    "category": "other"
+  },
+  {
+    "id": "digestive-biscuits",
+    "name": "消化餅",
+    "aliases": [
+      "消化餅乾",
+      "digestive biscuits"
+    ],
+    "family": "biscuit-family",
+    "category": "processed"
+  },
+  {
+    "id": "chocolate",
+    "name": "巧克力",
+    "aliases": [
+      "黑巧克力",
+      "苦甜巧克力",
+      "調溫巧克力",
+      "チョコレート",
+      "chocolate"
+    ],
+    "family": "chocolate-family",
+    "category": "processed"
+  },
+  {
+    "id": "cocoa-powder",
+    "name": "可可粉",
+    "aliases": [
+      "無糖可可粉",
+      "ココアパウダー",
+      "cocoa powder"
+    ],
+    "family": "chocolate-family",
+    "category": "dried-goods"
   }
 ]
