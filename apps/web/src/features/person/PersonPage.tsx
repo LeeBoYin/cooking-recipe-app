@@ -82,19 +82,26 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
           {person.bio && <span className="line-clamp-2 break-words text-caption text-ink-muted">{person.bio}</span>}
         </div>
       </div>
-      {/* 貼在頂端列下面；頂端列收起時往上移到狀態列下面（64px 是頂端列的高度） */}
+      {/* 貼在頂端列下面；頂端列收起時往上移到狀態列下面（64px 是頂端列的高度）。
+          底色接著上面那一段往下淡出：頂端列的底部是 70%，狀態列是不透明，兩種狀態都沒有顏色分界 */}
       <div
-        className={`sticky-motion sticky z-10 -mx-4 bg-bg px-4 py-2 ${hidden ? 'top-[env(safe-area-inset-top)]' : 'top-[calc(env(safe-area-inset-top)+64px)]'}`}
+        className={`sticky-motion sticky z-10 -mx-4 px-4 py-2 ${
+          hidden
+            ? 'top-[env(safe-area-inset-top)] bg-[linear-gradient(to_bottom,var(--color-bg),transparent)]'
+            : 'top-[calc(env(safe-area-inset-top)+64px)] bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-bg)_70%,transparent),transparent)]'
+        }`}
       >
         <Tabs
           variant="segmented"
+          size="sm"
+          translucent
           label={t('person.tabs.label')}
           value={section}
           onChange={setSection}
           items={[
-            { id: 'cooks', label: t('person.tab.cooks') },
-            { id: 'wishes', label: t('person.tab.wishes') },
-            { id: 'us', label: t('person.tab.us') },
+            { id: 'cooks', label: t('person.tab.cooks'), icon: 'recipes' },
+            { id: 'wishes', label: t('person.tab.wishes'), icon: 'bulb' },
+            { id: 'us', label: t('person.tab.us'), icon: 'people' },
           ]}
         />
       </div>
