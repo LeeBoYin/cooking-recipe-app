@@ -81,6 +81,12 @@ export function MultilineInput(props: {
     el.style.height = next === prev ? prev : next;
     if (scroller) scroller.scrollTop = top;
     else window.scrollTo(window.scrollX, top);
+    // 面板裡在最後面打字：瀏覽器只捲到游標，框底和送出鈕會留在鍵盤工具列後面，補捲到整個框底。
+    // 長高之後才變得能捲的面板也要算，所以重新找一次捲動容器
+    const panel = nearestScroller(el);
+    if (!panel || el !== document.activeElement || el.selectionStart !== el.value.length) return;
+    const over = el.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+    if (over > 0) panel.scrollTop += over + 4;
   }, [props.value, props.minHeight]);
 
   // 套用清單編輯的結果。先用 execCommand 在輸入框裡「打」出差異，這樣會進瀏覽器原生的復原堆疊；

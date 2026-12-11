@@ -19,6 +19,7 @@ import { useBottomUi } from '../shell/bottomUi.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useNavHidden } from '../shell/navVisibility.ts';
+import { StatusBarCover } from '../shell/StatusBarCover.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { SharedDishes } from './SharedDishes.tsx';
 
@@ -113,7 +114,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
           ]}
         />
       </div>
-      <div ref={statusRef} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
+      <StatusBarCover ref={statusRef} />
       <div className="pt-2">
         {section === 'cooks' ? (
           <Cooks userId={userId} name={name} />
@@ -146,7 +147,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
   );
 }
 
-// 名字那一行是不是整行捲到頂端列底下了。頂端列高 64px，再加狀態列（statusRef 的高度就是安全區域）
+// 名字那一行是不是整行捲到頂端列底下了。頂端列高 64px，再加狀態列（statusRef 的高度是安全區域，沒有瀏海時是 6px，早一點點出現沒關係）
 function useUnderTopBar(ref: RefObject<HTMLElement | null>, statusRef: RefObject<HTMLElement | null>): boolean {
   const [under, setUnder] = useState(false);
   useEffect(() => {

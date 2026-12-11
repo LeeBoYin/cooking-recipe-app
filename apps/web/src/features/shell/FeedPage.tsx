@@ -18,6 +18,7 @@ import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
+import { StatusBarCover } from './StatusBarCover.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
 // 沒有朋友的內容時只有自己的紀錄；往下捲到快到底時自動載入下一頁（無限捲動，LoadMore），看完時顯示「你已經看完朋友最近的分享了」。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
@@ -68,7 +69,7 @@ export function FeedPage() {
           </button>
         </div>
       </div>
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
+      <StatusBarCover />
       {fresh.hasNew && (
         <div
           className={`sticky-motion sticky z-10 flex justify-center ${hidden ? 'top-[calc(env(safe-area-inset-top)+8px)]' : 'top-[calc(env(safe-area-inset-top)+44px+8px)]'}`}

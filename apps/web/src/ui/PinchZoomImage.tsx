@@ -108,7 +108,7 @@ export function PinchZoomImage(props: ImgHTMLAttributes<HTMLImageElement>) {
       {active &&
         createPortal(
           <div className="pointer-events-none fixed inset-0 z-[100]" aria-hidden>
-            <div ref={backdropRef} className="absolute inset-0 bg-black" style={{ opacity: 0 }} />
+            <div ref={backdropRef} className="absolute inset-0 bg-[#000]" style={{ opacity: 0 }} />
             <img
               ref={cloneRef}
               src={props.src}
