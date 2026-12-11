@@ -37,7 +37,7 @@ export function Tabs<T extends string>({
       {items.map((item) => {
         const on = item.id === value;
         const cls = segmented
-          ? `${on ? `${floating ? 'bg-surface-2' : 'bg-line'} font-bold text-ink` : 'bg-transparent text-ink-muted'} min-h-10 flex-1 rounded-full border-0`
+          ? `${on ? 'bg-line font-bold text-ink' : 'bg-transparent text-ink-muted'} min-h-10 flex-1 rounded-full border-0`
           : `${on ? 'border-b-2 border-ink font-bold text-ink' : 'border-b-2 border-transparent text-ink-muted'} min-h-11 flex-1 bg-transparent`;
         return (
           <button

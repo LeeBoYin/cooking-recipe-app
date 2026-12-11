@@ -7,14 +7,17 @@ import { useNavHidden } from './navVisibility.ts';
 
 // 內頁的頂端列：返回（沒有背景色）→ 標題（靠左、單行截斷）→ 右邊的按鈕。
 // 有可見標題用 title；沒有就用 srTitle，只給讀屏軟體（17 第四節）。
+// titleShown：標題要淡入淡出時才給（朋友的頁面）；看不到時讀屏軟體照樣念得到。
 export function TopBar({
   title,
+  titleShown,
   srTitle,
   right,
   onBack,
   className = 'mb-3',
 }: {
   title?: string;
+  titleShown?: boolean;
   srTitle?: string;
   right?: ReactNode;
   onBack?: () => void;
@@ -38,7 +41,11 @@ export function TopBar({
         <Icon name="back" />
       </button>
       {title ? (
-        <h1 className="m-0 min-w-0 flex-1 truncate text-bar leading-tight font-bold">{title}</h1>
+        <h1
+          className={`m-0 min-w-0 flex-1 truncate text-bar leading-tight font-bold ${titleShown === undefined ? '' : `transition-opacity duration-200 motion-reduce:transition-none ${titleShown ? 'opacity-100' : 'opacity-0'}`}`}
+        >
+          {title}
+        </h1>
       ) : (
         srTitle && <h1 className="sr-only">{srTitle}</h1>
       )}

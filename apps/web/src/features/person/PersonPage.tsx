@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { getIdentityName } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
@@ -62,12 +62,16 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
   useBottomUi(tabsRef, hidden ? 0 : 60 + 16); // 切換列高 60＋離底 16，提示放在它上面；收起時登記 0
   const [menu, setMenu] = useState(false);
   const name = person.displayName;
+  const nameRef = useRef<HTMLElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const nameGone = useUnderTopBar(nameRef, statusRef);
 
   return (
     // 底部留白：加上外殼的 24px，剛好是切換列的高度加上下間距
     <section className="flex flex-col pb-[calc(60px+16px+16px-24px)]">
       <TopBar
-        srTitle={name}
+        title={name}
+        titleShown={nameGone}
         right={
           <button
             type="button"
@@ -82,7 +86,9 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
       <div className="flex items-center gap-3.5 pb-2">
         <Avatar photo={avatar.data} name={name} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="truncate text-bar">{name}</b>
+          <b ref={nameRef} className="truncate text-bar">
+            {name}
+          </b>
           {person.bio && <span className="line-clamp-2 break-words text-caption text-ink-muted">{person.bio}</span>}
         </div>
       </div>
@@ -106,7 +112,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
           ]}
         />
       </div>
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
+      <div ref={statusRef} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-bg" />
       <div className="pt-2">
         {section === 'cooks' ? (
           <Cooks userId={userId} name={name} />
@@ -138,6 +144,21 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
       )}
     </section>
   );
+}
+
+// 名字那一行是不是整行捲到頂端列底下了。頂端列高 64px，再加狀態列（statusRef 的高度就是安全區域）
+function useUnderTopBar(ref: RefObject<HTMLElement | null>, statusRef: RefObject<HTMLElement | null>): boolean {
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const top = 64 + (statusRef.current?.offsetHeight ?? 0);
+    const observer = new IntersectionObserver((entries) => setUnder(entries.at(-1)?.isIntersecting === false), {
+      rootMargin: `-${top}px 0px 0px 0px`,
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref, statusRef]);
+  return under;
 }
 
 function Cooks({ userId, name }: { userId: string; name: string }) {
