@@ -273,7 +273,7 @@ function useWishFeedRefresh() {
   };
 }
 
-// onShare 有值＝這則現在沒有分享：「不分享了」換成「分享到動態」
+// onShare 有值＝這則現在沒有分享：只有「分享到動態」（要改字在分享面板裡改）
 function WishMenuSheet({ wishId, onEdit, onShare, onClose }: { wishId: string; onEdit: () => void; onShare?: () => void; onClose: () => void }) {
   const toast = useToast();
   const refresh = useWishFeedRefresh();
@@ -289,16 +289,18 @@ function WishMenuSheet({ wishId, onEdit, onShare, onClose }: { wishId: string; o
     <Sheet label={t('feed.wish.more')} onClose={onClose} locked={unshare.isPending}>
       {(close) => (
         <ListGroup>
-          <ListRow icon="edit" label={t('feed.wish.editText')} onClick={() => { if (unshare.isPending) return; close(); onEdit(); }} />
           {onShare ? (
             <ListRow icon="share" label={t('wish.shareAction')} onClick={() => { close(); onShare(); }} />
           ) : (
-            <ListRow
-              danger
-              icon="close"
-              label={t('feed.wish.unshare')}
-              onClick={() => { if (!unshare.isPending) unshare.mutate(undefined, { onSuccess: close }); }}
-            />
+            <>
+              <ListRow icon="edit" label={t('feed.wish.editText')} onClick={() => { if (unshare.isPending) return; close(); onEdit(); }} />
+              <ListRow
+                danger
+                icon="close"
+                label={t('feed.wish.unshare')}
+                onClick={() => { if (!unshare.isPending) unshare.mutate(undefined, { onSuccess: close }); }}
+              />
+            </>
           )}
         </ListGroup>
       )}
