@@ -83,18 +83,14 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
         </div>
       </div>
       {/* 貼在頂端列下面；頂端列收起時往上移到狀態列下面（64px 是頂端列的高度）。
-          底色接著上面那一段往下淡出：頂端列的底部是 70%，狀態列是不透明，兩種狀態都沒有顏色分界 */}
+          這一層是透明的、不擋點擊，只有膠囊浮在內容上面 */}
       <div
-        className={`sticky-motion sticky z-10 -mx-4 px-4 py-2 ${
-          hidden
-            ? 'top-[env(safe-area-inset-top)] bg-[linear-gradient(to_bottom,var(--color-bg),transparent)]'
-            : 'top-[calc(env(safe-area-inset-top)+64px)] bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-bg)_70%,transparent),transparent)]'
-        }`}
+        className={`sticky-motion pointer-events-none sticky z-10 -mx-4 px-4 py-2 ${hidden ? 'top-[env(safe-area-inset-top)]' : 'top-[calc(env(safe-area-inset-top)+64px)]'}`}
       >
         <Tabs
           variant="segmented"
           size="sm"
-          translucent
+          floating
           label={t('person.tabs.label')}
           value={section}
           onChange={setSection}

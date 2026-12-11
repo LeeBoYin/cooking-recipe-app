@@ -10,7 +10,7 @@ export function Tabs<T extends string>({
   variant,
   label,
   size = 'md',
-  translucent = false,
+  floating = false,
 }: {
   items: Item<T>[];
   value: T;
@@ -19,8 +19,8 @@ export function Tabs<T extends string>({
   label: string;
   // sm：文字 14px、圖示 16px
   size?: 'md' | 'sm';
-  // 分段切換浮在捲動的內容上面時用：長條的底約 85% 不透明、背後模糊
-  translucent?: boolean;
+  // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式
+  floating?: boolean;
 }) {
   const segmented = variant === 'segmented';
   const small = size === 'sm';
@@ -30,14 +30,14 @@ export function Tabs<T extends string>({
       aria-label={label}
       className={
         segmented
-          ? `flex rounded-full p-1 ${translucent ? 'bg-surface/85 backdrop-blur-xl' : 'bg-surface'}`
+          ? `flex rounded-full p-1 ${floating ? 'pointer-events-auto border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md' : 'bg-surface'}`
           : 'flex border-b border-divider'
       }
     >
       {items.map((item) => {
         const on = item.id === value;
         const cls = segmented
-          ? `${on ? 'bg-line font-bold text-ink' : 'bg-transparent text-ink-muted'} min-h-10 flex-1 rounded-full border-0`
+          ? `${on ? `${floating ? 'bg-surface-2' : 'bg-line'} font-bold text-ink` : 'bg-transparent text-ink-muted'} min-h-10 flex-1 rounded-full border-0`
           : `${on ? 'border-b-2 border-ink font-bold text-ink' : 'border-b-2 border-transparent text-ink-muted'} min-h-11 flex-1 bg-transparent`;
         return (
           <button
