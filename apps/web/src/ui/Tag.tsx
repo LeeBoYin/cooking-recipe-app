@@ -15,7 +15,7 @@ const STYLE: Record<Kind, string> = {
 // icon：文字左邊的小圖示（例「只有自己」的鎖頭）
 export function Tag({ kind, icon, children, className = '' }: { kind: Kind; icon?: IconName; children: ReactNode; className?: string }) {
   return (
-    <span className={`${icon ? 'inline-flex items-center gap-[3px]' : 'inline-block'} ${STYLE[kind]} ${className}`}>
+    <span className={`${icon ? 'inline-flex items-center gap-[3px] whitespace-nowrap' : 'inline-block'} ${STYLE[kind]} ${className}`}>
       {icon && <Icon name={icon} size={12} className="shrink-0" />}
       {children}
     </span>
