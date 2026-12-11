@@ -66,7 +66,8 @@
       "basil-fried-rice",
       "nasi-goreng",
       "yangzhou-fried-rice",
-      "curry-fried-rice"
+      "curry-fried-rice",
+      "fried-rice"
     ],
     "seasonMonths": []
   },
@@ -88,7 +89,8 @@
       "basil-fried-rice",
       "nasi-goreng",
       "yangzhou-fried-rice",
-      "curry-fried-rice"
+      "curry-fried-rice",
+      "shrimp-rice"
     ],
     "seasonMonths": []
   },
@@ -351,7 +353,8 @@
     ],
     "relativeIds": [
       "salt-pepper-shrimp",
-      "steamed-garlic-shrimp"
+      "steamed-garlic-shrimp",
+      "garlic-shrimp-don"
     ],
     "seasonMonths": []
   },
@@ -417,7 +420,10 @@
     ],
     "relativeIds": [
       "katsudon",
-      "gyudon"
+      "gyudon",
+      "donburi",
+      "omelet-don",
+      "egg-don"
     ],
     "seasonMonths": []
   },
@@ -431,7 +437,8 @@
     ],
     "relativeIds": [
       "buta-don",
-      "oyakodon"
+      "oyakodon",
+      "donburi"
     ],
     "seasonMonths": []
   },
@@ -530,7 +537,8 @@
     ],
     "relativeIds": [
       "egg-crepe",
-      "scallion-oil-noodles"
+      "scallion-oil-noodles",
+      "scallion-flaky-pastry"
     ],
     "seasonMonths": []
   },
@@ -1243,10 +1251,11 @@
     "id": "stir-fried-bok-choy",
     "name": "炒青江菜",
     "aliases": [
-      "炒小白菜",
       "炒青江"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "stir-fried-xiaobaicai"
+    ],
     "seasonMonths": []
   },
   {
@@ -2906,7 +2915,9 @@
       "牛肉汤",
       "温体牛肉汤"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "clear-beef-soup"
+    ],
     "seasonMonths": []
   },
   {
@@ -2956,7 +2967,13 @@
     "aliases": [
       "咖哩牛腩",
       "咖喱牛肉",
-      "咖喱牛腩"
+      "咖喱牛腩",
+      "牛肉咖哩",
+      "牛肋條咖哩",
+      "牛腩咖哩",
+      "牛肋咖哩",
+      "牛肉咖喱",
+      "牛腩咖喱"
     ],
     "relativeIds": [],
     "seasonMonths": []
@@ -4196,7 +4213,6 @@
     "id": "yakiniku",
     "name": "日式燒肉",
     "aliases": [
-      "燒肉",
       "焼肉",
       "日式烧肉",
       "烧肉"
@@ -4360,7 +4376,8 @@
       "日式蛋包饭"
     ],
     "relativeIds": [
-      "ketchup-fried-rice"
+      "ketchup-fried-rice",
+      "omelet-don"
     ],
     "seasonMonths": []
   },
@@ -6795,7 +6812,9 @@
       "法式咸派",
       "咸派"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "pie"
+    ],
     "seasonMonths": []
   },
   {
@@ -8810,7 +8829,8 @@
     "relativeIds": [
       "beef-noodle-soup",
       "bun-bo-hue",
-      "tomato-beef-noodle"
+      "tomato-beef-noodle",
+      "clear-beef-soup"
     ],
     "seasonMonths": []
   },
@@ -10659,7 +10679,9 @@
       "港式蛋撻",
       "港式蛋挞"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "tart"
+    ],
     "seasonMonths": []
   },
   {
@@ -10696,7 +10718,9 @@
     "aliases": [
       "brownie"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "chocolate-cake"
+    ],
     "seasonMonths": []
   },
   {
@@ -10728,7 +10752,9 @@
       "戚风蛋糕",
       "戚风"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "sponge-cake"
+    ],
     "seasonMonths": []
   },
   {
@@ -10738,9 +10764,19 @@
       "重乳酪蛋糕",
       "cheesecake",
       "芝士蛋糕",
-      "重奶酪蛋糕"
+      "重奶酪蛋糕",
+      "重乳酪起司蛋糕",
+      "紐約起司蛋糕",
+      "乳酪蛋糕",
+      "烤起司蛋糕",
+      "ニューヨークチーズケーキ",
+      "ベイクドチーズケーキ"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "basque-cheesecake",
+      "light-cheesecake",
+      "no-bake-cheesecake"
+    ],
     "seasonMonths": []
   },
   {
@@ -10749,9 +10785,12 @@
     "aliases": [
       "蜂蜜蛋糕",
       "カステラ",
-      "长崎蛋糕"
+      "长崎蛋糕",
+      "castella"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "taiwanese-castella"
+    ],
     "seasonMonths": []
   },
   {
@@ -11593,6 +11632,556 @@
     ],
     "relativeIds": [
       "pizza"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "white-bread",
+    "name": "吐司",
+    "aliases": [
+      "白吐司",
+      "土司",
+      "生吐司",
+      "鮮奶吐司",
+      "牛奶吐司",
+      "吐司麵包",
+      "手作吐司",
+      "食パン"
+    ],
+    "relativeIds": [
+      "tangzhong-bread"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tangzhong-bread",
+    "name": "湯種吐司",
+    "aliases": [
+      "湯種土司",
+      "湯種白吐司",
+      "汤种吐司"
+    ],
+    "relativeIds": [
+      "white-bread"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "croissant",
+    "name": "可頌",
+    "aliases": [
+      "可頌麵包",
+      "牛角麵包",
+      "croissant",
+      "クロワッサン",
+      "可颂"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "bagel",
+    "name": "貝果",
+    "aliases": [
+      "bagel",
+      "ベーグル",
+      "贝果"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "focaccia",
+    "name": "佛卡夏",
+    "aliases": [
+      "佛卡夏麵包",
+      "佛卡恰",
+      "focaccia",
+      "フォカッチャ"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "european-bread",
+    "name": "歐式麵包",
+    "aliases": [
+      "歐包",
+      "鄉村麵包",
+      "酸種麵包",
+      "天然酵母麵包",
+      "法國麵包",
+      "法棍",
+      "長棍麵包",
+      "baguette",
+      "sourdough",
+      "欧包",
+      "欧式面包"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "pie",
+    "name": "派",
+    "aliases": [
+      "蘋果派",
+      "水果派",
+      "甜派",
+      "美式派",
+      "pie",
+      "アップルパイ",
+      "苹果派"
+    ],
+    "relativeIds": [
+      "quiche",
+      "tart"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tart",
+    "name": "塔",
+    "aliases": [
+      "甜塔",
+      "水果塔",
+      "檸檬塔",
+      "巧克力塔",
+      "法式塔",
+      "tart",
+      "タルト",
+      "柠檬塔"
+    ],
+    "relativeIds": [
+      "pie",
+      "egg-tart"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "mille-crepe",
+    "name": "千層蛋糕",
+    "aliases": [
+      "可麗餅千層",
+      "千層可麗餅",
+      "ミルクレープ",
+      "mille crepe",
+      "千层蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "cupcake",
+    "name": "杯子蛋糕",
+    "aliases": [
+      "紙杯蛋糕",
+      "cupcake",
+      "カップケーキ",
+      "纸杯蛋糕"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sponge-cake",
+    "name": "海綿蛋糕",
+    "aliases": [
+      "全蛋海綿蛋糕",
+      "スポンジケーキ",
+      "sponge cake",
+      "海绵蛋糕"
+    ],
+    "relativeIds": [
+      "chiffon-cake",
+      "roll-cake",
+      "taiwanese-castella",
+      "shortcake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chocolate-cake",
+    "name": "巧克力蛋糕",
+    "aliases": [
+      "古典巧克力蛋糕",
+      "法式巧克力蛋糕",
+      "ガトーショコラ",
+      "chocolate cake"
+    ],
+    "relativeIds": [
+      "brownie"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "roll-cake",
+    "name": "生乳捲",
+    "aliases": [
+      "蛋糕捲",
+      "瑞士捲",
+      "生乳卷",
+      "蛋糕卷",
+      "瑞士卷",
+      "ロールケーキ",
+      "roll cake"
+    ],
+    "relativeIds": [
+      "sponge-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "scone",
+    "name": "司康",
+    "aliases": [
+      "司康餅",
+      "scone",
+      "スコーン"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "madeleine",
+    "name": "瑪德蓮",
+    "aliases": [
+      "瑪德琳",
+      "瑪德蓮蛋糕",
+      "madeleine",
+      "マドレーヌ",
+      "玛德琳"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "taiwanese-castella",
+    "name": "古早味蛋糕",
+    "aliases": [
+      "台式古早味蛋糕",
+      "台灣古早味蛋糕",
+      "古早味現烤蛋糕",
+      "taiwan castella",
+      "taiwanese castella"
+    ],
+    "relativeIds": [
+      "castella",
+      "sponge-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shortcake",
+    "name": "草莓蛋糕",
+    "aliases": [
+      "草莓鮮奶油蛋糕",
+      "鮮奶油蛋糕",
+      "日式草莓蛋糕",
+      "ショートケーキ",
+      "shortcake"
+    ],
+    "relativeIds": [
+      "sponge-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "basque-cheesecake",
+    "name": "巴斯克起司蛋糕",
+    "aliases": [
+      "巴斯克乳酪蛋糕",
+      "巴斯克蛋糕",
+      "巴斯克",
+      "basque cheesecake",
+      "バスクチーズケーキ",
+      "巴斯克芝士蛋糕"
+    ],
+    "relativeIds": [
+      "cheese-cake",
+      "light-cheesecake",
+      "no-bake-cheesecake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "light-cheesecake",
+    "name": "輕乳酪蛋糕",
+    "aliases": [
+      "輕乳酪",
+      "輕乳酪起司蛋糕",
+      "輕起司蛋糕",
+      "日式輕乳酪蛋糕",
+      "日式起司蛋糕",
+      "舒芙蕾起司蛋糕",
+      "スフレチーズケーキ",
+      "轻乳酪蛋糕"
+    ],
+    "relativeIds": [
+      "cheese-cake",
+      "basque-cheesecake",
+      "no-bake-cheesecake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "no-bake-cheesecake",
+    "name": "免烤起司蛋糕",
+    "aliases": [
+      "免烤乳酪蛋糕",
+      "生乳酪蛋糕",
+      "冷藏起司蛋糕",
+      "レアチーズケーキ",
+      "no-bake cheesecake",
+      "免烤芝士蛋糕"
+    ],
+    "relativeIds": [
+      "cheese-cake",
+      "basque-cheesecake",
+      "light-cheesecake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-rice",
+    "name": "炒飯",
+    "aliases": [
+      "chahan",
+      "チャーハン",
+      "fried rice",
+      "炒饭"
+    ],
+    "relativeIds": [
+      "egg-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "donburi",
+    "name": "丼飯",
+    "aliases": [
+      "丼",
+      "蓋飯",
+      "日式丼飯",
+      "丼物",
+      "どんぶり",
+      "盖饭"
+    ],
+    "relativeIds": [
+      "oyakodon",
+      "gyudon",
+      "iron-pot-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-emperor-rice",
+    "name": "蝦皇飯",
+    "aliases": [
+      "蝦皇丼",
+      "蝦皇丼飯",
+      "虾皇饭"
+    ],
+    "relativeIds": [
+      "chicken-emperor-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "chicken-emperor-rice",
+    "name": "雞皇飯",
+    "aliases": [
+      "雞皇丼",
+      "雞皇丼飯",
+      "鸡皇饭"
+    ],
+    "relativeIds": [
+      "shrimp-emperor-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "iron-pot-don",
+    "name": "鐵鍋丼",
+    "aliases": [
+      "鐵鍋丼飯",
+      "铁锅丼"
+    ],
+    "relativeIds": [
+      "donburi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "garlic-shrimp-don",
+    "name": "蒜蝦丼",
+    "aliases": [
+      "蒜蝦丼飯",
+      "蒜香蝦丼",
+      "奶油蒜蝦丼",
+      "蒜味蝦丼",
+      "蒜虾丼"
+    ],
+    "relativeIds": [
+      "garlic-shrimp"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "shrimp-rice",
+    "name": "蝦仁飯",
+    "aliases": [
+      "台南蝦仁飯",
+      "鴨蛋蝦仁飯",
+      "虾仁饭"
+    ],
+    "relativeIds": [
+      "shrimp-fried-rice"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "omelet-don",
+    "name": "蛋包丼",
+    "aliases": [
+      "蛋包丼飯",
+      "蛋包蓋飯",
+      "歐姆蛋丼"
+    ],
+    "relativeIds": [
+      "omurice",
+      "oyakodon",
+      "egg-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "egg-don",
+    "name": "滑蛋丼",
+    "aliases": [
+      "滑蛋丼飯",
+      "滑蛋蓋飯",
+      "玉子丼",
+      "卵とじ丼",
+      "玉子丼飯"
+    ],
+    "relativeIds": [
+      "oyakodon",
+      "omelet-don"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "saikyo-yaki",
+    "name": "西京燒",
+    "aliases": [
+      "西京燒魚",
+      "西京漬",
+      "西京燒鮭魚",
+      "西京燒鱈魚",
+      "西京燒旗魚",
+      "西京燒鯖魚",
+      "西京焼き",
+      "西京烧"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-garland-chrysanthemum",
+    "name": "炒茼蒿",
+    "aliases": [
+      "清炒茼蒿",
+      "蒜炒茼蒿",
+      "炒打某菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-pea-shoots",
+    "name": "炒豆苗",
+    "aliases": [
+      "清炒豆苗",
+      "蒜炒豆苗",
+      "炒大豆苗",
+      "炒豌豆苗"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-xiaobaicai",
+    "name": "炒小白菜",
+    "aliases": [
+      "清炒小白菜",
+      "蒜炒小白菜"
+    ],
+    "relativeIds": [
+      "stir-fried-bok-choy"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-amaranth",
+    "name": "炒莧菜",
+    "aliases": [
+      "清炒莧菜",
+      "蒜炒莧菜",
+      "炒紅莧菜",
+      "炒苋菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "stir-fried-malabar-spinach",
+    "name": "炒皇宮菜",
+    "aliases": [
+      "清炒皇宮菜",
+      "蒜炒皇宮菜",
+      "炒落葵",
+      "炒皇宫菜"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "sesame-oil-madeira-vine",
+    "name": "麻油川七",
+    "aliases": [
+      "炒川七",
+      "麻油炒川七",
+      "薑絲川七"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "scallion-flaky-pastry",
+    "name": "蔥油酥餅",
+    "aliases": [
+      "蔥酥餅",
+      "蔥油酥",
+      "葱油酥饼"
+    ],
+    "relativeIds": [
+      "scallion-pancake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "clear-beef-soup",
+    "name": "清燉牛肉湯",
+    "aliases": [
+      "清燉牛肉",
+      "清燉牛腩湯",
+      "牛肉清湯",
+      "清炖牛肉汤"
+    ],
+    "relativeIds": [
+      "beef-soup",
+      "clear-beef-noodle-soup"
     ],
     "seasonMonths": []
   }

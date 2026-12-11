@@ -159,7 +159,7 @@ select lives_ok(format($$select public.delete_cook('%s')$$, :'c_disc'), '丟棄�
 select is((select count(*)::int from public.wishes where id = :'w3' and deleted_at is null and cooked_cook_id is null), 1, '想做原封不動');
 
 ---------------------------------------------------------------------------
--- 字典更新後，還沒有 dish_id 的版本重新比對
+-- 字典更新後重新比對：還沒有 dish_id 的版本補上
 ---------------------------------------------------------------------------
 select tests.logout();
 -- v_unmatched：原版，第一筆的菜名現在還對不到；v_unmatched_branch：它另開的版本
@@ -167,10 +167,10 @@ insert into public.versions (id, user_id) values (:'v_unmatched', :'alice');
 insert into public.cooks (id, user_id, version_id, title, cooked_on, status, published_at) values
   (private.uuid_v7(), :'alice', :'v_unmatched', '新增進字典的菜', '2026-11-01', 'published', now());
 insert into public.versions (id, user_id, label, branched_from_version_id) values (:'v_unmatched_branch', :'alice', '快速版', :'v_unmatched');
-select is(private.rematch_unmatched_versions(), 0, '字典沒變：沒有可補的');
+select is(private.rematch_dishes(), 0, '字典沒變：沒有可補的');
 insert into public.dishes (id, origin, name, aliases, match_terms) values
   ('zz-new-dish', 'dictionary', '新增進字典的菜', '{}', private.match_terms('新增進字典的菜', '{}'));
-select is(private.rematch_unmatched_versions(), 2, '字典新增了：原版與另開的版本都補上');
+select is(private.rematch_dishes(), 2, '字典新增了：原版與另開的版本都補上');
 select is((select dish_id from public.versions where id = :'v_unmatched'), 'zz-new-dish', '原版補上 dish_id');
 select is((select dish_matched_by from public.versions where id = :'v_unmatched'), 'dictionary', '補上的是 dictionary');
 select is((select dish_id from public.versions where id = :'v_unmatched_branch'), 'zz-new-dish', '另開的版本跟著原版');
