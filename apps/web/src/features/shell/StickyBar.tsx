@@ -10,7 +10,7 @@ export function StickyBar({ className = '', children }: { className?: string; ch
     <>
       <div
         inert={hidden}
-        className={`nav-motion ptr-pin sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] ${className} ${hidden ? '-translate-y-full' : ''}`}
+        className={`nav-motion ptr-pin select-none sticky top-0 z-20 -mx-4 -mt-[calc(16px+env(safe-area-inset-top))] ${className} ${hidden ? '-translate-y-full' : ''}`}
       >
         {children}
       </div>
