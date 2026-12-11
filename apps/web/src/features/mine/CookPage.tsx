@@ -183,7 +183,7 @@ export function OwnCookPage() {
       <div className="mt-3 flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h2 className="m-0 min-w-0 break-words text-[22px] leading-tight font-bold">{cook.title}</h2>
-          {cook.visibility === 'private' && <Tag kind="type">{t('cook.privateTag')}</Tag>}
+          {cook.visibility === 'private' && <Tag kind="type" icon="lock">{t('cook.privateTag')}</Tag>}
         </div>
         <Button variant="outline" className="-mt-0.5 shrink-0" onClick={() => startAgain(navigate, versionId, cook.title)}>
           <Icon name="plus" size={16} />

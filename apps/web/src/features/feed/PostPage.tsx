@@ -4,6 +4,7 @@ import { loadPostCard } from '../../data/feed.ts';
 import { listWishes } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
+import { Tag } from '../../ui/Tag.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { WishCard } from '../wish/WishList.tsx';
 import { FeedCard } from './FeedCards.tsx';
@@ -47,7 +48,12 @@ function NoPost({ id }: { id: string }) {
     <section className="pb-8">
       <TopBar srTitle={t('post.title')} />
       {mine ? (
-        <WishCard wish={mine} />
+        <div className="flex flex-col items-start gap-2">
+          {!mine.shared_to_feed && <Tag kind="type" icon="lock">{t('cook.privateTag')}</Tag>}
+          <div className="self-stretch">
+            <WishCard wish={mine} />
+          </div>
+        </div>
       ) : wishes.isPending ? (
         <FeedSkeleton count={1} />
       ) : (

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon, type IconName } from '../features/shell/Icon.tsx';
 
 // 17 第五節〈標籤〉
 type Kind = 'relation' | 'photo' | 'cover' | 'type' | 'method';
@@ -11,6 +12,12 @@ const STYLE: Record<Kind, string> = {
   method: 'rounded-tag bg-surface-2 px-2 py-1 text-small text-ink',
 };
 
-export function Tag({ kind, children, className = '' }: { kind: Kind; children: ReactNode; className?: string }) {
-  return <span className={`inline-block ${STYLE[kind]} ${className}`}>{children}</span>;
+// icon：文字左邊的小圖示（例「只有自己」的鎖頭）
+export function Tag({ kind, icon, children, className = '' }: { kind: Kind; icon?: IconName; children: ReactNode; className?: string }) {
+  return (
+    <span className={`${icon ? 'inline-flex items-center gap-[3px]' : 'inline-block'} ${STYLE[kind]} ${className}`}>
+      {icon && <Icon name={icon} size={12} className="shrink-0" />}
+      {children}
+    </span>
+  );
 }
