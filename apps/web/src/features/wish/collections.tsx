@@ -19,6 +19,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
+import { SeeAllLink } from '../../ui/SeeAllLink.tsx';
 import { InputDialog } from '../../ui/InputDialog.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useWishList, wishAddedText } from '../record/WishPick.tsx';
@@ -118,13 +119,7 @@ export function CollectionShelf({ collections }: { collections: WishCollection[]
     <section aria-labelledby="wish-collections-heading" className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <h2 id="wish-collections-heading" className="m-0 text-caption font-bold text-ink">{t('wishCollection.section')}</h2>
-        <Link
-          to="/wishes/collections"
-          className="relative inline-flex items-center gap-0.5 text-caption font-bold text-brand-text no-underline before:absolute before:-inset-y-3 before:-inset-x-2"
-        >
-          {t('wishCollection.seeAll')}
-          <Icon name="forward" size={16} />
-        </Link>
+        <SeeAllLink to="/wishes/collections" text={t('wishCollection.seeAll')} />
       </div>
       <CollectionGrid collections={collections.slice(0, SHELF_MAX)} />
     </section>

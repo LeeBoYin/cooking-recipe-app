@@ -62,7 +62,7 @@ export function WishList({ filter = 'all', collectionId }: { filter?: WishFilter
 }
 
 // 'YYYY-MM-DD'（紀錄的日期）或時間戳記 → 「12/1」；往年「2025/12/1」。不經過相對時間
-function dateText(d: Date): string {
+export function dateText(d: Date): string {
   const p = wishDateParts(d);
   return p.year ? t('wish.dateYmd', { year: p.year, month: p.month, day: p.day }) : t('wish.dateMd', { month: p.month, day: p.day });
 }

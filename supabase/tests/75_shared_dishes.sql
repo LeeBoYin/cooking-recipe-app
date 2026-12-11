@@ -265,12 +265,12 @@ select tests.logout();
 ---------------------------------------------------------------------------
 -- 權限
 ---------------------------------------------------------------------------
-select is(has_function_privilege('anon', 'public.shared_dishes(uuid)', 'execute'), false, '沒登入不能呼叫');
-select is(has_function_privilege('authenticated', 'public.shared_dishes(uuid)', 'execute'), true, '登入的人可以呼叫');
+select is(has_function_privilege('anon', 'public.shared_dishes(uuid, text, integer, jsonb)', 'execute'), false, '沒登入不能呼叫');
+select is(has_function_privilege('authenticated', 'public.shared_dishes(uuid, text, integer, jsonb)', 'execute'), true, '登入的人可以呼叫');
 
 -- 模擬雲端：service_role 沒有任何資料表的預設權限，這個函式也不給它
 revoke all on all tables in schema public from service_role;
-select is(has_function_privilege('service_role', 'public.shared_dishes(uuid)', 'execute'), false, '服務權限不能呼叫');
+select is(has_function_privilege('service_role', 'public.shared_dishes(uuid, text, integer, jsonb)', 'execute'), false, '服務權限不能呼叫');
 
 select * from finish();
 rollback;
