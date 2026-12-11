@@ -19,7 +19,7 @@ export function Tabs<T extends string>({
   label: string;
   // sm：文字 14px、圖示 16px
   size?: 'md' | 'sm';
-  // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式
+  // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式、同樣高 60px
   floating?: boolean;
 }) {
   const segmented = variant === 'segmented';
@@ -30,7 +30,7 @@ export function Tabs<T extends string>({
       aria-label={label}
       className={
         segmented
-          ? `flex rounded-full p-1 ${floating ? 'pointer-events-auto border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md' : 'bg-surface'}`
+          ? `flex rounded-full ${floating ? 'h-[60px] border border-solid border-line bg-surface/85 p-1.5 shadow-[var(--nav-shadow)] backdrop-blur-md' : 'bg-surface p-1'}`
           : 'flex border-b border-divider'
       }
     >

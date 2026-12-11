@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { getIdentityName } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
@@ -15,6 +15,7 @@ import { PersonCard } from '../friends/PersonCard.tsx';
 import { PersonSheet } from '../friends/PersonSheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { DishGrid } from '../mine/MyDishes.tsx';
+import { useBottomUi } from '../shell/bottomUi.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useNavHidden } from '../shell/navVisibility.ts';
@@ -57,11 +58,14 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const hidden = useNavHidden();
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useBottomUi(tabsRef, hidden ? 0 : 60 + 16); // 切換列高 60＋離底 16，提示放在它上面；收起時登記 0
   const [menu, setMenu] = useState(false);
   const name = person.displayName;
 
   return (
-    <section className="flex flex-col">
+    // 底部留白：加上外殼的 24px，剛好是切換列的高度加上下間距
+    <section className="flex flex-col pb-[calc(60px+16px+16px-24px)]">
       <TopBar
         srTitle={name}
         right={
@@ -82,10 +86,11 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
           {person.bio && <span className="line-clamp-2 break-words text-caption text-ink-muted">{person.bio}</span>}
         </div>
       </div>
-      {/* 貼在頂端列下面；頂端列收起時往上移到狀態列下面（64px 是頂端列的高度）。
-          這一層是透明的、不擋點擊，只有膠囊浮在內容上面 */}
+      {/* 固定在畫面底部，位置、收起的規則和底部分頁列相同 */}
       <div
-        className={`sticky-motion pointer-events-none sticky z-10 -mx-4 px-4 py-2 ${hidden ? 'top-[env(safe-area-inset-top)]' : 'top-[calc(env(safe-area-inset-top)+64px)]'}`}
+        ref={tabsRef}
+        inert={hidden}
+        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto max-w-[528px] ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
         <Tabs
           variant="segmented"
