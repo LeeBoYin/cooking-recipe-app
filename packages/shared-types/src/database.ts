@@ -1481,6 +1481,11 @@ isOneToOne: false
 "setup_new_user":
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_user_id": string }; Returns: undefined
                            },
+"shared_dishes":
+{ Args: { "p_user_id": string }; Returns: {
+              "dish_key": string,"dish_name": string,"kind": string,"my_cook_id": string,"my_thumb_path": string,"my_thumb_url": string,"my_wish_id": string,"their_cook_id": string,"their_thumb_path": string,"their_thumb_url": string,"their_wish_id": string
+            }[]
+                           },
 "star_cook":
 { Args: { "p_cook"?: string,"p_version": string }; Returns: {
               "branched_from_version_id": string | null,

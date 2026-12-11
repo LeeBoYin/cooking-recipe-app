@@ -20,6 +20,7 @@ import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useNavHidden } from '../shell/navVisibility.ts';
 import { TopBar } from '../shell/SubPage.tsx';
+import { SharedDishes } from './SharedDishes.tsx';
 
 type Section = 'cooks' | 'wishes' | 'us';
 
@@ -119,8 +120,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
         ) : section === 'wishes' ? (
           <Wishes userId={userId} name={name} />
         ) : (
-          // 內容在 2-40
-          <EmptyState compact body={t('person.empty.us')} />
+          <SharedDishes userId={userId} name={name} />
         )}
       </div>
       {menu && (
