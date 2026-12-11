@@ -1,6 +1,6 @@
 -- 錯誤紀錄（ADR-21）、每日維護排程、app_config 補齊的欄位（16 第三、九節）
 begin;
-select plan(25);
+select plan(27);
 
 select tests.create_user('owner@zhusha.test') as owner \gset
 select tests.create_user('stranger@zhusha.test') as stranger \gset
@@ -82,9 +82,15 @@ insert into public.error_logs (source, kind, location, severity, first_at, last_
   ('client', 'old_but_recent', 'x', 'info', now() - interval '100 days', now() - interval '10 days'),
   ('client', 'new_one', 'x', 'info', now(), now());
 
+insert into cron.job_run_details (jobid, runid, command, status, start_time, end_time) values
+  (999001, 999001, 'select 1', 'succeeded', now() - interval '8 days', now() - interval '8 days'),
+  (999001, 999002, 'select 1', 'succeeded', now() - interval '1 day', now() - interval '1 day');
+
 select lives_ok($$select private.run_daily_maintenance()$$, '每日維護可以跑');
 select is((select count(*)::int from public.error_logs where kind = 'old_one'), 0, '清掉超過 90 天的錯誤紀錄');
 select is((select count(*)::int from public.error_logs where kind in ('old_but_recent', 'new_one')), 2, '最近還有發生的錯誤紀錄不動');
+select is((select count(*)::int from cron.job_run_details where runid = 999001), 0, '清掉 7 天前的排程執行紀錄');
+select is((select count(*)::int from cron.job_run_details where runid = 999002), 1, '7 天內的排程執行紀錄不動');
 select is(
   (select count(*)::int from public.error_logs where source = 'cron' and kind = 'daily_maintenance_ok' and severity = 'info'),
   1, '執行結果寫進錯誤紀錄');
