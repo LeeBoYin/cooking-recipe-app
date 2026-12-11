@@ -5,7 +5,7 @@ import {
   extractInviteToken,
   normalizeInviterName,
   rewriteOgHtml,
-} from './invite-og-lib.ts';
+} from './invite-og.ts';
 
 Deno.test('extractInviteToken：只接受單層合法長度的邀請 token', () => {
   const tok = 'eVXUfTXDWI4akzLR3-j-RiRkYQBu0jqiCtu1wuHDFCo';

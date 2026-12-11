@@ -1,18 +1,17 @@
 // Netlify Edge Function：只攔截 /invite/*（見 netlify.toml）。
 // 連結貼到 LINE、Messenger、iMessage 時，爬蟲不跑 JavaScript，這裡在邊緣節點唯讀查詢邀請者暱稱，
 // 動態改寫 HTML 的 <title>、og:title、og:description 與 og:url；任何錯誤、過期或逾時都安靜降級回靜態 index.html。
-import { buildInviteOgTags, extractInviteToken, rewriteOgHtml } from './invite-og-lib.ts';
+import { buildInviteOgTags, extractInviteToken, rewriteOgHtml } from '../lib/invite-og.ts';
 
 interface EdgeContext {
   next: () => Promise<Response>;
 }
 
-declare const Netlify: { env?: { get(key: string): string | undefined } } | undefined;
-
 const LOOKUP_TIMEOUT_MS = 1500;
 
 function readEnv(key: string): string {
-  const fromNetlify = typeof Netlify !== 'undefined' ? Netlify?.env?.get(key) : undefined;
+  const netlify = (globalThis as { Netlify?: { env?: { get(k: string): string | undefined } } }).Netlify;
+  const fromNetlify = netlify?.env?.get(key);
   if (fromNetlify) return fromNetlify.trim();
   try {
     return Deno.env.get(key)?.trim() ?? '';
