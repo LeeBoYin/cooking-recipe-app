@@ -136,7 +136,10 @@
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
 - 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`（階段四）參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
-- 匯入之後，同一個交易裡對 `dish_id` 還是空的版本與想做重新比對（`private.rematch_unmatched_versions`，不用叫 AI）：先 `private.match_dish`（`dish_matched_by = 'dictionary'`），對不到再 `private.match_dish_suffix`（`suffix`）。版本的原版用第一筆發佈的紀錄的菜名，另開的版本跟著原版；想做用自己的菜名（有來源紀錄、來源版本已經有一道菜的不在這裡算，跟著來源）。已經有 `dish_id` 的不動。部署與本機呼叫的 `private.import_dictionaries` 是外層，先呼叫 `import_dictionaries_core`（匯入）再重新比對；要改匯入內容就改 core。比對用 `dishes.match_terms` 的 GIN 索引；另有 `private.dish_trgm_text(match_terms)` 的 `pg_trgm` 索引，背景整理挑「一道菜的候選」時用相似度排序（1-13）。
+- 匯入之後，同一個交易裡重新比對（`private.rematch_dishes`，不用叫 AI）：先 `private.match_dish`（`dish_matched_by = 'dictionary'`），對不到再 `private.match_dish_suffix`（`suffix`）。**程式比對出來的結果都重算**，字典拆細或補了別名，舊的資料跟著變準（例：起司蛋糕拆出巴斯克後，「巴斯克起司蛋糕」的想做改對到巴斯克）。
+  - 版本：`dish_id` 是空的、或 `dish_matched_by` 是 `dictionary`、`suffix` 的原版，用第一筆發佈的紀錄的菜名重算；另開的版本跟著原版。`ai`、`admin` 的不動。
+  - 想做：沒有來源紀錄、或來源版本還沒有一道菜的，用自己的菜名重算；來源版本有一道菜的跟著來源，不在這裡算。
+  - 重算的結果是空的（例：對到的詞被拿掉了）時保留原本的，不把已經有的一道菜清掉；結果和原本一樣的不寫，只更新有變的。版本改了 `dish_id` 之後，`posts`、跟著它的想做與下次試試照原本的觸發器同步；不重新排背景整理。部署與本機呼叫的 `private.import_dictionaries` 是外層，先呼叫 `import_dictionaries_core`（匯入）再重新比對；要改匯入內容就改 core。比對用 `dishes.match_terms` 的 GIN 索引；另有 `private.dish_trgm_text(match_terms)` 的 `pg_trgm` 索引，背景整理挑「一道菜的候選」時用相似度排序（1-13）。
 - **菜名的結尾比對**（`private.match_dish_suffix(p_title)`）：中文菜名的主體通常在最後面，前面是口味、做法、出處（版本的差異）。菜名先照 `normalize_term` 正規化，再拿掉表情符號與標點，找結尾是哪一個比對詞，取最長的。比對詞只用**一道菜的正式名稱**與**正規化後三個字以上的別名**：兩個字的別名意思太寬（「香菇肉粥」會被「肉粥」對到皮蛋瘦肉粥）。淘汰的菜有 `replaced_by` 才算，跟著它走到接替的那一道；沒有接替的不算。例：「白蘭地風味牛肉咖哩飯」→ 咖哩飯、「抹茶提拉米蘇」→ 提拉米蘇、「照燒雞肉炒麵」→ 炒麵。
 - 字典 ID 永遠不刪、不改名；淘汰的標 `deprecated`，所以外鍵用「限制」不會擋到部署。
 
