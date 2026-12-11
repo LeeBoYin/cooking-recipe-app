@@ -7,16 +7,22 @@
 // 回應與紀錄不含邀請碼的原始值以外的敏感資料；token 只在 redeem_code 的回應裡出現。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import {
+  buildInvitePreview,
   checkInviteState,
   clientIp,
+  collectPreviewPaths,
   generateInviteCode,
   hashCode,
   hashSource,
   parseAction,
   parseOpenBody,
+  parseRawPreview,
   parseRedeemBody,
+  type InvitePreview,
   type InviteRow,
 } from './invite.ts';
+
+const PREVIEW_URL_TTL_SECONDS = 1800; // 30 分鐘短效簽名網址
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -29,6 +35,32 @@ function json(body: unknown, status = 200): Response {
 }
 
 type Db = SupabaseClient;
+
+// 邀請者的精簡預覽（暱稱、大頭貼與最多 4 筆好友可見紀錄的短效簽名網址）；查不到或簽名失敗時降級，不讓邀請頁失敗
+async function loadInvitePreview(client: Db, inviteId: string): Promise<InvitePreview> {
+  const { data, error } = await client.rpc('invite_preview', { p_invite_id: inviteId });
+  if (error) {
+    console.error('accept-invite: invite_preview failed', error.code);
+    return { inviterName: await inviterName(client, inviteId), inviterAvatarUrl: null, previewCooks: [] };
+  }
+  const parsed = parseRawPreview(data);
+  if (!parsed) return { inviterName: null, inviterAvatarUrl: null, previewCooks: [] };
+  const paths = collectPreviewPaths(parsed);
+  const signed: Record<string, string> = {};
+  if (paths.length > 0) {
+    const { data: urls, error: signError } = await client.storage
+      .from('photos')
+      .createSignedUrls(paths, PREVIEW_URL_TTL_SECONDS);
+    if (signError) {
+      console.error('accept-invite: sign preview urls failed', signError.message);
+    } else if (urls) {
+      for (const item of urls) {
+        if (item.path && item.signedUrl) signed[item.path] = item.signedUrl;
+      }
+    }
+  }
+  return buildInvitePreview(parsed, signed);
+}
 
 // 邀請者的暱稱（公開身分）；沒有邀請者、查不到就回 null，不讓邀請頁失敗
 async function inviterName(client: Db, inviteId: string): Promise<string | null> {
@@ -89,7 +121,17 @@ async function open(client: Db, raw: unknown): Promise<Response> {
       p_invite_id: invite.id,
       p_code_hash: await hashCode(code),
     });
-    if (!error) return json({ ok: true, code, expiresAt, inviterName: await inviterName(client, invite.id) });
+    if (!error) {
+      const preview = await loadInvitePreview(client, invite.id);
+      return json({
+        ok: true,
+        code,
+        expiresAt,
+        inviterName: preview.inviterName,
+        inviterAvatarUrl: preview.inviterAvatarUrl,
+        previewCooks: preview.previewCooks,
+      });
+    }
     if (error.code === '23505') continue;
     if (error.message.includes('invite_not_usable')) return json({ error: 'invalid_invite' }, 400);
     console.error('accept-invite: set code failed', error.code);

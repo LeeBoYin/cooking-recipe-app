@@ -1,6 +1,6 @@
-// 新手引導的步驟（12 第三節）：① 歡迎、② 安裝、④ 看邀請者的紀錄、⑤ 收尾。③ 建立帳號在登入之前。
-// 最後一步做完才算走完引導。
-export const STEPS = ['vision', 'install', 'inviter_cooks', 'done'] as const;
+// 新手引導的步驟（12 第三節）：登入前已在 Landing Page 介紹理念並完成註冊，
+// 登入後依序走：看邀請者的紀錄 → 安裝到主畫面（方案 A）→ 收尾。最後一步做完才算走完引導。
+export const STEPS = ['inviter_cooks', 'install', 'done'] as const;
 
 export type StepId = (typeof STEPS)[number];
 

@@ -86,3 +86,104 @@ export function checkInviteState(invite: InviteRow | null, now: Date): string | 
   if (new Date(invite.expires_at).getTime() <= now.getTime()) return 'invite_expired';
   return null;
 }
+
+// ---- 邀請者精簡預覽（Landing Page）----
+
+export interface RawPreviewCook {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  cooked_on: string;
+  feed_path: string;
+  thumb_path: string;
+}
+
+export interface RawInvitePreview {
+  inviter_name: string | null;
+  inviter_avatar_path: string | null;
+  cooks: RawPreviewCook[];
+}
+
+export interface PreviewCook {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  cookedOn: string;
+  photoUrl: string;
+}
+
+export interface InvitePreview {
+  inviterName: string | null;
+  inviterAvatarUrl: string | null;
+  previewCooks: PreviewCook[];
+}
+
+export function parseRawPreview(raw: unknown): RawInvitePreview | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const cooks: RawPreviewCook[] = [];
+  if (Array.isArray(r.cooks)) {
+    for (const item of r.cooks) {
+      if (typeof item !== 'object' || item === null) continue;
+      const c = item as Record<string, unknown>;
+      if (
+        typeof c.id === 'string' &&
+        typeof c.title === 'string' &&
+        typeof c.cooked_on === 'string' &&
+        typeof c.feed_path === 'string' &&
+        typeof c.thumb_path === 'string'
+      ) {
+        cooks.push({
+          id: c.id,
+          title: c.title,
+          subtitle: typeof c.subtitle === 'string' ? c.subtitle : null,
+          cooked_on: c.cooked_on,
+          feed_path: c.feed_path,
+          thumb_path: c.thumb_path,
+        });
+      }
+    }
+  }
+  return {
+    inviter_name: typeof r.inviter_name === 'string' ? r.inviter_name : null,
+    inviter_avatar_path: typeof r.inviter_avatar_path === 'string' ? r.inviter_avatar_path : null,
+    cooks,
+  };
+}
+
+export function collectPreviewPaths(raw: RawInvitePreview): string[] {
+  const paths: string[] = [];
+  if (raw.inviter_avatar_path) paths.push(raw.inviter_avatar_path);
+  for (const c of raw.cooks) paths.push(c.feed_path);
+  return paths;
+}
+
+// 本機的 SUPABASE_URL 是 Docker 內部的 kong:8000，瀏覽器連不到，換成本機對外的位址；雲端不受影響
+export function toExternalStorageUrl(url: string): string {
+  return url.replace(/^http:\/\/kong:8000\//, 'http://127.0.0.1:54321/');
+}
+
+export function buildInvitePreview(
+  raw: RawInvitePreview | null,
+  signed: Readonly<Record<string, string>>,
+): InvitePreview {
+  if (!raw) return { inviterName: null, inviterAvatarUrl: null, previewCooks: [] };
+  const avatarUrl = raw.inviter_avatar_path ? signed[raw.inviter_avatar_path] ?? null : null;
+  const previewCooks: PreviewCook[] = [];
+  for (const c of raw.cooks) {
+    const photoUrl = signed[c.feed_path];
+    if (!photoUrl) continue;
+    previewCooks.push({
+      id: c.id,
+      title: c.title,
+      subtitle: c.subtitle,
+      cookedOn: c.cooked_on,
+      photoUrl: toExternalStorageUrl(photoUrl),
+    });
+  }
+  return {
+    inviterName: raw.inviter_name,
+    inviterAvatarUrl: avatarUrl ? toExternalStorageUrl(avatarUrl) : null,
+    previewCooks,
+  };
+}

@@ -1138,6 +1138,9 @@ isOneToOne: false
 "invite_inviter_name":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"invite_preview":
+{ Args: { "p_invite_id": string }; Returns: Json
+                           },
 "list_ancestors_to_refresh":
 { Args: { "p_after"?: string,"p_limit"?: number }; Returns: {
               "id": string,"key": string,"url": string
