@@ -137,6 +137,8 @@
 | [x] 2-36 | **想做的清單**：`wish_collections`、`wish_collection_items`（新表，不動現有資料）與 RLS（只有本人）；`app_config.text_limits.wish_collection_name`（20）；權限測試涵蓋別人的清單與想做、清單與想做不同人、同名、刪除與復原；`create_wish_collection`、`rename_wish_collection`、`delete_wish_collection`、`restore_wish_collection`、`update_wish_collection_items`、`my_wish_collections`，`add_wish` 加選填的 `p_collection_ids`（舊版 App 照常能存）；每日維護清掉到期的清單；想做頁的清單區塊與封面、「全部」小標題、頂端列的「新清單」；清單的頁面（篩選、從這個清單拿掉）、新清單與改名的面板、卡片「⋯ 加入清單…」、從想做挑；新增想做面板的清單標籤；產品事件 `wish_collection.*` | Sonnet・high | 02 C；05 WishCollection；16；17 畫面 3、10、10b～10e、〈標籤〉；14 |
 | [x] 2-37 | **清單改兩欄、清單的列表**：想做頁的清單區塊改成兩欄往下排的封面、最多 4 個，標題右邊的「看全部」進新的清單列表頁（全部清單、「新清單」）；畫面代碼 `wish_collections`。不動資料庫 | Sonnet・medium | 02 C；17 畫面 10、10f；14 |
 | [x] 2-38 | **新增想做面板的清單勾選**：清單標籤改成一個清單一列勾選框，先露 3 個、可展開全部。不動資料庫 | Sonnet・medium | 02 C；17 畫面 3 |
+| [ ] 2-39 | **朋友的頁面（做過的、想做）**：`person_page`、`person_dishes`、`person_cooks`、`person_wishes`（不動資料表）；權限測試涵蓋不是好友、朋友的朋友、彼此封鎖、只有自己的紀錄、不分享的想做、刪除；`gen:types`；`/people/:id` 的頂端與「⋯」、「做過的」（每一次、每道菜，共用我的菜的元件）、他的成長紀錄（只能看）、「想做」；所有頭像與名字的入口照規則接上（好友進頁面、朋友的朋友開個人小卡、匿名與封鎖不能點、自己到「我」）；畫面代碼 `person` | Sonnet・high | 02 I〈朋友的頁面〉；16 社群；17 畫面 11c；14 |
+| [ ] 2-40 | **朋友的頁面（我們之間）**：`shared_dishes`；權限測試涵蓋他那一邊只算看得到的紀錄與分享的想做、我這一邊算全部、封鎖、刪除、同一道菜只出現在一組；「我們之間」的四組列表與空狀態 | Sonnet・high | 02 I〈朋友的頁面〉；16 `shared_dishes`；17 畫面 11c |
 
 ---
 

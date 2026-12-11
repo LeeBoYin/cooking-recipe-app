@@ -253,6 +253,11 @@
 | `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；至少 2 位共同好友才列；依共同好友數排序（人數不回傳）。對方 `suggest_me` 關掉就不列；呼叫的人 `show_suggestions` 關掉時回空。排除規則見 05 `FriendSuggestionDismissal` |
 | `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；對方 `suggest_me` 關掉時同樣回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
 | `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
+| `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
+| `person_dishes` | 好友 | 朋友的頁面「每道菜」：和 `my_dishes` 同一種分組與欄位，但只算這個人已發佈、沒刪除、呼叫者 `can_view_cook` 的紀錄；封面是標星那一筆（看不到時用看得到的最近一筆）。不是好友回零列 |
+| `person_cooks` | 好友 | 朋友的頁面「每一次」：這個人已發佈、看得到的紀錄一頁（`(published_at, id)` 游標，欄位和「我的菜」的照片牆相同）。不是好友回零列 |
+| `person_wishes` | 好友 | 朋友的頁面「想做」：這個人分享到動態、看得到的想做一頁（游標同上，欄位和 `feed_page` 的 `wish` 相同，互動另外用 `post_social`、`wish_companions`）。不分享的想做、清單不回。不是好友回零列 |
+| `shared_dishes` | 好友 | 朋友的頁面「我們之間」：每道菜一列，`kind`（`both_cooked`、`i_cooked_they_want`、`they_cooked_i_want`、`both_want`）、菜名、他的那一筆與我的那一筆（`cook_id` 或 `wish_id`、縮圖）。同一道菜：紀錄看版本的 `dish_id`，想做看 `dish_id`，沒有就看 `ancestor_id`；都對不到的不列。他那一邊只算 `can_view_cook` 的紀錄與他分享的想做，我這一邊算我全部的（含不分享的想做、只有自己的紀錄）；做過包括標成做過了的想做。同一道菜只出現在一組（順序同 `kind` 的排列）；不回數字。不是好友回零列 |
 | `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
