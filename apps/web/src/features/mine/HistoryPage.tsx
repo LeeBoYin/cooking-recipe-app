@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { CookError, getVersionHistory, listMyDishes, setVersionLabel, type VersionHistoryEntry } from '../../data/cooks.ts';
+import { getIdentityName } from '../../data/account.ts';
+import { useSession } from '../../data/auth.ts';
+import { CookError, getVersionHistory, getVersionOwner, listMyDishes, setVersionLabel, type MyDish, type VersionHistoryEntry } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
+import { listPersonDishes } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -25,12 +28,27 @@ export function startAgain(navigate: ReturnType<typeof useNavigate>, versionId: 
 // 整理過的差異標籤（背景整理的結果，03）：時間軸每一筆最多顯示幾個
 const MAX_DIFF_LABELS = 4;
 
-// 7 成長紀錄：標星那次的代表照、直的時間軸（新的在上）、底部「又做了一次」
+// 7 成長紀錄：標星那次的代表照、直的時間軸（新的在上）、底部「又做了一次」。
+// 朋友的版本只能看：頂端列「阿美的紅燒肉」，沒有改名字與「又做了一次」
 export function HistoryPage() {
   const { versionId = '' } = useParams();
   const navigate = useNavigate();
   const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
-  const dishes = useQuery({ queryKey: ['my-dishes'], queryFn: listMyDishes });
+  const me = useSession()?.user.id;
+  // 從「我的菜」進來時快取裡就知道是自己的，本人的動作不用等查詢才出現
+  const cached = useQueryClient().getQueryData<MyDish[]>(['my-dishes']);
+  const knownMine = !!cached && !!findGroupByVersion(cached, versionId);
+  const owner = useQuery({ queryKey: ['version-owner', versionId], queryFn: () => getVersionOwner(versionId), enabled: versionId !== '' && !knownMine });
+  const ownerId = knownMine ? (me ?? null) : (owner.data ?? null);
+  // 還不知道是誰的版本時當作自己的資料還沒到，不先放本人的動作
+  const mine = !!ownerId && ownerId === me;
+  const friendId = ownerId && !mine ? ownerId : null;
+  const ownerName = useQuery({ queryKey: ['identity-name', friendId], queryFn: () => getIdentityName(friendId as string), enabled: !!friendId });
+  const dishes = useQuery({
+    queryKey: friendId ? ['person-dishes', friendId] : ['my-dishes'],
+    queryFn: friendId ? () => listPersonDishes(friendId) : listMyDishes,
+    enabled: !!ownerId,
+  });
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -43,30 +61,41 @@ export function HistoryPage() {
   const group = dishes.data ? findGroupByVersion(dishes.data, versionId) : null;
   const version = group?.versions.find((v) => v.version_id === versionId);
   const dishName = featured?.title ?? group?.last_title ?? '';
+  const title = !dishName || !ownerId
+    ? ''
+    : mine
+      ? t('history.title', { name: dishName })
+      : ownerName.data
+        ? t('cook.title', { name: ownerName.data, dish: dishName })
+        : dishName;
 
   // 最後一筆紀錄刪掉之後這個版本就空了，回到「我的」
-  if (history.isSuccess && dishes.isSuccess && entries.length === 0) return <Navigate to="/dishes" replace />;
+  if (mine && history.isSuccess && dishes.isSuccess && entries.length === 0) return <Navigate to="/dishes" replace />;
 
   return (
-    <section className="pb-28">
+    <section className={mine ? 'pb-28' : 'pb-8'}>
       <TopBar
-        title={dishName ? t('history.title', { name: dishName }) : undefined}
-        srTitle={t('history.title', { name: dishName })}
+        title={title || undefined}
+        srTitle={title}
         right={
-          <button
-            type="button"
-            aria-label={t('history.more')}
-            onClick={() => setMenu(true)}
-            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-          >
-            <Icon name="more" size={22} />
-          </button>
+          mine ? (
+            <button
+              type="button"
+              aria-label={t('history.more')}
+              onClick={() => setMenu(true)}
+              className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+            >
+              <Icon name="more" size={22} />
+            </button>
+          ) : undefined
         }
       />
       {history.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('history.loadError')}</p>
       ) : !history.data ? (
         <FeedSkeleton count={1} />
+      ) : entries.length === 0 ? (
+        <p className="m-0 text-caption text-ink-muted">{t('history.empty')}</p>
       ) : (
         <div className="flex flex-col gap-4">
           {group && group.versions.length > 1 && (
@@ -91,9 +120,11 @@ export function HistoryPage() {
           </ol>
         </div>
       )}
-      <BottomActionBar
-        primary={<Button disabled={!featured} onClick={() => startAgain(navigate, versionId, featured?.title ?? '')}>{t('history.again')}</Button>}
-      />
+      {mine && (
+        <BottomActionBar
+          primary={<Button disabled={!featured} onClick={() => startAgain(navigate, versionId, featured?.title ?? '')}>{t('history.again')}</Button>}
+        />
+      )}
       {menu && (
         <Sheet label={t('history.more')} onClose={() => setMenu(false)}>
           {(close) => (

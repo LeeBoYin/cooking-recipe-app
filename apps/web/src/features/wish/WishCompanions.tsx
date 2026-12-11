@@ -6,6 +6,8 @@ import { loadWishCompanions, type WishCompanion, type WishCompanionSummary } fro
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
+import { Icon } from '../shell/Icon.tsx';
 
 // 「也想做」「做過」的一行文字（02 C〈誰也想做、誰做過〉）：「阿美也想做」「阿美和其他 2 人也想做」「小華做過」；
 // 沒有人看得到名字（都是更遠的朋友）時只寫人數。沒有人就不顯示（回 null）
@@ -79,8 +81,8 @@ export function WishCompanionsSheet({ wishId, onClose }: { wishId: string; onClo
           <p className="m-0 text-caption text-ink-muted">{t('wish.companions.empty')}</p>
         ) : (
           <>
-            <Section title={t('wish.companions.sectionAlso')} rows={also} onClose={onClose} />
-            <Section title={t('wish.companions.sectionCooked')} rows={cooked} onClose={onClose} />
+            <Section title={t('wish.companions.sectionAlso')} rows={also} />
+            <Section title={t('wish.companions.sectionCooked')} rows={cooked} />
           </>
         )}
       </div>
@@ -88,44 +90,45 @@ export function WishCompanionsSheet({ wishId, onClose }: { wishId: string; onClo
   );
 }
 
-function Section({ title, rows, onClose }: { title: string; rows: WishCompanion[]; onClose: () => void }) {
+function Section({ title, rows }: { title: string; rows: WishCompanion[] }) {
   if (rows.length === 0) return null;
   return (
     <section className="flex flex-col">
       <h3 className="m-0 text-caption font-bold text-ink-muted">{`${title} ${rows.length}`}</h3>
       <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((r, i) => (
-          <PersonRow key={r.userId ?? `anon-${i}`} row={r} onClose={onClose} />
+          <PersonRow key={r.userId ?? `anon-${i}`} row={r} />
         ))}
       </ul>
     </section>
   );
 }
 
-function PersonRow({ row, onClose }: { row: WishCompanion; onClose: () => void }) {
+// 頭像和名字到那個人（匿名的不能點）；做過的，名字右邊整段點了進那筆紀錄。換頁時面板自己會關
+function PersonRow({ row }: { row: WishCompanion }) {
   const named = row.level !== 'anonymous' && row.userId !== null;
   const avatar = useAvatar(named ? (row.userId ?? undefined) : undefined);
-  const inner = (
-    <>
-      {named ? (
-        <Avatar photo={avatar.data} name={row.name || '?'} size={36} />
-      ) : (
-        <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-surface-2" />
-      )}
-      <span className={`min-w-0 flex-1 truncate text-list ${named ? 'text-ink' : 'text-ink-muted'}`}>
-        {named ? row.name : t('social.reactorsAnonymous')}
-      </span>
-      {row.kind === 'cooked' && !row.cookId && <span className="shrink-0 text-small text-ink-muted">{t('wish.companions.cookedNoRecord')}</span>}
-    </>
-  );
+  const name = named ? (row.name ?? '') : t('social.reactorsAnonymous');
   return (
-    <li className="min-h-12">
+    <li className="flex min-h-12 items-center gap-3">
+      <PersonTap userId={named ? row.userId : null} name={name} className="flex min-h-12 min-w-0 items-center gap-3">
+        {named ? (
+          <Avatar photo={avatar.data} name={row.name || '?'} size={36} />
+        ) : (
+          <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-surface-2" />
+        )}
+        <span className={`min-w-0 truncate text-list ${named ? 'text-ink' : 'text-ink-muted'}`}>{name}</span>
+      </PersonTap>
       {row.cookId ? (
-        <Link to={`/cook/${row.cookId}`} onClick={onClose} className="flex min-h-12 items-center gap-3 py-1 text-ink no-underline">
-          {inner}
+        <Link
+          to={`/cook/${row.cookId}`}
+          aria-label={t('wish.companions.openCook', { name })}
+          className="flex min-h-12 min-w-11 flex-1 items-center justify-end text-ink-muted no-underline"
+        >
+          <Icon name="right" size={18} />
         </Link>
       ) : (
-        <div className="flex min-h-12 items-center gap-3 py-1">{inner}</div>
+        row.kind === 'cooked' && <span className="ml-auto shrink-0 text-small text-ink-muted">{t('wish.companions.cookedNoRecord')}</span>
       )}
     </li>
   );

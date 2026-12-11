@@ -15,6 +15,7 @@ import { CookRoute } from './features/feed/CookRoute.tsx';
 import { PostPage } from './features/feed/PostPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
+import { PersonPage } from './features/person/PersonPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
 import { SettingsPage } from './features/me/SettingsPage.tsx';
 import { TrashPage } from './features/me/TrashPage.tsx';
@@ -82,6 +83,7 @@ const signedInRoutes = (
         <Route path="friend-link" element={<Navigate to="/add-friend" replace />} />
         <Route path="invite-friends" element={<Navigate to="/add-friend" replace />} />
         <Route path="history/:versionId" element={<HistoryPage />} />
+        <Route path="people/:id" element={<PersonPage />} />
         <Route path="cook/:id" element={<CookRoute />} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />

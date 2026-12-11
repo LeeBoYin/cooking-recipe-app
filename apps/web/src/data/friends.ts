@@ -106,6 +106,20 @@ export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
   }));
 }
 
+export interface MutualFriends {
+  // 最多兩位共同好友的暱稱
+  names: string[];
+  more: boolean;
+}
+
+// 個人小卡的「阿美、阿華的朋友」：不是朋友的朋友、沒有可以列的共同好友時回 null
+export async function getMutualFriends(userId: string): Promise<MutualFriends | null> {
+  const { data, error } = await supabase().rpc('mutual_friends_preview', { p_user_id: userId });
+  if (error) throw error;
+  const row = data[0];
+  return row ? { names: row.mutual_names, more: row.more_mutuals } : null;
+}
+
 export async function dismissFriendSuggestion(userId: string): Promise<void> {
   const { error } = await supabase().rpc('dismiss_friend_suggestion', { p_user_id: userId });
   if (error) throw error;

@@ -21,6 +21,7 @@ import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -91,12 +92,17 @@ function CommentItem({
   const name = useQuery({ queryKey: ['identity-name', row.userId], queryFn: () => getIdentityName(row.userId as string), enabled: !!row.userId });
   return (
     <div className={`flex gap-2 ${nested ? 'ml-9' : ''}`}>
-      <Avatar photo={avatar.data} name={name.data || '?'} size={nested ? 24 : 30} />
+      {/* 看不到身分（讀不到名字）的人不能點 */}
+      <PersonTap userId={name.data ? row.userId : null} name={name.data ?? ''} label={name.data ?? undefined} className="flex shrink-0 self-start rounded-full">
+        <Avatar photo={avatar.data} name={name.data || '?'} size={nested ? 24 : 30} />
+      </PersonTap>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
-          <b className="truncate text-caption">
-            <CommenterName userId={row.userId} />
-          </b>
+          <PersonTap userId={name.data ? row.userId : null} name={name.data ?? ''} className="flex min-w-0">
+            <b className="truncate text-caption">
+              <CommenterName userId={row.userId} />
+            </b>
+          </PersonTap>
           <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
         </span>
         <CookBody body={row.text} className="text-caption" />

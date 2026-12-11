@@ -17,7 +17,7 @@ import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
-import { PersonCard } from '../friends/PersonCard.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 import { requestSent, useSendFriendRequest } from '../friends/useSendFriendRequest.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -89,12 +89,21 @@ function PreviewLine({ comment }: { comment: PreviewComment }) {
   );
 }
 
-function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) {
+// 頭像和名字點了照 02 I〈朋友的頁面〉的規則打開；children 是名字後面的字
+function AuthorRow({ item, children }: { item: FeedItem; children?: ReactNode }) {
   const avatar = useAvatar(item.authorId);
+  const name = item.authorName;
   return (
     <span className="flex items-center gap-2">
-      <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
-      <span className="min-w-0 flex-1 truncate text-list">{children}</span>
+      <PersonTap userId={item.authorId} name={name} label={name} className="flex shrink-0 rounded-full">
+        <Avatar photo={avatar.data} name={name || '?'} size={36} />
+      </PersonTap>
+      <span className="min-w-0 flex-1 truncate text-list">
+        <PersonTap userId={item.authorId} name={name}>
+          <b>{name}</b>
+        </PersonTap>
+        {children}
+      </span>
       <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
     </span>
   );
@@ -103,18 +112,17 @@ function AuthorRow({ item, children }: { item: FeedItem; children: ReactNode }) 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   return (
     <article className="flex flex-col">
+      {/* 頭像列和下面的內容空 16px，和細線到頭像、左右內距一樣 */}
+      <span className="mb-4 flex flex-col gap-1">
+        <AuthorRow item={item}>
+          {item.fromWishTitle ? <>{` ${t('feed.cook.fromWish')} `}<b>{item.fromWishTitle}</b></> : null}
+        </AuthorRow>
+      </span>
       <Link
         to={`/cook/${item.postId}`}
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
         className="flex flex-col gap-2 text-ink no-underline"
       >
-        {/* 頭像列和下面的內容空 16px（卡片的 gap-2 加 mb-2），和細線到頭像、左右內距一樣 */}
-        <span className="mb-2 flex flex-col gap-1">
-          <AuthorRow item={item}>
-            <b>{item.authorName}</b>
-            {item.fromWishTitle ? <>{` ${t('feed.cook.fromWish')} `}<b>{item.fromWishTitle}</b></> : null}
-          </AuthorRow>
-        </span>
         <PhotoSwiper photos={item.photos} urls={urls} />
         <span className="break-words">
           <b className="text-card-title">{item.title}</b>
@@ -129,7 +137,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
 
 // 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後多一個「做出來了 →」連到那一筆紀錄
 // （那一筆在動態上是一般的紀錄卡）。自己的想做動態有「⋯」：編輯動態的話、不分享了
-function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
+function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boolean; noAuthor?: boolean }) {
   const self = useSession()?.user.id === item.authorId;
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -141,10 +149,20 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
   const hideAlso = self || sourceRef.data?.mine === true;
   return (
     <article className="flex flex-col gap-2">
+      {noAuthor ? (
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 break-words">
+            {item.origin?.kind === 'wish' && <span className="text-caption text-ink-muted">{`${t('feed.wish.alsoFrom', { name: originName })} `}</span>}
+            <b className="text-card-title">
+              {item.origin?.kind === 'cook' ? t('feed.wish.titleFrom', { name: originName, dish: item.title }) : item.title}
+            </b>
+          </span>
+          <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
+        </span>
+      ) : (
       <span className="mb-2 flex items-center">
         <span className="min-w-0 flex-1">
           <AuthorRow item={item}>
-            <b>{item.authorName}</b>
             {item.origin?.kind === 'wish' ? (
               <>{` ${t('feed.wish.alsoFrom', { name: originName })} `}<b>{item.title}</b></>
             ) : (
@@ -163,6 +181,7 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
           </button>
         )}
       </span>
+      )}
       {item.shareText && <CookBody body={item.shareText} className="text-body" />}
       {item.ancestor && <AncestorCard ancestor={item.ancestor} />}
       {sourceRef.data && <SourceCookCard cookRef={sourceRef.data} />}
@@ -183,6 +202,11 @@ function WishCard({ item, inPage }: { item: FeedWishItem; inPage?: boolean }) {
       {edit && <WishTextSheet wishId={item.postId} initial={item.shareText ?? ''} onClose={() => setEdit(false)} />}
     </article>
   );
+}
+
+// 朋友的頁面「想做」：和動態的想做卡片相同，沒有頭像列（17 畫面 11c）
+export function PersonWishCard({ item }: { item: FeedWishItem }) {
+  return <WishCard item={item} noAuthor />;
 }
 
 // 反應列最右邊的「我也想做」（17 畫面 1）：打開收進想做的面板，帶入菜名、網址（祖先）或來源紀錄，並記下是從這則來的；
@@ -294,7 +318,6 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
 function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean }) {
   const self = item.relation === 'self';
   const avatar = useAvatar(item.authorId);
-  const [card, setCard] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sent, setSent] = useState(item.relation === 'pending_sent');
   const send = useSendFriendRequest('welcome_card', item.authorName, (r) => {
@@ -307,15 +330,16 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
   return (
     <article className="flex flex-col gap-2">
       <span className="mb-2 flex items-center gap-2">
-        <button
-          type="button"
-          disabled={self}
-          onClick={() => setCard(true)}
-          className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ink"
+        <PersonTap
+          userId={item.authorId}
+          name={item.authorName}
+          already={sent ? 'sent' : undefined}
+          onSent={() => setSent(true)}
+          className="flex min-w-0 flex-1 items-center gap-2 text-ink"
         >
           <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
           <span className="min-w-0 flex-1 text-list">{text}</span>
-        </button>
+        </PersonTap>
         <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
         {self && (
           <button
@@ -339,9 +363,6 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
             </Button>
           )}
         </div>
-      )}
-      {card && !self && (
-        <PersonCard userId={item.authorId} name={item.authorName} already={sent ? 'sent' : undefined} via="person" onSent={() => setSent(true)} onClose={() => setCard(false)} />
       )}
       <CardSocial item={item} inPage={inPage} />
       {menu && <HideWelcomeDialog postId={item.postId} onClose={() => setMenu(false)} />}

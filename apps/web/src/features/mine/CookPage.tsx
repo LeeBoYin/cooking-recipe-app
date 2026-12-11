@@ -27,6 +27,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { CookOrigin } from '../feed/CookOrigin.tsx';
@@ -162,9 +163,13 @@ export function OwnCookPage() {
       />
       <Carousel photos={photos} />
       <div className="mt-3 flex h-9 items-center gap-2.5">
-        <Avatar photo={avatar.data} name={name || '?'} size={36} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <b className="truncate text-list">{name}</b>
+        <PersonTap userId={identity.data?.user_id} name={name} label={name || undefined} className="flex shrink-0 rounded-full">
+          <Avatar photo={avatar.data} name={name || '?'} size={36} />
+        </PersonTap>
+        <div className="flex min-w-0 flex-1 flex-col items-start">
+          <PersonTap userId={identity.data?.user_id} name={name} className="flex max-w-full">
+            <b className="truncate text-list">{name}</b>
+          </PersonTap>
           <span className="text-small text-ink-muted">{when}</span>
         </div>
         {starred && (

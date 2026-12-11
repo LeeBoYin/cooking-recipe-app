@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAvatar } from '../../data/hooks.ts';
-import { listFriends } from '../../data/friends.ts';
 import { track } from '../../data/track.ts';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError, type InviteSlot } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
@@ -9,8 +8,7 @@ import { shareOrCopy } from '../../share/shareLink.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
 import { InviteSkeleton } from '../../ui/Skeleton.tsx';
-import { FRIENDS_KEY } from '../friends/queries.ts';
-import { PersonCard } from '../friends/PersonCard.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -120,10 +118,7 @@ function Number({ n }: { n: number }) {
 // 已經有人用的格子：頭像、暱稱、「已加入・12月3日」；沒有封鎖時點了開個人小卡
 function AcceptedRow({ index, slot }: { index: number; slot: Extract<InviteSlot, { status: 'accepted' }> }) {
   const avatar = useAvatar(slot.userId ?? undefined);
-  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
-  const [card, setCard] = useState(false);
   const name = slot.displayName ?? t('inviteFriends.joined.unknown');
-  const clickable = !slot.blocked && slot.userId !== null;
   const body = (
     <>
       <Avatar photo={avatar.data} name={name} size={36} />
@@ -134,29 +129,12 @@ function AcceptedRow({ index, slot }: { index: number; slot: Extract<InviteSlot,
     </>
   );
   return (
-    <div>
-      <div className="flex min-h-12 items-center gap-3 px-3 py-2">
-        <Number n={index} />
-        {clickable ? (
-          <button
-            type="button"
-            onClick={() => setCard(true)}
-            className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left font-[inherit] text-ink"
-          >
-            {body}
-          </button>
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-3">{body}</div>
-        )}
-      </div>
-      {card && slot.userId && (
-        <PersonCard
-          userId={slot.userId}
-          name={name}
-          already={friends.data?.some((f) => f.friendId === slot.userId) ? 'friend' : undefined}
-          onClose={() => setCard(false)}
-        />
-      )}
+    <div className="flex min-h-12 items-center gap-3 px-3 py-2">
+      <Number n={index} />
+      {/* 彼此有封鎖時不能點 */}
+      <PersonTap userId={slot.blocked ? null : slot.userId} name={name} className="flex min-w-0 flex-1 items-center gap-3 text-ink">
+        {body}
+      </PersonTap>
     </div>
   );
 }

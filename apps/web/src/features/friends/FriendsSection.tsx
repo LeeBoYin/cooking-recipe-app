@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAvatar } from '../../data/hooks.ts';
 import { listFriendRequests, listFriendSuggestions, listFriends, respondFriendRequest, type Friend, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
@@ -82,14 +82,16 @@ function FriendRow({ friend, onMore }: { friend: Friend; onMore: () => void }) {
   const avatar = useAvatar(friend.friendId);
   return (
     <div className="flex min-h-[64px] items-center gap-3 pl-3">
-      <Avatar photo={avatar.data} name={friend.displayName} size={44} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
-        <b className="truncate text-list">{friend.displayName}</b>
-        {friend.latestCookTitle && (
-          <span className="truncate text-small text-ink-muted">{t('friends.latest', { dish: friend.latestCookTitle })}</span>
-        )}
-        {friend.muted && <span className="text-small text-ink-muted">{t('friends.mutedTag')}</span>}
-      </div>
+      <Link to={`/people/${friend.friendId}`} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-ink no-underline">
+        <Avatar photo={avatar.data} name={friend.displayName} size={44} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
+          <b className="truncate text-list">{friend.displayName}</b>
+          {friend.latestCookTitle && (
+            <span className="truncate text-small text-ink-muted">{t('friends.latest', { dish: friend.latestCookTitle })}</span>
+          )}
+          {friend.muted && <span className="text-small text-ink-muted">{t('friends.mutedTag')}</span>}
+        </span>
+      </Link>
       <button
         type="button"
         aria-label={t('friends.more', { name: friend.displayName })}

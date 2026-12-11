@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button.tsx';
 import { useShareCook } from '../../share/useShareCook.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Carousel, useCookPhotos } from '../mine/CookPage.tsx';
@@ -61,9 +62,13 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
       />
       <Carousel photos={photos} />
       <div className="mt-3 flex h-9 items-center gap-2.5">
-        <Avatar photo={avatar.data} name={who || '?'} size={36} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <b className="truncate text-list">{who}</b>
+        <PersonTap userId={who ? authorId : null} name={who} label={who || undefined} className="flex shrink-0 rounded-full">
+          <Avatar photo={avatar.data} name={who || '?'} size={36} />
+        </PersonTap>
+        <div className="flex min-w-0 flex-1 flex-col items-start">
+          <PersonTap userId={who ? authorId : null} name={who} className="flex max-w-full">
+            <b className="truncate text-list">{who}</b>
+          </PersonTap>
           <span className="text-small text-ink-muted">{when}</span>
         </div>
       </div>

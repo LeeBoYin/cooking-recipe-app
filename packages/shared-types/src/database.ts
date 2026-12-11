@@ -1176,6 +1176,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"mutual_friends_preview":
+{ Args: { "p_user_id": string }; Returns: {
+              "more_mutuals": boolean,"mutual_names": (string)[]
+            }[]
+                           },
 "my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_user_id": string,"created_at": string,"display_name": string
@@ -1219,6 +1224,21 @@ isOneToOne: false
                            },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
+                           },
+"person_dishes":
+{ Args: { "p_user_id": string }; Returns: {
+              "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
+            }[]
+                           },
+"person_page":
+{ Args: { "p_user_id": string }; Returns: {
+              "bio": string,"display_name": string,"muted": boolean
+            }[]
+                           },
+"person_wishes":
+{ Args: { "p_before_id"?: string,"p_before_published_at"?: string,"p_limit"?: number,"p_user_id": string }; Returns: {
+              "author_id": string,"author_name": string,"has_more": boolean,"post_id": string,"published_at": string,"wish": Json
+            }[]
                            },
 "post_card":
 { Args: { "p_post_id": string }; Returns: {

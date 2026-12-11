@@ -6,6 +6,7 @@ import { groupReactors, loadCommentReactors, loadReactors, type ReactorPerson } 
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { PersonTap } from '../person/PersonTap.tsx';
 
 // 17〈反應列〉的「誰按了」：上面一排分頁（全部與每種反應，圖案加人數），下面每人一列（頭像、名字、他按的圖案）。
 // 看不到身分的人是灰色圓點與「一位朋友的朋友」；名單與身分都由資料庫判斷（post_reactors），這裡只負責顯示。
@@ -119,14 +120,16 @@ function ReactorRow({ person, only }: { person: ReactorPerson; only: ReactionKin
   const kinds = only ? [only] : person.kinds;
   return (
     <li className="flex min-h-12 items-center gap-3 py-1">
-      {named ? (
-        <Avatar photo={avatar.data} name={person.name || '?'} size={36} />
-      ) : (
-        <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-surface-2" />
-      )}
-      <span className={`min-w-0 flex-1 truncate text-list ${named ? 'text-ink' : 'text-ink-muted'}`}>
-        {named ? person.name : t('social.reactorsAnonymous')}
-      </span>
+      <PersonTap userId={named ? person.userId : null} name={person.name ?? ''} className="flex min-w-0 flex-1 items-center gap-3">
+        {named ? (
+          <Avatar photo={avatar.data} name={person.name || '?'} size={36} />
+        ) : (
+          <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-surface-2" />
+        )}
+        <span className={`min-w-0 flex-1 truncate text-list ${named ? 'text-ink' : 'text-ink-muted'}`}>
+          {named ? person.name : t('social.reactorsAnonymous')}
+        </span>
+      </PersonTap>
       <span className="flex shrink-0 gap-1 text-[20px] leading-none">
         {kinds.map((k) => (
           <span key={k} role="img" aria-label={t(`reaction.${k}`)}>
