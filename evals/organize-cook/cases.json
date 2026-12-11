@@ -797,6 +797,84 @@
         ],
         "distance": null
       }
+    },
+    {
+      "id": "solo-08",
+      "kind": "solo",
+      "note": "結尾比對先對到一般的起司蛋糕（候選第一個），內文是免烤：消化餅底、吉利丁、冷藏凝固，AI 要改成免烤起司蛋糕",
+      "cook": {
+        "title": "免烤藍莓起司蛋糕",
+        "body": "消化餅壓碎拌融化奶油鋪底，奶油乳酪加糖打軟，拌入打發的鮮奶油和泡軟的吉利丁，倒進模具冰一晚，上面鋪藍莓果醬。完全不用開烤箱。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "cheese-cake",
+          "basque-cheesecake",
+          "light-cheesecake",
+          "no-bake-cheesecake",
+          "tiramisu"
+        ]
+      },
+      "expected": {
+        "dishId": "no-bake-cheesecake",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-09",
+      "kind": "solo",
+      "note": "菜名沒寫巴斯克，結尾對到一般的起司蛋糕；內文是高溫烤到表面焦黑、中間還會晃，AI 要改成巴斯克起司蛋糕",
+      "cook": {
+        "title": "焦香起司蛋糕",
+        "body": "奶油乳酪、糖、全蛋、鮮奶油和一點低筋麵粉拌勻，烘焙紙皺皺地鋪在模具裡，烤箱開到 230 度烤 25 分鐘，表面烤到焦黑、中間還會晃就出爐，冰一晚再切。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "cheese-cake",
+          "basque-cheesecake",
+          "light-cheesecake",
+          "no-bake-cheesecake",
+          "tiramisu"
+        ]
+      },
+      "expected": {
+        "dishId": "basque-cheesecake",
+        "changes": [],
+        "distance": null
+      }
+    },
+    {
+      "id": "solo-10",
+      "kind": "solo",
+      "note": "對照組：菜名裡有兩道菜（提拉米蘇、起司蛋糕），內文是隔水烤的起司蛋糕、只是加了咖啡與馬斯卡彭的口味，AI 應該保留結尾對到的起司蛋糕，不改成提拉米蘇",
+      "cook": {
+        "title": "提拉米蘇起司蛋糕",
+        "body": "手指餅乾沾濃縮咖啡鋪底，奶油乳酪和馬斯卡彭加糖、蛋打勻倒進去，隔水 160 度烤 60 分鐘，放涼冰一晚，吃之前撒可可粉。"
+      },
+      "compare": [],
+      "ancestors": [],
+      "hasDish": false,
+      "candidates": {
+        "dishes": [
+          "cheese-cake",
+          "basque-cheesecake",
+          "light-cheesecake",
+          "no-bake-cheesecake",
+          "tiramisu"
+        ]
+      },
+      "expected": {
+        "dishId": "cheese-cake",
+        "changes": [],
+        "distance": null
+      }
     }
   ]
 }
