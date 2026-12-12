@@ -16,6 +16,7 @@ import { PostPage } from './features/feed/PostPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
 import { PersonPage } from './features/person/PersonPage.tsx';
+import { PrivacyPublicPage, PrivacySubPage } from './features/privacy/PrivacyPage.tsx';
 import { SharedGroupPage } from './features/person/SharedGroupPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
 import { SettingsPage } from './features/me/SettingsPage.tsx';
@@ -79,6 +80,7 @@ const signedInRoutes = (
         <Route path="settings" element={<SettingsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="trash" element={<TrashPage />} />
+        <Route path="privacy" element={<PrivacySubPage />} />
         <Route path="add-friend" element={<AddFriendsPage />} />
         <Route path="blocks" element={<BlocksPage />} />
         {/* 舊網址：好友頁搬到「我」，邀請朋友與好友代號合成「加好友」 */}
@@ -136,6 +138,7 @@ export function App() {
             <Routes>
               <Route path="invite/:token" element={<InvitePage />} />
               <Route path="login" element={<SignInPage />} />
+              <Route path="privacy" element={<PrivacyPublicPage />} />
               <Route path="*" element={isStandalone() ? <SignInPage /> : <LandingPage />} />
             </Routes>
           </Suspense>

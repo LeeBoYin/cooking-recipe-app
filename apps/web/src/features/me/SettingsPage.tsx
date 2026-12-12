@@ -245,6 +245,7 @@ export function SettingsPage() {
         <ListGroup>
           <ListRow chevron label={t('blocks.title')} icon="lock" onClick={() => void navigate('/blocks')} />
           <ListRow chevron label={t('trash.title')} icon="trash" onClick={() => void navigate('/trash')} />
+          <ListRow chevron label={t('privacy.title')} icon="book" onClick={() => void navigate('/privacy')} />
         </ListGroup>
 
         <ListGroup>

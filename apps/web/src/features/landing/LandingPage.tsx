@@ -24,6 +24,7 @@ import {
   TableDishesArt,
 } from './LandingIllustrations.tsx';
 import { useActiveChapter, useScrollRevealFallback } from './useReveal.ts';
+import { PrivacyLink } from '../privacy/PrivacyPage.tsx';
 import './landing.css';
 
 export type LandingInviteState =
@@ -317,6 +318,9 @@ export function LandingPage({
             </div>
           )}
         </section>
+        <footer className="flex justify-center pt-12">
+          <PrivacyLink />
+        </footer>
       </main>
     </div>
   );
