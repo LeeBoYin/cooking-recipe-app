@@ -8,6 +8,12 @@ describe('t', () => {
     expect(t('onboarding.vision.position', { index: 1, total: 3 })).toBe('第 1 張，共 3 張');
   });
 
+  it('代入的英文名字和中文之間補空格', () => {
+    expect(t('feed.welcome.know', { name: 'Alex Chen' })).toBe('你也認識 Alex Chen 嗎？');
+    expect(t('feed.welcome.know', { name: '呆呆獸' })).toBe('你也認識呆呆獸嗎？');
+    expect(t('feed.welcome.know', { name: 'handsome 的陳先生' })).toBe('你也認識 handsome 的陳先生嗎？');
+  });
+
   it('文字裡只有簡單的 {name}，沒有 ICU 的語法', () => {
     for (const [key, text] of Object.entries(zhTW)) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
   });

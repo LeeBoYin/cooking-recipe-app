@@ -1,4 +1,5 @@
 // 邀請連結動態 OG Meta 的純邏輯（Deno 2.1 相容，不依賴 Netlify 執行期，方便單元測試）。
+import { spaced } from '../../packages/core/src/text/spacing.ts';
 
 export interface InviteOgTags {
   title: string;
@@ -44,8 +45,8 @@ export function buildInviteOgTags(origin: string, token: string, rawInviterName:
   const name = normalizeInviterName(rawInviterName);
   if (name) {
     return {
-      title: `${name}邀請你一起用「今仔日煮啥」`,
-      description: `只給朋友看的料理小地方。點進來看看${name}最近煮了什麼，一起把菜越做越好。`,
+      title: spaced`${name}邀請你一起用「今仔日煮啥」`,
+      description: spaced`只給朋友看的料理小地方。點進來看看${name}最近煮了什麼，一起把菜越做越好。`,
       url,
     };
   }

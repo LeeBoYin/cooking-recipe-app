@@ -38,6 +38,12 @@ Deno.test('buildInviteOgTags：有邀請者暱稱時帶入文案，沒有時退�
   });
 });
 
+Deno.test('buildInviteOgTags：英文暱稱和中文之間有空格', () => {
+  const tags = buildInviteOgTags('https://tsu-siann.today', '1234567890abcdef', 'Alex');
+  assertEquals(tags.title, 'Alex 邀請你一起用「今仔日煮啥」');
+  assertEquals(tags.description, '只給朋友看的料理小地方。點進來看看 Alex 最近煮了什麼，一起把菜越做越好。');
+});
+
 Deno.test('rewriteOgHtml：改寫標題、description 與 og meta，防 XSS 且不誤解 $ 符號', () => {
   const sample = `<!doctype html><html><head>
     <title>今仔日煮啥</title>
@@ -58,7 +64,7 @@ Deno.test('rewriteOgHtml：改寫標題、description 與 og meta，防 XSS 且�
   );
   assertEquals(
     out.includes(
-      '<meta property="og:description" content="只給朋友看的料理小地方。點進來看看A$1&quot;&lt;b&gt;美最近煮了什麼，一起把菜越做越好。" />',
+      '<meta property="og:description" content="只給朋友看的料理小地方。點進來看看 A$1&quot;&lt;b&gt;美最近煮了什麼，一起把菜越做越好。" />',
     ),
     true,
   );

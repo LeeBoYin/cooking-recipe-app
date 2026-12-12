@@ -1,4 +1,5 @@
 // 介面文字與格式：文字都在 zh-TW.ts；key 打錯或漏了要代入的值，型別檢查會抓到。
+import { fillTemplate } from '@zhusha/core';
 import { zhTW } from './zh-TW.ts';
 
 export const locale = 'zh-Hant-TW';
@@ -10,9 +11,9 @@ type Args<K extends TextKey> = [Params<(typeof zhTW)[K]>] extends [never] ? [] :
 /** 不用代入任何值的 key：存進變數、當參數傳時用這個型別 */
 export type PlainTextKey = { [K in TextKey]: Args<K> extends [] ? K : never }[TextKey];
 
+/** 代入的文字（名字、菜名）是英文或數字開頭、結尾時，和旁邊的中文之間補一個空格；數字的值照文字原本寫的（見 packages/core 的 fillTemplate） */
 export function t<K extends TextKey>(key: K, ...args: Args<K>): string {
-  const values: Record<string, string | number> = args[0] ?? {};
-  return zhTW[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
+  return fillTemplate(zhTW[key], args[0] ?? {});
 }
 
 /** key 由資料組成、不一定有對應文字時（例如後台的新代碼）：沒有就用 fallback */
