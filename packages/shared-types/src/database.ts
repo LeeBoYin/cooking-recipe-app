@@ -491,6 +491,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"friend_request_waiting": {
+                  Row: {
+                    "expires_at": string,"requested_at": string,"requester_id": string,"target_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at": string,"requested_at"?: string,"requester_id": string,"target_id": string
+                  }
+                  Update: {
+                    "expires_at"?: string,"requested_at"?: string,"requester_id"?: string,"target_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friend_suggestion_dismissals": {
                   Row: {
                     "created_at": string,"dismissed_user_id": string,"user_id": string
@@ -1218,6 +1232,11 @@ isOneToOne: false
 "my_notifications":
 { Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
               "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
+            }[]
+                           },
+"my_sent_friend_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"display_name": string,"user_id": string
             }[]
                            },
 "my_wish_collections":

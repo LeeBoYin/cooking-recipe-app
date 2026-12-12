@@ -106,6 +106,18 @@ export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
   }));
 }
 
+export interface SentFriendRequest {
+  userId: string;
+  displayName: string;
+}
+
+// 我送出、還在等回覆的好友邀請（被刪除的也會繼續列一段時間，由資料庫決定）
+export async function listSentFriendRequests(): Promise<SentFriendRequest[]> {
+  const { data, error } = await supabase().rpc('my_sent_friend_requests');
+  if (error) throw error;
+  return data.map((r) => ({ userId: r.user_id, displayName: r.display_name }));
+}
+
 export interface MutualFriends {
   // 最多兩位共同好友的暱稱
   names: string[];
