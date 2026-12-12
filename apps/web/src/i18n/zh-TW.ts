@@ -720,6 +720,7 @@ export const zhTW = {
   "feed.welcome.know": "你也認識{name}嗎？",
   "feed.welcome.add": "加好友",
   "feed.welcome.sent": "已送出",
+  "feed.welcome.dismiss": "不認識",
   "feed.welcome.dismissed": "不會再顯示{name}",
   "feed.welcome.more": "歡迎卡片的選項",
   "feed.welcome.hide": "拿掉這張卡片",

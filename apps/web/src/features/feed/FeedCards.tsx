@@ -381,23 +381,22 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
       {showAdd && (
         <div className="flex items-center gap-3">
           <span className="min-w-0 flex-1 text-caption text-ink-muted">{t('feed.welcome.know', { name: item.authorName })}</span>
+          {item.relation === 'none' && !sent && (
+            <Button
+              variant="muted"
+              aria-label={t('friends.suggestions.dismiss', { name: item.authorName })}
+              disabled={dismiss.isPending}
+              onClick={() => dismiss.mutate()}
+            >
+              {t('feed.welcome.dismiss')}
+            </Button>
+          )}
           {sent ? (
             <span className="text-caption text-ink-muted">{t('feed.welcome.sent')}</span>
           ) : (
             <Button variant="outline" disabled={send.isPending} onClick={() => send.mutate(item.authorId)}>
               {t('feed.welcome.add')}
             </Button>
-          )}
-          {item.relation === 'none' && !sent && (
-            <button
-              type="button"
-              aria-label={t('friends.suggestions.dismiss', { name: item.authorName })}
-              disabled={dismiss.isPending}
-              onClick={() => dismiss.mutate()}
-              className="-my-1 -mr-3 grid size-12 shrink-0 place-items-center border-0 bg-transparent text-ink-muted"
-            >
-              <Icon name="close" size={20} />
-            </button>
           )}
         </div>
       )}
