@@ -7,12 +7,16 @@ import { signPhotoUrls } from '../../data/photos.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { processPhoto } from '../../photos/process.ts';
 import {
+  dropPendingPhoto,
   enqueuePhoto,
   flushPendingPhotos,
+  forgetPendingPhotos,
   getUploadedPhotoIds,
   getUploadState,
   listPendingPhotos,
   onPhotoUploaded,
+  restorePendingPhoto,
+  settlePhotos,
   subscribeUploads,
 } from '../../photos/uploadQueue.ts';
 import { movePhoto, takePicked } from './model.ts';
@@ -29,7 +33,8 @@ export type PhotoItem = {
 };
 export type PhotoStatus = 'processing' | 'uploading' | 'failed' | 'ready';
 
-export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processFailed') => void) {
+// keepUntilSaved：草稿用。傳完的照片暫存留著，資料列建好（settle）才刪，中途離開畫面也掛得回去
+export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processFailed') => void, keepUntilSaved = false) {
   const [items, setItems] = useState<PhotoItem[]>([]);
   const [removed, setRemoved] = useState<{ item: PhotoItem; index: number } | null>(null);
   const itemsRef = useRef(items);
@@ -38,6 +43,9 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
   const queue = useRef<Promise<void>>(Promise.resolve());
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  // 轉檔中就被拿掉、或整篇丟掉了：排進佇列時要照著處理
+  const dropped = useRef(new Set<string>());
+  const forgotten = useRef(false);
 
   // 上傳進度（模組層的外部狀態）；傳完時重新算一次
   useSyncExternalStore(subscribeUploads, getUploadState);
@@ -81,6 +89,8 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
       signPhotoUrls(rows.map((r) => r.feed_path)),
     ]);
     const known = new Set(rows.map((r) => r.id));
+    // 上次建好資料列但沒來得及刪的暫存
+    if (includePending && rows.length > 0) void settlePhotos([...known]);
     const next: PhotoItem[] = rows.map((r) => ({
       id: r.id, width: r.width, height: r.height, takenAt: r.taken_at, caption: r.caption,
       src: signed[r.feed_path] ?? '', origin: 'remote', processed: true,
@@ -109,7 +119,9 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
         queue.current = queue.current.then(async () => {
           try {
             const [userId, photo] = await Promise.all([currentUserId(), processPhoto(file)]);
-            await enqueuePhoto({ id: item.id, userId, ownerId: cookId, photo });
+            if (forgotten.current) return;
+            await enqueuePhoto({ id: item.id, userId, ownerId: cookId, photo, keep: keepUntilSaved });
+            if (dropped.current.has(item.id)) await dropPendingPhoto(item.id);
             const src = blobUrl(photo.blobs.feed);
             const patch = (p: PhotoItem): PhotoItem =>
               p.id === item.id ? { ...p, width: photo.width, height: photo.height, takenAt: photo.takenAt ?? null, src, processed: true } : p;
@@ -122,7 +134,7 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
         });
       }
     },
-    [cookId, blobUrl],
+    [cookId, blobUrl, keepUntilSaved],
   );
 
   // 上傳完的通知只用來重新畫畫面；狀態由 uploaded 集合算出來
@@ -133,16 +145,29 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     if (index < 0) return;
     setRemoved({ item: itemsRef.current[index] as PhotoItem, index });
     setItems((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+    if (!keepUntilSaved) return;
+    dropped.current.add(id);
+    void dropPendingPhoto(id);
+  }, [keepUntilSaved]);
 
+  const removedRef = useRef(removed);
+  removedRef.current = removed;
   const undo = useCallback(() => {
+    const id = removedRef.current?.item.id;
+    if (id && dropped.current.delete(id)) void restorePendingPhoto(id);
     setRemoved((r) => {
       if (r) setItems((prev) => { const next = [...prev]; next.splice(Math.min(r.index, next.length), 0, r.item); return next; });
       return null;
     });
   }, []);
 
+  // 草稿發佈或丟掉了
+  const forget = useCallback(() => {
+    forgotten.current = true;
+    void forgetPendingPhotos(cookId);
+  }, [cookId]);
+
   const move = useCallback((from: number, to: number) => setItems((prev) => movePhoto(prev, from, to)), []);
 
-  return { items, setItems, statusOf, load, add, remove, undo, removed, move, retry: () => void flushPendingPhotos() };
+  return { items, setItems, statusOf, load, add, remove, undo, removed, move, forget, settle: settlePhotos, retry: () => void flushPendingPhotos() };
 }

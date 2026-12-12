@@ -104,6 +104,7 @@ export function RecordPage() {
 
   const photos = usePhotos(cookId, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
+    true,
   );
 
   const updatedAt = useRef<string | null>(null);
@@ -166,6 +167,7 @@ export function RecordPage() {
           return;
         }
         if (cook.status !== 'draft') {
+          photos.forget();
           void navigate('/', { replace: true });
           return;
         }
@@ -325,6 +327,7 @@ export function RecordPage() {
         cook = await attempt();
       }
       updatedAt.current = cook.updated_at;
+      void photos.settle(p.photos.map((x) => x.id));
       if (!created.current) track('cook.draft_saved');
       created.current = true;
       serverWish.current = p.wishId;
@@ -358,7 +361,7 @@ export function RecordPage() {
       setSaveStatus('failed');
       return false;
     }
-  }, [cookId, queryClient]);
+  }, [cookId, queryClient, photos.settle]);
 
   const saveNow = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -399,6 +402,7 @@ export function RecordPage() {
       }
       await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
+      photos.forget();
       track('cook.publish', {
         entry: entryRef.current,
         photoCount: Math.min(photos.items.length, 10),
@@ -481,6 +485,7 @@ export function RecordPage() {
       await chain.current;
       closed.current = true;
       if (created.current) await deleteCook(cookId);
+      photos.forget();
       track('cook.abandon', { step: 'photos' });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       exit(depth);
@@ -491,7 +496,7 @@ export function RecordPage() {
     }
   };
 
-  // 存好再離開：還沒存完的先存；照片還在傳就不能離開
+  // 存好再離開：還沒存完的先存。還在傳的照片繼續在背景傳，下次打開草稿時掛上去
   const saveAndLeave = async (depth: 1 | 2) => {
     setSavingDraft(true);
     try {
@@ -516,7 +521,10 @@ export function RecordPage() {
       exit(1);
       savedToast();
     } else if (created.current) void discardAndLeave();
-    else exit(1);
+    else {
+      photos.forget();
+      exit(1);
+    }
   };
 
   const busy = leaving || savingDraft;
