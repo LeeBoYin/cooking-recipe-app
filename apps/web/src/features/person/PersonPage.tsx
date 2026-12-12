@@ -98,7 +98,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
       <div
         ref={tabsRef}
         inert={hidden}
-        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto max-w-[528px] ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
+        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto will-change-[translate] max-w-[528px] ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
         <Tabs
           variant="segmented"
