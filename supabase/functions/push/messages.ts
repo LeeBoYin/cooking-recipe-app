@@ -1,7 +1,8 @@
 // 推播的文字與點了之後去哪裡。文字和 App 內通知中心一樣（apps/web 的 zh-TW.ts「notifications.*」與 NotificationsPage.tsx），
 // 改的時候兩邊一起改；點了去哪裡和通知中心共用 packages/core 的 notificationPath。
 // 只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
-import { notificationPath, reactionEmojis } from '../../../packages/core/src/index.ts';
+// 名字、菜名和中文之間的空格和 App 內一樣，用 packages/core 的 spaced。
+import { notificationPath, reactionEmojis, spaced } from '../../../packages/core/src/index.ts';
 
 export interface PreparedPush {
   type: string;
@@ -27,7 +28,7 @@ export interface PushMessage {
 function who(p: PreparedPush): string {
   if (p.actor_names.length === 0) return '一位朋友';
   const names = p.actor_names.join('、');
-  return p.actor_count > p.actor_names.length ? `${names}等人` : names;
+  return p.actor_count > p.actor_names.length ? spaced`${names}等人` : names;
 }
 
 // 回 null：不是要推播的類型
@@ -37,18 +38,18 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
   const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
   let title: string;
   switch (p.type) {
-    case 'wish_your_cook': title = p.post_kind === 'wish' ? `${w}也想做${dish}` : `${w}想做你的${dish}`; break;
-    case 'continued_your_cook': title = `${w}做了你的${dish}`; break;
-    case 'adopted_your_cook': title = `${w}也做了你的${dish}`; break;
-    case 'comment': title = `${w}在你的${dish}留言`; break;
-    case 'comment_reply': title = `${w}回覆了你在${dish}的留言`; break;
+    case 'wish_your_cook': title = p.post_kind === 'wish' ? spaced`${w}也想做${dish}` : spaced`${w}想做你的${dish}`; break;
+    case 'continued_your_cook': title = spaced`${w}做了你的${dish}`; break;
+    case 'adopted_your_cook': title = spaced`${w}也做了你的${dish}`; break;
+    case 'comment': title = spaced`${w}在你的${dish}留言`; break;
+    case 'comment_reply': title = spaced`${w}回覆了你在${dish}的留言`; break;
     case 'reaction': {
       const emojis = reactionEmojis(p.reaction_kinds ?? []);
-      title = emojis ? `${w}對你的${dish}按了 ${emojis}` : `${w}對你的${dish}按了反應`;
+      title = emojis ? spaced`${w}對你的${dish}按了 ${emojis}` : spaced`${w}對你的${dish}按了反應`;
       break;
     }
-    case 'invitee_joined': title = `${w}加入了，你們已經是好友`; break;
-    case 'friend_request': title = `${w}想加你好友`; break;
+    case 'invitee_joined': title = spaced`${w}加入了，你們已經是好友`; break;
+    case 'friend_request': title = spaced`${w}想加你好友`; break;
     default: return null;
   }
   const url = notificationPath({

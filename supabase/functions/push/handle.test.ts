@@ -39,6 +39,11 @@ Deno.test('文字：和通知中心一樣，且點了去對的地方', () => {
   assertEquals(buildMessage(prepared({ type: 'unknown' }), NID), null);
 });
 
+Deno.test('文字：英文的名字、菜名和中文之間有空格', () => {
+  assertEquals(buildMessage(prepared({ actor_names: ['Alex Chen'], post_title: 'Pasta' }), NID)?.title, 'Alex Chen 想做你的 Pasta');
+  assertEquals(buildMessage(prepared({ type: 'comment', actor_names: ['阿傑', 'Amy'], actor_count: 3 }), NID)?.title, '阿傑、Amy 等人在你的紅燒肉留言');
+});
+
 Deno.test('點了去哪裡：和通知中心共用同一套規則', () => {
   const url = (over: Partial<PreparedPush>) => buildMessage(prepared(over), NID)?.url;
   assertEquals(url({ type: 'continued_your_cook', target_cook_id: 'c9' }), '/cook/c9');
