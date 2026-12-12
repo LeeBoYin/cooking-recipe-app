@@ -542,9 +542,17 @@ interface FriendRequestDecline {      // 對方刪除了我直接送的好友邀
   targetId: string;
   declinedAt: Instant;                // 30 天內同一條路再送不通知對方；也不再出現在對方給我的「可能認識的人」
 }
+
+interface FriendRequestWaiting {      // 已經沒有真的在等，但送的人那邊要繼續顯示「等待回覆」
+  requesterId: string;
+  targetId: string;
+  requestedAt: Instant;               // 排序用
+  expiresAt: Instant;                 // 被刪除（或靜默沒建立）後 30 天
+}
 ```
 
-- 這兩張 App 都不直接讀，寫入與判斷都在函式裡，所以沒有人會知道自己被按了 × 或被刪除邀請。
+- 這三張 App 都不直接讀，寫入與判斷都在函式裡，所以沒有人會知道自己被按了 × 或被刪除邀請。
+- `FriendRequestWaiting` 和 `FriendRequestDecline` 分開：前者只管送的人看到什麼，任何來源的邀請被刪除都寫；後者管能不能再送，只有直接送的邀請被刪除才寫。
 - 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（**至少 2 位共同好友**），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
 
 ### Notification — 通知（階段二）

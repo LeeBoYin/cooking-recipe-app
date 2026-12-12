@@ -103,6 +103,7 @@
 | `friend_code_lookups` | `user_id` | 本人（連動） | 二 |
 | `friend_suggestion_dismissals` | `(user_id, dismissed_user_id)` | 兩位使用者（連動） | 二 |
 | `friend_request_declines` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
+| `friend_request_waiting` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
@@ -181,7 +182,7 @@
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `friend_codes` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
 | `friend_code_lookups` | 沒有（只在函式裡判斷） | 函式 | — | 函式（查詢時順便清掉一天前的） |
-| `friend_suggestion_dismissals`、`friend_request_declines` | 沒有（只在函式裡判斷） | 函式 | 函式 | 函式 |
+| `friend_suggestion_dismissals`、`friend_request_declines`、`friend_request_waiting` | 沒有（只在函式裡判斷） | 函式 | 函式 | 函式 |
 | `notifications` | 本人 | 函式與觸發器 | 本人（只能改已讀） | 本人 |
 | `share_links` | 作者（公開頁由 `share` 函式以服務權限讀） | 作者 | 作者（撤銷） | 連動 |
 | 只在後端的表 | 沒有（只有 Edge Function 以服務權限經函式存取） | — | — | — |
@@ -250,6 +251,7 @@
 | `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
+| `my_sent_friend_requests` | 已登入的人 | 送出、還在等回覆的好友邀請：對方、暱稱（和我有封鎖的不列），新的在前。包含還沒確認的邀請，加上 `friend_request_waiting` 裡還沒過期的：邀請被刪除（`respond_friend_request` 寫入，任何來源都寫）或照常回已送出但沒有建立（`send_friend_request`）的，繼續列 30 天。成為好友、對方反過來邀請、封鎖時由觸發器清掉。這段期間送的人仍看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |
 | `my_friend_code`、`regenerate_friend_code` | 本人 | 好友代號：存在 `friend_codes`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，撞號就重抽；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
 | `find_by_friend_code` | 已登入的人 | 用完整的代號找人（去掉空白、轉大寫後完全相同才算）：`ok`（附 `user_id`、暱稱、頭像）、`self`、`friends`、`pending_sent`、`pending_received`、`not_found`（代號不存在、已換新、對方停用、有封鎖，一律 `not_found`，不讓人從結果猜出封鎖）、`rate_limited`（每人每小時 20 次，記在 `friend_code_lookups`，不存查的代號） |

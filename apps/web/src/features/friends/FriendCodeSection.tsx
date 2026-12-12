@@ -43,9 +43,10 @@ export function FriendCodeSection() {
     mutationFn: (code: string) => sendFriendRequestByCode(code),
     onSuccess: (result) => {
       if (result === 'requested' || result === 'befriended') track('friend.added', { via: 'friend_code' });
+      // 包含送出的邀請
+      void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
       if (result === 'befriended') {
         void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
-        void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
         toast(t('friendCode.befriended', { name: found?.lookup.displayName ?? '' }));
       }
       setSent(result);

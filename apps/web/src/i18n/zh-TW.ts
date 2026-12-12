@@ -177,6 +177,8 @@ export const zhTW = {
   "friends.list.title": "好友",
   "friends.loadError": "讀不到好友，重新整理看看。",
   "friends.requests.title": "好友邀請",
+  "friends.sent.title": "送出的邀請",
+  "friends.sent.hint": "等待回覆",
   "friends.requests.hint": "想加你好友",
   "friends.requests.accept": "確認",
   "friends.requests.decline": "刪除",

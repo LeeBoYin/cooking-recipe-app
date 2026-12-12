@@ -26,10 +26,9 @@ export function useSendFriendRequest(via: RequestVia, name: string, onResult?: (
               ? t('friends.request.invalid')
               : t('friends.request.sent'),
       );
-      if (result === 'befriended') {
-        void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
-        void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
-      }
+      if (result === 'befriended') void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
+      // 包含送出的邀請
+      void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
       onResult?.(result);
     },
     onError: () => toast(t('friends.actionFailed')),
