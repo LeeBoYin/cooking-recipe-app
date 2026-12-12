@@ -63,6 +63,7 @@ export const zhTW = {
   "landing.preview.title": "看看 {name} 最近煮了什麼",
   "landing.preview.titleGeneric": "看看朋友最近煮了什麼",
   "landing.preview.hint": "加入後，就能看到完整的照片和心得。",
+  "landing.hero.tagline": "朋友之間的料理小地方",
   "landing.card1.title": "有些菜，\n只想給對的人看。",
   "landing.card1.body": "做了一桌菜，想分享，\n又不想讓那麼多人看到。",
   "landing.card2.title": "一般的社群，\n有點太大了。",

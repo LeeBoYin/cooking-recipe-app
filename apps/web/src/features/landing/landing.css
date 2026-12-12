@@ -1,5 +1,5 @@
 /* Landing Page 專用樣式（獨立 chunk，已登入使用者不載入）。
-   - 標題字型：芫荽體（Iansui）靜態子集，僅含 8 張圖卡主標的 56 個字（約 19 KB）。
+   - 標題字型：芫荽體（Iansui）靜態子集，僅含首屏名稱、副標與 8 張圖卡主標用到的字（約 20 KB）。\n     改了這些文字要重新取子集，不然沒收到的字會變成系統字型。
    - 捲動動效：優先使用原生 CSS Scroll-Driven Animations（animation-timeline: view()）；
      不支援的瀏覽器（如 iOS 18 以下 Safari）由 useReveal 掛上 data-reveal-js，以 IntersectionObserver
      觸發同風格的溫柔淡入與描線動畫；無 JS 或 prefers-reduced-motion 時直接完整呈現，絕不白屏。 */

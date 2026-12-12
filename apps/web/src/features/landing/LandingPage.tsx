@@ -105,7 +105,7 @@ export function LandingPage({
         )}
 
         {/* 首屏：邀請者名片（有受邀時）＋ 圖卡 1 ＋ 餐桌插畫 ＋ 向下滑動引導 */}
-        <section data-chapter="" className="flex min-h-[calc(100dvh-76px)] flex-col items-center justify-center gap-7 py-8 text-center">
+        <section data-chapter="" className="flex min-h-[calc(100dvh-76px)] flex-col items-center gap-7 py-8 text-center">
           {inviteState.kind === 'loading' && (
             <div
               role="status"
@@ -125,42 +125,51 @@ export function LandingPage({
             </div>
           )}
 
+          {/* 名稱要是頁面上看得到的文字、也是 h1：Google 的品牌驗證拿它和同意畫面的名稱比對 */}
           <div className="landing-hero-in flex flex-col items-center">
-            <h1 className="landing-title m-0 whitespace-pre-line text-[34px] text-ink sm:text-[40px]">
-              {t('landing.card1.title')}
-            </h1>
-            <HandUnderline hero className="mt-3 w-44 sm:w-52" />
-            <p className="mt-6 mb-0 whitespace-pre-line text-[16px] leading-[1.85] text-ink-muted">
-              {t('landing.card1.body')}
-            </p>
+            <h1 className="landing-title m-0 text-[32px] text-ink">{t('app.name')}</h1>
+            <p className="landing-title mt-1 mb-0 text-[19px] text-ink-muted">{t('landing.hero.tagline')}</p>
           </div>
 
-          <div className="landing-hero-in-delay pt-1">
-            <TableDishesArt className="w-44 sm:w-48" />
+          {/* 大標、內文、插圖（受邀時再加按鈕）一組，放在名稱和向下提示的正中間 */}
+          <div className="flex w-full flex-1 flex-col items-center justify-center gap-7">
+            <div className="landing-hero-in flex flex-col items-center">
+              <h2 className="landing-title m-0 whitespace-pre-line text-[34px] text-ink sm:text-[40px]">
+                {t('landing.card1.title')}
+              </h2>
+              <HandUnderline hero className="mt-3 w-44 sm:w-52" />
+              <p className="mt-6 mb-0 whitespace-pre-line text-[16px] leading-[1.85] text-ink-muted">
+                {t('landing.card1.body')}
+              </p>
+            </div>
+
+            <div className="landing-hero-in-delay pt-1">
+              <TableDishesArt className="w-44 sm:w-48" />
+            </div>
+
+            {/* 受邀者如果聽朋友講完就想直接加入，首屏就有捷徑，不必被迫滑到底 */}
+            {validInvite && !inApp && (
+              <div className="landing-hero-in-delay flex w-full max-w-[320px] flex-col items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void onJoinWithGoogle()}
+                  className={`${primaryButton} w-full`}
+                >
+                  {t('landing.cta.joinGoogle')}
+                </button>
+                {failed && <ErrorLine id="signIn.error.googleOther" />}
+              </div>
+            )}
+
+            {validInvite && inApp && (
+              <div className="landing-hero-in-delay w-full max-w-[360px] text-left">
+                <InAppBrowserNotice />
+              </div>
+            )}
           </div>
 
-          {/* 受邀者如果聽朋友講完就想直接加入，首屏就有捷徑，不必被迫滑到底 */}
-          {validInvite && !inApp && (
-            <div className="landing-hero-in-delay flex w-full max-w-[320px] flex-col items-center gap-2 pt-1">
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void onJoinWithGoogle()}
-                className={`${primaryButton} w-full`}
-              >
-                {t('landing.cta.joinGoogle')}
-              </button>
-              {failed && <ErrorLine id="signIn.error.googleOther" />}
-            </div>
-          )}
-
-          {validInvite && inApp && (
-            <div className="landing-hero-in-delay w-full max-w-[360px] text-left">
-              <InAppBrowserNotice />
-            </div>
-          )}
-
-          <div className="mt-auto flex flex-col items-center gap-1 pt-4 text-small text-ink-muted">
+          <div className="flex flex-col items-center gap-1 pt-4 text-small text-ink-muted">
             <span>{t(validInvite ? 'landing.scrollHint.invited' : 'landing.scrollHint')}</span>
             <svg
               width="20"
