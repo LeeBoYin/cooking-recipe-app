@@ -1,4 +1,4 @@
-// maintenance：需要 Storage API 的維護工作（16 第六節）：掃孤兒照片檔（預設），
+// maintenance：需要 Storage API 的維護工作（16 第六節）：掃孤兒照片檔（預設；body 帶 { allow_orphans } 是查過之後的一次性清理），
 // 以及一次性重抓已經存在的祖先（body 帶 { task: 'refresh_ancestors', after }，手動觸發）。
 // 只有排程（GitHub Actions 每週）呼叫：要帶 MAINTENANCE_TOKEN，不開放給一般使用者。
 // 回傳數字給呼叫端寫進錯誤紀錄，不回傳檔名。
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json({ error: 'not_configured' }, 500);
   const client = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  let body: { task?: unknown; after?: unknown } = {};
+  let body: { task?: unknown; after?: unknown; allow_orphans?: unknown } = {};
   try {
     const text = await req.text();
     if (text.trim()) body = JSON.parse(text);
@@ -73,11 +73,15 @@ Deno.serve(async (req) => {
   }
   if (body.task === 'refresh_ancestors') return refreshAncestors(client, typeof body.after === 'string' ? body.after : null);
   if (body.task !== undefined) return json({ error: 'unknown_task' }, 400);
+  const allowOrphans = body.allow_orphans;
+  if (allowOrphans !== undefined && !(Number.isInteger(allowOrphans) && (allowOrphans as number) > 0)) {
+    return json({ error: 'invalid_input' }, 400);
+  }
 
   let stage = 'list';
   try {
     const [files, referenced] = await Promise.all([listAll(client), referencedPaths(client)]);
-    const plan = planOrphanRemoval(files, referenced, new Date());
+    const plan = planOrphanRemoval(files, referenced, new Date(), allowOrphans as number | undefined);
     let removed = 0;
     if (!plan.refusedReason) {
       stage = 'remove';

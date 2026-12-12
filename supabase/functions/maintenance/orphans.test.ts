@@ -24,6 +24,14 @@ Deno.test('孤兒太多就不刪', () => {
   assertEquals(plan.orphans.length, 29);
 });
 
+Deno.test('指定的數字和孤兒數完全相同才放行安全閥', () => {
+  const files = Array.from({ length: 30 }, (_, i) => file(`f${i}`, old));
+  const referenced = new Set(['f0']);
+  assertEquals(planOrphanRemoval(files, referenced, now, 29).refusedReason, undefined);
+  assertEquals(planOrphanRemoval(files, referenced, now, 28).refusedReason, 'too_many_orphans');
+  assertEquals(planOrphanRemoval(files, referenced, now, 30).refusedReason, 'too_many_orphans');
+});
+
 Deno.test('檔案很少時不啟動安全閥', () => {
   const plan = planOrphanRemoval([file('a', old), file('b', old)], new Set(), now);
   assertEquals(plan.refusedReason, undefined);
