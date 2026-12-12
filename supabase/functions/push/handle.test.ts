@@ -66,7 +66,7 @@ Deno.test('反應通知帶累積的 emoji：照反應列順序、最多 5 個、
   const title = (kinds: string[] | null | undefined) =>
     buildMessage(prepared({ type: 'reaction', actor_names: ['阿傑'], reaction_kinds: kinds }), NID)?.title;
   assertEquals(title(['warm', 'yummy']), '阿傑對你的紅燒肉按了 😋 🥰');
-  assertEquals(title(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love']), '阿傑對你的紅燒肉按了 😋 🤩 👏 🔥 🤤 …');
+  assertEquals(title(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love']), '阿傑對你的紅燒肉按了 😋 🤤 🤩 👏 ❤️ …');
   assertEquals(title(['not_a_kind']), '阿傑對你的紅燒肉按了反應');
   assertEquals(title([]), '阿傑對你的紅燒肉按了反應');
   assertEquals(title(null), '阿傑對你的紅燒肉按了反應');

@@ -11,7 +11,7 @@ import { BLOCKS_KEY, FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 
 type Step = 'menu' | 'remove' | 'block';
 
-// 好友（或收到邀請的人）的「⋯」面板：不看動態、移除好友、封鎖。
+// 好友（或收到邀請的人）的「選項」面板：不看動態、移除好友、封鎖。
 // 移除與封鎖先跳確認對話框；封鎖要說清楚「雙方互相看不到」。
 export function PersonSheet({
   userId,

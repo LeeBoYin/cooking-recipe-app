@@ -164,7 +164,7 @@ export function leaveFirstStep(i: { isNewDraft: boolean; hasContent: boolean }):
   return i.hasContent ? 'ask' : 'leave';
 }
 
-// 第一步「⋯ → 放棄這篇」要不要先確認：這次才開、還沒有照片就直接離開；有照片或之前就存在的草稿先確認
+// 第一步「選項 → 放棄這篇」要不要先確認：這次才開、還沒有照片就直接離開；有照片或之前就存在的草稿先確認
 export function discardNeedsConfirm(i: { isNewDraft: boolean; hasPhotos: boolean }): boolean {
   return !i.isNewDraft || i.hasPhotos;
 }

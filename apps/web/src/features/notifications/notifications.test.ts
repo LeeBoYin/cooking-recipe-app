@@ -32,8 +32,8 @@ describe('通知文字', () => {
     expect(reactionEmojis(['warm', 'yummy'])).toBe('😋 🥰');
     expect(reactionEmojis([])).toBe('');
     expect(reactionEmojis(['unknown_kind', 'fire'])).toBe('🔥');
-    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling'])).toBe('😋 🤩 👏 🔥 🤤');
-    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love'])).toBe('😋 🤩 👏 🔥 🤤 …');
+    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling'])).toBe('😋 🤤 🤩 👏 🔥');
+    expect(reactionEmojis(['yummy', 'want_to_learn', 'amazing', 'fire', 'drooling', 'love'])).toBe('😋 🤤 🤩 👏 ❤️ …');
   });
   it('點了去哪裡（規則在 packages/core，這裡確認通知中心接對了）', () => {
     expect(notificationTarget(base)).toBe('/cook/p1#comments');

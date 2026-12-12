@@ -11,7 +11,7 @@ import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
-// 想做卡片「⋯ 分享到動態」（02 C）：已經是要分享，沒有勾選框，只有動態的話（可以不寫）與「分享」。
+// 想做卡片「選項 → 分享到動態」（02 C）：已經是要分享，沒有勾選框，只有動態的話（可以不寫）與「分享」。
 // 取消分享後動態的話還在，再分享時沿用。
 export function WishShareSheet({ wish, onClose }: { wish: Wish; onClose: () => void }) {
   const toast = useToast();

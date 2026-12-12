@@ -113,13 +113,13 @@ export function CollectionGrid({ collections }: { collections: WishCollection[] 
 // 想做頁最多露幾個清單，其他的進清單的列表看
 const SHELF_MAX = 4;
 
-// 想做頁的清單區塊（17 畫面 10）：有清單才出現；右上「看全部」進清單的列表
+// 想做頁的清單區塊（17 畫面 10）：有清單才出現；清單超過露出的數量，右上才有「看全部」進清單的列表
 export function CollectionShelf({ collections }: { collections: WishCollection[] }) {
   return (
     <section aria-labelledby="wish-collections-heading" className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <h2 id="wish-collections-heading" className="m-0 text-caption font-bold text-ink">{t('wishCollection.section')}</h2>
-        <SeeAllLink to="/wishes/collections" text={t('wishCollection.seeAll')} />
+        {collections.length > SHELF_MAX && <SeeAllLink to="/wishes/collections" text={t('wishCollection.seeAll')} />}
       </div>
       <CollectionGrid collections={collections.slice(0, SHELF_MAX)} />
     </section>
@@ -228,7 +228,7 @@ export function CollectionChecklist({ selected, onChange }: { selected: string[]
   );
 }
 
-// 卡片「⋯ 加入清單…」（17 畫面 10d）：先勾選，按「完成」一次存好；沒按就關掉等於取消
+// 卡片「選項 → 加入清單…」（17 畫面 10d）：先勾選，按「完成」一次存好；沒按就關掉等於取消
 export function AddToCollectionsSheet({ wish, onClose }: { wish: WishWithAncestor; onClose: () => void }) {
   const toast = useToast();
   const queryClient = useQueryClient();
