@@ -105,7 +105,7 @@
 
 | 項目 | 說明 | 何時需要 |
 |---|---|---|
-| 刪掉舊照片檔 | 資料庫的舊內容由 migration 清掉；Storage 裡的舊照片檔要在正式與測試專案的 Supabase 後台手動刪，只留各人的 `users/{userId}/avatar/` | 1-02 部署後 |
+| 刪掉舊照片檔 | 資料庫的舊內容由 migration 清掉，Storage 裡的舊照片檔還在。正式專案：手動執行 `weekly.yml`、`allow_orphans` 填那次回報的孤兒數（連同其他沒有資料列的檔案一起清掉）。測試專案：在 Supabase 後台手動刪，只留各人的 `users/{userId}/avatar/` | 1-02 部署後 |
 
 ### 專案建置
 

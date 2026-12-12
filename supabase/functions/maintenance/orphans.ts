@@ -19,16 +19,23 @@ export interface OrphanPlan {
 export const GRACE_MS = 24 * 60 * 60 * 1000;
 
 // 照片不備份，所以程式或資料有問題時不能一次清掉大半的照片：
-// 孤兒超過檔案總數一半（而且檔案夠多）就整批不刪，交給人看
+// 孤兒超過檔案總數一半（而且檔案夠多）就整批不刪，交給人看。
+// 人查過之後要清：手動帶 allowOrphans，和這次找到的孤兒數完全相同才放行
 export const MIN_FILES_FOR_GUARD = 20;
 export const MAX_ORPHAN_RATIO = 0.5;
 
-export function planOrphanRemoval(files: StoredFile[], referencedPaths: Set<string>, now: Date): OrphanPlan {
+export function planOrphanRemoval(
+  files: StoredFile[],
+  referencedPaths: Set<string>,
+  now: Date,
+  allowOrphans?: number,
+): OrphanPlan {
   const orphans = files
     .filter((f) => !referencedPaths.has(f.path) && now.getTime() - f.createdAt.getTime() >= GRACE_MS)
     .map((f) => f.path);
   const plan: OrphanPlan = { total: files.length, orphans };
-  if (files.length > MIN_FILES_FOR_GUARD && orphans.length > files.length * MAX_ORPHAN_RATIO) {
+  const tooMany = files.length > MIN_FILES_FOR_GUARD && orphans.length > files.length * MAX_ORPHAN_RATIO;
+  if (tooMany && orphans.length !== allowOrphans) {
     plan.refusedReason = 'too_many_orphans';
   }
   return plan;
