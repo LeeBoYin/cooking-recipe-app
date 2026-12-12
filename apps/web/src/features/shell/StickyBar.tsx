@@ -20,14 +20,27 @@ export function StickyBar({ className = '', children }: { className?: string; ch
   );
 }
 
-// 頁面已經捲離頂端（超過 NEAR_TOP，和導覽「一定顯示」的範圍同一個值）
-export function useScrolledAway(): boolean {
-  const [away, setAway] = useState(() => window.scrollY > NEAR_TOP);
+// 「我」頁頭像列要不要用縮小版（17 畫面 8）。
+// 縮小只在列收起、看不到的時候換：收起動畫（200ms）做完才換成縮小版，所以往下捲時整條列照原本大小往上收，
+// 兩個動畫不會同時跑（iOS 的 WebKit 會把縮放中的頭像留在原處）。回到離頂端 NEAR_TOP 以內時放大。
+export function useCompactAfterHide(): boolean {
+  const hidden = useNavHidden();
+  const [compact, setCompact] = useState(() => window.scrollY > NEAR_TOP);
   useEffect(() => {
-    const onScroll = () => setAway(window.scrollY > NEAR_TOP);
+    if (!hidden) return;
+    const id = window.setTimeout(() => setCompact(true), HIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [hidden]);
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY <= NEAR_TOP) setCompact(false);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  return away;
+  return compact;
 }
+
+// 收起動畫的長度（styles.css 的 .nav-motion）
+const HIDE_MS = 200;

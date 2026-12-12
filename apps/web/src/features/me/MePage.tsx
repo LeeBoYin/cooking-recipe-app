@@ -11,7 +11,7 @@ import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { BAR_FADE } from '../shell/barFade.ts';
-import { StickyBar, useScrolledAway } from '../shell/StickyBar.tsx';
+import { StickyBar, useCompactAfterHide } from '../shell/StickyBar.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 
@@ -23,7 +23,7 @@ export function MePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const input = useRef<HTMLInputElement>(null);
-  const compact = useScrolledAway();
+  const compact = useCompactAfterHide();
   const [picked, setPicked] = useState<File | null>(null);
   const [installOpen, setInstallOpen] = useState(false);
   // 還沒從主畫面打開、而且這個瀏覽器能教或能裝，才顯示入口
@@ -62,11 +62,7 @@ export function MePage() {
             onClick={() => input.current?.click()}
             className={`me-bar-motion relative shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60 ${compact ? 'size-11' : 'size-[72px]'}`}
           >
-            <span
-              className={`me-bar-motion block size-[72px] origin-top-left ${compact ? 'scale-[0.6111]' : ''}`}
-            >
-              <Avatar photo={avatar.data} name={name} />
-            </span>
+            <Avatar photo={avatar.data} name={name} size="fill" />
             <span
               className={`me-bar-motion absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand ${compact ? 'scale-0 opacity-0' : ''}`}
             >
