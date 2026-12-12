@@ -57,11 +57,13 @@ export function AppShell() {
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
       <Outlet />
+      {/* will-change：讓分頁列一直待在自己的合成層。iOS 加到主畫面的 App 在慣性捲動中接上下一頁、或收起動畫正在跑時，
+          偶爾會把 fixed 元素留在舊的捲動位置、卡在畫面中間 */}
       <nav
         ref={navRef}
         aria-label="main"
         inert={hidden}
-        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
+        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] will-change-[translate] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
         <SideTab to="/" icon="home" label={t('tab.feed')} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
