@@ -142,7 +142,7 @@ flowchart LR
 ### ADR-09：PWA 設定
 
 - **工具**：`vite-plugin-pwa`（底層 Workbox）。
-- **Manifest**：`name` 為「今仔日煮啥」，`short_name` 為「煮啥」，`lang` 為 `zh-Hant-TW`。`share_target` 讓 Android 的 PWA 出現在系統分享選單（接收網址，見 [02 D 節](02-features.md#d-外面的祖先)）。
+- **Manifest**：`name` 與 `short_name` 都是「煮啥」，`lang` 為 `zh-Hant-TW`。`share_target` 讓 Android 的 PWA 出現在系統分享選單（接收網址，見 [02 D 節](02-features.md#d-外面的祖先)）。
 - **快取策略**：
   - App Shell（HTML/JS/CSS/圖示）：預先快取。
   - 照片：Cache First ＋ 數量上限。

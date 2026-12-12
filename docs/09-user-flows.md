@@ -98,7 +98,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A[在 YouTube 看到一道菜] --> B[按分享，選「今仔日煮啥」<br/>iPhone 進不了分享選單時：複製網址再貼上]
+  A[在 YouTube 看到一道菜] --> B[按分享，選「煮啥」<br/>iPhone 進不了分享選單時：複製網址再貼上]
   B --> C[整理網址，抓標題和縮圖]
   C --> D{抓得到嗎？}
   D -- 抓得到 --> E[顯示祖先卡片]

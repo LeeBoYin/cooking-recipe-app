@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => ({
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon-v2.png'],
       manifest: {
-        name: '今仔日煮啥',
+        name: '煮啥',
         short_name: '煮啥',
         lang: 'zh-Hant-TW',
         start_url: '/',
