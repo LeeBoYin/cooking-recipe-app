@@ -56,7 +56,7 @@ import { cookOrdinal, dayLabel } from './model.ts';
 const FIELD = 'w-full rounded-full border border-solid border-line bg-surface px-3 text-body text-ink font-[inherit] placeholder:text-ink-muted';
 
 // 2 自己的一筆紀錄：滿版照片輪播、完整的做法和心得、祖先卡片。
-// 「⋯」開面板：標星、分享、編輯、刪除；菜名右邊「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
+// 「選項」開面板：標星、分享、編輯、刪除；菜名右邊「又做了一次」。草稿不在這裡看，轉到發紀錄的畫面。
 export function OwnCookPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();

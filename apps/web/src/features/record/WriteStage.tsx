@@ -60,7 +60,7 @@ export function WriteStage(props: {
   onPickDish: (dish: MyDish) => void;
   onChooseMine: () => void;
   saveStatus: SaveStatus;
-  // 右上「⋯」選單：存草稿並離開（有東西可以存才能按）、刪除這篇
+  // 右上「選項」選單：存草稿並離開（有東西可以存才能按）、刪除這篇
   canSaveDraft: boolean;
   savingDraft: boolean;
   onSaveDraft: () => void;

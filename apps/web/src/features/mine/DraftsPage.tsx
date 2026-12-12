@@ -17,7 +17,7 @@ import { dayLabelFromTimestamp } from './model.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 5d 草稿列表：代表照縮圖、菜名（沒寫顯示「還沒取名」）、最後編輯的日期；點一筆繼續寫；
-// 每列右邊的「⋯」開底部面板，裡面有「丟棄草稿」，丟棄前再確認一次（17 畫面 5d）
+// 每列右邊的「選項」開底部面板，裡面有「丟棄草稿」，丟棄前再確認一次（17 畫面 5d）
 export function DraftsPage() {
   const navigate = useNavigate();
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });

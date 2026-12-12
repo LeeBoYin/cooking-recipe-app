@@ -5,7 +5,7 @@ import { IconButton } from '../../ui/IconButton.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 
-// 發紀錄第一步（5a-0、5a）頂端列右邊的「⋯」（17〈發紀錄的兩步〉）：
+// 發紀錄第一步（5a-0、5a）頂端列右邊的「選項」（17〈發紀錄的兩步〉）：
 // 「存草稿並離開」（已經有照片時才有）、「放棄這篇」（error 紅字；要不要先確認由 needConfirm 決定）。
 export type FirstStepMenuProps = {
   canSaveDraft: boolean;

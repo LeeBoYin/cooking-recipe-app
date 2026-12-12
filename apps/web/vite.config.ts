@@ -16,11 +16,39 @@ function publicOriginInHtml(mode: string): Plugin {
   };
 }
 
+// 管理後台（02 L、04 ADR-15）與未登入的 Landing Page、邀請頁：用 lazy() 分開打包，也不放進預先快取，
+// 已登入使用者不下載。啟動時載入的檔案不能落在這裡：部署新版後舊檔名會是 404，舊版畫面就打不開。
+const LAZY_ONLY = ['**/AdminApp-*.js', '**/LandingPage-*.{js,css}', '**/InvitePage-*.{js,css}'];
+const LAZY_ONLY_FILE = /^assets\/(AdminApp|LandingPage|InvitePage)-/;
+
+// 建置檢查：從進入點一路靜態匯入到的檔案，不能是沒有預先快取的那幾個
+function startupFilesArePrecached(): Plugin {
+  return {
+    name: 'startup-files-are-precached',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const seen = new Set<string>();
+      const queue = Object.values(bundle).filter((f) => f.type === 'chunk' && f.isEntry).map((f) => f.fileName);
+      while (queue.length > 0) {
+        const file = queue.pop()!;
+        const chunk = bundle[file];
+        if (seen.has(file) || chunk?.type !== 'chunk') continue;
+        seen.add(file);
+        const css = [...(chunk.viteMetadata?.importedCss ?? [])];
+        const excluded = [file, ...css].find((f) => LAZY_ONLY_FILE.test(f));
+        if (excluded) this.error(`啟動時會載入沒有預先快取的檔案：${excluded}`);
+        queue.push(...chunk.imports);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // 錯誤紀錄用：回報時附上 App 版本
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     publicOriginInHtml(mode),
+    startupFilesArePrecached(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -50,24 +78,11 @@ export default defineConfig(({ mode }) => ({
         // 只預先快取 App 本身；資料一律即時向雲端讀取，不做離線（04 ADR-02）
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         // 管理後台（02 L、04 ADR-15）與未登入的 Landing Page 不放進已登入使用者的預先快取
-        globIgnores: ['**/admin-*.js', '**/landing-*.js', '**/landing-*.css', '**/iansui-landing*.woff2', '**/og-v*.png', '**/push-sw.js'],
+        globIgnores: [...LAZY_ONLY, '**/iansui-landing*.woff2', '**/og-v*.png', '**/push-sw.js'],
         // 推播：收 push 與 notificationclick（public/push-sw.js）
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
       },
     }),
   ],
-  build: {
-    rollupOptions: {
-      output: {
-        // 後台與 Landing Page 各自獨立打包，已登入使用者不下載 Landing Page 與其標題字型
-        manualChunks(id) {
-          if (id.includes('/src/features/admin/') || id.includes('/src/data/admin.ts')) return 'admin';
-          if (/node_modules\/(qrcode|dijkstrajs|pngjs)\//.test(id)) return 'admin';
-          if (id.includes('/src/features/landing/') || id.includes('/src/features/auth/InvitePage.tsx')) return 'landing';
-          return undefined;
-        },
-      },
-    },
-  },
 }));
