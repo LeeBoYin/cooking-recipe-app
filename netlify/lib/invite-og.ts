@@ -45,13 +45,13 @@ export function buildInviteOgTags(origin: string, token: string, rawInviterName:
   const name = normalizeInviterName(rawInviterName);
   if (name) {
     return {
-      title: spaced`${name}邀請你一起用「今仔日煮啥」`,
+      title: spaced`${name}邀請你一起用「煮啥」`,
       description: spaced`只給朋友看的料理小地方。點進來看看${name}最近煮了什麼，一起把菜越做越好。`,
       url,
     };
   }
   return {
-    title: '一起用「今仔日煮啥」',
+    title: '一起用「煮啥」',
     description: '只給朋友看的料理小地方。記下自己做的每一次，也看朋友今天煮了什麼。',
     url,
   };
