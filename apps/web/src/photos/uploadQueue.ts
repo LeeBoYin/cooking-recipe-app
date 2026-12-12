@@ -1,12 +1,22 @@
-// 照片上傳：壓縮好的照片先暫存在手機（IndexedDB），上傳成功才刪；關掉 App 再回來會自動續傳（04 ADR-06）。
+// 照片上傳：壓縮好的照片先暫存在手機（IndexedDB），關掉 App 再回來會自動續傳（04 ADR-06）。
+// 草稿的照片（keep）要等資料列建好才刪暫存：傳完時畫面可能已經離開，下次打開草稿才掛得回去。
 // 這不是離線模式：暫存只保護「正在送出的內容」，不能在沒網路時瀏覽資料。
 // 這裡只傳三個檔案；資料列由呼叫端的儲存動作建立。
-import { createStore, del, entries, set } from 'idb-keyval';
+import { createStore, del, delMany, entries, set, update } from 'idb-keyval';
 import { removeFiles, uploadFile, userPhotoPaths } from '../data/photos.ts';
 import { trackError } from '../data/trackError.ts';
 import type { ProcessedPhoto } from './process.ts';
 
-type Pending = { id: string; userId: string; ownerId: string; photo: ProcessedPhoto; createdAt: number };
+type Pending = {
+  id: string;
+  userId: string;
+  ownerId: string;
+  photo: ProcessedPhoto;
+  createdAt: number;
+  keep?: boolean; // 草稿的照片
+  sent?: boolean; // 傳完過一次：資料列可能已經建好，之後續傳失敗也不能刪檔案
+  dropped?: boolean; // 從畫面拿掉了（還可以復原）
+};
 
 // ownerId：照片屬於哪一筆資料
 export type UploadProgress = { ownerId: string; done: number; total: number; failed: boolean };
@@ -15,6 +25,8 @@ export type UploadState = ReadonlyMap<string, UploadProgress>;
 const store = () => createStore('zhusha-photos', 'pending');
 const FILES = 3;
 const RETRIES = 3;
+// 傳完或拿掉之後一直沒有用到的暫存（例如草稿沒存起來就關掉 App），留這麼久就丟掉
+const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 let state: UploadState = new Map();
 let uploaded: ReadonlySet<string> = new Set();
@@ -64,6 +76,16 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   throw last;
 }
 
+// 只改還在的暫存：草稿丟掉之後，才傳完的照片不能把它寫回來
+async function patch(id: string, change: Partial<Pending>): Promise<void> {
+  let gone = false;
+  await update<Pending | undefined>(id, (old) => {
+    gone = !old;
+    return old && { ...old, ...change };
+  }, store());
+  if (gone) await del(id, store());
+}
+
 async function send(p: Pending): Promise<void> {
   const paths = userPhotoPaths(p.userId, p.id);
   const progress = (done: number, failed = false) => setProgress(p.id, { ownerId: p.ownerId, done, total: FILES, failed });
@@ -79,13 +101,14 @@ async function send(p: Pending): Promise<void> {
       await withRetry(() => uploadFile(path, blob));
       progress(++done);
     }
-    await del(p.id, store());
+    if (p.keep) await patch(p.id, { sent: true });
+    else await del(p.id, store());
     uploaded = new Set(uploaded).add(p.id);
     setProgress(p.id, null);
     uploadedListeners.forEach((l) => l({ id: p.id, ownerId: p.ownerId }));
   } catch (e) {
     trackError('photo_upload');
-    if (isPermanent(e)) {
+    if (isPermanent(e) && !p.sent) {
       // 丟掉暫存，也清掉已經傳上去的檔案
       await del(p.id, store());
       setProgress(p.id, null);
@@ -103,7 +126,7 @@ export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoIn
   const all = await entries<string, Pending>(store());
   return all
     .map(([, v]) => v)
-    .filter((v) => v.ownerId === ownerId)
+    .filter((v) => v?.ownerId === ownerId && !v.dropped)
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed }));
 }
@@ -115,9 +138,16 @@ export function flushPendingPhotos(): Promise<void> {
   flushing ??= (async () => {
     try {
       const all = await entries<string, Pending>(store());
-      // 認不得的暫存（沒有 ownerId）直接丟掉
-      await Promise.all(all.filter(([, v]) => !v.ownerId).map(([key]) => del(key, store())));
-      const pending = all.map(([, v]) => v).filter((v) => v.ownerId).sort((a, b) => a.createdAt - b.createdAt);
+      const stale = (v: Pending) => (v.sent || v.dropped) && Date.now() - v.createdAt > KEEP_MS;
+      // 認不得的（沒有 ownerId）和放太久的直接丟掉
+      await delMany(all.filter(([, v]) => !v?.ownerId || stale(v)).map(([key]) => key), store());
+      // 這次開啟 App 已經傳過的不重傳；上次傳完但還沒建資料列的會再傳一次（檔案可能已經被孤兒掃描清掉）
+      const pending = all
+        .map(([, v]) => v)
+        .filter((v) => v?.ownerId && !stale(v) && !v.dropped && !uploaded.has(v.id))
+        .sort((a, b) => a.createdAt - b.createdAt);
+      // 排隊中的也算上傳中，畫面才不會顯示成失敗
+      for (const p of pending) setProgress(p.id, { ownerId: p.ownerId, done: 0, total: FILES, failed: false });
       for (const p of pending) await send(p);
     } finally {
       flushing = undefined;
@@ -126,11 +156,32 @@ export function flushPendingPhotos(): Promise<void> {
   return flushing;
 }
 
-export async function enqueuePhoto(args: { id: string; userId: string; ownerId: string; photo: ProcessedPhoto }): Promise<void> {
+// 如果有一輪正在跑，等它跑完再跑一輪，才會包含新加入的
+function flushAgain() {
+  void (flushing ?? Promise.resolve()).then(() => flushPendingPhotos());
+}
+
+// 資料列已經建好：暫存可以刪了
+export const settlePhotos = (ids: string[]): Promise<void> => delMany(ids, store());
+
+// 草稿發佈或丟掉了：它的暫存全部刪掉
+export async function forgetPendingPhotos(ownerId: string): Promise<void> {
+  const all = await entries<string, Pending>(store());
+  await delMany(all.filter(([, v]) => v?.ownerId === ownerId).map(([key]) => key), store());
+}
+
+// 草稿裡拿掉、復原一張還沒建資料列的照片
+export const dropPendingPhoto = (id: string): Promise<void> => patch(id, { dropped: true });
+
+export async function restorePendingPhoto(id: string): Promise<void> {
+  await patch(id, { dropped: false });
+  flushAgain();
+}
+
+export async function enqueuePhoto(args: { id: string; userId: string; ownerId: string; photo: ProcessedPhoto; keep?: boolean }): Promise<void> {
   await set(args.id, { ...args, createdAt: Date.now() } satisfies Pending, store());
   setProgress(args.id, { ownerId: args.ownerId, done: 0, total: FILES, failed: false });
-  // 如果有一輪正在跑，等它跑完再跑一輪，才會包含新加入的
-  void (flushing ?? Promise.resolve()).then(() => flushPendingPhotos());
+  flushAgain();
 }
 
 // 網路恢復時續傳
