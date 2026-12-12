@@ -520,7 +520,7 @@ export function RecordPage() {
   };
 
   const busy = leaving || savingDraft;
-  // 第一步的「⋯」：存草稿並離開（有照片才有）、放棄這篇
+  // 第一步的「選項」：存草稿並離開（有照片才有）、放棄這篇
   const firstStepMenu = {
     canSaveDraft: photos.items.length > 0,
     needConfirm: discardNeedsConfirm({ isNewDraft: isNewDraft.current, hasPhotos: photos.items.length > 0 }),

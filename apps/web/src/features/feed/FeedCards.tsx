@@ -139,7 +139,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
 }
 
 // 分享出去的想做：「阿傑 想做 薑母鴨」、動態的話、祖先卡片；做出來之後多一個「做出來了 →」連到那一筆紀錄
-// （那一筆在動態上是一般的紀錄卡）。自己的想做動態有「⋯」：編輯動態的話、不分享了
+// （那一筆在動態上是一般的紀錄卡）。自己的想做動態有「選項」：編輯動態的話、不分享了
 function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boolean; noAuthor?: boolean }) {
   const self = useSession()?.user.id === item.authorId;
   const [menu, setMenu] = useState(false);
@@ -339,7 +339,7 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
 }
 
 // 歡迎新朋友（02 G）：「小明加入了，是阿美邀請的」。看的人還不是新朋友的好友時多一句「你也認識小明嗎？」和「加好友」；
-// 新朋友自己看到「你加入了…」，可以從「⋯」拿掉
+// 新朋友自己看到「你加入了…」，可以從「選項」拿掉
 function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean }) {
   const self = item.relation === 'self';
   const avatar = useAvatar(item.authorId);

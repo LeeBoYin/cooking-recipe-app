@@ -7,7 +7,7 @@ import { supabase } from './supabase.ts';
 export interface PersonProfile {
   displayName: string;
   bio: string | null;
-  // 我有沒有設不看他的動態（「⋯」面板用）
+  // 我有沒有設不看他的動態（「選項」面板用）
   muted: boolean;
 }
 
