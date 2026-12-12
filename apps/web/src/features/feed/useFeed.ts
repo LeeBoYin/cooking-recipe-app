@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
@@ -13,6 +13,22 @@ const LATEST_POLL_MS = 60_000;
 export function refreshFeedAfterOwnPost(queryClient: QueryClient): void {
   void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
   void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
+}
+
+// 從已載入的動態拿掉一則（按了不認識之後）：只改快取，不整份重讀，捲動的位置不會跳
+export function removeFromFeed(queryClient: QueryClient, postId: string): void {
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['published-cooks', 'feed'] }, (data) =>
+    data && {
+      ...data,
+      pages: data.pages.map((page) => ({ ...page, items: page.items.filter((i) => i.postId !== postId) })),
+    },
+  );
+  // 「有新的分享」看的最新一則也拿掉並重讀，不然拿掉的那則會被當成新的
+  const latestKey = ['published-cooks', 'feed-latest'];
+  queryClient.setQueriesData<FeedPage>({ queryKey: latestKey }, (data) =>
+    data && { ...data, items: data.items.filter((i) => i.postId !== postId) },
+  );
+  void queryClient.invalidateQueries({ queryKey: latestKey });
 }
 
 // 自己和朋友的動態，一頁一頁往下載入

@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
 import { useSession } from '../../data/auth.ts';
 import { CookError } from '../../data/cooks.ts';
-import { hideWelcomePost } from '../../data/friends.ts';
+import { dismissFriendSuggestion, hideWelcomePost } from '../../data/friends.ts';
 import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
 import type { PreviewComment } from '../../data/social.ts';
@@ -18,6 +18,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { PersonTap } from '../person/PersonTap.tsx';
+import { SUGGESTIONS_KEY } from '../friends/queries.ts';
 import { requestSent, useSendFriendRequest } from '../friends/useSendFriendRequest.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
@@ -32,6 +33,7 @@ import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { CommentsSheet } from '../social/Comments.tsx';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
+import { removeFromFeed } from './useFeed.ts';
 
 type Urls = Record<string, string> | undefined;
 
@@ -346,6 +348,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
   const send = useSendFriendRequest('welcome_card', item.authorName, (r) => {
     if (requestSent(r)) setSent(true);
   });
+  const dismiss = useDismissWelcome(item);
   const showAdd = item.relation === 'none' || item.relation === 'pending_received' || item.relation === 'pending_sent';
   const text = self
     ? t('feed.welcome.self', { inviter: item.inviterName })
@@ -385,12 +388,40 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
               {t('feed.welcome.add')}
             </Button>
           )}
+          {item.relation === 'none' && !sent && (
+            <button
+              type="button"
+              aria-label={t('friends.suggestions.dismiss', { name: item.authorName })}
+              disabled={dismiss.isPending}
+              onClick={() => dismiss.mutate()}
+              className="-my-1 -mr-3 grid size-12 shrink-0 place-items-center border-0 bg-transparent text-ink-muted"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          )}
         </div>
       )}
       <CardSocial item={item} inPage={inPage} />
       {menu && <HideWelcomeDialog postId={item.postId} onClose={() => setMenu(false)} />}
     </article>
   );
+}
+
+// 不認識（02 G）：和「可能認識的人」的 × 共用名單。這張卡片從動態拿掉；單一動態頁重讀後不再問
+function useDismissWelcome(item: FeedWelcomeItem) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => dismissFriendSuggestion(item.authorId),
+    onSuccess: () => {
+      track('friend.suggestion_dismissed');
+      toast(t('feed.welcome.dismissed', { name: item.authorName }));
+      removeFromFeed(queryClient, item.postId);
+      void queryClient.invalidateQueries({ queryKey: ['post-card'] });
+      void queryClient.invalidateQueries({ queryKey: SUGGESTIONS_KEY });
+    },
+    onError: () => toast(t('friends.actionFailed')),
+  });
 }
 
 function HideWelcomeDialog({ postId, onClose }: { postId: string; onClose: () => void }) {
