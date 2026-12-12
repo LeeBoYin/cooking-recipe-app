@@ -6,6 +6,7 @@ import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { isStandalone } from '../../pwa/install.ts';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { ErrorLine, linkButton, primaryButton } from './AuthLayout.tsx';
+import { PrivacyLink } from '../privacy/PrivacyPage.tsx';
 import { InAppBrowserNotice } from './InAppBrowserNotice.tsx';
 import { passwordLoginEnabled } from './loginMethods.ts';
 
@@ -127,6 +128,7 @@ export function SignInPage() {
       <p className="mt-auto mb-0 max-w-[320px] pt-8 text-center text-small text-ink-muted">
         {t('signIn.inviteOnly')}
       </p>
+      <PrivacyLink className="mt-3" />
     </main>
   );
 }
