@@ -126,9 +126,12 @@ export function LandingPage({
           )}
 
           <div className="landing-hero-in flex flex-col items-center">
-            <h1 className="landing-title m-0 whitespace-pre-line text-[34px] text-ink sm:text-[40px]">
+            {/* 名稱要是頁面上看得到的文字、也是 h1：Google 的品牌驗證拿它和同意畫面的名稱比對 */}
+            <h1 className="m-0 text-list font-bold text-ink">{t('app.name')}</h1>
+            <p className="mt-0.5 mb-5 text-small text-ink-muted">{t('landing.hero.tagline')}</p>
+            <h2 className="landing-title m-0 whitespace-pre-line text-[34px] text-ink sm:text-[40px]">
               {t('landing.card1.title')}
-            </h1>
+            </h2>
             <HandUnderline hero className="mt-3 w-44 sm:w-52" />
             <p className="mt-6 mb-0 whitespace-pre-line text-[16px] leading-[1.85] text-ink-muted">
               {t('landing.card1.body')}

@@ -46,7 +46,7 @@ Deno.test('buildInviteOgTags：英文暱稱和中文之間有空格', () => {
 
 Deno.test('rewriteOgHtml：改寫標題、description 與 og meta，防 XSS 且不誤解 $ 符號', () => {
   const sample = `<!doctype html><html><head>
-    <title>煮啥｜今天煮什麼？</title>
+    <title>煮啥</title>
     <meta name="description" content="預設說明" />
     <meta property="og:title" content="一起用「煮啥」" />
     <meta property="og:description" content="預設 OG 說明" />
