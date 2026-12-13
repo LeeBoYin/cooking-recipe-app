@@ -28,7 +28,7 @@
 | 環境 | 用途 |
 |------|------|
 | 本機 | Supabase CLI＋OrbStack，開發與寫 migration |
-| 測試 | 第二個 Supabase 免費專案；Netlify 的測試站與預覽網址連到這裡；不放真實使用者資料 |
+| 測試 | 第二個 Supabase 免費專案；Netlify 的測試站（與需要時才打開的部署預覽）連到這裡；不放真實使用者資料 |
 | 正式 | 第一個 Supabase 免費專案；Netlify 正式網址 |
 
 **擴充套件**

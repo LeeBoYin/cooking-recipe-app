@@ -85,7 +85,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 ## 環境與安全
 
 - Supabase 正式專案 `dvlfioarakgddstcwfiu`、測試專案 `usnsgpcutztcmnjbqopg`（新加坡、免費方案）。
-- 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；預覽網址連測試專案）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
+- 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；只有改到前端才 build，PR 不建部署預覽）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
 - 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `main` 對齊，不要直接推東西進去。
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
 - 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
@@ -114,4 +114,4 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
 | 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |
 
-**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
+**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`；只有改到前端才 build，見 `scripts/netlify-ignore.sh`；PR 不建部署預覽）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
