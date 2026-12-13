@@ -249,6 +249,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"cook_look_invites": {
+                  Row: {
+                    "cook_id": string,"created_at": string,"invitee_id": string,"notified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cook_id": string,"created_at"?: string,"invitee_id": string,"notified_at"?: string | null
+                  }
+                  Update: {
+                    "cook_id"?: string,"created_at"?: string,"invitee_id"?: string,"notified_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cook_look_invites_cook_id_fkey"
+      columns: ["cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cook_sources": {
                   Row: {
                     "ancestor_id": string | null,"cook_id": string,"created_at": string,"id": string,"kind": string,"source_cook_id": string | null
@@ -465,14 +485,14 @@ isOneToOne: false
                   ]
                 },"friend_preferences": {
                   Row: {
-                    "created_at": string,"friend_id": string,"mute_feed": boolean,"updated_at": string,"user_id": string
+                    "created_at": string,"friend_id": string,"mute_feed": boolean,"mute_look_invites": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"friend_id": string,"mute_feed"?: boolean,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"friend_id": string,"mute_feed"?: boolean,"mute_look_invites"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"friend_id"?: string,"mute_feed"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"friend_id"?: string,"mute_feed"?: boolean,"mute_look_invites"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1175,6 +1195,11 @@ isOneToOne: false
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },
+"look_invite_suggestions":
+{ Args: { "p_wish_id": string }; Returns: {
+              "friend_id": string,"reason": string
+            }[]
+                           },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: undefined
                            },
@@ -1230,7 +1255,7 @@ isOneToOne: false
                            },
 "my_friends":
 { Args: Record<PropertyKey, never>; Returns: {
-              "display_name": string,"friend_id": string,"latest_cook_title": string,"muted": boolean
+              "display_name": string,"friend_id": string,"latest_cook_title": string,"look_muted": boolean,"muted": boolean
             }[]
                            },
 "my_inviter":
@@ -1266,7 +1291,7 @@ isOneToOne: false
                            },
 "person_page":
 { Args: { "p_user_id": string }; Returns: {
-              "bio": string,"display_name": string,"muted": boolean
+              "bio": string,"display_name": string,"look_muted": boolean,"muted": boolean
             }[]
                            },
 "person_wishes":
@@ -1427,7 +1452,7 @@ isOneToOne: false
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
 "save_cook":
-{ Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {
+{ Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_look_invites"?: (string)[],"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {
               "body": string | null,
 "cooked_on": string,
 "created_at": string,
@@ -1461,6 +1486,9 @@ isOneToOne: false
                            },
 "set_avatar":
 { Args: { "p_photo_id": string }; Returns: undefined
+                           },
+"set_friend_look_muted":
+{ Args: { "p_friend_id": string,"p_muted": boolean }; Returns: undefined
                            },
 "set_friend_muted":
 { Args: { "p_friend_id": string,"p_muted": boolean }; Returns: undefined

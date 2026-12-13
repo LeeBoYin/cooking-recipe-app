@@ -9,6 +9,8 @@ export interface PersonProfile {
   bio: string | null;
   // 我有沒有設不看他的動態（「選項」面板用）
   muted: boolean;
+  // 我有沒有設不收他的「請你來看」（「選項」面板用）
+  lookMuted: boolean;
 }
 
 // 不是好友、彼此有封鎖、帳號停用、網址上的編號格式不對：都回 null
@@ -19,7 +21,7 @@ export async function getPersonPage(userId: string): Promise<PersonProfile | nul
     throw error;
   }
   const row = data[0];
-  return row ? { displayName: row.display_name, bio: row.bio, muted: row.muted } : null;
+  return row ? { displayName: row.display_name, bio: row.bio, muted: row.muted, lookMuted: row.look_muted } : null;
 }
 
 // 他做過的菜：欄位和「我的菜」相同，只算我看得到的紀錄

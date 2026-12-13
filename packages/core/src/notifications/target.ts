@@ -10,7 +10,8 @@ export type NotificationType =
   | 'reaction'
   | 'comment_reaction'
   | 'invitee_joined'
-  | 'friend_request';
+  | 'friend_request'
+  | 'look_invite';
 
 export interface NotificationTargetInput {
   type: string;
@@ -29,6 +30,9 @@ export function notificationPath(n: NotificationTargetInput): string {
     case 'friend_request':
     case 'invitee_joined':
       return '/me#friends';
+    // 朋友請你來看：那一筆紀錄
+    case 'look_invite':
+      return n.postId ? `/cook/${n.postId}` : '/';
     // 有人想做你的菜：你被想做的那一筆紀錄；有人在你分享的想做按「我也想做」：那則想做的單一動態頁
     case 'wish_your_cook':
       if (!n.postId) return '/';

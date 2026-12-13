@@ -6,16 +6,20 @@ import {
   CookError,
   discardDraft,
   getCook,
+  getCookLookInvites,
   getCookPhotos,
   getCookSources,
   getCookUses,
+  getLookSuggestions,
   listMyDishes,
   publishCook,
   saveCook,
   type MyDish,
   type Visibility,
 } from '../../data/cooks.ts';
+import { listFriends } from '../../data/friends.ts';
 import { useMySettings } from '../../data/hooks.ts';
+import { FRIENDS_KEY } from '../friends/queries.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
@@ -27,9 +31,11 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
-import { draftStale, sameDraft, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
+import { draftStale, sameDraft, sameIds, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
 import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
+import { lookSummary } from './look.ts';
+import { LookInviteSheet } from './LookInviteSheet.tsx';
 import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
 import { MyDishSheet } from './MyDishSheet.tsx';
 import { useDebounced } from './TitleBlock.tsx';
@@ -88,6 +94,8 @@ export function RecordPage() {
   const [sources, setSources] = useState<Ancestor[]>([]);
   const [uses, setUses] = useState<UsedItem[]>([]);
   const [continueId, setContinueId] = useState<string | null>(null);
+  // 請朋友來看勾了誰（02 K）
+  const [lookInvites, setLookInvites] = useState<string[]>([]);
   // 從哪一則想做來的（草稿的 wish_id）：從想做卡片進來的，或寫的時候按「＋ 從想做挑…」挑的
   const [wishId, setWishId] = useState<string | null>(() => fromRef.current?.wishId ?? null);
   const [cookedOn, setCookedOn] = useState(() => todayLocal());
@@ -96,7 +104,7 @@ export function RecordPage() {
   // 讀回來的草稿接在哪個版本已經確定（之前才開始存）
   const [versionSettled, setVersionSettled] = useState(false);
   const [notSameKey, setNotSameKey] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'version' | 'visibility' | 'mine' | null>(null);
+  const [sheet, setSheet] = useState<'version' | 'visibility' | 'mine' | 'look' | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
@@ -129,6 +137,8 @@ export function RecordPage() {
   const resumedRef = useRef(false);
   // 這次才開的新草稿（選了照片進來，或網址的草稿還不存在）；之前就存在的草稿不是
   const isNewDraft = useRef(false);
+  // 雲端草稿現在記著的邀請清單：有改才送給 save_cook
+  const serverLook = useRef<string[]>([]);
   // 雲端草稿現在記著的 wish_id：和 wishId 不同才送給 save_cook（草稿長期記著的想做就算被刪了也不會擋存檔）
   const serverWish = useRef<string | null>(null);
   // 雲端草稿現在記著的 not_same_dish_key：和 notSameKey 不同才送（沒回答過就一直不送，舊版資料庫也能存）
@@ -182,10 +192,12 @@ export function RecordPage() {
           void navigate('/', { replace: true });
           return;
         }
-        const [rows, srcs, usedRows] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId)]);
+        const [rows, srcs, usedRows, invited] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId), getCookLookInvites(cookId)]);
         await photos.load(rows);
         resumedRef.current = true;
-        baseline.current = { cook, photos: rows, sources: srcs };
+        baseline.current = { cook, photos: rows, sources: srcs, lookInvites: invited };
+        serverLook.current = invited;
+        setLookInvites(invited);
         serverWish.current = cook.wish_id;
         serverNotSame.current = cook.not_same_dish_key;
         loadedTitle.current = cook.title;
@@ -296,6 +308,15 @@ export function RecordPage() {
   };
   const pickFromSheet = (p: VersionSheetPick) => setPick(withSheetPick(p, title, link.kind === 'joined' && link.how === 'confirmed'));
 
+  // ── 請朋友來看：只在好友看得到時（02 K）──
+  const lookOn = (visibility ?? settings.data?.default_visibility ?? 'friends') === 'friends';
+  const friendsQuery = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, enabled: lookOn });
+  const suggestQuery = useQuery({
+    queryKey: ['look-suggestions', wishId],
+    queryFn: () => getLookSuggestions(wishId!),
+    enabled: lookOn && sheet === 'look' && wishId !== null,
+  });
+
   // ── 草稿自動存 ──
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
@@ -310,6 +331,7 @@ export function RecordPage() {
       ...usesInput(uses),
       ...(continueId ? [{ kind: 'continue' as const, source_cook_id: continueId }] : []),
     ],
+    lookInvites: effectiveVisibility === 'private' ? [] : lookInvites,
   };
   const signature = JSON.stringify(payload);
   const latest = useRef({ payload, signature });
@@ -353,9 +375,10 @@ export function RecordPage() {
       if (!stale) return true;
       // updated_at 不同，但內容是自己送出去、沒收到回應的那一份：接著用
       if (stale === 'changed' && cook && unconfirmed.current.length > 0) {
-        const [photoRows, srcs] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId)]);
-        if (unconfirmed.current.some((p) => sameDraft({ cook, photos: photoRows, sources: srcs }, p))) {
+        const [photoRows, srcs, invited] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookLookInvites(cookId)]);
+        if (unconfirmed.current.some((p) => sameDraft({ cook, photos: photoRows, sources: srcs, lookInvites: invited }, p))) {
           updatedAt.current = cook.updated_at;
+          serverLook.current = invited;
           unconfirmed.current = [];
           return true;
         }
@@ -378,7 +401,7 @@ export function RecordPage() {
     }
     setSaveStatus('saving');
     const attempt = () =>
-      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { ...p.fields, ...(p.wishId !== serverWish.current ? { wish_id: p.wishId } : {}), ...(p.notSameKey !== serverNotSame.current ? { not_same_dish_key: p.notSameKey } : {}) }, version: p.version, photos: p.photos, sources: p.sources });
+      saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { ...p.fields, ...(p.wishId !== serverWish.current ? { wish_id: p.wishId } : {}), ...(p.notSameKey !== serverNotSame.current ? { not_same_dish_key: p.notSameKey } : {}) }, version: p.version, photos: p.photos, sources: p.sources, lookInvites: sameIds(p.lookInvites, serverLook.current) ? undefined : p.lookInvites });
     try {
       let cook;
       try {
@@ -397,6 +420,7 @@ export function RecordPage() {
       created.current = true;
       serverWish.current = p.wishId;
       serverNotSame.current = p.notSameKey;
+      serverLook.current = p.lookInvites;
       savedSignature.current = sig;
       setSaveStatus('saved');
       // 「＋」面板與「我的菜」的草稿列要看到最新的菜名
@@ -419,6 +443,22 @@ export function RecordPage() {
         setWishId(null);
         toast(t('record.wish.gone'));
         return runSave();
+      }
+      if (e instanceof CookError && e.code === 'invalid_argument' && e.detail.field === 'look_invites') {
+        // 勾過的人有的已經不是好友了：拿掉再存。不提示是誰（02 K：都不告訴請的人）
+        try {
+          const friends = await queryClient.fetchQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, staleTime: 0 });
+          const ids = new Set(friends.map((f) => f.friendId));
+          const kept = p.lookInvites.filter((id) => ids.has(id));
+          if (kept.length !== p.lookInvites.length) {
+            const next = { ...p, lookInvites: kept };
+            latest.current = { payload: next, signature: JSON.stringify(next) };
+            setLookInvites(kept);
+            return runSave();
+          }
+        } catch {
+          // 讀不到好友清單：當成這次沒存成功
+        }
       }
       if (e instanceof CookError && e.code === 'source_invalid' && p.sources.some((s) => s.kind === 'continue')) {
         // 朋友的那一筆現在看不到了：拿掉接著做，變動後會自動再存
@@ -738,6 +778,8 @@ export function RecordPage() {
           onCookedOn={changeCookedOn}
           visibility={effectiveVisibility}
           onVisibility={() => setSheet('visibility')}
+          lookValue={effectiveVisibility === 'friends' ? lookSummary(friendsQuery.data, lookInvites) : null}
+          onLook={() => setSheet('look')}
           myDishes={dishes}
           dishLink={link}
           versionName={versionName}
@@ -773,7 +815,25 @@ export function RecordPage() {
       )}
       {sheet === 'mine' && <MyDishSheet dishes={dishes} onPick={pickDishNow} onClose={() => setSheet(null)} />}
       {sheet === 'visibility' && (
-        <VisibilitySheet value={effectiveVisibility} onPick={setVisibility} onClose={() => setSheet(null)} />
+        <VisibilitySheet
+          value={effectiveVisibility}
+          onPick={(v) => {
+            setVisibility(v);
+            // 只有自己看：已經勾的清掉
+            if (v === 'private') setLookInvites([]);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'look' && (
+        <LookInviteSheet
+          friends={friendsQuery.data}
+          failed={friendsQuery.isError}
+          suggestions={suggestQuery.data ?? []}
+          selected={lookInvites}
+          onChange={setLookInvites}
+          onClose={() => setSheet(null)}
+        />
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { blockUser, removeFriend, setFriendMuted } from '../../data/friends.ts';
+import { blockUser, removeFriend, setFriendLookMuted, setFriendMuted } from '../../data/friends.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -11,13 +11,14 @@ import { BLOCKS_KEY, FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 
 type Step = 'menu' | 'remove' | 'block';
 
-// 好友（或收到邀請的人）的「選項」面板：不看動態、移除好友、封鎖。
+// 好友（或收到邀請的人）的「選項」面板：不看動態、不收他的「請你來看」、移除好友、封鎖。
 // 移除與封鎖先跳確認對話框；封鎖要說清楚「雙方互相看不到」。
 export function PersonSheet({
   userId,
   name,
   kind,
   muted = false,
+  lookMuted = false,
   onChanged,
   onClose,
 }: {
@@ -26,6 +27,7 @@ export function PersonSheet({
   // friend：已經是好友；request：收到好友邀請、還沒確認（只能封鎖）
   kind: 'friend' | 'request';
   muted?: boolean;
+  lookMuted?: boolean;
   // 做完之後通知外面（朋友的頁面移除或封鎖完要離開）
   onChanged?: (action: 'mute' | 'remove' | 'block') => void;
   onClose: () => void;
@@ -53,6 +55,15 @@ export function PersonSheet({
     },
     onError: fail,
   });
+  const lookMute = useMutation({
+    mutationFn: () => setFriendLookMuted(userId, !lookMuted),
+    onSuccess: () => {
+      toast(t(lookMuted ? 'friends.lookMute.off' : 'friends.lookMute.on', { name }));
+      refresh();
+      onChanged?.('mute');
+    },
+    onError: fail,
+  });
   const remove = useMutation({
     mutationFn: () => removeFriend(userId),
     onSuccess: () => {
@@ -73,7 +84,7 @@ export function PersonSheet({
     },
     onError: fail,
   });
-  const busy = mute.isPending || remove.isPending || block.isPending;
+  const busy = mute.isPending || lookMute.isPending || remove.isPending || block.isPending;
 
   // 移除與封鎖的確認是畫面中間的對話框，不是面板裡的下一步
   if (step !== 'menu') {
@@ -101,6 +112,7 @@ export function PersonSheet({
             <h2 className="m-0 text-card-title font-bold">{name}</h2>
             <ListGroup>
               <ListRow label={t(muted ? 'friends.menu.unmute' : 'friends.menu.mute')} onClick={then(mute)} />
+              <ListRow label={t(lookMuted ? 'friends.menu.lookUnmute' : 'friends.menu.lookMute')} onClick={then(lookMute)} />
               <ListRow label={t('friends.menu.remove')} onClick={() => setStep('remove')} />
               <ListRow label={t('friends.menu.block')} danger onClick={() => setStep('block')} />
             </ListGroup>

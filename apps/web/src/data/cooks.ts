@@ -59,6 +59,8 @@ export interface SaveCookInput {
   version?: VersionChoice | null;
   photos?: PhotoInput[] | null;
   sources?: SourceInput[] | null;
+  // 請朋友來看的完整清單（好友 ID）；不帶就不動
+  lookInvites?: string[] | null;
 }
 
 export type CookErrorCode =
@@ -183,8 +185,28 @@ export function saveCook(input: SaveCookInput): Promise<Cook> {
       p_version: input.version ? toJson(input.version) : undefined,
       p_photos: input.photos ? toJson(input.photos) : undefined,
       p_sources: input.sources ? toJson(input.sources) : undefined,
+      p_look_invites: input.lookInvites ?? undefined,
     }),
   );
+}
+
+// 草稿上勾了要請誰來看（只有作者讀得到整份）
+export async function getCookLookInvites(cookId: string): Promise<string[]> {
+  const { data, error } = await supabase().from('cook_look_invites').select('invitee_id').eq('cook_id', cookId);
+  if (error) throw error;
+  return data.map((r) => r.invitee_id);
+}
+
+// 跟這道菜有關的朋友（source 推薦你這道的朋友、also 也想做這道），依草稿掛的想做判斷
+export interface LookSuggestion {
+  friendId: string;
+  reason: 'source' | 'also';
+}
+
+export async function getLookSuggestions(wishId: string): Promise<LookSuggestion[]> {
+  const { data, error } = await supabase().rpc('look_invite_suggestions', { p_wish_id: wishId });
+  if (error) throw error;
+  return data.map((r) => ({ friendId: r.friend_id, reason: r.reason as LookSuggestion['reason'] }));
 }
 
 // 發佈。從想做開始的草稿由資料庫依草稿的 wish_id 標記那筆想做

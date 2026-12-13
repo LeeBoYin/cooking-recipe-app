@@ -8,6 +8,9 @@ describe('通知點了去哪裡', () => {
     expect(notificationPath({ ...base, type: 'friend_request', postId: null, postKind: null })).toBe('/me#friends');
     expect(notificationPath({ ...base, type: 'invitee_joined', postId: null, postKind: null })).toBe('/me#friends');
   });
+  it('朋友請你來看：那一筆紀錄', () => {
+    expect(notificationPath({ ...base, type: 'look_invite' })).toBe('/cook/p1');
+  });
   it('有人想做你的菜：你被想做的那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'wish_your_cook' })).toBe('/cook/p1');
   });
