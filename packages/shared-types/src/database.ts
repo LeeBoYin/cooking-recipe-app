@@ -952,6 +952,9 @@ isOneToOne: false
 "admin_get_config":
 { Args: { "p_admin": string }; Returns: Json
                            },
+"admin_get_gates":
+{ Args: { "p_admin": string }; Returns: Json
+                           },
 "admin_get_overview":
 { Args: { "p_admin": string }; Returns: Json
                            },

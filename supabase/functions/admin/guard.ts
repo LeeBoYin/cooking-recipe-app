@@ -39,7 +39,7 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 }
 
 export type AdminRequest =
-  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'list_ai_matched_dishes' }
+  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' }
   | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
   | { action: 'review_dish_name'; nameKey: string; status: 'new' | 'seen' | 'skip' }
   | { action: 'get_ai_usage'; month: string | null }
@@ -84,6 +84,7 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_ai_protection':
     case 'get_overview':
     case 'get_product_metrics':
+    case 'get_gates':
     case 'list_ai_matched_dishes':
       return { ok: true, value: { action: b.action } };
     case 'list_unmatched_dishes': {
