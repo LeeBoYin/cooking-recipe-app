@@ -49,7 +49,7 @@ cleanup() {
   local code=$?
   trap - EXIT
   if [ -n "${started}" ] && [ -n "${keep}" ] && [ "${code}" -eq 0 ]; then
-    rm -f "${work}/data.sql"
+    rm -f "${work}/data.sql" "${work}/load.sql"
     echo
     echo "保留中（裡面是正式資料）。連線：PGPASSWORD=postgres ${PG_BIN}/psql -h 127.0.0.1 -p ${DB_PORT} -U postgres postgres"
     echo "查完一定要刪掉：supabase stop --project-id ${DRILL_ID} --no-backup && rm -rf '${work}'"
@@ -120,29 +120,93 @@ sql -c "select cron.unschedule(jobid) from cron.job" >/dev/null
 awk '{ for (i = 1; i <= NF; i++) if ($i == "DATA") { print $(i + 1) "." $(i + 2); next } }' \
   "${work}/list" >"${work}/tables"
 
+# 比對用：備份檔裡每張表的列數
+awk '
+  on && /^\\\.$/ { print table, rows; on = 0; next }
+  on { rows++; next }
+  /^COPY / { table = $2; gsub(/"/, "", table); rows = 0; on = 1 }
+' "${work}/data.sql" >"${work}/expected"
+
+# 空的表不灌：雲端的 Auth、Storage 常比本機映像新，空表多一個欄位就會讓整次還原失敗
+awk '
+  on { print; if ($0 == "\\.") on = 0; next }
+  /^COPY / {
+    header = $0
+    if ((getline) <= 0 || $0 == "\\.") next
+    print header
+    print
+    on = 1
+    next
+  }
+  { print }
+' "${work}/data.sql" >"${work}/load.sql"
+
 # migration 會先塞一些列（bucket、字典、設定），灌資料前清掉
 nonempty=""
 while read -r table; do
+  [ "$(sql -c "select to_regclass('${table}') is not null")" = "t" ] || continue
   if [ "$(sql -c "select exists (select 1 from ${table})")" = "t" ]; then
     nonempty="${nonempty:+${nonempty}, }${table}"
   fi
 done <"${work}/tables"
 
+# 正式資料庫裡可能有改版前寫進去、不符合現在 CHECK 條件的舊資料（例如改過名單的產品事件）。
+# CHECK 只在寫入時檢查，所以正式站沒事，但還原會卡住。灌資料前先拿掉自己資料表的 CHECK，
+# 灌完原樣加回去（NOT VALID），再逐一驗證、列出哪些有舊資料。
+cat >"${work}/checks-off.sql" <<'SQL'
+-- 名稱一律帶 schema：備份的資料段會把 search_path 清空
+select pg_catalog.set_config('search_path', '', false);
+create temp table drill_checks on commit drop as
+  select c.conrelid::regclass::text as rel, c.conname, replace(pg_get_constraintdef(c.oid), ' NOT VALID', '') as def
+  from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
+  where c.contype = 'c' and c.conislocal and n.nspname in ('public', 'private');
+do $$
+declare r record;
+begin
+  for r in select * from drill_checks loop
+    execute format('alter table %s drop constraint %I', r.rel, r.conname);
+  end loop;
+end $$;
+SQL
+cat >"${work}/checks-on.sql" <<'SQL'
+do $$
+declare r record;
+begin
+  for r in select * from drill_checks loop
+    execute format('alter table %s add constraint %I %s not valid', r.rel, r.conname, r.def);
+  end loop;
+end $$;
+SQL
+cat >"${work}/checks-validate.sql" <<'SQL'
+do $$
+declare r record;
+begin
+  for r in
+    select c.conrelid::regclass::text as rel, c.conname
+    from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
+    where c.contype = 'c' and not c.convalidated and n.nspname in ('public', 'private')
+  loop
+    begin
+      execute format('alter table %s validate constraint %I', r.rel, r.conname);
+    exception when check_violation then
+      raise warning '有舊資料不符合現在的檢查（照原樣還原）：% %', r.rel, r.conname;
+    end;
+  end loop;
+end $$;
+SQL
+
 echo "灌資料…"
+# VERBOSITY=terse：出錯時不印出整列內容
 {
   # 關掉觸發器和外鍵檢查，資料照備份原樣寫入
   echo "set client_min_messages = warning;"
   echo "set session_replication_role = replica;"
+  cat "${work}/checks-off.sql"
   if [ -n "${nonempty}" ]; then echo "truncate table ${nonempty} cascade;"; fi
-  cat "${work}/data.sql"
-} | sql --single-transaction >/dev/null
-
-# 比對筆數：備份檔裡的列數對還原後的 count(*)
-awk '
-  /^COPY / { table = $2; gsub(/"/, "", table); rows = 0; on = 1; next }
-  on && /^\\\.$/ { print table, rows; on = 0; next }
-  on { rows++ }
-' "${work}/data.sql" >"${work}/expected"
+  cat "${work}/load.sql"
+  cat "${work}/checks-on.sql"
+} | sql -v VERBOSITY=terse --single-transaction >/dev/null
+sql -v VERBOSITY=terse -f "${work}/checks-validate.sql"
 
 compared=0
 total=0
@@ -150,7 +214,13 @@ mismatch=0
 echo
 echo "資料表 備份 還原後"
 while read -r table expected; do
-  actual="$(sql -c "select count(*) from ${table}")"
+  if [ "$(sql -c "select to_regclass('${table}') is not null")" != "t" ]; then
+    # 本機沒有的新表：空的沒差，有資料就算沒還原到
+    [ "${expected}" = "0" ] && continue
+    actual=0
+  else
+    actual="$(sql -c "select count(*) from ${table}")"
+  fi
   compared=$((compared + 1))
   total=$((total + actual))
   case "${table}" in
