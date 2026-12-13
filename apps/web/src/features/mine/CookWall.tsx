@@ -2,12 +2,13 @@ import { Link } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { WallSkeleton } from '../../ui/Skeleton.tsx';
+import { groupByMonth, monthLabel } from './model.ts';
 import { usePublishedCooks } from './PublishedCooks.tsx';
 import { RecordEmpty } from './RecordEmpty.tsx';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 
-// 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，新的在前（02 資訊架構、17 畫面 9）
+// 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，做的日期新的在前，每個月一條分隔線（02 資訊架構、17 畫面 9）
 export function CookWall() {
   const cooks = usePublishedCooks();
   const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
@@ -19,22 +20,30 @@ export function CookWall() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0">
-        {items.map(({ cook, thumb_path }) => {
-          const url = thumb_path ? urls.data?.[thumb_path] : undefined;
-          return (
-            <li key={cook.id}>
-              <Link
-                to={`/cook/${cook.id}`}
-                aria-label={cook.title}
-                className="relative block aspect-square overflow-hidden rounded-tag bg-surface"
-              >
-                {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {groupByMonth(items, (i) => i.cook.cooked_on).map((group) => (
+        <section key={group.month} className="flex flex-col gap-2">
+          <h2 className="m-0 flex items-center gap-2 text-small font-normal text-ink-muted">
+            {monthLabel(`${group.month}-01`)}
+            <span aria-hidden className="flex-1 border-0 border-t border-solid border-divider" />
+          </h2>
+          <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0">
+            {group.items.map(({ cook, thumb_path }) => {
+              const url = thumb_path ? urls.data?.[thumb_path] : undefined;
+              return (
+                <li key={cook.id}>
+                  <Link
+                    to={`/cook/${cook.id}`}
+                    aria-label={cook.title}
+                    className="relative block aspect-square overflow-hidden rounded-tag bg-surface"
+                  >
+                    {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       <LoadMore query={cooks} />
     </div>
   );

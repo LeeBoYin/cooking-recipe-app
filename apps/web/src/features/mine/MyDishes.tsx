@@ -50,8 +50,10 @@ function DishTile({ dish, url }: { dish: MyDish; url: string | undefined }) {
           </span>
         )}
       </span>
-      <b className="truncate text-list">{name}</b>
-      <span className="truncate text-small text-ink-muted">{dishSubtitle(dish)}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b className="truncate text-list leading-tight">{name}</b>
+        <span className="truncate text-small leading-tight text-ink-muted">{dishSubtitle(dish)}</span>
+      </span>
     </Link>
   );
 }

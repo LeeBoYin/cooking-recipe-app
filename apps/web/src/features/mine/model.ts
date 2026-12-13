@@ -14,7 +14,25 @@ export function dayLabel(ymd: string, now = new Date()): string {
   return y === now.getFullYear() ? md : t('mine.dayWithYear', { year: y ?? 0, day: md });
 }
 
-// 方格底下的一行小字：只做過一次是「第一次做」；有好幾個版本列出名字；否則是最近一次的日期
+// 照片牆的月份分隔線：'YYYY-MM-DD' → 「11 月」，不是今年的寫「2025 年 11 月」
+export function monthLabel(ymd: string, now = new Date()): string {
+  const [y, m] = ymd.split('-').map(Number);
+  return y === now.getFullYear() ? t('mine.month', { month: m ?? 0 }) : t('mine.monthWithYear', { year: y ?? 0, month: m ?? 0 });
+}
+
+// 依做的月份分段；清單本來就由新到舊，相鄰同月併在一起
+export function groupByMonth<T>(items: readonly T[], dayOf: (item: T) => string): { month: string; items: T[] }[] {
+  const groups: { month: string; items: T[] }[] = [];
+  for (const item of items) {
+    const month = dayOf(item).slice(0, 7);
+    const last = groups[groups.length - 1];
+    if (last?.month === month) last.items.push(item);
+    else groups.push({ month, items: [item] });
+  }
+  return groups;
+}
+
+// 方格底下的一行小字：只做過一次是「做過一次」；有好幾個版本列出名字；否則是最近一次的日期
 export function dishSubtitle(dish: MyDish, now = new Date()): string {
   if (dish.versions.length > 1) {
     return t('mine.subtitle.versions', { count: dish.versions.length, names: dish.versions.map((v) => v.name).join('、') });
