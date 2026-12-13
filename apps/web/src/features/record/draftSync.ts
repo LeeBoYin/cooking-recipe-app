@@ -24,13 +24,19 @@ export interface DraftPayload {
   version: VersionChoice | null;
   photos: PhotoInput[];
   sources: SourceInput[];
+  // 請朋友來看勾了誰（只有自己看時是空的）
+  lookInvites: string[];
 }
 
 export interface ServerDraft {
   cook: Cook;
   photos: CookPhoto[];
   sources: CookSourceWithAncestor[];
+  lookInvites: string[];
 }
+
+// 清單的內容一樣（順序不算）
+export const sameIds = (a: readonly string[], b: readonly string[]) => [...a].sort().join() === [...b].sort().join();
 
 // 資料庫存之前會整理文字：菜名、副標題的換行變空格再去頭尾空格，做法只去頭尾空格
 const oneLine = (s: string | null | undefined) => (s ?? '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/^ +| +$/g, '');
@@ -51,6 +57,7 @@ export function sameDraft(server: ServerDraft, p: DraftPayload): boolean {
     p.wishId === cook.wish_id &&
     (oneLine(p.notSameKey) || null) === cook.not_same_dish_key &&
     (p.version === null || p.version.id === cook.version_id) &&
+    sameIds(p.lookInvites, server.lookInvites) &&
     p.photos.length === photos.length &&
     p.photos.every((x, i) => x.id === photos[i]?.id && (x.caption ?? null) === (photos[i]?.caption ?? null)) &&
     sourceKeys(p.sources.map((s) => ({ kind: s.kind, id: s.kind === 'ancestor' ? s.ancestor_id : s.source_cook_id }))) ===

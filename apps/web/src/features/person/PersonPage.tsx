@@ -130,6 +130,7 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
           name={name}
           kind="friend"
           muted={person.muted}
+          lookMuted={person.lookMuted}
           onChanged={(action) => {
             if (action === 'mute') {
               void queryClient.invalidateQueries({ queryKey: personKey(userId) });

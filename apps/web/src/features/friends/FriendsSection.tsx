@@ -16,7 +16,7 @@ import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { FRIENDS_KEY, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
-type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean };
+type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
 // 「我」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、好友清單（頭像、暱稱、最近做的一道菜）。
 // 不顯示好友人數、下廚頻率。
@@ -45,7 +45,7 @@ export function FriendsSection() {
               <RequestRow
                 key={r.friendshipId}
                 request={r}
-                onMore={() => setTarget({ userId: r.userId, name: r.displayName, kind: 'request', muted: false })}
+                onMore={() => setTarget({ userId: r.userId, name: r.displayName, kind: 'request', muted: false, lookMuted: false })}
               />
             ))}
           </ListGroup>
@@ -79,7 +79,7 @@ export function FriendsSection() {
               <FriendRow
                 key={f.friendId}
                 friend={f}
-                onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted })}
+                onMore={() => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted, lookMuted: f.lookMuted })}
               />
             ))}
           </ListGroup>

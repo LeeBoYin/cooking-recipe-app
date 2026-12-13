@@ -50,6 +50,9 @@ export function WriteStage(props: {
   onCookedOn: (ymd: string) => void;
   visibility: Visibility;
   onVisibility: () => void;
+  // 請朋友來看那一列右邊的字；null 是不顯示（只有自己看）
+  lookValue: string | null;
+  onLook: () => void;
   // 菜名下面的「同一道菜」卡片
   myDishes: readonly MyDish[];
   dishLink: DishLink;
@@ -192,6 +195,9 @@ export function WriteStage(props: {
             value={t(`record.write.visibility.${props.visibility}`)}
             onClick={props.onVisibility}
           />
+          {props.lookValue !== null && (
+            <ListRow chevron label={t('record.look.row')} icon="bell" value={props.lookValue} onClick={props.onLook} />
+          )}
         </ListGroup>
       </div>
 

@@ -6,6 +6,8 @@ export interface Friend {
   displayName: string;
   // 不看動態：只有自己看得到這個設定
   muted: boolean;
+  // 不收他的「請你來看」：同樣只有自己看得到
+  lookMuted: boolean;
   // 好友最近一筆我看得到的紀錄的菜名；沒有就是 null。不給日期與次數（不顯示下廚頻率）
   latestCookTitle: string | null;
 }
@@ -30,6 +32,7 @@ export async function listFriends(): Promise<Friend[]> {
     friendId: r.friend_id,
     displayName: r.display_name,
     muted: r.muted,
+    lookMuted: r.look_muted,
     latestCookTitle: r.latest_cook_title,
   }));
 }
@@ -54,6 +57,11 @@ export async function listBlocks(): Promise<BlockedUser[]> {
 
 export async function setFriendMuted(friendId: string, muted: boolean): Promise<void> {
   const { error } = await supabase().rpc('set_friend_muted', { p_friend_id: friendId, p_muted: muted });
+  if (error) throw error;
+}
+
+export async function setFriendLookMuted(friendId: string, muted: boolean): Promise<void> {
+  const { error } = await supabase().rpc('set_friend_look_muted', { p_friend_id: friendId, p_muted: muted });
   if (error) throw error;
 }
 

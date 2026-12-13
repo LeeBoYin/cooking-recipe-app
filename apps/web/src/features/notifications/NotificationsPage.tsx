@@ -40,6 +40,7 @@ export function notificationText(n: NotificationItem): string {
     }
     case 'invitee_joined': return t('notifications.invitee_joined', { who });
     case 'friend_request': return t('notifications.friend_request', { who });
+    case 'look_invite': return t('notifications.look_invite', { who, dish });
   }
 }
 

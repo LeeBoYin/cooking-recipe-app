@@ -31,6 +31,8 @@ export interface FeedCookItem extends FeedBase {
   fromWish: boolean;
   // 那則想做的菜名（和 fromWish 同一個條件才有）：標題寫「小明 做了他想做的 薑母鴨」
   fromWishTitle: string | null;
+  // 作者發佈時請我來看（只有被請的人是 true）
+  invitedMe: boolean;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -83,6 +85,7 @@ interface CookPayload {
   photos: FeedPhoto[];
   from_wish?: boolean;
   from_wish_title?: string | null;
+  invited_me?: boolean;
 }
 
 export interface WishPayload {
@@ -170,7 +173,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {

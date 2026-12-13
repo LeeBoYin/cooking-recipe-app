@@ -120,6 +120,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         <AuthorRow item={item}>
           {item.fromWishTitle ? <>{` ${t('feed.cook.fromWish')} `}<b>{item.fromWishTitle}</b></> : null}
         </AuthorRow>
+        {item.invitedMe && <span className="text-small text-brand-text">{t('feed.cook.invitedMe')}</span>}
       </span>
       <Link
         to={`/cook/${item.postId}`}

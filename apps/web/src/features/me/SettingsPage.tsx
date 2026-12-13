@@ -27,6 +27,7 @@ const NOTIFY_ROWS = [
   { label: 'settings.notify.reaction', keys: ['reaction'] },
   { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
   { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
+  { label: 'settings.notify.lookInvite', keys: ['look_invite'] },
 ] as const;
 
 // 這支手機的推播開關（02 K）：狀態每次進設定頁讀一次；被系統擋住或 iPhone 還沒安裝時，開關換成說明

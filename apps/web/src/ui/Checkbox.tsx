@@ -7,23 +7,26 @@ export function Checkbox({
   onChange,
   label,
   hint,
+  boxEnd = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: ReactNode;
   hint?: ReactNode;
+  // 勾選框放在右邊（人名清單：左邊頭像與名字）
+  boxEnd?: boolean;
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className="flex min-h-11 items-start gap-3 py-2 text-list text-ink">
+    <label htmlFor={id} className={`flex min-h-11 gap-3 py-2 text-list text-ink ${boxEnd ? 'items-center' : 'items-start'}`}>
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span
         aria-hidden="true"
-        className={`mt-0.5 grid size-[22px] shrink-0 place-items-center rounded-tag border ${checked ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-transparent'} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink`}
+        className={`${boxEnd ? 'order-last' : 'mt-0.5'} grid size-[22px] shrink-0 place-items-center rounded-tag border ${checked ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-transparent'} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink`}
       >
         <Icon name="check" size={16} />
       </span>
-      <span className="flex min-w-0 flex-col">
+      <span className={`flex min-w-0 flex-col ${boxEnd ? 'flex-1' : ''}`}>
         <span>{label}</span>
         {hint && <span className="text-small text-ink-muted">{hint}</span>}
       </span>

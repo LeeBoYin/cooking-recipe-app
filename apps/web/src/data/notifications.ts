@@ -10,7 +10,8 @@ export type NotificationType =
   | 'reaction'
   | 'comment_reaction'
   | 'invitee_joined'
-  | 'friend_request';
+  | 'friend_request'
+  | 'look_invite';
 
 export interface NotificationItem {
   id: string;

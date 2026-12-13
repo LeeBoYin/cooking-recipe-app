@@ -25,6 +25,7 @@ describe('sameDraft', () => {
     },
     photos: [{ id: 'p2', sort_order: 1, caption: null }, { id: 'p1', sort_order: 0, caption: null }],
     sources: [{ kind: 'continue', source_cook_id: 'c9', ancestor_id: null }, { kind: 'ancestor', ancestor_id: 'a1', source_cook_id: null }],
+    lookInvites: ['b', 'c'],
   } as unknown as ServerDraft;
   const payload: DraftPayload = {
     fields: { title: ' 紅燒肉 ', subtitle: '', body: '先炒糖色\n再燉', cooked_on: '2026-12-13' },
@@ -33,8 +34,13 @@ describe('sameDraft', () => {
     version: { id: 'v1' },
     photos: [{ id: 'p1', width: 1, height: 1 }, { id: 'p2', width: 1, height: 1 }],
     sources: [{ kind: 'ancestor', ancestor_id: 'a1' }, { kind: 'continue', source_cook_id: 'c9' }],
+    lookInvites: ['c', 'b'],
   };
 
+  it('請朋友來看的清單不同就不一樣', () => {
+    expect(sameDraft(server, { ...payload, lookInvites: ['b'] })).toBe(false);
+    expect(sameDraft(server, { ...payload, lookInvites: [] })).toBe(false);
+  });
   it('整理過的文字、來源順序不同都算一樣', () => expect(sameDraft(server, payload)).toBe(true));
   it('菜名、做法、照片順序、來源、版本不同就不一樣', () => {
     expect(sameDraft(server, { ...payload, fields: { ...payload.fields, title: '東坡肉' } })).toBe(false);
