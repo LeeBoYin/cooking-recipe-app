@@ -6,6 +6,7 @@ import { listCookCovers, listMyPublishedCookRows, type CoverPaths } from '../../
 import { signPhotoUrls } from '../../data/photos.ts';
 import { publicOrigin } from '../../data/publicOrigin.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { CheckRow } from '../../ui/CheckRow.tsx';
@@ -133,7 +134,11 @@ export function FootprintPage() {
           </ListGroup>
         )}
       </div>
-      <ShareBar blob={empty === undefined ? rendered.blob : null} filename="tsu-siann-footprint.jpg" />
+      <ShareBar
+        blob={empty === undefined ? rendered.blob : null}
+        filename="tsu-siann-footprint.jpg"
+        onShared={(result) => track('footprint.shared', { range, layout, size, result })}
+      />
       {picking && (
         <PickSheet
           dishes={all}

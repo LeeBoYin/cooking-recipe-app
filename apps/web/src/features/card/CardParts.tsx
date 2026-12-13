@@ -6,7 +6,7 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CARD_PIXELS, type CardSize } from './model.ts';
-import { shareImage } from './shareImage.ts';
+import { shareImage, type ImageShareResult } from './shareImage.ts';
 
 const SIZE_KEY = 'card.size';
 
@@ -117,14 +117,16 @@ export function SizeTabs({ value, onChange }: { value: CardSize; onChange: (s: C
   );
 }
 
-export function ShareBar({ blob, filename }: { blob: Blob | null; filename: string }) {
+export function ShareBar({ blob, filename, onShared }: { blob: Blob | null; filename: string; onShared: (result: ImageShareResult) => void }) {
   const toast = useToast();
   const [sharing, setSharing] = useState(false);
   const share = async () => {
     if (!blob) return;
     setSharing(true);
     try {
-      if ((await shareImage(blob, filename)) === 'downloaded') toast(t('card.downloaded'));
+      const result = await shareImage(blob, filename);
+      if (result === 'downloaded') toast(t('card.downloaded'));
+      onShared(result);
     } finally {
       setSharing(false);
     }

@@ -6,6 +6,7 @@ import { getCook, getCookPhotos } from '../../data/cooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { publicOrigin } from '../../data/publicOrigin.ts';
 import { useMyIdentity } from '../../data/hooks.ts';
+import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -68,7 +69,12 @@ export function CookCardPage() {
         <SizeTabs value={size} onChange={setSize} />
         {body !== '' && <Checkbox checked={withBody} onChange={setWithBody} label={t('card.withBody')} />}
       </div>
-      <ShareBar blob={empty === undefined ? rendered.blob : null} filename="tsu-siann-cook.jpg" />
+      {/* 沒寫心得的紀錄，withBody 記成沒放 */}
+      <ShareBar
+        blob={empty === undefined ? rendered.blob : null}
+        filename="tsu-siann-cook.jpg"
+        onShared={(result) => track('cook_card.shared', { size, result, withBody: shownBody !== '' })}
+      />
     </section>
   );
 }
