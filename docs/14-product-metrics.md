@@ -89,8 +89,8 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`onboarding`、`other`）；`installed`、`platform` | 一 |
-| 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled`；`cook.publish` 帶 `moment`（`none`、`wish_done`、`first_continue`、`second_time`）與 `lookInvites`（勾了幾位朋友來看） | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`、`photos`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
 | 想做 | `wish.add`、`wish.cooked`、`wish.marked_done`（先標成做過了）、`wish.deleted` | `entry`（`friend_cook`、`friend_wish`＝朋友分享的想做的「我也想做」、`dish_page`、`share_in`、`link`＝貼上網址、`manual`＝只寫菜名）；`shared`（有沒有分享到動態） | 一 |
@@ -98,14 +98,16 @@
 | 下次試試 | `try_later.add`、`try_later.asked`、`try_later.adopted`、`try_later.dismissed` | `try_later.add` 帶 `from`（`cook`＝整筆、`compare`＝比較的差異標籤）；`try_later.asked` 是發紀錄時問了「有用上嗎？」，帶 `count` | 三 |
 | 比較版本 | `compare.shown`、`compare.full_opened` | `compare.shown` 帶 `kind`（`friend`、`own`）與 `changeCount`；`compare.full_opened` 是按了「看兩份完整做法」 | 三 |
 | 動態 | `feed.end_reached`、`feed.new_loaded` | — | 二 |
-| 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`reaction`、`invitee_joined`、`friend_request`） | 二 |
+| 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`reaction`、`invitee_joined`、`friend_request`、`look_invite`、`feedback_reply`） | 二 |
 | 互動 | `social.reaction`、`social.reactors_opened`、`social.comment`、`social.comment_deleted`、`social.comment_reaction` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.reactors_opened` 是點「N 人按了」打開誰按了的面板，帶 `of`（`post` 動態、`comment` 留言）；`social.comment_reaction` 是按或取消留言的愛心，帶 `added` 與 `reply`；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
-| 好友 | `friend.added`、`friend.muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
+| 好友 | `friend.added`、`friend.muted`、`friend.look_muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared`、`invite_card.shown`、`invite_card.closed` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`invite_card.shown` 帶 `first`（是不是第一次）；`invite_card.closed` 帶 `action`（`invite`、`dismiss`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 推播 | `push.ask`、`push.permission`、`push.toggled` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導）；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是設定頁的開關，帶 `enabled`；不記裝置與訂閱 | 三 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
+| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`recent`）、`layout`（`grid`、`timeline`）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`。不記菜名與張數 | 二 |
+| 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
 - 前端送事件時批次送出（每 10 秒、離開畫面時再送一次，一批最多 50 個），不影響操作速度；送不出去就丟掉，不重試、不暫存；沒登入不送。`track` 函式只收白名單裡的事件與值，不合格的丟掉、其他照收。
@@ -119,7 +121,7 @@
 
 | 方式 | 頻率 | 說明 |
 |------|------|------|
-| 回饋收件匣 | 隨時 | App 內「回報問題／給建議」（之後再做；做之前用訪談與直接問） |
+| 回饋收件匣 | 隨時 | 設定頁的「回報問題／給建議」，在後台的回饋收件匣看（見 [02 N 節](02-features.md#n-管理後台)） |
 | 訪談 | 每季 3–5 人、每人 20 分鐘 | 特別找**很久沒打開的人**和**新加入的人**；問「上次打開是為了什麼」「看到朋友的哪一道菜想做」 |
 
 ---

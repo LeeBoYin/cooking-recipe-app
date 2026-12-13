@@ -98,6 +98,7 @@
 |-------|------|--------------|------|
 | `friendships` | `id` | 兩位使用者（連動） | 二 |
 | `friend_preferences` | `(user_id, friend_id)` | 兩位使用者（連動） | 二 |
+| `cook_look_invites` | `(cook_id, invitee_id)` | `cook_id` → `cooks`（連動）；`invitee_id`（連動） | 二。請朋友來看（05 `CookLookInvite`） |
 | `blocks` | `(user_id, blocked_user_id)` | 兩位使用者（連動） | 二 |
 | `friend_codes` | `user_id` | 本人（連動） | 二 |
 | `friend_code_lookups` | `user_id` | 本人（連動） | 二 |
@@ -108,7 +109,7 @@
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
 | `comment_reactions` | `id` | `comment_id` → `comments`（連動）；`user_id`（連動） | 二 |
-| `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆） | 二 |
+| `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆）；`feedback_id` → `feedback`（連動，選填：只有 `feedback_reply`） | 二 |
 | `reaction_notices` | `post_id`、`actor_id` | `post_id`、`actor_id`（連動） | 二。記「誰對哪一則動態通知過反應」，同一個人對同一則只通知一次（取消再按、按別種都不再通知）；App 完全讀不到，只有 `toggle_reaction` 用 |
 | `comment_reaction_notices` | `comment_id`、`actor_id` | `comment_id`、`actor_id`（連動） | 二。記「誰對哪一則留言通知過愛心」，同一個人對同一則留言只通知一次；App 完全讀不到，只有 `toggle_comment_reaction` 用 |
 
@@ -125,7 +126,7 @@
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
 | `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用，以及每個產品事件的次數與人數），不含任何內容 |
-| `feedback` | 之後 | 回報問題／給建議（階段二上線後） |
+| `feedback` | 二 | 回報問題／給建議（欄位見 05 `Feedback`）。`user_id` 連動 `auth.users`。只經 `submit_feedback`、`my_feedback` 與 `admin_*` 存取 |
 | `announcements` | 三 | |
 | `feature_flags` | 需要時 | |
 | `content_reports` | 公開上線前 | 檢舉 |
@@ -180,6 +181,7 @@
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `comment_reactions` | 看得到那則留言的人（不含和自己互相封鎖的人按的） | 看得到那則留言的人（經 `toggle_comment_reaction`） | — | 本人（經 `toggle_comment_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
+| `cook_look_invites` | 紀錄的作者；被請的人只讀 `notified_at` 有值的自己那幾列 | 函式（`save_cook`） | — | 函式（`save_cook`；發佈後不能改） |
 | `friend_codes` | 只有本人（朋友、陌生人、後台都讀不到） | 函式 | 函式 | 函式 |
 | `friend_code_lookups` | 沒有（只在函式裡判斷） | 函式 | — | 函式（查詢時順便清掉一天前的） |
 | `friend_suggestion_dismissals`、`friend_request_declines`、`friend_request_waiting` | 沒有（只在函式裡判斷） | 函式 | 函式 | 函式 |
@@ -192,6 +194,8 @@
 
 **照片的 Storage 規則**：私有 bucket `photos`，依路徑前綴判斷。`users/{userId}/` 本人可以上傳；紀錄的照片另外開放給 `can_view_cook` 的人讀（由路徑裡的照片 ID 找到資料列再判斷）；大頭貼（`users/{userId}/avatar/`）開放給 `identity_level` 不是 `anonymous` 的人。路徑格式不對一律拒絕。
 
+**回報截圖的 Storage**：私有 bucket `feedback`，路徑 `users/{userId}/{feedbackId}/{1..3}.webp`。本人只能上傳到自己的前綴（不能讀、不能覆寫）；只有 `admin` 函式（`service_role`）產生短效的簽名網址給後台看。手機端轉成 1600px 的 WebP 一種尺寸，每張最多 1 MB。
+
 **權限的自動化測試**至少涵蓋 [02 I 節](02-features.md#i-好友可見範圍與安全)例子表的每一列（A、B、C、D、E 的關係），加上封鎖、解除好友、刪除、墓碑、草稿、只有自己。
 
 ## 五、資料庫函式（RPC）
@@ -200,8 +204,8 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `save_cook` | 作者 | 新增或更新草稿（`p_id`、`p_expected_updated_at`、`p_fields`、`p_version`、`p_photos`、`p_sources`）。`p_fields` 只送有改的欄位（沒有的鍵不動，`subtitle`、`body`、`distance` 給 `null` 是清掉）：`title`、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`、`wish_id`（從哪一筆想做開始的，只能是自己沒刪除的想做，否則 `wish_not_found`；`null` 是清掉）、`not_same_dish_key`（最多 64 字，空字串存成 `null`，太長回 `invalid_argument: not_same_dish_key`；`null` 是清掉；舊版 App 不送這個鍵，照常能存）；新增時沒帶的 `cooked_on` 是使用者時區的今天、`visibility` 讀 `user_settings.default_visibility`。修改帶讀取時的 `updated_at`，不一致回 `cook_conflict`；新增重送（紀錄已經在、建立後沒動過）算成功。`p_version`：`{ id }` 接在自己現有的版本，或 `{ id, new: true, label?, branched_from? }` 建立新版本（ID 由手機產生、已經存在就略過；另開的版本要有名字、`branched_from` 一律改指向最早那個版本、而且那個版本要已經有發佈的紀錄）；草稿改接別的版本時，原本空的新版本一起刪。`p_photos` 是完整的照片清單 `[{ id, width, height, caption?, taken_at? }]`（不在清單裡的刪除、新的建立、順序依清單，路徑由 ID 算出來，三個檔案都已在 Storage 才能建立，1–10 張）；`p_sources` 是參考了的完整清單（`ancestor`（ID 要存在）與 `uses`（新加的只能是自己已經發佈的紀錄、`cooked_on` 不晚於這一筆、不是自己本身、最多 5 個、不重複；以前挑過的朋友的紀錄照樣保留，也可以拿掉）；`continue`（草稿才能改、最多一個、別人的已發佈紀錄而且作者看得到，否則 `source_invalid`）；`adopt` 只由發佈時產生）。`cooked_on` 不能晚於使用者時區的今天（多給一天的餘地），由 `cooks` 的觸發器檢查，`save_cook` 與 `update_cook` 都適用，否則回 `invalid_argument: cooked_on`。`p_version`、`p_photos`、`p_sources` 是 `null` 就是不動。只能改草稿（已發佈的回 `cook_not_draft`）。長度依 `app_config.text_limits` 檢查 |
-| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（缺的寫在錯誤的 `detail`：`title`、`version`、`photos`，錯誤是 `cook_incomplete`）。版本的第一筆發佈時算版本的衍生欄位：`dish_id` 用 `private.match_dish(title)` 比對字典（正規化後完全相同；對到淘汰的跟著 `replaced_by`；`dish_matched_by = 'dictionary'`），對不到再用 `private.match_dish_suffix(title)`（`dish_matched_by = 'suffix'`，背景整理可以改），另開的版本從原本的帶過來；場地 `venue_user_id` 是自己。階段二起：第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`，接在已經有紀錄的版本後面時 `continue` 改記成 `adopt`；發佈時看不到的 `continue`、`uses` 來源（刪除、變墓碑、解除好友、封鎖）直接拿掉，不擋發佈，同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）（通知在 2-07 一起建立）、送「有新的分享」訊號；階段三起 `adopt` 帶的下次試試改成 `adopted`。填 `published_at`；草稿的 `wish_id` 有值時把那筆想做的 `cooked_cook_id` 設成這筆（想做已刪除或找不到就略過、照常發佈，不丟錯誤）；已經發佈的重送直接回傳。最後呼叫 `private.enqueue_organize_cook`（發佈時立刻可以領） |
+| `save_cook` | 作者 | 新增或更新草稿（`p_id`、`p_expected_updated_at`、`p_fields`、`p_version`、`p_photos`、`p_sources`）。`p_fields` 只送有改的欄位（沒有的鍵不動，`subtitle`、`body`、`distance` 給 `null` 是清掉）：`title`、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`、`wish_id`（從哪一筆想做開始的，只能是自己沒刪除的想做，否則 `wish_not_found`；`null` 是清掉）、`not_same_dish_key`（最多 64 字，空字串存成 `null`，太長回 `invalid_argument: not_same_dish_key`；`null` 是清掉；舊版 App 不送這個鍵，照常能存）；新增時沒帶的 `cooked_on` 是使用者時區的今天、`visibility` 讀 `user_settings.default_visibility`。修改帶讀取時的 `updated_at`，不一致回 `cook_conflict`；新增重送（紀錄已經在、建立後沒動過）算成功。`p_version`：`{ id }` 接在自己現有的版本，或 `{ id, new: true, label?, branched_from? }` 建立新版本（ID 由手機產生、已經存在就略過；另開的版本要有名字、`branched_from` 一律改指向最早那個版本、而且那個版本要已經有發佈的紀錄）；草稿改接別的版本時，原本空的新版本一起刪。`p_photos` 是完整的照片清單 `[{ id, width, height, caption?, taken_at? }]`（不在清單裡的刪除、新的建立、順序依清單，路徑由 ID 算出來，三個檔案都已在 Storage 才能建立，1–10 張）；`p_look_invites` 是「請朋友來看」的完整好友 ID 清單（只能是好友，否則 `invalid_argument: look_invites`；`visibility` 是 `private` 時一律清空；`null` 是不動；舊版 App 不送這個鍵，照常能存）；`p_sources` 是參考了的完整清單（`ancestor`（ID 要存在）與 `uses`（新加的只能是自己已經發佈的紀錄、`cooked_on` 不晚於這一筆、不是自己本身、最多 5 個、不重複；以前挑過的朋友的紀錄照樣保留，也可以拿掉）；`continue`（草稿才能改、最多一個、別人的已發佈紀錄而且作者看得到，否則 `source_invalid`）；`adopt` 只由發佈時產生）。`cooked_on` 不能晚於使用者時區的今天（多給一天的餘地），由 `cooks` 的觸發器檢查，`save_cook` 與 `update_cook` 都適用，否則回 `invalid_argument: cooked_on`。`p_version`、`p_photos`、`p_sources` 是 `null` 就是不動。只能改草稿（已發佈的回 `cook_not_draft`）。長度依 `app_config.text_limits` 檢查 |
+| `publish_cook` | 作者 | 檢查菜名、版本、1–10 張照片（缺的寫在錯誤的 `detail`：`title`、`version`、`photos`，錯誤是 `cook_incomplete`）。版本的第一筆發佈時算版本的衍生欄位：`dish_id` 用 `private.match_dish(title)` 比對字典（正規化後完全相同；對到淘汰的跟著 `replaced_by`；`dish_matched_by = 'dictionary'`），對不到再用 `private.match_dish_suffix(title)`（`dish_matched_by = 'suffix'`，背景整理可以改），另開的版本從原本的帶過來；場地 `venue_user_id` 是自己。階段二起：第一筆的 `continue` 來源決定 `continued_from_cook_id` 與 `venue_user_id`，接在已經有紀錄的版本後面時 `continue` 改記成 `adopt`；發佈時看不到的 `continue`、`uses` 來源（刪除、變墓碑、解除好友、封鎖）直接拿掉，不擋發佈，同一個交易建 `posts`、送通知（`continued_your_cook`、`adopted_your_cook`）（通知在 2-07 一起建立）；`cook_look_invites` 裡每一位，還是好友、沒有封鎖、`can_view_cook` 為真、沒設 `mute_look_invites`、沒關掉 `look_invite` 這一類的，建 `look_invite` 通知（不合併）並記 `notified_at`、送「有新的分享」訊號；階段三起 `adopt` 帶的下次試試改成 `adopted`。填 `published_at`；草稿的 `wish_id` 有值時把那筆想做的 `cooked_cook_id` 設成這筆（想做已刪除或找不到就略過、照常發佈，不丟錯誤）；已經發佈的重送直接回傳。最後呼叫 `private.enqueue_organize_cook`（發佈時立刻可以領）。回傳值多一個 `moment`（02 A〈發佈後的慶祝與做菜的時刻〉，只在這次發佈判斷，重送回 `null`）：`wish_done`（掛的想做之前沒有發佈的紀錄；帶想做的建立時間、縮圖來源、來源朋友的 ID 與暱稱和來源種類）、`first_continue`（帶了朋友的接著做來源，發佈後記成 `continue` 或 `adopt` 都算，而且自己沒有別筆已發佈、沒刪除的紀錄有這種來源；帶朋友的 ID、暱稱與那筆的代表照）、`second_time`（這個版本發佈、沒刪除的紀錄剛好 2 筆；帶第一筆的 `cooked_on` 與代表照），依這個順序只回一種；都不是回 `null`。朋友的名字照 `identity_level` |
 | `update_cook` | 作者 | 發佈後補寫：`p_fields`（`title` 不能清空、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`）、`p_sources`（參考連結與「用了」的完整清單，規則同 `save_cook`；朋友的來源（`continue`、`adopt`）不能改）與 `p_photos`（完整的照片清單，格式與路徑規則同 `save_cook`，發佈後至少 1 張、最多 10 張，否則 `cook_incomplete`／`photo_limit_reached`；別人的照片 ID 回 `photo_id_taken`；`null` 是不動，舊版 App 不帶也能存）；文字、來源、照片在同一個交易裡一起存好。一定要帶 `updated_at`，不一致回 `cook_conflict`（只改照片也會更新 `updated_at`，兩個畫面同時存，後存的被擋）。拿掉的照片只刪資料列，檔案留給每週的孤兒照片檔掃描；不改 `published_at`、`edited_at`（只改照片不算補寫文字），動態上的位置不變。菜名或文字改了才填 `edited_at`、把 `cook_diffs.stale` 設成真，並呼叫 `private.enqueue_organize_cook`（延後 5 分鐘，同一筆只排一個）；階段二起同步更新 `posts`。已刪除、墓碑、草稿回 `cook_not_editable` |
 | `star_cook` | 作者 | `p_version`、`p_cook`（不帶或 `null` 是拿掉星）；紀錄要屬於這個版本、已發佈、沒刪除（否則 `cook_not_in_version`） |
 | `set_version_label` | 作者 | 改版本名稱（去頭尾空白；空字串或 `null` 是拿掉名稱）；另開的版本不能改成空的（`version_label_required`） |
@@ -239,7 +243,7 @@
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序（呼叫者的 `user_settings.feed_order` 是 `time` 時不調整，只照 `published_at desc, id desc`；兩種排序共用同一種游標，因為排序只發生在一頁之內）；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給）；`cook` 多回 `from_wish_title`（想做那一筆的菜名，和 `from_wish` 同一個條件）；`wish` 多回來源的作者（`source_wish_author_id/name`：從哪一則朋友的想做收進來，看得到那則才給；`source_cook_author_id/name`：從哪一筆朋友的紀錄收進來，看得到那筆才給；由 `private.wish_origin` 算，`post_card` 相同），動態標題才寫「也想做阿美想做的 薑母鴨」（想做來源）或「想做 阿美的薑母鴨」（紀錄來源） |
+| `feed_page` | 已登入的人 | 朋友的動態：先取好友清單（排除不看動態的），再取作者或場地是他們、`can_view_post` 的動態；自己的動態也一起列（只有自己看的紀錄也列）；用 `(published_at, id)` 游標分頁，再依 [03〈排序與挑時機〉](03-ai-design.md#排序與挑時機程式的規則)的規則在同一頁裡調整順序（呼叫者的 `user_settings.feed_order` 是 `time` 時不調整，只照 `published_at desc, id desc`；兩種排序共用同一種游標，因為排序只發生在一頁之內）；回傳的欄位依 `kind` 分開（`cook`、`wish`），帶作者暱稱與 `has_more`；`cook` 的 `from_wish` 表示這筆是從某則想做做出來的（自己的紀錄一律給，朋友要那則想做還分享在動態上、`can_view_post` 才給）；`cook` 多回 `from_wish_title`（想做那一筆的菜名，和 `from_wish` 同一個條件）；`wish` 多回來源的作者（`source_wish_author_id/name`：從哪一則朋友的想做收進來，看得到那則才給；`source_cook_author_id/name`：從哪一筆朋友的紀錄收進來，看得到那筆才給；由 `private.wish_origin` 算，`post_card` 相同），動態標題才寫「也想做阿美想做的 薑母鴨」（想做來源）或「想做 阿美的薑母鴨」（紀錄來源）；`cook` 多回 `invited_me`（作者發佈時請我來看、而且有送出通知，見 `cook_look_invites`） |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應；第一次按（這個人對這則動態從沒通知過）時通知動態的作者（`reaction`，依 `notification_merge_minutes` 合併進還沒讀的同一則）；自己按自己的、有封鎖、作者看不到、作者關掉這一類時不通知（關掉期間不記下，打開之後再按仍會通知） |
 | `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
@@ -250,7 +254,7 @@
 | `comment_hearts` | 登入的人 | 一則動態底下每則留言的愛心數與自己有沒有按（留言面板用）；用呼叫者的權限執行，看不到的留言、互相封鎖的人按的不算 |
 | `post_social` | 登入的人 | 一批動態（最多 50）的反應（種類、人數只用來排序、自己有沒有按）、`reactor_count`（按了反應的人數，同一個人按幾種都算一人）、留言數、`preview_comments`（卡片上的留言預覽：最多 2 則，挑法見 02 G 節〈卡片上的留言〉；每則有 id、文字、時間、愛心數、照身分規則算好的顯示名字）；舊版 App 用的 `latest_comment` 保留一版；用呼叫者的權限執行，看不到的動態與互相封鎖的人不算進去 |
 | `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
-| `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
+| `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`look_muted`（我有沒有設不收他的請你來看）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；新加的在前。頭像另外用 `friend_id` 讀（可見範圍照 `can_see_identity`） |
 | `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_sent_friend_requests` | 已登入的人 | 送出、還在等回覆的好友邀請：對方、暱稱（和我有封鎖的不列），新的在前。包含還沒確認的邀請，加上 `friend_request_waiting` 裡還沒過期的：邀請被刪除（`respond_friend_request` 寫入，任何來源都寫）或照常回已送出但沒有建立（`send_friend_request`）的，繼續列 30 天。成為好友、對方反過來邀請、封鎖時由觸發器清掉。這段期間送的人仍看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |
@@ -261,13 +265,13 @@
 | `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；對方 `suggest_me` 關掉時同樣回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
 | `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
 | `mutual_friends_preview` | 已登入的人 | 個人小卡的「阿美、阿華的朋友」：最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多，畫面寫「等人」，不給人數）。停用的、和任一方有封鎖的共同好友不列。只對朋友的朋友回：好友、自己、彼此有封鎖、對方帳號停用、沒有可以列的人都回零列 |
-| `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
+| `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）、`look_muted`；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
 | `person_dishes` | 好友 | 朋友的頁面「做過的」：和 `my_dishes` 同一種分組與欄位，但只算這個人已發佈、沒刪除、呼叫者 `can_view_cook` 的紀錄；封面是標星那一筆（看不到時用看得到的最近一筆）。不是好友回零列 |
 | `person_wishes` | 好友 | 朋友的頁面「想做」：這個人分享到動態、看得到的想做一頁（游標同上，欄位和 `feed_page` 的 `wish` 相同，互動另外用 `post_social`、`wish_companions`）。不分享的想做、清單不回。不是好友回零列 |
 | `shared_dishes` | 好友 | 朋友的頁面「我們之間」：每道菜一列，`kind`（`both_cooked`、`i_cooked_they_want`、`they_cooked_i_want`、`both_want`）、菜名、他的那一筆與我的那一筆（`cook_id` 或 `wish_id`、縮圖）。同一道菜：紀錄看版本的 `dish_id`，想做看 `dish_id`；沒有的看網址（紀錄是 `cook_sources` 的祖先，想做是 `ancestor_id`），同一個網址的另一筆有一道菜時算那一道；都對不到的不列。寫出的紀錄刪掉了、又沒標成做過了的想做算還想做；寫出的紀錄看得到時給那筆紀錄。他那一邊只算 `can_view_cook` 的紀錄與他分享的想做，我這一邊算我全部的（含不分享的想做、只有自己的紀錄）；做過包括標成做過了的想做。同一道菜只出現在一組（順序同 `kind` 的排列）；不回數字。不是好友回零列。卡片要用的也一起回：兩邊各自的日期（紀錄的發佈時間、想做收進來的時間）、紀錄的做法和心得開頭（純文字，最多 120 字）、他那一邊想做的 `share_text`、我這一邊想做的 `note`（不回他的 `note`）、是否只標成做過了，以及兩邊的祖先（網址、標題、網站名稱、類型、縮圖、能不能嵌入）；想做從朋友的紀錄收進來的給那筆紀錄的 ID（看得到時）。參數 `p_kind`（預設空＝四組都要）、`p_limit`（每組最多幾道，預設空＝全部）、`p_before`（接著載的游標：上一頁最後一道的最新時間與鍵值）；每組照「最新」（這道菜兩邊最近的一筆）由新到舊。朋友的頁面一次拿每組 4 道（露 3 道，第 4 道只判斷要不要放「看全部」），一組的頁面照 `p_kind` 一頁一頁拿。只加參數與回傳欄位，舊版 App 照舊的呼叫拿到一樣的結果 |
 | `hide_welcome_post` | 新朋友本人 | 拿掉自己的歡迎卡片（連同留言、反應、通知刪除）；不是自己的回 `not_found` |
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
-| `remove_friend`、`set_friend_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態；不是好友回 `not_friends`）、不看動態（只對已經是好友的人設，對方看不到） |
+| `remove_friend`、`set_friend_muted`、`set_friend_look_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態與不收請你來看；不是好友回 `not_friends`）、不看動態、不收他的「請你來看」（都只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
 | `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值；算法在 `private.notification_reaction_kinds`，`push_prepare` 共用）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
 | `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
@@ -305,13 +309,16 @@
 | `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 使用者：檢查自己的邀請名額（自己發的、占名額的邀請裡，已接受加上還沒過期的待接受，不能超過 `app_config.invite_quota`，用完回 `invite_quota_used`）；兩者都檢查人數上限（已註冊加上還沒過期的待接受邀請，額滿回 `invite_capacity`）。建立邀請（管理員發的不占名額），回傳 token；token 存在 `invites.token`（不重複），已接受或撤銷時清掉；14 天有效 |
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
 | `my_invites` | 本人 | 「我發出的邀請」的格子：自己發的、占名額的邀請裡，還沒過期的待接受（建立時間、到期日、token）與已接受（加入的日期、對方的 `user_id`、暱稱、頭像，彼此有封鎖時也照樣給名字與頭像，另外回 `blocked` 讓畫面不能點開），依建立時間排序；加上名額總數與全站是否額滿 |
+| `invite_card`、`close_invite_card` | 本人（啟用中） | 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）。`invite_card()` 回 `{ show, remaining }`：先判斷名額（同 `create_invite` 的算法）與全站人數上限，沒名額或額滿時把正在顯示的收起、回 `show = false`；`shown_at` 有值且未滿 7 天就照樣顯示，滿 7 天算自己收起（記 `closed_at`）；沒在顯示時，`appearances = 0` 而且發佈過紀錄，或 `appearances` 是 1、2 而且 `closed_at` 已過 30 天、30 天內沒建立過邀請、24 小時內發佈過紀錄，就開始新的一次（`appearances + 1`、記 `shown_at`）。`close_invite_card()` 把正在顯示的收起（記 `closed_at`、清 `shown_at`），按「邀請好友」與「我知道了」都呼叫。狀態存在 `user_settings.invite_card`，App 不能直接改這一欄 |
 | `setup_new_user` | 只有後端 | 建立註冊時的資料（見第八節）；重複呼叫不會多建一份 |
 | `complete_google_signup` | 已登入的人（Google 登入後第一次） | 收邀請連結的 token：驗證（存在、沒撤銷、沒用過、沒過期）後，同一個交易認領邀請、呼叫 `setup_new_user`、記下 `user_profiles.invite_id`；`befriend_inviter` 為真時建立已接受的好友關係（`via = 'invite'`）、通知邀請者（`invitee_joined`），並建立歡迎卡片（`posts.kind = 'member_joined'`，作者是新朋友、場地是邀請者）；時區用手機送來的值；暱稱先用手機送來的（現在的 App 不送），沒有就用 Google 帳號的 `full_name`、再來 `name`（取自 `auth.users.raw_user_meta_data`，去掉頭尾空白、超過 20 字取前 20 字），都沒有才用「我」。已經有註冊資料的人不認領（也不補名字與大頭貼），改走 `befriend_via_invite`。錯誤：`invite_not_usable` |
 | `can_import_google_avatar` | 本人（啟用中） | `google-avatar` 下載前問一次：還沒有大頭貼、而且 `user_profiles.created_at` 在 30 分鐘內才回 `true`。已經註冊的帳號、換過大頭貼的人不補 |
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
-| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計 |
+| `submit_feedback` | 本人（啟用中） | 送出回報（`p_id`、`p_kind`、`p_message`、`p_screenshot_count`、`p_app_version`、`p_platform`、`p_installed`）。檢查類型、長度（1–1,000 字）與張數（0–3），截圖的檔案都已在 Storage 才建立；同一個人 24 小時內最多 10 則，超過回 `rate_limited`；同一個 `p_id` 重送算成功 |
+| `my_feedback` | 本人 | 「你的回報」頁：回傳自己那一則的類型、文字、送出時間、回覆；不是自己的回 `not_found` |
+| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計（總覽多回新的回饋則數）；回饋收件匣（`admin_list_feedback`：依狀態分頁，回暱稱、頭像與回饋的欄位，截圖的簽名網址由 `admin` 函式另外產生；`admin_resolve_feedback`：標成已處理、存回覆，有回覆時建立 `feedback_reply` 通知並推播，同一個交易寫 `admin_audit_logs`，`action` 是 `feedback.resolve`）讀得到使用者主動送出的回饋，這是 02 N 列出的例外 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |
 
 ## 六、Edge Functions
@@ -326,7 +333,7 @@
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
 | `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
-| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
+| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片；回報的截圖：標成已處理 30 天後刪掉並記下 `screenshots_deleted_at`，刪除的帳號一起刪）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
 

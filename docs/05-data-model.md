@@ -477,6 +477,11 @@ interface UserSettings extends UserEntity {
     completedAt?: Instant;
   };
   seenHints: string[];                // 看過的一次性說明，例 'first_publish_visibility'
+  inviteCard: {                       // 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）；jsonb，帶 schemaVersion；只經 invite_card、close_invite_card 改
+    appearances: number;              // 出現過幾次（內部用，不顯示），到 3 就不再出現
+    shownAt?: Instant;                // 這一次出現的時間；有值代表正在顯示，7 天後算自己收起
+    closedAt?: Instant;               // 上一次收起的時間，下一次至少隔 30 天
+  };
   notificationsSeenAt?: Instant;      // 最後看通知頁的時間（階段二）；鈴鐺的圓點 = 有還沒讀、而且比這個時間新的通知。只能經 mark_notifications_seen 設成 now()，不開放直接改
 }
 ```
@@ -501,6 +506,7 @@ interface FriendPreference {          // 單方面的設定，對方看不到
   userId: string;
   friendId: string;
   muteFeed: boolean;                  // 不看動態：仍是好友，只是不出現在我的動態
+  muteLookInvites: boolean;           // 不收他的「請你來看」：他發佈時勾了我也不通知；預設 false
 }
 
 interface Block {
@@ -555,6 +561,20 @@ interface FriendRequestWaiting {      // 已經沒有真的在等，但送的人
 - `FriendRequestWaiting` 和 `FriendRequestDecline` 分開：前者只管送的人看到什麼，任何來源的邀請被刪除都寫；後者管能不能再送，只有直接送的邀請被刪除才寫。
 - 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（**至少 2 位共同好友**），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
 
+### CookLookInvite — 請朋友來看（階段二）
+
+```ts
+interface CookLookInvite {            // 發佈時私下請朋友來看（02 K〈請朋友來看〉）
+  cookId: string;                     // 連動刪除
+  inviteeId: string;                  // 被請的好友；帳號刪除時連動刪除
+  createdAt: Instant;
+  notifiedAt?: Instant;               // 發佈時有送出通知才有值；沒送（不是好友、封鎖、看不到、對方關了）就是空的
+}
+```
+
+- 主鍵 `(cookId, inviteeId)`。草稿時跟著 `save_cook` 存完整的清單，發佈後不能改。
+- 請的人讀得到自己紀錄的；被請的人只讀得到 `notifiedAt` 有值、而且是自己的那幾列（動態卡片的「請你來看」用）。其他人都讀不到。
+
 ### Notification — 通知（階段二）
 
 ```ts
@@ -567,6 +587,8 @@ type NotificationType =
   | 'comment_reaction'                // 阿傑對你在紅燒肉的留言按了 ❤️（只進通知中心、不推播；和留言同一類開關）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
+  | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
+  | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
   | 'adopted_your_cook';              // 阿美試了你的少糖，做出來了（階段三）
 
@@ -574,11 +596,12 @@ interface Notification {
   id: string;
   userId: string;                     // 收通知的人
   type: NotificationType;
-  actorIds: string[];                 // 最近的幾位，最多 3 位；合併時更新
+  actorIds: string[];                 // 最近的幾位，最多 3 位；合併時更新（feedback_reply 是空的）
   actorCount: number;                 // 合併了幾位不同的人
   itemCount: number;                  // 合併了幾則（留言）
   postId?: string;                    // 和哪一則動態有關（continued、adopted 是你被接著做的那一筆）
   targetCookId?: string;              // 點了去哪一筆紀錄：continued、adopted 是朋友新做的那一筆；其他類型沒有，照 postId 走
+  feedbackId?: string;                // 只有 feedback_reply：點了去「你的回報」頁
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;
@@ -842,14 +865,19 @@ interface AdminAuditLog {             // 只能新增，不能修改或刪除
   createdAt: Instant;
 }
 
-interface Feedback {                  // 回報問題／給建議（階段二）
-  id: string;
-  userId: string;
-  kind: 'bug' | 'idea' | 'other';
-  message: string;
-  attachedRef?: { type: string; id: string };
-  allowAdminView: boolean;            // 使用者同意管理員查看附上的那筆資料
-  status: 'new' | 'read' | 'done';
+interface Feedback {                  // 回報問題／給建議（階段二）；只經 submit_feedback 與 admin_* 讀寫
+  id: string;                         // 手機產生（UUID v7），截圖的路徑用它
+  userId: string;                     // 帳號刪除時連動刪除
+  kind: 'bug' | 'idea';               // 有問題／給建議
+  message: string;                    // 1–1,000 字
+  screenshotCount: number;            // 0–3；檔案在私有 bucket `feedback` 的 users/{userId}/{id}/{1..3}.webp
+  appVersion: string;
+  platform: 'ios' | 'android' | 'desktop';
+  installed: boolean;
+  status: 'new' | 'done';
+  reply?: string;                     // 標成已處理時管理員寫的一句話（最多 300 字）；有值才通知對方
+  handledAt?: Instant;                // 標成已處理的時間；截圖在這之後 30 天刪除
+  screenshotsDeletedAt?: Instant;     // 截圖已經刪掉（後台不再顯示）
   createdAt: Instant;
 }
 
