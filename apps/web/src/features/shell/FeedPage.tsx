@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button.tsx';
 import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
+import { InviteCard, useInviteCard } from '../feed/InviteCard.tsx';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
 import { FRIENDS_KEY } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
@@ -33,6 +34,10 @@ export function FeedPage() {
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
   const fresh = useFeedFresh(items, !!feed.data);
   const hasFriends = (friends.data?.length ?? 0) > 0;
+  const inviteCard = useInviteCard();
+  const card = inviteCard.data?.show ? <InviteCard remaining={inviteCard.data.remaining} /> : null;
+  // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
+  const showAddFriend = !hasFriends && !card;
   const finished = !!feed.data && items.length > 0 && !feed.hasNextPage && hasFriends;
   useTrackEndReached(finished);
 
@@ -85,9 +90,11 @@ export function FeedPage() {
       )}
       {feed.isError ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
-      ) : !feed.data || friends.isPending ? (
+      ) : !feed.data || friends.isPending || inviteCard.isPending ? (
         <FeedSkeleton />
       ) : items.length === 0 ? (
+        <>
+        {card}
         <EmptyState
           illustration={<FeedIllustration />}
           title={hasFriends ? undefined : t('feed.empty.title')}
@@ -95,12 +102,14 @@ export function FeedPage() {
           action={
             <div className="flex flex-col items-center gap-2">
               <Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>
-              {!hasFriends && <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>}
+              {showAddFriend && <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>}
             </div>
           }
         />
+        </>
       ) : (
         <div className="flex flex-col gap-6 pt-2">
+          {card}
           {/* 一則一段：全寬細線隔開，線的上下各留 20px（17 畫面 1） */}
           <ul className="m-0 flex list-none flex-col p-0">
             {items.map((item) => (
@@ -111,7 +120,7 @@ export function FeedPage() {
           </ul>
           <LoadMore query={feed} />
           {finished && <p className="m-0 py-4 text-center text-caption text-ink-muted">{t('feed.end')}</p>}
-          {!hasFriends && (
+          {showAddFriend && (
             <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>
           )}
         </div>

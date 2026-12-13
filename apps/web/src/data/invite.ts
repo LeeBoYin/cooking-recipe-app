@@ -290,3 +290,22 @@ export async function revokeMyInvite(id: string): Promise<void> {
 export function inviteUrl(origin: string, token: string): string {
   return `${origin}/invite/${token}?openExternalBrowser=1`;
 }
+
+// 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）：要不要出現由資料庫決定
+export interface InviteCardState {
+  show: boolean;
+  remaining: number;
+  // 這次讀取才開始的新一次（產品事件用），其他時候是 null
+  started: 'first' | 'again' | null;
+}
+
+export async function loadInviteCard(): Promise<InviteCardState> {
+  const { data, error } = await supabase().rpc('invite_card');
+  if (error) throw error;
+  return data as unknown as InviteCardState;
+}
+
+export async function closeInviteCard(): Promise<void> {
+  const { error } = await supabase().rpc('close_invite_card');
+  if (error) throw error;
+}
