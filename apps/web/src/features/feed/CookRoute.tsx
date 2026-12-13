@@ -4,6 +4,7 @@ import { useSession } from '../../data/auth.ts';
 import { getCook, getCookPhotos } from '../../data/cooks.ts';
 import { getPhotoHint } from '../../data/photoHints.ts';
 import { Carousel, CookLoading, OwnCookPage, hintToPhotos } from '../mine/CookPage.tsx';
+import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { FriendCookPage } from './FriendCookPage.tsx';
 
@@ -22,6 +23,9 @@ export function CookRoute() {
       <section className="pb-28">
         <TopBar className="" title={hint.title} />
         <Carousel photos={hintToPhotos(hint)} />
+        <div className="mt-3">
+          <CookSkeleton photo={hint.photos.length === 0} />
+        </div>
       </section>
     );
   }

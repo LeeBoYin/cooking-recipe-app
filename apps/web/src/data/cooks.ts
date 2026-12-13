@@ -232,6 +232,12 @@ export async function deleteCook(id: string): Promise<void> {
   if (error) throw toCookError(error);
 }
 
+// 丟棄草稿：只刪還是草稿的。別台裝置已經發佈回 cook_not_draft、改過回 cook_conflict
+export async function discardDraft(id: string, expectedUpdatedAt?: string | null): Promise<void> {
+  const { error } = await supabase().rpc('discard_draft', { p_id: id, p_expected_updated_at: expectedUpdatedAt ?? undefined });
+  if (error) throw toCookError(error);
+}
+
 export function restoreCook(id: string): Promise<Cook> {
   return unwrap(supabase().rpc('restore_cook', { p_id: id }));
 }

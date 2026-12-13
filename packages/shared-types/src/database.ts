@@ -1094,6 +1094,9 @@ isOneToOne: false
 "deletion_retention_days":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"discard_draft":
+{ Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: undefined
+                           },
 "dish_name_in_text":
 { Args: { "p_text": string }; Returns: string
                            },

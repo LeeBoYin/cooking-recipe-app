@@ -64,7 +64,8 @@ export function WriteStage(props: {
   canSaveDraft: boolean;
   savingDraft: boolean;
   onSaveDraft: () => void;
-  onDelete: () => Promise<void>;
+  // 回傳 true 時收起確認框（別台裝置動過這份草稿，改由那邊的說明接手）
+  onDelete: () => Promise<boolean>;
   busy: boolean;
   canPublish: boolean;
   waitingUpload: boolean;
@@ -125,7 +126,7 @@ export function WriteStage(props: {
           cancelLabel={t('record.write.deleteCancel')}
           confirmLabel={t('record.write.deleteConfirm')}
           busy={props.busy}
-          onConfirm={() => void props.onDelete()}
+          onConfirm={(close) => void props.onDelete().then((stale) => stale && close())}
           onClose={() => setMenu(null)}
         />
       )}

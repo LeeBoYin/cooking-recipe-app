@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { deleteCook, listDraftCovers, listDrafts, type Cook } from '../../data/cooks.ts';
+import { CookError, discardDraft, listDraftCovers, listDrafts, type Cook } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -86,11 +86,19 @@ function DiscardSheet({ draft, onClose }: { draft: Cook; onClose: () => void }) 
   const discard = async (close: () => void) => {
     setBusy(true);
     try {
-      await deleteCook(draft.id);
+      // 清單可能是舊的：別台裝置發佈或改過的不能刪
+      await discardDraft(draft.id, draft.updated_at);
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       close();
       toast(t('drafts.discarded'));
-    } catch {
+    } catch (e) {
+      const code = e instanceof CookError ? e.code : 'unknown';
+      if (code === 'cook_not_draft' || code === 'cook_conflict' || code === 'cook_not_found') {
+        void queryClient.invalidateQueries({ queryKey: ['drafts'] });
+        close();
+        toast(t(code === 'cook_not_draft' ? 'record.stale.published.title' : code === 'cook_conflict' ? 'drafts.changed' : 'drafts.discarded'));
+        return;
+      }
       toast(t('drafts.discardFailed'));
       setBusy(false);
     }
