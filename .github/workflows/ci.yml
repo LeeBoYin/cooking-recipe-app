@@ -69,6 +69,7 @@ jobs:
       # 完整的本機 Supabase（含 Edge Functions），套用 migration、字典與 seed；畫面用不到的服務不啟動
       - name: 啟動本機 Supabase
         run: |
+          mkdir -p supabase/seeds
           node scripts/dictionaries-sql.ts > supabase/seeds/dictionaries.sql
           supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor
       - run: pnpm e2e
