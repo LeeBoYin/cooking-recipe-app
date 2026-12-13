@@ -477,6 +477,11 @@ interface UserSettings extends UserEntity {
     completedAt?: Instant;
   };
   seenHints: string[];                // 看過的一次性說明，例 'first_publish_visibility'
+  inviteCard: {                       // 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）；jsonb，帶 schemaVersion；只經 invite_card、close_invite_card 改
+    appearances: number;              // 出現過幾次（內部用，不顯示），到 3 就不再出現
+    shownAt?: Instant;                // 這一次出現的時間；有值代表正在顯示，7 天後算自己收起
+    closedAt?: Instant;               // 上一次收起的時間，下一次至少隔 30 天
+  };
   notificationsSeenAt?: Instant;      // 最後看通知頁的時間（階段二）；鈴鐺的圓點 = 有還沒讀、而且比這個時間新的通知。只能經 mark_notifications_seen 設成 now()，不開放直接改
 }
 ```
