@@ -19,6 +19,8 @@ describe('screenOf', () => {
     expect(screenOf('/cook/0190-abc')).toBe('cook');
     expect(screenOf('/history/0190-abc')).toBe('history');
     expect(screenOf('/share')).toBe('share');
+    expect(screenOf('/mine/footprint')).toBe('footprint');
+    expect(screenOf('/cooks/0190-abc/card')).toBe('cook_card');
     expect(screenOf('/nowhere')).toBe('other');
   });
 });
