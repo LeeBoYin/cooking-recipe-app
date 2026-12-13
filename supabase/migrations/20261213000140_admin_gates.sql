@@ -13,8 +13,6 @@ declare
   -- 最近 28 天的第一天
   v_from date := v_today - 27;
   v_from_at timestamptz := v_from::timestamp at time zone 'Asia/Taipei';
-  -- 傳到第二代＝原作（第一代）被接著做過幾手
-  v_hops constant integer := 1;
 begin
   perform private.assert_admin(p_admin);
   return (
@@ -45,10 +43,11 @@ begin
       join public.cooks src on src.id = s.source_cook_id
       where s.kind = 'continue'
     ),
+    -- 還在的接著做往上找到的每一代（來源一定比較早發佈，不會繞成圈）
     walk as (
-      select e.parent as ancestor, 1 as hops from edges e where e.is_live
+      select e.parent as ancestor from edges e where e.is_live
       union
-      select e.parent, w.hops + 1 from walk w join edges e on e.child = w.ancestor where w.hops < 100
+      select e.parent from walk w join edges e on e.child = w.ancestor
     )
     select jsonb_build_object(
       'active_users', (select count(distinct l.user_id) from live l where l.published_at >= v_from_at),
@@ -65,10 +64,10 @@ begin
       'continue_cooks', (
         select count(*) from public.cook_sources s join live l on l.id = s.cook_id where s.kind = 'continue'
       ),
-      -- 一條以起頭的原作算：一道原作被很多人接著做只算一條
+      -- 傳到第二代：原作（第一代）被接著做一手就算。一條以起頭的原作算，多人接著做只算一條
       'second_gen_chains', (
         select count(distinct w.ancestor) from walk w
-        where w.hops >= v_hops and not exists (select 1 from edges e where e.child = w.ancestor)
+        where not exists (select 1 from edges e where e.child = w.ancestor)
       )
     )
   );
