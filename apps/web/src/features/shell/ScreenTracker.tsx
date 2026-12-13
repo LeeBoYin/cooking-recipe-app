@@ -19,6 +19,8 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/(add-friend|blocks|friend\/[^/]+)$/, 'friends'],
   [/^\/record(\/[^/]+(\/write)?)?$/, 'record'],
   [/^\/cook\/[^/]+$/, 'cook'],
+  [/^\/cooks\/[^/]+\/card$/, 'cook_card'],
+  [/^\/mine\/footprint$/, 'footprint'],
   [/^\/history\/[^/]+$/, 'history'],
   [/^\/share$/, 'share'],
 ];

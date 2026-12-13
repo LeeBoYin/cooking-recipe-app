@@ -184,6 +184,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/iansui':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@jsquash/webp':
         specifier: ^1.5.0
         version: 1.5.0
@@ -797,6 +800,9 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@fontsource/iansui@5.3.2':
+    resolution: {integrity: sha512-H/XGePOnPE4Xu29xvu3WP3uca4JVNqWn1ODhzAKWI4KsR5LNpfyyJ5fAyaHyuLJX8meE2dpJ4RrxxAxvm9nUZg==}
 
   '@isaacs/cliui@9.0.0':
     resolution: {integrity: sha512-AokJm4tuBHillT+FpMtxQ60n8ObyXBatq7jD2/JA9dxbDDokKQm8KMht5ibGzLVU9IJDIKK4TPKgMHEYMn3lMg==}
@@ -3433,6 +3439,8 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@fontsource/iansui@5.3.2': {}
 
   '@isaacs/cliui@9.0.0': {}
 

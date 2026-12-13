@@ -208,6 +208,7 @@ export function OwnCookPage() {
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
               <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); void shareCook(); }} />
+              <ListRow icon="collage" label={t('card.cook.title')} onClick={() => { close(); setMenu(false); void navigate(`/cooks/${id}/card`); }} />
               <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setMenu(false); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>

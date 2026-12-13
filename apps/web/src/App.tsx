@@ -46,6 +46,9 @@ import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
 const UiGallery = import.meta.env.DEV ? lazy(() => import('./features/shell/UiGallery.tsx')) : null;
 const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'));
 const LandingPage = lazy(() => import('./features/landing/LandingPage.tsx').then((m) => ({ default: m.LandingPage })));
+// 「拼一張」與「做成圖卡」：畫圖的程式和字型清單只有用到時才下載
+const FootprintPage = lazy(() => import('./features/card/FootprintPage.tsx').then((m) => ({ default: m.FootprintPage })));
+const CookCardPage = lazy(() => import('./features/card/CookCardPage.tsx').then((m) => ({ default: m.CookCardPage })));
 const InvitePage = lazy(() => import('./features/auth/InvitePage.tsx').then((m) => ({ default: m.InvitePage })));
 
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
@@ -93,6 +96,8 @@ const signedInRoutes = (
         <Route path="people/:id" element={<RefreshPage><PersonPage /></RefreshPage>} />
         <Route path="people/:id/us/:kind" element={<RefreshPage><SharedGroupPage /></RefreshPage>} />
         <Route path="cook/:id" element={<CookRoute />} />
+        <Route path="cooks/:id/card" element={<Suspense fallback={null}><CookCardPage /></Suspense>} />
+        <Route path="mine/footprint" element={<Suspense fallback={null}><FootprintPage /></Suspense>} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />
         <Route path="post/:id" element={<PostPage />} />

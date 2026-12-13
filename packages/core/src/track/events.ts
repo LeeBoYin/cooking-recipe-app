@@ -23,6 +23,8 @@ export const TRACK_SCREENS = [
   'cook', // 一筆紀錄
   'history', // 成長紀錄
   'share', // 分享進來
+  'footprint', // 拼一張
+  'cook_card', // 做成圖卡
   'onboarding',
   'other',
 ] as const;
@@ -45,6 +47,8 @@ const b = { kind: 'bool' } as const;
 const COOK_ENTRIES = ['plus', 'wish', 'friend_cook', 'dish_page', 'share_in'] as const;
 const LINK_KINDS = ['video', 'article', 'post', 'link'] as const;
 const LINK_RESULTS = ['ok', 'partial', 'failed'] as const;
+const CARD_SIZES = ['post', 'story'] as const;
+const CARD_RESULTS = ['shared', 'cancelled', 'downloaded'] as const;
 
 // 每個事件的屬性：宣告的屬性一律必填（標 optional 的可以不帶）、不能多給
 export const TRACK_EVENTS = {
@@ -102,6 +106,9 @@ export const TRACK_EVENTS = {
   // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
   'invite_card.shown': { first: b },
   'invite_card.closed': { action: e(['invite', 'dismiss']) },
+  // 料理足跡與紀錄圖卡按「分享」（14 圖）：shared＝系統分享選單送出、cancelled＝關掉、downloaded＝改成下載。不記菜名與張數
+  'footprint.shared': { range: e(['all', 'year', 'recent']), layout: e(['grid', 'timeline']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
+  'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
