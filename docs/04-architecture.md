@@ -148,7 +148,7 @@ flowchart LR
   - 網址用 App 自己的網域：`/s/{token}` 由 Netlify 轉到 `share` Edge Function。
   - 預覽圖在建立分享時由手機產生（和紀錄圖卡同一套 Canvas 繪製），上傳成公開副本；不在伺服器上即時產生圖片。
   - 可撤銷：撤銷後 token 失效。
-- **紀錄圖卡**（階段四）：在客戶端用 Canvas 繪製直式圖卡（代表照＋菜名＋心得），可透過 Web Share API 分享檔案或存到相簿。
+- **料理足跡與紀錄圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。不上傳、不在伺服器產生圖片。
 - **邀請連結的預覽**：`/invite/{token}` 也要有 Open Graph 的預覽卡片（見 [06 技術驗證](06-roadmap.md#技術驗證)）。
 
 ### ADR-08：UI 技術

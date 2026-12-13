@@ -89,7 +89,7 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled`；`cook.publish` 帶 `moment`（`none`、`wish_done`、`first_continue`、`second_time`）與 `lookInvites`（勾了幾位朋友來看） | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`、`photos`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
@@ -106,6 +106,7 @@
 | 推播 | `push.ask`、`push.permission`、`push.toggled` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導）；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是設定頁的開關，帶 `enabled`；不記裝置與訂閱 | 三 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
+| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`recent`）、`layout`（`grid`、`timeline`）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`。不記菜名與張數 | 二 |
 | 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
