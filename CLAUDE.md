@@ -84,7 +84,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 ## 環境與安全
 
-- Supabase 正式專案 `dvlfioarakgddstcwfiu`、測試專案 `usnsgpcutztcmnjbqopg`（東京、免費方案）。
+- Supabase 正式專案 `dvlfioarakgddstcwfiu`、測試專案 `usnsgpcutztcmnjbqopg`（新加坡、免費方案）。
 - 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；預覽網址連測試專案）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
 - 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `main` 對齊，不要直接推東西進去。
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
@@ -104,6 +104,8 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 共用套件能不能在 Deno 跑 | `pnpm check:deno` |
 | Edge Functions 的型別檢查與測試（Deno） | `pnpm check:functions` |
 | 建置 | `pnpm build` |
+| 啟動時下載的檔案大小有沒有超過上限（先 build） | `pnpm check:size` |
+| 端對端測試（Playwright，只對本機 Supabase；要先 `pnpm db:start`，第一次要 `pnpm --filter @zhusha/web exec playwright install chromium`） | `pnpm e2e`；測試放在 `apps/web/e2e/` |
 | 本機資料庫：啟動／停止／重建 | `pnpm db:start`、`pnpm db:stop`、`pnpm db:reset`（重建時匯入字典，並套用 `supabase/seed.sql` 建一個本機開發帳號） |
 | 本機的 Edge Functions（抓連結、邀請、後台、產品事件要用；沒開時回 503） | `supabase functions serve` |
 | 改了字典檔後重新匯入本機 | `pnpm db:dict` 產生 SQL，再 `pnpm db:reset` |
@@ -112,4 +114,4 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
 | 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |
 
-**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置，以及資料庫的權限測試與型別是否過期（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
+**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。

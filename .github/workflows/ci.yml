@@ -25,6 +25,8 @@ jobs:
       - run: pnpm check:deno
       - run: pnpm check:functions
       - run: pnpm build
+      - name: 啟動時下載的檔案大小
+        run: pnpm check:size
 
   database:
     runs-on: ubuntu-latest
@@ -48,3 +50,34 @@ jobs:
         run: |
           supabase gen types typescript > /tmp/database.ts
           diff -u packages/shared-types/src/database.ts /tmp/database.ts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @zhusha/web exec playwright install --with-deps chromium
+      # 完整的本機 Supabase（含 Edge Functions），套用 migration、字典與 seed；畫面用不到的服務不啟動
+      - name: 啟動本機 Supabase
+        run: |
+          node scripts/dictionaries-sql.ts > supabase/seeds/dictionaries.sql
+          supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor
+      - run: pnpm e2e
+      # 測試資料全是假的；只在失敗時留下截圖與操作紀錄
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7

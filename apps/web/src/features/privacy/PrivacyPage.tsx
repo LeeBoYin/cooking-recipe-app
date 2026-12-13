@@ -28,7 +28,7 @@ function PrivacyBody() {
         <h2 className="m-0 text-list font-bold text-ink">{t('privacy.contact.title')}</h2>
         <p className="m-0 text-body leading-relaxed text-ink">
           {t('privacy.contact.body')}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="break-all text-brand">
+          <a href={`mailto:${CONTACT_EMAIL}`} className="break-all text-brand-text underline underline-offset-2">
             {CONTACT_EMAIL}
           </a>
         </p>

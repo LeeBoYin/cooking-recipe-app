@@ -1,0 +1,22 @@
+// 效能的基本檢查：打開 App 一定要下載的程式與樣式（index.html 直接引用的），gzip 後不能超過上限。
+// 超過時先看是不是把只有某一頁用得到的東西打包進啟動檔案（改用 lazy 載入）；確定需要才調高上限。
+// 要先 `pnpm build`。
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import path from 'node:path';
+
+const LIMIT_KB = { js: 285, css: 16 };
+
+const dist = path.join(import.meta.dirname, '../apps/web/dist');
+const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
+const files = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+
+let failed = false;
+for (const kind of ['js', 'css'] as const) {
+  const matched = files.filter((f) => f.endsWith(`.${kind}`));
+  if (matched.length === 0) throw new Error(`index.html 裡找不到 .${kind}`);
+  const kb = matched.reduce((sum, f) => sum + gzipSync(readFileSync(path.join(dist, f))).length, 0) / 1024;
+  console.log(`啟動的 ${kind}：${kb.toFixed(1)} KB（上限 ${LIMIT_KB[kind]} KB，gzip）`);
+  if (kb > LIMIT_KB[kind]) failed = true;
+}
+if (failed) process.exit(1);

@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+import { t } from '../src/i18n/index.ts';
+import { createUser } from './db.ts';
+import { loginToApp, pickPhoto, tab } from './ui.ts';
+
+test('新增想做，做出來之後標成做過了', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+
+  await page.getByRole('button', { name: t('tab.add') }).click();
+  await page.getByRole('button', { name: t('add.wish') }).click();
+  // .invalid 一定解析不到：抓不到卡片也能收，測試不靠外面的網站
+  await page.getByLabel(t('wish.link.label'), { exact: true }).fill('https://recipe.invalid/soup');
+  await page.getByRole('button', { name: t('wish.link.add') }).click();
+  await page.getByLabel(t('wish.title.label')).fill('味噌湯');
+  await page.getByRole('dialog').getByRole('button', { name: t('wish.add.save'), exact: true }).click();
+  await expect(page.getByText(t('wish.add.saved'))).toBeVisible();
+
+  await tab(page, t('tab.wish')).click();
+  await expect(page.getByText('味噌湯').first()).toBeVisible();
+  await page.getByRole('button', { name: t('wish.cook'), exact: true }).click();
+  await page.getByRole('button', { name: t('wish.cookSheet.write') }).click();
+  await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await expect(page.getByLabel(t('record.write.dishName'))).toHaveValue('味噌湯');
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible();
+
+  await tab(page, t('tab.wish')).click();
+  await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();
+});
