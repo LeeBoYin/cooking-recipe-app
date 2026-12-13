@@ -279,9 +279,11 @@ cooking-recipe-app/
 - **理由**：PWA 必須有 HTTPS 網址才能安裝到手機；Netlify 提供 HTTPS、從 git 自動部署，以及每個修改的預覽網址。
 - **細節**：
   - 正式網站 `tsu-siann.today` 從 `main` 部署；測試站 `staging.tsu-siann.today` 部署 `staging` 分支，連測試專案。
+  - 只有改到前端（`apps/web`、`packages`、`netlify/`、相依套件與設定）才 build，只改文件、資料庫、腳本的提交跳過（`scripts/netlify-ignore.sh`）。
+  - PR 不建部署預覽：PR 由 CI 的建置與端對端測試把關，要看畫面用本機或測試站；真的需要時在 Netlify 後台暫時打開。
   - Service Worker 與 `manifest` 的快取標頭要正確設定，避免使用者卡在舊版本。
   - 公開分享頁仍由 Supabase Edge Function 輸出（ADR-07），不放在 Netlify。
-- **方案**：免費方案。避免頻繁部署正式環境，預覽網址只在需要時建立。
+- **方案**：免費方案（每月 300 分鐘建置）。建置時間靠上面兩條省下來。
 
 ### ADR-19：產品數據自建在 Supabase
 

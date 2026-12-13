@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
-import { listDrafts } from '../../data/cooks.ts';
+import { listDrafts, listMyDishes } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
@@ -19,9 +19,14 @@ export function MinePage() {
   const setView = (v: View) => setParams(v === 'cooks' ? {} : { view: v }, { replace: true });
   const navigate = useNavigate();
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
+  // 有發佈的紀錄才有「拼一張」
+  const dishes = useQuery({ queryKey: ['my-dishes'], queryFn: listMyDishes });
   return (
     <section className="flex flex-col gap-3.5">
       <TabHeader title={t('tab.mine')}>
+        {(dishes.data?.length ?? 0) > 0 && (
+          <TabHeaderButton label={t('card.footprint.pageTitle')} icon="collage" onClick={() => void navigate('/mine/footprint')} />
+        )}
         <TabHeaderButton label={t('add.record')} icon="plus" onClick={() => startRecord(navigate)} />
       </TabHeader>
       {/* 有草稿時才出現的一列，兩種切換都看得到；沒有就不出現，也不顯示數量 */}

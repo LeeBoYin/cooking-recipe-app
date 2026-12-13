@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { newId } from '@zhusha/core';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -16,6 +16,7 @@ import {
 } from '../../data/wishCollections.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { CheckRow } from '../../ui/CheckRow.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
@@ -411,37 +412,5 @@ function PickThumb({ wish }: { wish: WishWithAncestor }) {
     <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-tag bg-surface-2 text-ink-muted">
       {src ? <SeenImg src={src} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /> : <Icon name="bulb" size={20} />}
     </span>
-  );
-}
-
-// 面板裡的一列：左邊縮圖、中間名稱（與一行小字），右邊勾選框（17 畫面 10d、10e）；整列都能點
-function CheckRow({
-  leading,
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  leading: ReactNode;
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-14 items-center gap-3 py-1 text-list text-ink">
-      {leading}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{label}</span>
-        {hint && <span className="text-small text-ink-muted">{hint}</span>}
-      </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span
-        aria-hidden="true"
-        className={`grid size-[22px] shrink-0 place-items-center rounded-tag border ${checked ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-transparent'} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink`}
-      >
-        <Icon name="check" size={16} />
-      </span>
-    </label>
   );
 }

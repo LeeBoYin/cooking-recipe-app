@@ -78,7 +78,15 @@ export default defineConfig(({ mode }) => ({
         // 只預先快取 App 本身；資料一律即時向雲端讀取，不做離線（04 ADR-02）
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         // 管理後台（02 L、04 ADR-15）與未登入的 Landing Page 不放進已登入使用者的預先快取
-        globIgnores: [...LAZY_ONLY, '**/iansui-landing*.woff2', '**/og-v*.png', '**/push-sw.js'],
+        // 芫荽的小檔（做圖用，一百多個）不預先快取，用到才下載，下載過的留在快取
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/iansui-(\d+|latin|latin-ext|symbols2)-400-normal-[\w-]+\.woff2$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'card-font', expiration: { maxEntries: 200 } },
+          },
+        ],
+        globIgnores: [...LAZY_ONLY, '**/iansui-*.woff2', '**/og-v*.png', '**/push-sw.js'],
         // 推播：收 push 與 notificationclick（public/push-sw.js）
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',

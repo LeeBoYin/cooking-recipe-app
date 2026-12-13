@@ -2,7 +2,7 @@
 
 朋友之間一起把菜越做越好的地方：記下自己做的每一次，接著朋友的版本做出自己的版本；AI 只在背後整理。只做台灣人。可安裝到手機的 PWA，資料只存在雲端。
 
-目前狀態：**階段一做完了**（含 1-13 的評估集）；**階段二的程式做完了（2-01～2-17）**（社群資料表與可見範圍、邀請朋友、只用 Google 登入、好友與封鎖、動態、歡迎新朋友與可能認識的人、接著做與分享想做、留言與反應、通知中心、分享到 App 外面與新手引導 ④、後台的字典審查與總覽與產品數據，以及試用前的介面調整），**3-06b（推播）的程式也做完了（VAPID 金鑰要自己設定，見 16 的金鑰與設定）；朋友試用中：試用回饋的 2-18～2-28 都做完了，同時在測試站與真機補驗新朋友的流程與推播（08 第三節〈待補驗〉）；2-29～2-33（小修、打開卡住、想做卡片改版、我也想做與誰也想做、誰做過）做完了，2-34、2-35（留言的愛心、卡片上的留言）也做完了，2-36（想做的清單）、2-37（清單改兩欄、清單的列表）、2-38（新增想做的清單勾選）也做完了，2-39（朋友的頁面：做過的、想做，以及頭像與名字的入口）、2-40（我們之間）、2-41（菜名更容易對到一道菜）、2-42（字典補充與重新比對）、2-43（我們之間的卡片）、2-44（歡迎卡片的不認識）做完了。**接下來照 `docs/18` 第二節的順序做**（2-45 草稿 bug → 3-07 端對端測試，做完就分批邀請朋友 → 2-46～2-52）；階段三依第三節的門檻開工，刪除帳號（3-06c）移到公開上線前。還沒談定的點子記在開發待辦（Claude Doc），談定才搬進 18。**每一段做了什麼看 `docs/18-implementation-plan.md` 的勾選與 git 歷史；程式的位置照功能分在 `apps/web/src/features/<功能>/`，資料存取層在 `apps/web/src/data/`，資料庫函式在 `supabase/migrations/`、權限測試在 `supabase/tests/`。還沒驗證與還沒做的事（含要在測試站、真機確認的）記在 08 第三節〈待補驗〉。
+目前狀態：**階段一做完了**（含 1-13 的評估集）；**階段二的程式做完了（2-01～2-17）**（社群資料表與可見範圍、邀請朋友、只用 Google 登入、好友與封鎖、動態、歡迎新朋友與可能認識的人、接著做與分享想做、留言與反應、通知中心、分享到 App 外面與新手引導 ④、後台的字典審查與總覽與產品數據，以及試用前的介面調整），**3-06b（推播）的程式也做完了（VAPID 金鑰要自己設定，見 16 的金鑰與設定）；朋友試用中：試用回饋的 2-18～2-28 都做完了，同時在測試站與真機補驗新朋友的流程與推播（08 第三節〈待補驗〉）；2-29～2-33（小修、打開卡住、想做卡片改版、我也想做與誰也想做、誰做過）做完了，2-34、2-35（留言的愛心、卡片上的留言）也做完了，2-36（想做的清單）、2-37（清單改兩欄、清單的列表）、2-38（新增想做的清單勾選）也做完了，2-39（朋友的頁面：做過的、想做，以及頭像與名字的入口）、2-40（我們之間）、2-41（菜名更容易對到一道菜）、2-42（字典補充與重新比對）、2-43（我們之間的卡片）、2-44（歡迎卡片的不認識）做完了。第二節的 2-45（草稿在別台裝置發佈或改過）、3-07（端對端測試，接進 CI）、2-47（動態的邀請朋友卡片）、2-52（後台的門檻面板）做完了，正式資料庫每週在本機自動備份（`scripts/backup-prod.sh`）。**可以開始分批邀請朋友**；第二節還沒做完的照順序做（2-49 → 2-48、2-46；2-50、2-51 同時進行）；階段三依第三節的門檻開工，刪除帳號（3-06c）移到公開上線前。還沒談定的點子記在開發待辦（Claude Doc），談定才搬進 18。**每一段做了什麼看 `docs/18-implementation-plan.md` 的勾選與 git 歷史；程式的位置照功能分在 `apps/web/src/features/<功能>/`，資料存取層在 `apps/web/src/data/`，資料庫函式在 `supabase/migrations/`、權限測試在 `supabase/tests/`。還沒驗證與還沒做的事（含要在測試站、真機確認的）記在 08 第三節〈待補驗〉。
 
 ## 溝通與文件
 
@@ -85,7 +85,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 ## 環境與安全
 
 - Supabase 正式專案 `dvlfioarakgddstcwfiu`、測試專案 `usnsgpcutztcmnjbqopg`（新加坡、免費方案）。
-- 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；預覽網址連測試專案）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
+- 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；只有改到前端才 build，PR 不建部署預覽）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
 - 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `main` 對齊，不要直接推東西進去。
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
 - 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
@@ -114,4 +114,4 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
 | 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |
 
-**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
+**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`；只有改到前端才 build，見 `scripts/netlify-ignore.sh`；PR 不建部署預覽）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
