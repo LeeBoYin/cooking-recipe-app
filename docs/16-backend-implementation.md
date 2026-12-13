@@ -108,7 +108,7 @@
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
 | `comment_reactions` | `id` | `comment_id` → `comments`（連動）；`user_id`（連動） | 二 |
-| `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆） | 二 |
+| `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆）；`feedback_id` → `feedback`（連動，選填：只有 `feedback_reply`） | 二 |
 | `reaction_notices` | `post_id`、`actor_id` | `post_id`、`actor_id`（連動） | 二。記「誰對哪一則動態通知過反應」，同一個人對同一則只通知一次（取消再按、按別種都不再通知）；App 完全讀不到，只有 `toggle_reaction` 用 |
 | `comment_reaction_notices` | `comment_id`、`actor_id` | `comment_id`、`actor_id`（連動） | 二。記「誰對哪一則留言通知過愛心」，同一個人對同一則留言只通知一次；App 完全讀不到，只有 `toggle_comment_reaction` 用 |
 
@@ -125,7 +125,7 @@
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
 | `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用，以及每個產品事件的次數與人數），不含任何內容 |
-| `feedback` | 之後 | 回報問題／給建議（階段二上線後） |
+| `feedback` | 二 | 回報問題／給建議（欄位見 05 `Feedback`）。`user_id` 連動 `auth.users`。只經 `submit_feedback`、`my_feedback` 與 `admin_*` 存取 |
 | `announcements` | 三 | |
 | `feature_flags` | 需要時 | |
 | `content_reports` | 公開上線前 | 檢舉 |
@@ -191,6 +191,8 @@
 **祖先縮圖的 Storage**：公開讀取的 bucket `link-thumbnails`，沒有給 App 任何寫入的 policy，只有 `link` 函式（`service_role`）寫得進來。
 
 **照片的 Storage 規則**：私有 bucket `photos`，依路徑前綴判斷。`users/{userId}/` 本人可以上傳；紀錄的照片另外開放給 `can_view_cook` 的人讀（由路徑裡的照片 ID 找到資料列再判斷）；大頭貼（`users/{userId}/avatar/`）開放給 `identity_level` 不是 `anonymous` 的人。路徑格式不對一律拒絕。
+
+**回報截圖的 Storage**：私有 bucket `feedback`，路徑 `users/{userId}/{feedbackId}/{1..3}.webp`。本人只能上傳到自己的前綴（不能讀、不能覆寫）；只有 `admin` 函式（`service_role`）產生短效的簽名網址給後台看。手機端轉成 1600px 的 WebP 一種尺寸，每張最多 1 MB。
 
 **權限的自動化測試**至少涵蓋 [02 I 節](02-features.md#i-好友可見範圍與安全)例子表的每一列（A、B、C、D、E 的關係），加上封鎖、解除好友、刪除、墓碑、草稿、只有自己。
 
@@ -311,7 +313,9 @@
 | `befriend_via_invite` | 已註冊、啟用中的人 | 已經有帳號的人打開邀請連結：token 有效時直接和邀請者成為好友（`via = 'invite'`）並通知邀請者；不用掉連結、不占名額；已經是好友或兩人之間有封鎖時什麼都不做 |
 | `set_invite_code`、`redeem_invite_code` | 只有後端（`accept-invite`） | iPhone 先安裝時用的 6 碼邀請碼：存雜湊、1 小時到期；來源（連線 IP 的雜湊）15 分鐘內錯 5 次暫停 15 分鐘。兌換成功時資料庫只存雜湊、還不出原本的 token，所以**換發一個新的 token**（舊連結同時失效、邀請碼用掉、期限不變）給手機接著註冊 |
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
-| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計 |
+| `submit_feedback` | 本人（啟用中） | 送出回報（`p_id`、`p_kind`、`p_message`、`p_screenshot_count`、`p_app_version`、`p_platform`、`p_installed`）。檢查類型、長度（1–1,000 字）與張數（0–3），截圖的檔案都已在 Storage 才建立；同一個人 24 小時內最多 10 則，超過回 `rate_limited`；同一個 `p_id` 重送算成功 |
+| `my_feedback` | 本人 | 「你的回報」頁：回傳自己那一則的類型、文字、送出時間、回覆；不是自己的回 `not_found` |
+| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計（總覽多回新的回饋則數）；回饋收件匣（`admin_list_feedback`：依狀態分頁，回暱稱、頭像與回饋的欄位，截圖的簽名網址由 `admin` 函式另外產生；`admin_resolve_feedback`：標成已處理、存回覆，有回覆時建立 `feedback_reply` 通知並推播，同一個交易寫 `admin_audit_logs`，`action` 是 `feedback.resolve`）讀得到使用者主動送出的回饋，這是 02 N 列出的例外 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |
 
 ## 六、Edge Functions
@@ -326,7 +330,7 @@
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
 | `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
-| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
+| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片；回報的截圖：標成已處理 30 天後刪掉並記下 `screenshots_deleted_at`，刪除的帳號一起刪）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
 

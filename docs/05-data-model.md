@@ -567,6 +567,7 @@ type NotificationType =
   | 'comment_reaction'                // 阿傑對你在紅燒肉的留言按了 ❤️（只進通知中心、不推播；和留言同一類開關）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
+  | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
   | 'adopted_your_cook';              // 阿美試了你的少糖，做出來了（階段三）
 
@@ -574,11 +575,12 @@ interface Notification {
   id: string;
   userId: string;                     // 收通知的人
   type: NotificationType;
-  actorIds: string[];                 // 最近的幾位，最多 3 位；合併時更新
+  actorIds: string[];                 // 最近的幾位，最多 3 位；合併時更新（feedback_reply 是空的）
   actorCount: number;                 // 合併了幾位不同的人
   itemCount: number;                  // 合併了幾則（留言）
   postId?: string;                    // 和哪一則動態有關（continued、adopted 是你被接著做的那一筆）
   targetCookId?: string;              // 點了去哪一筆紀錄：continued、adopted 是朋友新做的那一筆；其他類型沒有，照 postId 走
+  feedbackId?: string;                // 只有 feedback_reply：點了去「你的回報」頁
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;
@@ -842,14 +844,19 @@ interface AdminAuditLog {             // 只能新增，不能修改或刪除
   createdAt: Instant;
 }
 
-interface Feedback {                  // 回報問題／給建議（階段二）
-  id: string;
-  userId: string;
-  kind: 'bug' | 'idea' | 'other';
-  message: string;
-  attachedRef?: { type: string; id: string };
-  allowAdminView: boolean;            // 使用者同意管理員查看附上的那筆資料
-  status: 'new' | 'read' | 'done';
+interface Feedback {                  // 回報問題／給建議（階段二）；只經 submit_feedback 與 admin_* 讀寫
+  id: string;                         // 手機產生（UUID v7），截圖的路徑用它
+  userId: string;                     // 帳號刪除時連動刪除
+  kind: 'bug' | 'idea';               // 有問題／給建議
+  message: string;                    // 1–1,000 字
+  screenshotCount: number;            // 0–3；檔案在私有 bucket `feedback` 的 users/{userId}/{id}/{1..3}.webp
+  appVersion: string;
+  platform: 'ios' | 'android' | 'desktop';
+  installed: boolean;
+  status: 'new' | 'done';
+  reply?: string;                     // 標成已處理時管理員寫的一句話（最多 300 字）；有值才通知對方
+  handledAt?: Instant;                // 標成已處理的時間；截圖在這之後 30 天刪除
+  screenshotsDeletedAt?: Instant;     // 截圖已經刪掉（後台不再顯示）
   createdAt: Instant;
 }
 
