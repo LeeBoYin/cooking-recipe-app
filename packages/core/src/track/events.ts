@@ -99,6 +99,9 @@ export const TRACK_EVENTS = {
   // 邀請朋友：產生邀請連結；複製或用系統分享傳出邀請連結（channel：copy、share）
   'invite.created': {},
   'invite.shared': { channel: e(['copy', 'share']) },
+  // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
+  'invite_card.shown': { first: b },
+  'invite_card.closed': { action: e(['invite', 'dismiss']) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
