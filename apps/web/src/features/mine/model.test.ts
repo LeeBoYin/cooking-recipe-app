@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
-import { cookOrdinal, dayLabel, dishSubtitle, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
+import { cookOrdinal, dayLabel, dishSubtitle, findGroupByVersion, oneLiner, pickFeatured, groupByMonth, monthLabel } from './model.ts';
 
 const now = new Date(2026, 11, 2);
 const dish = (over: Partial<MyDish> = {}): MyDish => ({
@@ -29,7 +29,7 @@ describe('dayLabel', () => {
 });
 
 describe('dishSubtitle', () => {
-  it('只做過一次', () => expect(dishSubtitle(dish({ cook_count: 1 }), now)).toBe('第一次做'));
+  it('只做過一次', () => expect(dishSubtitle(dish({ cook_count: 1 }), now)).toBe('做過一次'));
   it('多個版本列出名字', () => {
     const versions = [
       { version_id: 'a', label: null, name: '紅燒肉', starred: true, cook_count: 2, branched: false },
@@ -61,5 +61,21 @@ describe('成長紀錄', () => {
   it('用版本找到同一道菜', () => {
     expect(findGroupByVersion([dish()], 'v1')?.group_key).toBe('g');
     expect(findGroupByVersion([dish()], 'nope')).toBeNull();
+  });
+});
+
+describe('monthLabel', () => {
+  it('今年只寫月份', () => expect(monthLabel('2026-03-01', new Date(2026, 11, 13))).toBe('3 月'));
+  it('往年加年份', () => expect(monthLabel('2025-11-01', new Date(2026, 11, 13))).toBe('2025 年 11 月'));
+});
+
+describe('groupByMonth', () => {
+  it('同月併成一段，順序不變', () => {
+    const days = ['2026-12-03', '2026-12-01', '2026-11-30', '2025-12-31'];
+    expect(groupByMonth(days, (d) => d).map((g) => [g.month, g.items.length])).toEqual([
+      ['2026-12', 2],
+      ['2026-11', 1],
+      ['2025-12', 1],
+    ]);
   });
 });

@@ -417,8 +417,13 @@ export async function listDraftCovers(cookIds: string[]): Promise<Record<string,
 
 export const PUBLISHED_PAGE_SIZE = 20;
 
-// 往下載入更多的游標：上一頁最後一筆的 published_at 與 id（同一個時間點的紀錄靠 id 分先後）
-export interface PublishedCursor {
+// 往下載入更多的游標：上一頁最後一筆的做的日期、published_at 與 id（同一天的照發佈時間，再靠 id 分先後）
+export interface PublishedCursor extends FriendCooksCursor {
+  cooked_on: string;
+}
+
+// 朋友的紀錄照發佈時間排
+export interface FriendCooksCursor {
   published_at: string;
   id: string;
 }
@@ -438,7 +443,7 @@ export interface PublishedCooksPage {
   next: PublishedCursor | null;
 }
 
-// 自己最近發佈的紀錄，新的在前（published_at 由新到舊）。不含草稿與已刪除的。
+// 一個人已發佈的紀錄，做的日期新的在前（照片牆要依月份分段）。不含草稿與已刪除的。
 export async function listPublishedCooks(userId: string, cursor?: PublishedCursor | null): Promise<PublishedCooksPage> {
   let query = supabase()
     .from('cooks')
@@ -447,12 +452,17 @@ export async function listPublishedCooks(userId: string, cursor?: PublishedCurso
     .eq('status', 'published')
     .is('deleted_at', null)
     .not('published_at', 'is', null)
+    .order('cooked_on', { ascending: false })
     .order('published_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(PUBLISHED_PAGE_SIZE + 1);
   if (cursor) {
     query = query.or(
-      `published_at.lt.${cursor.published_at},and(published_at.eq.${cursor.published_at},id.lt.${cursor.id})`,
+      [
+        `cooked_on.lt.${cursor.cooked_on}`,
+        `and(cooked_on.eq.${cursor.cooked_on},published_at.lt.${cursor.published_at})`,
+        `and(cooked_on.eq.${cursor.cooked_on},published_at.eq.${cursor.published_at},id.lt.${cursor.id})`,
+      ].join(','),
     );
   }
   const { data, error } = await query;
@@ -461,7 +471,9 @@ export async function listPublishedCooks(userId: string, cursor?: PublishedCurso
   const rows = data.slice(0, PUBLISHED_PAGE_SIZE);
   const last = rows[rows.length - 1];
   const next: PublishedCursor | null =
-    data.length > PUBLISHED_PAGE_SIZE && last?.published_at ? { published_at: last.published_at, id: last.id } : null;
+    data.length > PUBLISHED_PAGE_SIZE && last?.published_at
+      ? { cooked_on: last.cooked_on, published_at: last.published_at, id: last.id }
+      : null;
 
   const byCook = new Map<string, { thumb_path: string; feed_path: string }[]>();
   if (rows.length > 0) {
@@ -503,11 +515,11 @@ export interface FriendCook {
 
 export interface FriendCooksPage {
   items: FriendCook[];
-  next: PublishedCursor | null;
+  next: FriendCooksCursor | null;
 }
 
 // 別人的已發佈紀錄，新的在前。誰看得到全由資料庫（RLS）判斷，所以回來的就是看得到的
-export async function listFriendCooks(userId: string, cursor?: PublishedCursor | null): Promise<FriendCooksPage> {
+export async function listFriendCooks(userId: string, cursor?: FriendCooksCursor | null): Promise<FriendCooksPage> {
   let query = supabase()
     .from('cooks')
     .select('*')
@@ -528,7 +540,7 @@ export async function listFriendCooks(userId: string, cursor?: PublishedCursor |
 
   const rows = data.slice(0, PUBLISHED_PAGE_SIZE);
   const last = rows[rows.length - 1];
-  const next: PublishedCursor | null =
+  const next: FriendCooksCursor | null =
     data.length > PUBLISHED_PAGE_SIZE && last?.published_at ? { published_at: last.published_at, id: last.id } : null;
 
   const covers = await listDraftCovers(rows.map((r) => r.id));

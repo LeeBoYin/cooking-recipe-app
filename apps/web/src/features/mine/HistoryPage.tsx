@@ -170,14 +170,14 @@ function Featured({ entry, url }: { entry: VersionHistoryEntry; url: string | un
 // 自己的版本只有一筆時，時間軸最上面留下一筆的虛位，讓人看得出之後會一筆一筆往上排；「＋」就是「又做了一次」
 function NextSlot({ onAdd }: { onAdd: () => void }) {
   return (
-    <li className="relative flex gap-3 pb-4">
+    <li className="relative flex gap-3 pb-6">
       <span aria-hidden className="absolute top-3 bottom-0 left-[5px] border-l border-dashed border-line" />
       <span aria-hidden className="relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full border border-dashed border-ink-muted bg-bg" />
       <button
         type="button"
         aria-label={t('history.again')}
         onClick={onAdd}
-        className="grid size-[72px] shrink-0 place-items-center rounded-thumb border border-dashed border-line bg-transparent text-brand"
+        className="grid size-[104px] shrink-0 place-items-center rounded-thumb border border-dashed border-line bg-transparent text-brand"
       >
         <Icon name="plus" size={24} />
       </button>
@@ -189,14 +189,14 @@ function NextSlot({ onAdd }: { onAdd: () => void }) {
 // 時間軸的一筆：圓點（標星的是 brand）、縮圖、日期、一句話
 function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: boolean; url: string | undefined }) {
   return (
-    <li className="relative flex gap-3 pb-4">
+    <li className="relative flex gap-3 pb-6">
       {!last && <span aria-hidden className="absolute top-3 bottom-0 left-[5px] w-px bg-divider" />}
       <span aria-hidden className={`relative z-[1] mt-1.5 size-[11px] shrink-0 rounded-full ${entry.is_starred ? 'bg-brand' : 'bg-line'}`} />
       <Link to={`/cook/${entry.cook_id}`} className="flex min-w-0 flex-1 gap-3 text-ink no-underline">
-        <span className="size-[72px] shrink-0 overflow-hidden rounded-thumb bg-surface">
+        <span className="size-[104px] shrink-0 overflow-hidden rounded-thumb bg-surface">
           {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="flex items-center gap-1 text-caption text-ink-muted">
             {dayLabel(entry.cooked_on)}
             {entry.is_starred && <Icon name="star" size={14} className="fill-current text-brand-text" />}
@@ -206,7 +206,7 @@ function TimelineItem({ entry, last, url }: { entry: VersionHistoryEntry; last: 
           )}
           <span className="line-clamp-2 text-list">{oneLiner(entry)}</span>
           {entry.diff && entry.diff.labels.length > 0 && (
-            <span className="mt-0.5 flex flex-wrap gap-1">
+            <span className="flex flex-wrap gap-1">
               {entry.diff.labels.slice(0, MAX_DIFF_LABELS).map((label, i) => (
                 <Tag key={`${i}-${label}`} kind="method">{label}</Tag>
               ))}

@@ -716,6 +716,7 @@ export function RecordPage() {
       ) : (
         <WriteStage
           photos={photos.items}
+          statusOf={photos.statusOf}
           title={title}
           onTitle={setTitle}
           subtitle={subtitle}

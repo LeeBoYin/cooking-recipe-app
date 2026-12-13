@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { Icon } from '../shell/Icon.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
@@ -20,15 +21,15 @@ import { DateRow } from './DateRow.tsx';
 import { DishCard } from './DishCard.tsx';
 import type { DishLink } from './model.ts';
 import { SourcesBlock } from './SourcesBlock.tsx';
-import type { PhotoItem } from './usePhotos.ts';
+import { ThumbStatus } from './PhotoStatusMark.tsx';
+import type { PhotoItem, PhotoStatus } from './usePhotos.ts';
 
 export type SaveStatus = 'saving' | 'saved' | 'failed' | 'idle';
-
-const THUMB_ROW_MAX = 3;
 
 // 5b 寫內容（17 第四節）
 export function WriteStage(props: {
   photos: PhotoItem[];
+  statusOf: (item: PhotoItem) => PhotoStatus;
   title: string;
   onTitle: (v: string) => void;
   subtitle: string;
@@ -77,8 +78,6 @@ export function WriteStage(props: {
   const bodyMax = useTextLimit('body');
   const bodyId = useId();
   const [menu, setMenu] = useState<'more' | 'delete' | null>(null);
-  const shown = props.photos.length > THUMB_ROW_MAX ? props.photos.slice(0, THUMB_ROW_MAX - 1) : props.photos;
-  const more = props.photos.length - shown.length;
 
   return (
     <section className="pb-28">
@@ -131,21 +130,29 @@ export function WriteStage(props: {
         />
       )}
 
-      <button
-        type="button"
-        onClick={props.onEditPhotos}
-        aria-label={t('record.write.edit')}
-        className="mb-4 flex gap-2 border-0 bg-transparent p-0"
-      >
-        {shown.map((p) => (
-          <img key={p.id} src={p.src} alt="" className="size-[84px] rounded-thumb bg-surface object-cover" />
+      {/* 全部照片橫向捲動；點一張或最後一格「編輯」回到整理照片（17 畫面 5b） */}
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {props.photos.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={props.onEditPhotos}
+            aria-label={t('record.write.editPhoto', { index: i + 1 })}
+            className="relative size-[84px] shrink-0 overflow-hidden rounded-thumb border-0 bg-surface p-0"
+          >
+            <img src={p.src} alt="" className="size-full object-cover" />
+            <ThumbStatus status={props.statusOf(p)} />
+          </button>
         ))}
-        {more > 0 && (
-          <span className="flex size-[84px] items-center justify-center rounded-thumb bg-surface-2 text-caption font-bold text-ink">
-            {t('record.write.editMore', { count: more })}
-          </span>
-        )}
-      </button>
+        <button
+          type="button"
+          onClick={props.onEditPhotos}
+          className="flex size-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-thumb border-0 bg-surface-2 text-caption font-bold text-ink"
+        >
+          <Icon name="edit" size={20} />
+          {t('record.write.edit')}
+        </button>
+      </div>
 
       <div className="flex flex-col gap-4">
         {/* 菜名與副標題合成一塊：上下兩行、中間一條 divider，不放標籤（17 第四節 5b） */}

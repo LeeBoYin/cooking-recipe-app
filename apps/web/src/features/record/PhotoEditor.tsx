@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../i18n/index.ts';
+import { Spinner } from '../../ui/Spinner.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { MAX_PHOTOS } from './model.ts';
 import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
 import { openPhotoPicker } from './pickPhotos.ts';
+import { COVER_FADE, statusText, ThumbStatus } from './PhotoStatusMark.tsx';
 import type { PhotoItem, PhotoStatus } from './usePhotos.ts';
 
 const LONG_PRESS_MS = 350;
@@ -124,6 +126,7 @@ export function PhotoEditor({
       <Thumbs
         items={items}
         currentId={safeId}
+        statusOf={statusOf}
         onSelect={goTo}
         onRemove={onRemove}
         onDragStart={setCurrentId}
@@ -141,18 +144,20 @@ export function PhotoEditor({
 }
 
 function Overlay({ status, onRetry }: { status: PhotoStatus; onRetry: () => void }) {
-  if (status === 'ready') return null;
   return (
-    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-scrim px-3 py-1.5 text-caption text-white">
+    <div className={`flex flex-col items-center justify-center gap-2 text-caption ${COVER_FADE} ${status === 'ready' ? 'invisible opacity-0' : ''}`}>
       {status === 'failed' ? (
         <>
-          <span>{t('record.photos.failed')}</span>
-          <button type="button" onClick={onRetry} className="min-h-8 border-0 bg-transparent font-bold text-white underline">
+          <span>{statusText(status)}</span>
+          <button type="button" onClick={onRetry} className="min-h-11 border-0 bg-transparent font-bold text-white underline">
             {t('record.photos.retry')}
           </button>
         </>
-      ) : (
-        <span>{status === 'processing' ? t('record.photos.processing') : t('record.photos.uploading')}</span>
+      ) : status !== 'ready' && (
+        <>
+          <Spinner className="size-10 border-[3px]" />
+          <span>{statusText(status)}</span>
+        </>
       )}
     </div>
   );
@@ -163,6 +168,7 @@ type Drag = { id: string; from: number; to: number; dx: number; settling: boolea
 function Thumbs({
   items,
   currentId,
+  statusOf,
   onSelect,
   onRemove,
   onDragStart,
@@ -172,6 +178,7 @@ function Thumbs({
 }: {
   items: PhotoItem[];
   currentId: string | null;
+  statusOf: (item: PhotoItem) => PhotoStatus;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
   onDragStart: (id: string) => void;
@@ -334,6 +341,7 @@ function Thumbs({
               className={`relative size-full overflow-hidden rounded-thumb border-0 bg-surface p-0 [-webkit-touch-callout:none] ${item.id === currentId ? "after:pointer-events-none after:absolute after:inset-0 after:rounded-thumb after:border-[3px] after:border-solid after:border-brand after:content-['']" : ''}`}
             >
               <img src={item.src} alt="" draggable={false} className="size-full object-cover" />
+              <ThumbStatus status={statusOf(item)} />
             </button>
             <button
               type="button"
