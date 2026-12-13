@@ -506,6 +506,7 @@ interface FriendPreference {          // 單方面的設定，對方看不到
   userId: string;
   friendId: string;
   muteFeed: boolean;                  // 不看動態：仍是好友，只是不出現在我的動態
+  muteLookInvites: boolean;           // 不收他的「請你來看」：他發佈時勾了我也不通知；預設 false
 }
 
 interface Block {
@@ -560,6 +561,20 @@ interface FriendRequestWaiting {      // 已經沒有真的在等，但送的人
 - `FriendRequestWaiting` 和 `FriendRequestDecline` 分開：前者只管送的人看到什麼，任何來源的邀請被刪除都寫；後者管能不能再送，只有直接送的邀請被刪除才寫。
 - 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（**至少 2 位共同好友**），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
 
+### CookLookInvite — 請朋友來看（階段二）
+
+```ts
+interface CookLookInvite {            // 發佈時私下請朋友來看（02 K〈請朋友來看〉）
+  cookId: string;                     // 連動刪除
+  inviteeId: string;                  // 被請的好友；帳號刪除時連動刪除
+  createdAt: Instant;
+  notifiedAt?: Instant;               // 發佈時有送出通知才有值；沒送（不是好友、封鎖、看不到、對方關了）就是空的
+}
+```
+
+- 主鍵 `(cookId, inviteeId)`。草稿時跟著 `save_cook` 存完整的清單，發佈後不能改。
+- 請的人讀得到自己紀錄的；被請的人只讀得到 `notifiedAt` 有值、而且是自己的那幾列（動態卡片的「請你來看」用）。其他人都讀不到。
+
 ### Notification — 通知（階段二）
 
 ```ts
@@ -572,6 +587,7 @@ type NotificationType =
   | 'comment_reaction'                // 阿傑對你在紅燒肉的留言按了 ❤️（只進通知中心、不推播；和留言同一類開關）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
+  | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
   | 'adopted_your_cook';              // 阿美試了你的少糖，做出來了（階段三）
