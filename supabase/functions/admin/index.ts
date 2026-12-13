@@ -61,6 +61,8 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_get_overview', {});
     case 'get_product_metrics':
       return await rpc('admin_get_product_metrics', {});
+    case 'get_gates':
+      return await rpc('admin_get_gates', {});
     case 'list_unmatched_dishes':
       return await rpc('admin_list_unmatched_dishes', { p_status: req.status });
     case 'review_dish_name':

@@ -1,8 +1,9 @@
-// 產品數據（02 N、14 第四節）：每月匯總，最近 12 個月。全站總數一律顯示；分組（依平台）人數少於 5 人不產生。
+// 產品數據（02 N、14 第四節）：最上面是開工的門檻（18 第三節，現算）；下面是每月匯總，最近 12 個月。全站總數一律顯示；分組（依平台）人數少於 5 人不產生。
 // 一律只有匯總，沒有查單一使用者的功能。
 import { useQuery } from '@tanstack/react-query';
 import { adminApi, type MetricRow } from '../../data/admin.ts';
-import { formatNumber, t, tOr } from '../../i18n/index.ts';
+import { formatDate, formatNumber, t, tOr } from '../../i18n/index.ts';
+import { evaluateGates, type Gate, type GateItem } from './gates.ts';
 import { Card, ErrorText } from './ui.tsx';
 
 const SITE_METRICS = [
@@ -66,6 +67,84 @@ function cell(month: string, metric: string, segment: string): string {
   return row ? fmt(metric, row.value) : '—';
 }
 
+function GateRow({ item, weekStarts }: { item: GateItem; weekStarts: readonly string[] }) {
+  return (
+    <tr className="border-t border-divider align-top">
+      <th scope="row" className="p-2 pl-0 text-left font-normal">{t(`admin.gates.item.${item.id}`)}</th>
+      <td className="p-2 text-right">
+        {item.id === 'weekly' ? (
+          item.values.map((v, i) => (
+            <div key={weekStarts[i]} className="whitespace-nowrap">
+              <span className="text-ink-muted">{t('admin.gates.weekFrom', { date: formatDate(weekStarts[i] ?? '', { month: 'numeric', day: 'numeric', timeZone: 'UTC' }) })}</span>{' '}
+              {formatNumber(v)}
+            </div>
+          ))
+        ) : item.id === 'activeOrTotal' ? (
+          <>
+            <div className="whitespace-nowrap">{t('admin.gates.people', { n: formatNumber(item.values[0] ?? 0) })}</div>
+            <div className="whitespace-nowrap">{t('admin.gates.cooks', { n: formatNumber(item.values[1] ?? 0) })}</div>
+          </>
+        ) : (
+          formatNumber(item.values[0] ?? 0)
+        )}
+      </td>
+      <td className="p-2 text-right whitespace-nowrap">{item.thresholds.map((n) => formatNumber(n)).join(' / ')}</td>
+      <td className={`p-2 pr-0 text-right whitespace-nowrap ${item.met ? 'font-bold' : 'text-ink-muted'}`}>
+        {t(item.met ? 'admin.gates.met' : 'admin.gates.notMet')}
+      </td>
+    </tr>
+  );
+}
+
+function GateTable({ gate, weekStarts }: { gate: Gate; weekStarts: readonly string[] }) {
+  return (
+    <div>
+      <h3 className="m-0 mb-1 text-body font-bold">{t(`admin.gates.name.${gate.id}`)}</h3>
+      <p className="m-0 mb-2 text-small text-ink-muted">
+        {t(`admin.gates.rule.${gate.id}`, { met: gate.metCount, total: gate.items.length })}
+        {gate.met && ` ${t('admin.gates.ready')}`}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-caption">
+          <thead>
+            <tr>
+              <th scope="col" className="p-2 pl-0 text-left font-bold">{t('admin.gates.col.item')}</th>
+              <th scope="col" className="p-2 text-right font-bold">{t('admin.gates.col.now')}</th>
+              <th scope="col" className="p-2 text-right font-bold whitespace-nowrap">{t('admin.gates.col.threshold')}</th>
+              <th scope="col" className="p-2 pr-0 text-right font-bold whitespace-nowrap">{t('admin.gates.col.met')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {gate.items.map((i) => (
+              <GateRow key={i.id} item={i} weekStarts={weekStarts} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function GatesCard() {
+  const q = useQuery({ queryKey: ['admin', 'gates'], queryFn: () => adminApi.gates(), retry: false });
+  return (
+    <Card title={t('admin.gates.title')}>
+      <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.gates.hint')}</p>
+      {q.isError ? (
+        <ErrorText error={q.error} />
+      ) : q.isPending ? (
+        <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {evaluateGates(q.data).map((g) => (
+            <GateTable key={g.id} gate={g} weekStarts={q.data.weekly_cooks.map((w) => w.starts_on)} />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function MetricsPage() {
   const q = useQuery({ queryKey: ['admin', 'metrics'], queryFn: () => adminApi.productMetrics(), retry: false });
   const data = q.data ?? [];
@@ -84,6 +163,7 @@ export function MetricsPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <GatesCard />
       <Card title={t('admin.metrics.title')}>
         <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.metrics.hint')}</p>
         {q.isError ? (

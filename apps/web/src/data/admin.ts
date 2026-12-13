@@ -138,6 +138,17 @@ export interface MetricRow {
   sample_size: number;
 }
 
+// 18 第三節的門檻目前的次數（全站，現算）
+export interface AdminGates {
+  active_users: number; // 最近 28 天發過紀錄的人
+  weekly_cooks: ReadonlyArray<{ starts_on: string; cooks: number }>; // 由舊到新的四段，每段 7 天
+  total_cooks: number;
+  dishes_by_2: number;
+  dishes_by_3: number;
+  continue_cooks: number;
+  second_gen_chains: number;
+}
+
 export type InviteState = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 export interface AdminInvite {
@@ -341,6 +352,7 @@ export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
+  gates: () => adminCall<AdminGates>({ action: 'get_gates' }),
   unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
   reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),
   aiMatchedDishes: () => adminCall<AiMatchedDish[]>({ action: 'list_ai_matched_dishes' }),
