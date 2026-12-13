@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+import { t } from '../src/i18n/index.ts';
+import { befriend, createUser, publishCook } from './db.ts';
+import { loginToApp, pickPhoto } from './ui.ts';
+
+test('接著做：在朋友的紀錄按「我做了」，朋友收到通知', async ({ page, browser }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const source = publishCook(mei, '紅燒肉');
+
+  await loginToApp(page, an);
+  await page.goto(`/cook/${source}`);
+  await page.getByRole('button', { name: t('cook.friend.cooked') }).click();
+  await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await expect(page.getByLabel(t('record.write.dishName'))).toHaveValue('紅燒肉');
+  // 出處自動接上朋友那一筆
+  await expect(page.getByText(t('record.sources.continueOf', { name: mei.name, dish: '紅燒肉' }))).toBeVisible();
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible();
+
+  // 朋友用另一支手機看
+  const theirs = await (await browser.newContext()).newPage();
+  await loginToApp(theirs, mei);
+  await theirs.goto('/notifications');
+  await expect(theirs.getByText(t('notifications.continued_your_cook', { who: an.name, dish: '紅燒肉' }))).toBeVisible();
+  await theirs.context().close();
+});

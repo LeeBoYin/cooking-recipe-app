@@ -60,6 +60,8 @@ function OnboardingGate() {
 // 從同一份路由表比對，新增內頁時不用另外維護清單。
 const signedInRoutes = (
   <>
+    {/* 在 /login 用密碼登入（開發與測試站）或打開舊的書籤：回首頁 */}
+    <Route path="login" element={<Navigate to="/" replace />} />
     {/* 後台自己確認管理員與兩步驟驗證，不走新手引導 */}
     <Route path="admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
     {/* 編輯個人資料：新手引導 ⑤ 也會進來，所以放在引導的關卡外面 */}

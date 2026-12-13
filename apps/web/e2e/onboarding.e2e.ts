@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+import { t } from '../src/i18n/index.ts';
+import { createUser, invite, publishCook } from './db.ts';
+import { login, tab } from './ui.ts';
+
+test('新朋友：看邀請者的紀錄、收進想做、走完引導', async ({ page }) => {
+  const inviter = createUser('阿美');
+  const newcomer = createUser('小新', { onboarded: false });
+  invite(inviter, newcomer);
+  publishCook(inviter, '紅燒肉', { body: '小火燉九十分鐘' });
+
+  await login(page, newcomer);
+  await expect(page.getByRole('heading', { name: t('onboarding.inviter.title', { name: inviter.name }) })).toBeVisible();
+  await page.getByRole('button', { name: '紅燒肉' }).click();
+  await page.getByRole('button', { name: t('onboarding.inviter.wish'), exact: true }).click();
+  await expect(page.getByRole('button', { name: t('onboarding.inviter.wished') })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: t('onboarding.inviter.next') }).click();
+
+  // 「加到主畫面」在這個瀏覽器用不到，直接到收尾
+  await page.getByRole('button', { name: t('onboarding.done.start') }).click();
+  await expect(tab(page, t('tab.feed'))).toBeVisible();
+
+  // 走完的狀態有存起來，重新整理不會再走一次
+  await page.reload();
+  await expect(tab(page, t('tab.wish'))).toBeVisible();
+  await tab(page, t('tab.wish')).click();
+  await expect(page.getByText('紅燒肉').first()).toBeVisible();
+});

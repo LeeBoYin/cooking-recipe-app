@@ -1,0 +1,86 @@
+// 測試資料：直接在本機資料庫建假帳號、好友與朋友的紀錄。每次都是新的帳號，不清資料庫、可以重跑。
+// 要以某個人的身分做的事（發紀錄、封鎖）走和 App 一樣的資料庫函式，一樣經過權限檢查。
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { newId } from '@zhusha/core';
+import { backend } from './env.ts';
+
+export const PASSWORD = 'zhusha-e2e-only';
+
+export type User = { id: string; email: string; name: string };
+
+const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
+
+function sql(statements: string): string {
+  return execFileSync(
+    'docker',
+    ['exec', '-i', backend().dbContainer, 'psql', '-U', 'postgres', '-At', '-q', '-v', 'ON_ERROR_STOP=1'],
+    { input: statements, encoding: 'utf8' },
+  ).trim();
+}
+
+function asUser(user: User, body: string): string {
+  const claims = JSON.stringify({ sub: user.id, role: 'authenticated' });
+  return sql(`begin;
+select set_config('request.jwt.claims', ${q(claims)}, true);
+set local role authenticated;
+${body}
+commit;`);
+}
+
+/** 建一個可以用 email＋密碼登入的帳號；onboarded: false 的人登入後會先走新手引導 */
+export function createUser(displayName: string, { onboarded = true } = {}): User {
+  const id = newId();
+  // 名字加尾碼：同時在跑的測試不會看到一樣的名字
+  const tag = randomBytes(3).toString('hex');
+  const user = { id, email: `e2e-${tag}@zhusha.test`, name: `${displayName}${tag}` };
+  sql(`
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change)
+values ('00000000-0000-0000-0000-000000000000', ${q(id)}, 'authenticated', 'authenticated', ${q(user.email)},
+  extensions.crypt(${q(PASSWORD)}, extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+values (gen_random_uuid(), ${q(id)}, ${q(id)}, 'email',
+  ${q(JSON.stringify({ sub: id, email: user.email, email_verified: true }))}, now(), now(), now());
+select public.setup_new_user(${q(id)}, ${q(user.name)});
+${onboarded ? `update public.user_settings set onboarding_completed_at = now() where user_id = ${q(id)};` : ''}
+`);
+  return user;
+}
+
+/** inviter 邀請了 other，兩個人成為好友（和邀請連結註冊後的結果一樣） */
+export function befriend(inviter: User, other: User) {
+  sql(`insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
+values (least(${q(inviter.id)}::uuid, ${q(other.id)}::uuid), greatest(${q(inviter.id)}::uuid, ${q(other.id)}::uuid),
+  'accepted', ${q(inviter.id)}, 'invite', now());`);
+}
+
+/** other 是拿 inviter 的邀請連結加入的：成為好友，引導裡看得到邀請者的紀錄 */
+export function invite(inviter: User, other: User) {
+  const inviteId = newId();
+  sql(`insert into public.invites (id, invited_by, status, accepted_at, accepted_user_id, accepted_via)
+values (${q(inviteId)}, ${q(inviter.id)}, 'accepted', now(), ${q(other.id)}, 'google');
+update public.user_profiles set invite_id = ${q(inviteId)} where user_id = ${q(other.id)};`);
+  befriend(inviter, other);
+}
+
+/** 以 user 的身分發一筆紀錄（沒有照片檔：畫面上是佔位的底色） */
+export function publishCook(user: User, title: string, { visibility = 'friends', body = '' } = {}): string {
+  const cookId = newId();
+  const fields = { title, subtitle: null, body, cooked_on: new Date().toISOString().slice(0, 10), visibility };
+  const photo = { id: newId(), width: 800, height: 600, caption: null, taken_at: null };
+  const version = { id: newId(), new: true };
+  // 照片檔要先在 Storage 裡才能發佈：只建一筆檔案的資料列就夠了
+  sql(`insert into storage.objects (bucket_id, name, owner_id)
+select 'photos', 'users/${user.id}/${photo.id}' || s || '.webp', ${q(user.id)} from unnest(array['', '_feed', '_thumb']) s;`);
+  asUser(user, `select public.save_cook(${q(cookId)}::uuid, null, ${q(JSON.stringify(fields))}::jsonb,
+  ${q(JSON.stringify(version))}::jsonb, ${q(JSON.stringify([photo]))}::jsonb) is not null;
+select public.publish_cook(${q(cookId)}::uuid) is not null;`);
+  return cookId;
+}
+
+export function block(blocker: User, blocked: User) {
+  asUser(blocker, `select public.block_user(${q(blocked.id)}::uuid) is not null;`);
+}
