@@ -129,10 +129,10 @@ export function InviteSkeleton() {
 }
 
 // 一筆紀錄頁：滿版的方形照片、菜名、兩行文字。頂端的返回列由呼叫的地方自己放
-export function CookSkeleton() {
+export function CookSkeleton({ photo = true }: { photo?: boolean }) {
   return (
     <Busy className="flex flex-col gap-3">
-      <Block className="-mx-4 aspect-square" />
+      {photo && <Block className="-mx-4 aspect-square" />}
       <Block className="h-6 w-2/5 rounded-tag" />
       <Block className="h-4 w-full rounded-tag" />
       <Block className="h-4 w-3/5 rounded-tag" />

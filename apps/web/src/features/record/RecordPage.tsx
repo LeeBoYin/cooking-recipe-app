@@ -4,7 +4,7 @@ import { newId, normalizeTerm } from '@zhusha/core';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   CookError,
-  deleteCook,
+  discardDraft,
   getCook,
   getCookPhotos,
   getCookSources,
@@ -27,6 +27,8 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
+import { draftStale, sameDraft, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
+import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
 import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
 import { MyDishSheet } from './MyDishSheet.tsx';
@@ -101,6 +103,9 @@ export function RecordPage() {
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
+  // 別台裝置發佈、改過或丟掉了這份草稿：之後一律不存、不刪
+  const staleRef = useRef<DraftStale | null>(null);
+  const [staleAsk, setStaleAsk] = useState<DraftStale | null>(null);
 
   const photos = usePhotos(cookId, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
@@ -108,6 +113,12 @@ export function RecordPage() {
   );
 
   const updatedAt = useRef<string | null>(null);
+  // 剛讀回來的草稿在伺服器上的樣子：什麼都沒改就不重存
+  const baseline = useRef<ServerDraft | null>(null);
+  // 送出去但沒收到回應的存檔：伺服器上可能就是其中一份
+  const unconfirmed = useRef<DraftPayload[]>([]);
+  // 發佈送出去了、沒收到回應：伺服器上可能已經是自己發佈的
+  const publishUnconfirmed = useRef(false);
   const loadedVersionId = useRef<string | null>(null);
   const newVersionId = useRef(newId());
   const started = useRef(false);
@@ -174,6 +185,7 @@ export function RecordPage() {
         const [rows, srcs, usedRows] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId)]);
         await photos.load(rows);
         resumedRef.current = true;
+        baseline.current = { cook, photos: rows, sources: srcs };
         serverWish.current = cook.wish_id;
         serverNotSame.current = cook.not_same_dish_key;
         loadedTitle.current = cook.title;
@@ -287,7 +299,7 @@ export function RecordPage() {
   // ── 草稿自動存 ──
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
-  const payload = {
+  const payload: DraftPayload = {
     fields: { title, subtitle, body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
     wishId,
     notSameKey,
@@ -310,9 +322,60 @@ export function RecordPage() {
 
   const hasContent = payload.photos.length > 0 || title.trim() !== '' || subtitle.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0 || continueId !== null;
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  // 別台裝置動過這份草稿了：停止自動存，跳出說明；已經離開畫面時（背景存檔才發現）改用提示
+  const markStale = useCallback((kind: DraftStale) => {
+    staleRef.current = kind;
+    if (kind !== 'changed') closed.current = true;
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    setSaveStatus('failed');
+    setLeaveAsk(false);
+    setSheet(null);
+    setStaleAsk(kind);
+    if (!alive.current) toast(t(`record.stale.${kind}.title`));
+  }, [toast]);
+
+  // 丟棄、發佈、離開前先和伺服器比一次。true 是可以繼續；讀不到（沒網路）也讓它繼續，資料庫還會再擋一次
+  const checkServer = useCallback(async (): Promise<boolean> => {
+    if (staleRef.current) {
+      setStaleAsk(staleRef.current);
+      return false;
+    }
+    try {
+      const cook = await getCook(cookId);
+      const stale = draftStale(cook, updatedAt.current);
+      if (!stale) return true;
+      // updated_at 不同，但內容是自己送出去、沒收到回應的那一份：接著用
+      if (stale === 'changed' && cook && unconfirmed.current.length > 0) {
+        const [photoRows, srcs] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId)]);
+        if (unconfirmed.current.some((p) => sameDraft({ cook, photos: photoRows, sources: srcs }, p))) {
+          updatedAt.current = cook.updated_at;
+          unconfirmed.current = [];
+          return true;
+        }
+      }
+      markStale(stale);
+      return false;
+    } catch {
+      return true;
+    }
+  }, [cookId, markStale]);
+
   const runSave = useCallback(async (): Promise<boolean> => {
     const { payload: p, signature: sig } = latest.current;
+    if (staleRef.current) return false;
     if (closed.current || !p.version || sig === savedSignature.current) return true;
+    if (baseline.current && sameDraft(baseline.current, p)) {
+      savedSignature.current = sig;
+      setSaveStatus('saved');
+      return true;
+    }
     setSaveStatus('saving');
     const attempt = () =>
       saveCook({ id: cookId, expectedUpdatedAt: updatedAt.current, fields: { ...p.fields, ...(p.wishId !== serverWish.current ? { wish_id: p.wishId } : {}), ...(p.notSameKey !== serverNotSame.current ? { not_same_dish_key: p.notSameKey } : {}) }, version: p.version, photos: p.photos, sources: p.sources });
@@ -322,11 +385,13 @@ export function RecordPage() {
         cook = await attempt();
       } catch (e) {
         if (!(e instanceof CookError && e.code === 'cook_conflict')) throw e;
-        // 別的地方也改了這份草稿：以這裡為準，拿最新的時間再存一次
-        updatedAt.current = (await getCook(cookId))?.updated_at ?? null;
+        // 不蓋掉別台的改動；只有自己上次送到、沒收到回應的那一份可以接著存
+        if (!(await checkServer())) return false;
         cook = await attempt();
       }
       updatedAt.current = cook.updated_at;
+      baseline.current = null;
+      unconfirmed.current = [];
       void photos.settle(p.photos.map((x) => x.id));
       if (!created.current) track('cook.draft_saved');
       created.current = true;
@@ -338,6 +403,15 @@ export function RecordPage() {
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       return true;
     } catch (e) {
+      if (e instanceof CookError && e.code === 'cook_not_draft') {
+        markStale('published');
+        return false;
+      }
+      if (e instanceof CookError && e.code === 'cook_not_found' && updatedAt.current !== null) {
+        markStale('gone');
+        return false;
+      }
+      if (e instanceof CookError && e.code === 'unknown') unconfirmed.current.push(p);
       if (e instanceof CookError && e.code === 'wish_not_found' && p.wishId !== serverWish.current) {
         // 那筆想做已經不在了：不記它，照常存草稿
         const next = { ...p, wishId: null };
@@ -361,7 +435,7 @@ export function RecordPage() {
       setSaveStatus('failed');
       return false;
     }
-  }, [cookId, queryClient, photos.settle]);
+  }, [cookId, queryClient, photos.settle, checkServer, markStale]);
 
   const saveNow = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -396,10 +470,17 @@ export function RecordPage() {
     setPublishing(true);
     try {
       const saved = await saveNow();
+      if (staleRef.current) {
+        setStaleAsk(staleRef.current);
+        return;
+      }
       if (!saved || !updatedAt.current) {
         toast(t('record.write.saveFailed'));
         return;
       }
+      // 沒東西要存時 saveNow 不會碰伺服器，而發佈已經發佈的紀錄會回成功。
+      // 上一次發佈沒收到回應的不比：可能就是自己發佈的，直接重送（publish_cook 可以重送）
+      if (!publishUnconfirmed.current && !(await checkServer())) return;
       await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
       photos.forget();
@@ -424,6 +505,7 @@ export function RecordPage() {
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       setCelebrating(true);
     } catch (e) {
+      publishUnconfirmed.current = e instanceof CookError && e.code === 'unknown';
       if (e instanceof CookError && e.code === 'text_too_long') {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else if (e instanceof CookError && e.code === 'cook_incomplete') {
@@ -431,7 +513,9 @@ export function RecordPage() {
       } else if (e instanceof CookError && e.code === 'photo_file_missing') {
         toast(t('record.photos.waiting'));
       } else if (e instanceof CookError && e.code === 'cook_conflict') {
-        toast(t('record.write.conflict'));
+        if (await checkServer()) toast(t('record.write.publishFailed'));
+      } else if (e instanceof CookError && e.code === 'cook_not_found') {
+        markStale('gone');
       } else if (e instanceof CookError && e.code === 'source_invalid') {
         toast(sourceInvalidMessage(e));
       } else {
@@ -476,24 +560,44 @@ export function RecordPage() {
   const anyContent = hasContent || photos.items.length > 0;
   const savedToast = () => toast(t('record.draft.saved'));
 
-  // 沒存的草稿整筆刪掉（草稿本來就是真的刪除），再離開
-  const discardAndLeave = async (depth: 1 | 2 = 1) => {
+  // 伺服器上有沒有這份草稿（存成功過，或送出去了沒收到回應）
+  const onServer = () => updatedAt.current !== null || unconfirmed.current.length > 0;
+
+  const discardOnServer = async () => {
+    try {
+      await discardDraft(cookId, updatedAt.current);
+    } catch (e) {
+      if (e instanceof CookError && e.code === 'cook_not_found') return; // 別台已經丟掉了
+      if (!(e instanceof CookError && e.code === 'cook_conflict' && (await checkServer()))) throw e;
+      await discardDraft(cookId, updatedAt.current);
+    }
+  };
+
+  // 沒存的草稿整筆刪掉（草稿本來就是真的刪除），再離開。回傳 true：別台動過了，刪除的確認框要收起來
+  const discardAndLeave = async (depth: 1 | 2 = 1): Promise<boolean> => {
     setLeaving(true);
     window.clearTimeout(timer.current);
     timer.current = undefined;
     try {
       await chain.current;
+      if (staleRef.current) {
+        setStaleAsk(staleRef.current);
+        setLeaving(false);
+        return true;
+      }
       closed.current = true;
-      if (created.current) await deleteCook(cookId);
+      if (onServer()) await discardOnServer();
       photos.forget();
       track('cook.abandon', { step: 'photos' });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       exit(depth);
-    } catch {
-      closed.current = false;
+    } catch (e) {
+      closed.current = staleRef.current === 'published' || staleRef.current === 'gone';
       setLeaving(false);
-      toast(t('record.leave.discardFailed'));
+      if (e instanceof CookError && e.code === 'cook_not_draft') markStale('published');
+      else if (!staleRef.current) toast(t('record.leave.discardFailed'));
     }
+    return staleRef.current !== null;
   };
 
   // 存好再離開：還沒存完的先存。還在傳的照片繼續在背景傳，下次打開草稿時掛上去
@@ -502,9 +606,11 @@ export function RecordPage() {
     try {
       const saved = await saveNow();
       if (!saved) {
-        toast(t(allUploaded ? 'record.write.saveFailed' : 'record.photos.waiting'));
+        if (staleRef.current) setStaleAsk(staleRef.current);
+        else toast(t(allUploaded ? 'record.write.saveFailed' : 'record.photos.waiting'));
         return;
       }
+      if (!(await checkServer())) return;
       setLeaveAsk(false);
       exit(depth);
       savedToast();
@@ -513,14 +619,27 @@ export function RecordPage() {
     }
   };
 
+  // 已經存好的草稿直接離開：走之前把沒存的存掉、和伺服器比一次
+  const checkingLeave = useRef(false);
+  const leaveSaved = async () => {
+    if (checkingLeave.current) return;
+    checkingLeave.current = true;
+    try {
+      await saveNow();
+      if (!(await checkServer())) return;
+      exit(1);
+      savedToast();
+    } finally {
+      checkingLeave.current = false;
+    }
+  };
+
   // 第一步的「‹」
   const backFromFirst = () => {
     const action = leaveFirstStep({ isNewDraft: isNewDraft.current, hasContent: anyContent });
     if (action === 'ask') setLeaveAsk(true);
-    else if (action === 'leave_saved') {
-      exit(1);
-      savedToast();
-    } else if (created.current) void discardAndLeave();
+    else if (action === 'leave_saved') void leaveSaved();
+    else if (onServer()) void discardAndLeave();
     else {
       photos.forget();
       exit(1);
@@ -548,6 +667,19 @@ export function RecordPage() {
     />
   );
 
+  // 別台裝置動過了：安全離開（不刪、不覆蓋），或重新載入看新的內容
+  const leaveStale = () => {
+    if (staleRef.current !== 'changed') photos.forget();
+    closed.current = true;
+    for (const key of [['drafts'], ['cook', cookId], ['cook-photos', cookId], ['my-dishes'], ['published-cooks']]) {
+      void queryClient.invalidateQueries({ queryKey: key });
+    }
+    exit(stage === 'write' ? 2 : 1);
+  };
+  const staleDialog = staleAsk && (
+    <StaleDraftDialog kind={staleAsk} onLeave={leaveStale} onClose={() => setStaleAsk(null)} />
+  );
+
   if (loadFailed) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('record.loadFailed')}</p>;
   if (celebrating) return <Celebrate onDone={() => void navigate('/', { replace: true })} />;
   if (!checked) return null;
@@ -556,12 +688,14 @@ export function RecordPage() {
     return <>
       <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
       {leaveDialog}
+      {staleDialog}
     </>;
   }
   if (photos.items.length === 0) {
     return <>
       <EmptyPick menu={firstStepMenu} onBack={backFromFirst} onPick={() => openPhotoPicker((f) => photos.add(f))} />
       {leaveDialog}
+      {staleDialog}
     </>;
   }
 
@@ -626,6 +760,7 @@ export function RecordPage() {
         />
       )}
       {leaveDialog}
+      {staleDialog}
       {sheet === 'version' && link.kind === 'joined' && (
         <VersionSheet
           group={link.dish}

@@ -12,7 +12,8 @@ export type FirstStepMenuProps = {
   needConfirm: boolean;
   busy: boolean;
   onSaveDraft: () => void;
-  onDiscard: () => void | Promise<void>;
+  // 回傳 true 時收起確認框（別台裝置動過這份草稿）
+  onDiscard: () => unknown;
 };
 
 export function FirstStepMenu({ canSaveDraft, needConfirm, busy, onSaveDraft, onDiscard }: FirstStepMenuProps) {
@@ -57,7 +58,7 @@ export function FirstStepMenu({ canSaveDraft, needConfirm, busy, onSaveDraft, on
           cancelLabel={t('record.write.deleteCancel')}
           confirmLabel={t('record.first.discardConfirm')}
           busy={busy}
-          onConfirm={() => void onDiscard()}
+          onConfirm={(close) => void Promise.resolve(onDiscard()).then((stale) => stale === true && close())}
           onClose={() => setMenu(null)}
         />
       )}
