@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { draftStale, sameDraft, type DraftPayload, type ServerDraft } from './draftSync.ts';
+
+const at = '2026-12-13T10:00:00.000001+00:00';
+const later = '2026-12-13T10:05:00.000001+00:00';
+const draft = { status: 'draft', created_at: at, updated_at: later };
+
+describe('draftStale', () => {
+  it('和手上的一樣就沒事', () => expect(draftStale(draft, later)).toBeNull());
+  it('別台發佈了', () => expect(draftStale({ ...draft, status: 'published' }, later)).toBe('published'));
+  it('別台改過', () => expect(draftStale(draft, at)).toBe('changed'));
+  it('別台丟掉了', () => expect(draftStale(null, at)).toBe('gone'));
+  it('還沒存過的新草稿', () => expect(draftStale(null, null)).toBeNull());
+  it('新增的回應沒收到：建立後沒動過就算自己的', () => {
+    expect(draftStale({ ...draft, updated_at: at }, null)).toBeNull();
+    expect(draftStale(draft, null)).toBe('changed');
+  });
+});
+
+describe('sameDraft', () => {
+  const server = {
+    cook: {
+      title: '紅燒肉', subtitle: null, body: '先炒糖色\n再燉', cooked_on: '2026-12-13', visibility: 'friends',
+      wish_id: null, not_same_dish_key: null, version_id: 'v1',
+    },
+    photos: [{ id: 'p2', sort_order: 1, caption: null }, { id: 'p1', sort_order: 0, caption: null }],
+    sources: [{ kind: 'continue', source_cook_id: 'c9', ancestor_id: null }, { kind: 'ancestor', ancestor_id: 'a1', source_cook_id: null }],
+  } as unknown as ServerDraft;
+  const payload: DraftPayload = {
+    fields: { title: ' 紅燒肉 ', subtitle: '', body: '先炒糖色\n再燉', cooked_on: '2026-12-13' },
+    wishId: null,
+    notSameKey: null,
+    version: { id: 'v1' },
+    photos: [{ id: 'p1', width: 1, height: 1 }, { id: 'p2', width: 1, height: 1 }],
+    sources: [{ kind: 'ancestor', ancestor_id: 'a1' }, { kind: 'continue', source_cook_id: 'c9' }],
+  };
+
+  it('整理過的文字、來源順序不同都算一樣', () => expect(sameDraft(server, payload)).toBe(true));
+  it('菜名、做法、照片順序、來源、版本不同就不一樣', () => {
+    expect(sameDraft(server, { ...payload, fields: { ...payload.fields, title: '東坡肉' } })).toBe(false);
+    expect(sameDraft(server, { ...payload, fields: { ...payload.fields, body: '先炒糖色' } })).toBe(false);
+    expect(sameDraft(server, { ...payload, photos: [...payload.photos].reverse() })).toBe(false);
+    expect(sameDraft(server, { ...payload, sources: [] })).toBe(false);
+    expect(sameDraft(server, { ...payload, version: { id: 'v2', new: true } })).toBe(false);
+    expect(sameDraft(server, { ...payload, fields: { ...payload.fields, visibility: 'private' } })).toBe(false);
+  });
+});
