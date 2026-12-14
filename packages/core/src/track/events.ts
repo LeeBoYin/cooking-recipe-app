@@ -35,7 +35,7 @@ export const TRACK_PLATFORMS = ['ios', 'android', 'desktop'] as const;
 export type TrackPlatform = (typeof TRACK_PLATFORMS)[number];
 
 type EnumProp = { readonly kind: 'enum'; readonly values: readonly string[]; readonly optional?: true };
-type IntProp = { readonly kind: 'int'; readonly max: number };
+type IntProp = { readonly kind: 'int'; readonly max: number; readonly optional?: true };
 type BoolProp = { readonly kind: 'bool' };
 type PropSpec = EnumProp | IntProp | BoolProp;
 
@@ -69,6 +69,9 @@ export const TRACK_EVENTS = {
     visibility: e(['friends', 'private']),
     distanceSet: b,
     newVersion: b,
+    // 舊版 App 不帶
+    moment: { ...e(['none', 'wish_done', 'first_continue', 'second_time']), optional: true },
+    lookInvites: { ...i(50), optional: true },
   },
   'cook.abandon': { step: e(['photos', 'write']) },
   'cook.draft_saved': {},
@@ -218,7 +221,7 @@ export function validateEvent(raw: unknown, now: number): TrackWireEvent | null 
     const s = spec[key];
     if (!s) return null;
     if (!Object.hasOwn(given, key)) {
-      if (s.kind === 'enum' && s.optional) continue;
+      if (s.kind !== 'bool' && s.optional) continue;
       return null;
     }
     if (!propOk(s, given[key])) return null;

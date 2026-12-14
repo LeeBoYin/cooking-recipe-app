@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import { usePhotoUrls } from '../../data/hooks.ts';
+import { t } from '../../i18n/index.ts';
+import { Button } from '../../ui/Button.tsx';
+import { vibrate } from '../../ui/vibrate.ts';
+import { Icon } from '../shell/Icon.tsx';
+import { Confetti } from './Celebrate.tsx';
+import { momentSentence, type CookMoment } from './moment.ts';
+
+// 專屬慶祝畫面（17 第八節）：停在這裡，按「我做到了！」才回動態。
+// 左邊（或翻面前）的圖載好了再開始動，最多等 1.5 秒；翻面（或第二張出現）那一下震動
+const START_DELAY_MS = 400;
+const WAIT_IMAGE_MS = 1500;
+
+export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment; cookedOn: string; photo: string; onDone: () => void }) {
+  const thumbUrl = moment.kind === 'wish_done' ? moment.thumb_url : null;
+  const path = thumbUrl ? null : moment.thumb_path;
+  const urls = usePhotoUrls(path ? [path] : []);
+  const before = thumbUrl ?? (path ? urls.data?.[path] : undefined);
+  const hasBefore = Boolean(thumbUrl ?? path);
+
+  const [loaded, setLoaded] = useState(!hasBefore);
+  const [turned, setTurned] = useState(false);
+  // 圖壞掉（網址的縮圖過期、檔案不見了）就當沒有圖，不露出破圖
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (loaded) return;
+    const id = window.setTimeout(() => setLoaded(true), WAIT_IMAGE_MS);
+    return () => window.clearTimeout(id);
+  }, [loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    const id = window.setTimeout(() => {
+      setTurned(true);
+      vibrate([30, 60, 30, 60, 80]);
+    }, START_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [loaded]);
+
+  const source = moment.kind === 'wish_done' ? moment.source : null;
+  const beforeImage = before && !failed ? (
+    <img
+      src={before}
+      alt=""
+      referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        setFailed(true);
+        setLoaded(true);
+      }}
+      className="size-full object-cover"
+    />
+  ) : (
+    <span className="grid size-full place-items-center bg-surface-2 text-ink-muted">
+      {(failed || !hasBefore) && <Icon name={moment.kind === 'wish_done' ? 'bulb' : 'camera'} size={40} />}
+    </span>
+  );
+  const afterImage = <img src={photo} alt={t('record.moment.thisPhoto')} className="size-full object-cover" />;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="moment-sentence"
+      className="fixed inset-0 z-50 flex flex-col bg-bg px-4 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+16px)]"
+    >
+      <Confetti />
+      <div className="flex min-h-0 flex-[2] flex-col items-center justify-end pb-6">
+        {moment.kind === 'wish_done' ? (
+          <div className="size-[200px] [perspective:800px]">
+            <div className={`moment-flip ${turned ? 'moment-flipped' : ''}`}>
+              <div aria-hidden className="moment-face overflow-hidden rounded-[16px]">{beforeImage}</div>
+              <div className="moment-face moment-back overflow-hidden rounded-[16px]">{afterImage}</div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-3">
+            <div className="size-[min(140px,40vw)] shrink-0 overflow-hidden rounded-[16px]">{beforeImage}</div>
+            <div className={`moment-second size-[min(152px,43vw)] shrink-0 overflow-hidden rounded-[16px] ${turned ? 'moment-second-in' : ''}`}>
+              {afterImage}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="flex-[1.4] text-center">
+        <p id="moment-sentence" className="m-0 text-bar font-bold">{momentSentence(moment, cookedOn)}</p>
+        {source && (
+          <p className="m-0 mt-2 text-body text-ink-muted">
+            {source.kind === 'wish' ? (
+              t('record.moment.withFriend', { name: source.name })
+            ) : (
+              <>
+                {t('record.moment.fromCookBefore', { name: source.name })}
+                <b>{source.title}</b>
+                {t('record.moment.fromCookAfter')}
+              </>
+            )}
+          </p>
+        )}
+      </div>
+      <Button className="relative w-full" onClick={onDone}>{t('record.moment.done')}</Button>
+    </div>
+  );
+}

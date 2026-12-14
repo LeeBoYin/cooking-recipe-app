@@ -212,6 +212,34 @@ html[data-vt='back']::view-transition-new(root) {
   to { transform: translateY(100dvh) rotate(300deg); opacity: 0; }
 }
 
+/* 做菜的時刻（17 第八節）：想做的縮圖沿垂直軸翻面成這次的照片；並排的兩張，右邊這次的稍後滑入 */
+.moment-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s ease-in-out;
+}
+.moment-flipped { transform: rotateY(180deg); }
+.moment-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.moment-back { transform: rotateY(180deg); }
+.moment-second {
+  opacity: 0;
+  transform: translateX(32px);
+  transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+}
+.moment-second-in { opacity: 1; transform: none; }
+/* 減少動態：不翻面、不滑入，直接顯示這次的照片 */
+@media (prefers-reduced-motion: reduce) {
+  .moment-flip { transform: rotateY(180deg); transition: none; }
+  .moment-second { opacity: 1; transform: none; transition: none; }
+}
+
 /* 讀取中的骨架：surface 色塊上一道淡光由左往右掃（約 1.5 秒一次）；減少動態時不掃（17 第七節） */
 .skeleton {
   position: relative;

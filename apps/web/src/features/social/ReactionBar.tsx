@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { ReactorsSheet } from './ReactorsSheet.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { vibrate } from '../../ui/vibrate.ts';
 
 export type PostKind = 'cook' | 'wish' | 'member_joined';
 
@@ -59,6 +60,7 @@ export function ReactionBar({
   const toggle = useMutation({
     mutationFn: (kind: ReactionKind) => toggleReaction(postId, kind),
     onMutate: async (kind) => {
+      vibrate(10);
       await queryClient.cancelQueries({ queryKey: socialKey(postId) });
       const prev = queryClient.getQueryData<PostSocial>(socialKey(postId));
       if (prev) {
