@@ -83,14 +83,14 @@ select throws_ok(format($$select public.publish_cook('%s')$$, private.uuid_v7())
 ---------------------------------------------------------------------------
 -- 發佈：版本的衍生欄位
 ---------------------------------------------------------------------------
-select is((select status from public.publish_cook(:'c1')), 'published', '發佈');
+select is((select public.publish_cook(:'c1'))->>'status', 'published', '發佈');
 select isnt((select published_at from public.cooks where id = :'c1'), null, '填 published_at');
 select is((select dish_id from public.versions where id = :'v1'), :'dish', '第一筆：菜名比對字典，填 dish_id');
 select is((select dish_matched_by from public.versions where id = :'v1'), 'dictionary', 'dish_matched_by 是 dictionary');
 select is((select venue_user_id from public.versions where id = :'v1'), :'alice'::uuid, '場地：沒有接著做就是自己');
 select is((select continued_from_cook_id from public.versions where id = :'v1'), null, '階段一沒有接著做');
 
-select is((select published_at from public.publish_cook(:'c1')), (select published_at from public.cooks where id = :'c1'), '重送：已經發佈的直接回傳');
+select is(((select public.publish_cook(:'c1'))->>'published_at')::timestamptz, (select published_at from public.cooks where id = :'c1'), '重送：已經發佈的直接回傳');
 
 -- 同一個版本的第二筆：不重算 dish_id
 select public.save_cook(:'c2', null, '{"title": "完全不一樣的名字"}', format('{"id": "%s"}', :'v1')::jsonb,
@@ -138,7 +138,7 @@ select is((select wish_id from public.cooks where id = :'c5'), null, '被拒絕�
 select is((select wish_id from public.save_cook(:'c5', (select updated_at from public.cooks where id = :'c5'), format('{"wish_id": "%s"}', :'w1')::jsonb)), :'w1'::uuid, '草稿記住從哪一筆想做開始的');
 select is((select wish_id from public.save_cook(:'c5', (select updated_at from public.cooks where id = :'c5'), '{"body": "重新打開草稿再寫"}')), :'w1'::uuid, '之後的存檔沒帶 wish_id：不動');
 select is((select cooked_cook_id from public.wishes where id = :'w1'), null, '發佈前想做還沒標');
-select is((select status from public.publish_cook(:'c5')), 'published', '發佈');
+select is((select public.publish_cook(:'c5'))->>'status', 'published', '發佈');
 select is((select cooked_cook_id from public.wishes where id = :'w1'), :'c5'::uuid, '想做標成做出來了');
 select is((select wish_id from public.cooks where id = :'c5'), :'w1'::uuid, '紀錄留著 wish_id');
 
@@ -149,7 +149,7 @@ select public.delete_wish(:'w2');
 select throws_ok(format($$select public.save_cook('%s', '%s', '{"wish_id": "%s"}')$$, :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'w2'),
   'P0002', 'wish_not_found', '已刪除的想做不能再寫進草稿');
 select is((select wish_id from public.cooks where id = :'c_pub'), :'w2'::uuid, '草稿還記著原本的 wish_id');
-select is((select status from public.publish_cook(:'c_pub')), 'published', '草稿帶著已刪除的想做也能發佈');
+select is((select public.publish_cook(:'c_pub'))->>'status', 'published', '草稿帶著已刪除的想做也能發佈');
 select is((select cooked_cook_id from public.wishes where id = :'w2'), null, '已刪除的想做維持原狀（沒被標記）');
 select isnt((select deleted_at from public.wishes where id = :'w2'), null, '想做還在最近刪除');
 

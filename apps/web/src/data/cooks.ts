@@ -4,6 +4,7 @@ import type { Json } from '@zhusha/shared-types';
 import { currentUserId, getIdentityName } from './account.ts';
 import { supabase } from './supabase.ts';
 import type { Row } from './types.ts';
+import type { CookMoment } from '../features/record/moment.ts';
 
 export type Cook = Row<'cooks'>;
 export type Version = Row<'versions'>;
@@ -210,13 +211,18 @@ export async function getLookSuggestions(wishId: string): Promise<LookSuggestion
 }
 
 // 發佈。從想做開始的草稿由資料庫依草稿的 wish_id 標記那筆想做
-export function publishCook(id: string, options: { expectedUpdatedAt?: string } = {}): Promise<Cook> {
+// moment 是這次發佈的做菜時刻（02 A），判斷全在資料庫；沒有、或重送已經發佈的是 null
+export function publishCook(
+  id: string,
+  options: { expectedUpdatedAt?: string } = {},
+): Promise<Cook & { moment?: CookMoment | null }> {
+  // 回傳的是 jsonb（紀錄的欄位加上 moment），產生的型別只知道是 Json
   return unwrap(
     supabase().rpc('publish_cook', {
       p_id: id,
       p_expected_updated_at: options.expectedUpdatedAt,
     }),
-  );
+  ) as Promise<unknown> as Promise<Cook & { moment?: CookMoment | null }>;
 }
 
 // 發佈後補寫（菜名、做法和心得、日期、誰看得到、改多少、參考連結、照片）。

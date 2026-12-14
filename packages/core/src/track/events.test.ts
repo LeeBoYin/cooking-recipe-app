@@ -26,6 +26,8 @@ describe('validateEvent', () => {
     ok('cook.publish', publish);
     bad('cook.publish', { ...publish, title: '麻婆豆腐' });
     bad('cook.publish', { ...publish, bodyLength: 120 });
+    ok('cook.publish', { ...publish, moment: 'wish_done', lookInvites: 2 });
+    bad('cook.publish', { ...publish, moment: 'third_time' });
     ok('cook.abandon', { step: 'write' });
     ok('cook.edited', { field: 'links' });
     ok('link.pasted', { kind: 'video', result: 'partial', where: 'wish' });

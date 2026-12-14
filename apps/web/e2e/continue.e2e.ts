@@ -18,7 +18,9 @@ test('接著做：在朋友的紀錄按「我做了」，朋友收到通知', as
   // 出處自動接上朋友那一筆
   await expect(page.getByText(t('record.sources.continueOf', { name: mei.name, dish: '紅燒肉' }))).toBeVisible();
   await page.getByRole('button', { name: t('record.write.publish') }).click();
-  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible();
+  // 第一次接著朋友做
+  await expect(page.getByText(t('record.moment.firstContinue', { name: mei.name }))).toBeVisible();
+  await page.getByRole('button', { name: t('record.moment.done') }).click();
 
   // 朋友用另一支手機看
   const theirs = await (await browser.newContext()).newPage();

@@ -24,7 +24,9 @@ test('新增想做，做出來之後標成做過了', async ({ page }) => {
   await page.getByRole('button', { name: t('record.photos.next') }).click();
   await expect(page.getByLabel(t('record.write.dishName'))).toHaveValue('味噌湯');
   await page.getByRole('button', { name: t('record.write.publish') }).click();
-  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible();
+  // 想做第一次做出來：專屬慶祝畫面停住，按了才回動態
+  await expect(page.getByText(t('record.moment.wishDone', { when: t('record.moment.thisMonth') }))).toBeVisible();
+  await page.getByRole('button', { name: t('record.moment.done') }).click();
 
   await tab(page, t('tab.wish')).click();
   await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();

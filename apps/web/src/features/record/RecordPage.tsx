@@ -31,6 +31,8 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
+import { Moment } from './Moment.tsx';
+import type { CookMoment } from './moment.ts';
 import { draftStale, sameDraft, sameIds, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
 import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
@@ -108,6 +110,7 @@ export function RecordPage() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [moment, setMoment] = useState<CookMoment | null>(null);
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -521,7 +524,7 @@ export function RecordPage() {
       // 沒東西要存時 saveNow 不會碰伺服器，而發佈已經發佈的紀錄會回成功。
       // 上一次發佈沒收到回應的不比：可能就是自己發佈的，直接重送（publish_cook 可以重送）
       if (!publishUnconfirmed.current && !(await checkServer())) return;
-      await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
+      const published = await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
       closed.current = true;
       photos.forget();
       track('cook.publish', {
@@ -535,6 +538,8 @@ export function RecordPage() {
         visibility: effectiveVisibility,
         distanceSet: false,
         newVersion: Boolean(version && 'new' in version && version.new),
+        moment: published.moment?.kind ?? 'none',
+        lookInvites: effectiveVisibility === 'friends' ? lookInvites.length : 0,
       });
       if (effPick.kind === 'branch') track('version.branched');
       if (resumedRef.current) track('cook.draft_published');
@@ -543,6 +548,7 @@ export function RecordPage() {
       refreshFeedAfterOwnPost(queryClient);
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      setMoment(published.moment ?? null);
       setCelebrating(true);
     } catch (e) {
       publishUnconfirmed.current = e instanceof CookError && e.code === 'unknown';
@@ -721,7 +727,14 @@ export function RecordPage() {
   );
 
   if (loadFailed) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('record.loadFailed')}</p>;
-  if (celebrating) return <Celebrate onDone={() => void navigate('/', { replace: true })} />;
+  if (celebrating) {
+    const done = () => void navigate('/', { replace: true });
+    return moment ? (
+      <Moment moment={moment} cookedOn={cookedOn} photo={photos.items[0]?.src ?? ''} onDone={done} />
+    ) : (
+      <Celebrate onDone={done} />
+    );
+  }
   if (!checked) return null;
   if (!ready) {
     // 草稿不存在、也沒有照片可以接：當成還沒選照片
