@@ -239,6 +239,8 @@ export function WishForm({
               />
             }
           />
+          {/* 第一次用的人看得出這一格可以貼什麼；一開始填就收起 */}
+          {url === '' && !resolve.isPending && !linkError && <p className="m-0 text-small text-ink-muted">{t('wish.link.hint')}</p>}
           {resolve.isPending && url.trim() === '' && <p role="status" className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>}
           {linkError && <p role="alert" className="m-0 text-caption text-error">{linkError}</p>}
         </div>

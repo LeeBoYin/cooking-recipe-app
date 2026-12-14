@@ -10,7 +10,10 @@ test('新增想做，做出來之後標成做過了', async ({ page }) => {
   await page.getByRole('button', { name: t('tab.add') }).click();
   await page.getByRole('button', { name: t('add.wish') }).click();
   // .invalid 一定解析不到：抓不到卡片也能收，測試不靠外面的網站
+  // 網址欄空著才有提示，一開始填就收起
+  await expect(page.getByText(t('wish.link.hint'))).toBeVisible();
   await page.getByLabel(t('wish.link.label'), { exact: true }).fill('https://recipe.invalid/soup');
+  await expect(page.getByText(t('wish.link.hint'))).toBeHidden();
   await page.getByRole('button', { name: t('wish.link.add') }).click();
   await page.getByLabel(t('wish.title.label')).fill('味噌湯');
   await page.getByRole('dialog').getByRole('button', { name: t('wish.add.save'), exact: true }).click();
