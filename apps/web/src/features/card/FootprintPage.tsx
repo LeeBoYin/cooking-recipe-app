@@ -192,6 +192,7 @@ function PickSheet({
           return (
             <li key={d.versionId}>
               <CheckRow
+                boxStart
                 leading={
                   <span className="block size-12 shrink-0 overflow-hidden rounded-tag bg-surface-2">
                     {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
