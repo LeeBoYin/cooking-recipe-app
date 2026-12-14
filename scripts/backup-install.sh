@@ -50,6 +50,13 @@ fi
 mkdir -p "${APP_DIR}" "${BACKUP_DIR}" "${HOME}/Library/LaunchAgents" "${HOME}/Library/Logs"
 chmod 700 "${APP_DIR}" "${BACKUP_DIR}"
 
+# 正式專案換過（例如搬機房）：舊的連線資訊和密碼一起丟掉重問，不然會繼續備份舊專案
+if [ -f "${APP_DIR}/config" ] && ! grep -qx "PGUSER=${PROD_USER}" "${APP_DIR}/config"; then
+  echo "備份設定指的是另一個專案，重新設定。"
+  rm -f "${APP_DIR}/config"
+  security delete-generic-password -s "${KEYCHAIN_SERVICE}" -a "${KEYCHAIN_ACCOUNT}" >/dev/null 2>&1 || true
+fi
+
 # 連線資訊（不含密碼）
 if [ ! -f "${APP_DIR}/config" ]; then
   echo "貼上 Session pooler 的連線字串（postgresql://...:[YOUR-PASSWORD]@...），按 Enter："
