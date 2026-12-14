@@ -15,7 +15,13 @@ step "資料"
 same "使用者" "select count(*) from auth.users"
 same "料理紀錄" "select count(*) from public.cooks"
 same "照片" "select count(*) from public.photos"
-same "檔案" "select count(*) from storage.objects"
+# 檔案只要求舊的都在。排練、試登入留下的多餘檔案不影響使用
+files_sql="select bucket_id || '/' || name from storage.objects"
+old_files="$(old_sql -tA -c "${files_sql}" | LC_ALL=C sort)"
+new_files="$(new_sql -tA -c "${files_sql}" | LC_ALL=C sort)"
+missing="$(LC_ALL=C comm -23 <(printf '%s\n' "${old_files}") <(printf '%s\n' "${new_files}") | grep -c . || true)"
+extra="$(LC_ALL=C comm -13 <(printf '%s\n' "${old_files}") <(printf '%s\n' "${new_files}") | grep -c . || true)"
+if [ "${missing}" = 0 ]; then ok "檔案：舊的都在（東京多 ${extra} 個）"; else bad "檔案：東京少了 ${missing} 個"; fi
 left="$(new_sql -tA <<SQL
 select coalesce(string_agg(format('%s.%s', c.table_name, c.column_name), ', '), '')
 from information_schema.columns c

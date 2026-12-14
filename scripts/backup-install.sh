@@ -21,7 +21,7 @@ RUN_NOW="${BACKUP_DIR}/立刻備份.command"
 KEYCHAIN_SERVICE="tsu-siann-backup"
 KEYCHAIN_ACCOUNT="prod-db"
 # 正式專案的資料庫帳號；貼成別的專案（例如測試專案）就擋下來
-PROD_USER="postgres.dvlfioarakgddstcwfiu"
+PROD_USER="postgres.jgenmhtionnxpbtlcagw"
 DOMAIN="gui/$(id -u)"
 
 die() {

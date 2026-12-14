@@ -31,7 +31,7 @@ jobs:
             db_secret: SUPABASE_DB_PASSWORD_STAGING
             token_secret: MAINTENANCE_TOKEN_STAGING
           - name: production
-            project_id: dvlfioarakgddstcwfiu
+            project_id: jgenmhtionnxpbtlcagw
             db_secret: SUPABASE_DB_PASSWORD_PRODUCTION
             token_secret: MAINTENANCE_TOKEN_PRODUCTION
     env:
