@@ -1,4 +1,4 @@
-// 料理足跡與紀錄圖卡的純邏輯（02 L〈料理足跡與紀錄圖卡〉）：挑哪些菜、日期那行字、版面尺寸、換行。
+// 料理足跡與紀錄圖卡的純邏輯（02 L〈料理足跡與紀錄圖卡〉）：挑哪些菜、日期那行字、版面尺寸、照片版型、換行。
 // 畫圖在 draw.ts。日期一律是 'YYYY-MM-DD' 字串，直接比較、直接拆，不經過 Date 以免時區位移。
 
 export type Range = 'all' | 'year' | 'recent';
@@ -171,6 +171,73 @@ export function timelineLayout(rows: number, area: Rect): { cell: number; left: 
   const left = area.x + Math.round((area.width - width) / 2);
   const top = area.y + Math.max(0, Math.round((area.height - height) / 2));
   return { cell, left, rowY: Array.from({ length: rows }, (_, i) => top + i * (cell + GAP)) };
+}
+
+// ── 紀錄圖卡的照片（17 第七節〈料理足跡與紀錄圖卡的成品〉）──
+
+export const MAX_CARD_PHOTOS = 4;
+export const CARD_BODY_LINE = 45;
+// 限時動態的照片區最少多高：一張是畫面的 40%；放多張時再高一點，每張才不會太小
+const MIN_AREA_ONE = 768;
+const MIN_AREA_MANY = 900;
+// 直式的心得最多行數
+const POST_BODY_LINES = 5;
+// 3、4 張時下面那排小圖的高度（4 張時剛好是正方形）
+const SMALL_ROW = 309;
+
+export interface CookCardPlan {
+  // 放幾張
+  count: number;
+  // 心得最多幾行
+  bodyMax: number;
+}
+
+export interface CookCardPlanInput {
+  size: CardSize;
+  // 照片加文字能用的高度
+  available: number;
+  // 照片以外、心得以外的高度（間距、菜名、副標題、日期）
+  fixed: number;
+  // 心得完整放完要幾行
+  bodyLines: number;
+  // 有幾張可以放：自己挑過的是挑的張數，不然是這筆紀錄的張數
+  photos: number;
+  picked: boolean;
+}
+
+// 自己挑過就照挑的張數放，放不下截心得。沒挑過：直式只放一張；限時動態心得放得完才放多張
+export function cookCardPlan({ size, available, fixed, bodyLines, photos, picked }: CookCardPlanInput): CookCardPlan {
+  const most = Math.min(photos, MAX_CARD_PHOTOS);
+  if (size === 'post') return { count: picked ? most : 1, bodyMax: POST_BODY_LINES };
+  const linesWith = (area: number) => Math.floor((available - area - fixed) / CARD_BODY_LINE);
+  const count = picked || bodyLines <= linesWith(MIN_AREA_MANY) ? most : 1;
+  return { count, bodyMax: linesWith(count > 1 ? MIN_AREA_MANY : MIN_AREA_ONE) };
+}
+
+// 照片區依張數切開，不留空格：1 張滿版；2 張上下平分；3、4 張是上面一張大圖加下面一排
+export function photoBoxes(count: number, area: Rect): Rect[] {
+  const { x, y, width, height } = area;
+  if (count <= 1) return [area];
+  if (count === 2) {
+    const top = Math.floor((height - GAP) / 2);
+    return [
+      { x, y, width, height: top },
+      { x, y: y + top + GAP, width, height: height - top - GAP },
+    ];
+  }
+  const row = Math.min(SMALL_ROW, Math.floor((height - GAP) / 3));
+  const small = count - 1;
+  const each = Math.floor((width - GAP * (small - 1)) / small);
+  return [
+    { x, y, width, height: height - row - GAP },
+    ...Array.from({ length: small }, (_, i) => ({
+      x: x + i * (each + GAP),
+      y: y + height - row,
+      // 除不盡的零頭給最右邊那張
+      width: i === small - 1 ? width - i * (each + GAP) : each,
+      height: row,
+    })),
+  ];
 }
 
 // 心得畫到圖上之前：清單行首的符號換成「・」（有序清單的數字留著），頭尾的空行拿掉

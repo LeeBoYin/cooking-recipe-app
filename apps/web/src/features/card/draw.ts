@@ -10,10 +10,13 @@ import {
 } from '../../ui/wordmarkPaths.ts';
 import { CARD_FONT, loadCardFont } from './font.ts';
 import {
+  CARD_BODY_LINE,
   CARD_PIXELS,
   GAP,
   MONTH_LABEL_WIDTH,
+  cookCardPlan,
   gridLayout,
+  photoBoxes,
   timelineLayout,
   timelineRows,
   wrapText,
@@ -233,10 +236,15 @@ export interface CookCard {
   // 空字串就不放
   body: string;
   host: string;
-  image: PhotoSource;
+  // 有幾張可以放；picked：是不是自己挑的
+  photos: number;
+  picked: boolean;
+  // 前 count 張照片，第一張是大圖
+  load: (count: number) => Promise<PhotoSource[]>;
 }
 
-export async function drawCookCard(card: CookCard): Promise<Blob> {
+// 回傳成品與實際放了幾張（「選照片」打開時預先勾這幾張）
+export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; count: number }> {
   await loadCardFont([card.title, card.subtitle, card.date, card.body, card.host, '…'].join(''));
   const { canvas, ctx, inner } = canvasFor(card.size);
   const measure = (s: string) => ctx.measureText(s).width;
@@ -245,17 +253,24 @@ export async function drawCookCard(card: CookCard): Promise<Blob> {
   const title = wrapText(card.title, inner.width, 2, measure);
   font(ctx, 32);
   const subtitle = card.subtitle ? oneLine(ctx, card.subtitle, inner.width) : '';
-  font(ctx, 30);
-  const body = card.body ? wrapText(card.body, inner.width, 5, measure) : [];
 
-  const textHeight = title.length * 72 + (subtitle ? 44 : 0) + 8 + 40 + (body.length ? 16 + body.length * 45 : 0);
   const available = inner.height - FOOTER_HEIGHT - FOOTER_GAP;
-  // 照片寬度滿版；高度照原本比例，最多圖卡的 60%，也要留得下文字
-  const photoHeight = Math.floor(
-    Math.min((inner.width * card.image.height) / card.image.width, canvas.height * 0.6, available - 32 - textHeight),
-  );
-  let y = inner.y + Math.max(0, Math.floor((available - photoHeight - 32 - textHeight) / 2));
-  photo(ctx, card.image, { x: inner.x, y, width: inner.width, height: photoHeight });
+  const fixed = 32 + title.length * 72 + (subtitle ? 44 : 0) + 8 + 40 + (card.body ? 16 : 0);
+  font(ctx, 30);
+  const bodyLines = card.body ? wrapText(card.body, inner.width, Infinity, measure).length : 0;
+  const { count, bodyMax } = cookCardPlan({ size: card.size, available, fixed, bodyLines, photos: card.photos, picked: card.picked });
+  const body = card.body ? wrapText(card.body, inner.width, bodyMax, measure) : [];
+  const images = await card.load(count);
+
+  const textHeight = fixed - 32 + body.length * CARD_BODY_LINE;
+  // 限時動態與多張照片：文字以外全給照片，上下不留白
+  const fill = card.size === 'story' || count > 1;
+  // 直式單張：寬度滿版、高度照原本比例，最多圖卡的 60%，也要留得下文字，整塊上下置中
+  const photoHeight = fill
+    ? available - 32 - textHeight
+    : Math.floor(Math.min((inner.width * images[0]!.height) / images[0]!.width, canvas.height * 0.6, available - 32 - textHeight));
+  let y = fill ? inner.y : inner.y + Math.max(0, Math.floor((available - photoHeight - 32 - textHeight) / 2));
+  photoBoxes(count, { x: inner.x, y, width: inner.width, height: photoHeight }).forEach((box, i) => photo(ctx, images[i]!, box));
   y += photoHeight + 32;
 
   font(ctx, 56);
@@ -274,12 +289,12 @@ export async function drawCookCard(card: CookCard): Promise<Blob> {
   y += 40 + 16;
   font(ctx, 30);
   for (const text of body) {
-    line(ctx, text, inner.x, y, 45, INK);
-    y += 45;
+    line(ctx, text, inner.x, y, CARD_BODY_LINE, INK);
+    y += CARD_BODY_LINE;
   }
 
   footer(ctx, inner, card.host);
-  return toJpeg(canvas);
+  return { blob: await toJpeg(canvas), count };
 }
 
 // 照片從簽名網址抓成 blob 再解碼

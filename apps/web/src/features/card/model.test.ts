@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   cardBody,
+  cookCardPlan,
   dateLine,
   footprintDishes,
   gridColumns,
   gridLayout,
+  photoBoxes,
   rangeStart,
   timelineRows,
   wrapText,
@@ -101,5 +103,48 @@ describe('文字', () => {
   it('清單符號換成「・」', () => {
     expect(cardBody('- 蒜頭\n1. 爆香\n')).toBe('・蒜頭\n1. 爆香');
     expect(cardBody(null)).toBe('');
+  });
+});
+
+describe('cookCardPlan', () => {
+  // 限時動態：菜名一行、沒有副標題
+  const story = { size: 'story' as const, available: 1392, fixed: 168, photos: 6, picked: false };
+
+  it('限時動態心得短就放多張，最多 4 張', () => {
+    expect(cookCardPlan({ ...story, bodyLines: 7 })).toEqual({ count: 4, bodyMax: 7 });
+    expect(cookCardPlan({ ...story, bodyLines: 0, photos: 2 }).count).toBe(2);
+  });
+
+  it('限時動態心得長就只放一張，多給心得幾行', () => {
+    expect(cookCardPlan({ ...story, bodyLines: 8 })).toEqual({ count: 1, bodyMax: 10 });
+  });
+
+  it('自己挑的一定放，心得讓位', () => {
+    expect(cookCardPlan({ ...story, bodyLines: 30, photos: 3, picked: true })).toEqual({ count: 3, bodyMax: 7 });
+  });
+
+  it('直式沒挑過只放一張；挑了幾張就幾張', () => {
+    const post = { ...story, size: 'post' as const, available: 1142, bodyLines: 1 };
+    expect(cookCardPlan(post)).toEqual({ count: 1, bodyMax: 5 });
+    expect(cookCardPlan({ ...post, photos: 3, picked: true })).toEqual({ count: 3, bodyMax: 5 });
+  });
+});
+
+describe('photoBoxes', () => {
+  const area = { x: 64, y: 224, width: 952, height: 1000 };
+
+  it.each([1, 2, 3, 4])('%i 張都把照片區填滿', (count) => {
+    const boxes = photoBoxes(count, area);
+    expect(boxes).toHaveLength(count);
+    expect(boxes[0]).toMatchObject({ x: area.x, y: area.y, width: area.width });
+    expect(Math.max(...boxes.map((b) => b.x + b.width))).toBe(area.x + area.width);
+    expect(Math.max(...boxes.map((b) => b.y + b.height))).toBe(area.y + area.height);
+  });
+
+  it('4 張的小圖是一排 3 張', () => {
+    const [big, ...small] = photoBoxes(4, area);
+    expect(new Set(small.map((b) => b.y)).size).toBe(1);
+    expect(small.map((b) => b.width)).toEqual([309, 309, 310]);
+    expect(big!.height + 12 + small[0]!.height).toBe(area.height);
   });
 });
