@@ -191,3 +191,26 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
   }
   return { items, next };
 }
+
+// 近況卡片（02 G）：沒看過的朋友紀錄夠多時的作者與照片
+export interface FeedRecap {
+  // 有沒看過紀錄的朋友，最新的在前
+  authors: { id: string; name: string }[];
+  // 新的在前，最多 6 筆
+  cooks: { cookId: string; authorId: string; authorName: string; title: string; photos: FeedPhoto[] }[];
+}
+
+// 呼叫一次就算看過（資料庫記下看到哪裡），不要多叫。沒有卡片回 null
+export async function loadFeedRecap(): Promise<FeedRecap | null> {
+  const { data, error } = await supabase().rpc('feed_recap');
+  if (error) throw error;
+  const r = data as unknown as {
+    authors: FeedRecap['authors'];
+    cooks: { cook_id: string; author_id: string; author_name: string; title: string; photos: FeedPhoto[] }[];
+  } | null;
+  if (!r) return null;
+  return {
+    authors: r.authors,
+    cooks: r.cooks.map((c) => ({ cookId: c.cook_id, authorId: c.author_id, authorName: c.author_name, title: c.title, photos: c.photos })),
+  };
+}

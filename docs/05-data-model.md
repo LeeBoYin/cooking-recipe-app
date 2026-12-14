@@ -483,6 +483,7 @@ interface UserSettings extends UserEntity {
     closedAt?: Instant;               // 上一次收起的時間，下一次至少隔 30 天
   };
   notificationsSeenAt?: Instant;      // 最後看通知頁的時間（階段二）；鈴鐺的圓點 = 有還沒讀、而且比這個時間新的通知。只能經 mark_notifications_seen 設成 now()，不開放直接改
+  feedRecapSeenAt?: Instant;          // 動態的近況卡片「看到哪裡」（02 G〈近況卡片〉）；只算比這個時間新的朋友紀錄，空的代表還沒記過。只能經 feed_recap 改
 }
 ```
 

@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type Que
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
+import { RECAP_KEY } from './RecapCard.tsx';
 
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
 const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
@@ -61,6 +62,7 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean) {
     load: () => {
       track('feed.new_loaded');
       void queryClient.resetQueries({ queryKey: feedKey(userId) });
+      void queryClient.invalidateQueries({ queryKey: RECAP_KEY });
       void queryClient.invalidateQueries({ queryKey: ['published-cooks', 'feed-latest', userId] });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
