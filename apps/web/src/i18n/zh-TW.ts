@@ -1022,6 +1022,7 @@ export const zhTW = {
   "wish.share.title": "收進來的網址",
   "wish.share.noUrl": "沒有找到網址，請貼上網址。",
   "wish.link.label": "網址",
+  "wish.link.hint": "可以貼 YouTube、Instagram、食譜網站或部落格的連結",
   "wish.link.add": "加入這個網址",
   "wish.link.remove": "拿掉這個網址",
   "wish.title.label": "菜名",
