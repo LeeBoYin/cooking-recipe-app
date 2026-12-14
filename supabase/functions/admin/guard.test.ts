@@ -108,3 +108,14 @@ Deno.test('parseRequest：字典審查與產品數據', () => {
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '', status: 'seen' }).ok, false);
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '鹹粥', status: 'all' }).ok, false);
 });
+
+Deno.test('回饋收件匣：狀態、分頁與回覆長度', () => {
+  const uid = '01890000-0000-7000-8000-000000000001';
+  assertEquals(parseRequest({ action: 'list_feedback' }), { ok: true, value: { action: 'list_feedback', status: 'new', before: null, beforeId: null, limit: 30 } });
+  assertEquals(parseRequest({ action: 'list_feedback', status: 'all' }).ok, false);
+  assertEquals(parseRequest({ action: 'list_feedback', limit: 101 }).ok, false);
+  assertEquals(parseRequest({ action: 'resolve_feedback', feedbackId: uid, reply: '  ' }), { ok: true, value: { action: 'resolve_feedback', feedbackId: uid, reply: null } });
+  assertEquals(parseRequest({ action: 'resolve_feedback', feedbackId: uid, reply: '字'.repeat(301) }).ok, false);
+  assertEquals(parseRequest({ action: 'resolve_feedback', feedbackId: 'x' }).ok, false);
+  assertEquals(mapDbError('feedback_handled'), { error: 'feedback_handled', status: 409 });
+});

@@ -40,6 +40,8 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 
 export type AdminRequest =
   | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' }
+  | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
+  | { action: 'resolve_feedback'; feedbackId: string; reply: string | null }
   | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
   | { action: 'review_dish_name'; nameKey: string; status: 'new' | 'seen' | 'skip' }
   | { action: 'get_ai_usage'; month: string | null }
@@ -87,6 +89,19 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_gates':
     case 'list_ai_matched_dishes':
       return { ok: true, value: { action: b.action } };
+    case 'list_feedback': {
+      const status = b.status === undefined ? 'new' : b.status;
+      const limit = b.limit === undefined ? 30 : int(b.limit, 1, 100);
+      const before = b.before === undefined || b.before === null ? null : typeof b.before === 'string' && !Number.isNaN(Date.parse(b.before)) ? b.before : false;
+      const beforeId = b.beforeId === undefined || b.beforeId === null ? null : id(b.beforeId) ? b.beforeId : false;
+      if ((status !== 'new' && status !== 'done') || limit === null || before === false || beforeId === false) return bad;
+      return { ok: true, value: { action: 'list_feedback', status, before, beforeId, limit } };
+    }
+    case 'resolve_feedback': {
+      const reply = b.reply === undefined || b.reply === null ? null : typeof b.reply === 'string' ? b.reply.trim() || null : false;
+      if (!id(b.feedbackId) || reply === false || (reply !== null && [...reply].length > 300)) return bad;
+      return { ok: true, value: { action: 'resolve_feedback', feedbackId: b.feedbackId, reply } };
+    }
     case 'list_unmatched_dishes': {
       const status = b.status === undefined ? 'new' : b.status;
       return status === 'new' || status === 'seen' || status === 'skip' || status === 'all'
@@ -198,6 +213,8 @@ const DB_ERRORS: ReadonlyArray<readonly [string, number]> = [
   ['user_not_found', 404],
   ['alert_not_found', 404],
   ['dish_name_not_found', 404],
+  ['feedback_not_found', 404],
+  ['feedback_handled', 409],
 ];
 
 export function mapDbError(message: string | undefined): { error: string; status: number } {

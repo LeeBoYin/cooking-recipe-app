@@ -1,6 +1,7 @@
 // admin（16 第六節、04 ADR-15）：管理後台所有的讀取與操作都經過這裡。
 // 每次請求依序檢查：已登入（Auth 驗證 token）→ 是啟用中的系統管理員 → 這次登入通過兩步驟驗證（JWT 的 aal2）。
-// 設計上只回傳帳號資料與統計，沒有讀取使用者食譜、食材、照片的動作。
+// 設計上只回傳帳號資料與統計，沒有讀取使用者紀錄、照片、想做、留言的動作。
+// 例外是回報問題／給建議（02 N）：使用者主動送給管理員的文字與截圖。
 // 寫入動作都是資料庫函式，在同一個交易裡檢查、操作並寫入 admin_audit_logs。
 // 回應與紀錄不含 email、token。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -17,8 +18,57 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 }
 
+interface FeedbackRow {
+  id: string;
+  user_id: string;
+  avatar_path: string | null;
+  screenshot_count: number;
+  screenshots_deleted_at: string | null;
+  [key: string]: unknown;
+}
+
 // 停用就封鎖登入與換發 token；資料庫的 status 另外讓既有的 token 立刻失效（RLS 看 status）
 const BAN = '876000h';
+
+// 簽名網址只回 /object/sign/… 這一段，手機端接上自己的 Supabase 網址：
+// 函式裡的 SUPABASE_URL 在本機是容器內部的位址，瀏覽器連不到
+const SIGNED_SECONDS = 10 * 60;
+
+async function signPaths(client: SupabaseClient, bucket: string, paths: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (paths.length === 0) return out;
+  const { data, error } = await client.storage.from(bucket).createSignedUrls(paths, SIGNED_SECONDS);
+  if (error) {
+    console.error(`admin: sign ${bucket} failed`);
+    return out;
+  }
+  for (const item of data) {
+    const url = item.signedUrl ?? '';
+    const at = url.indexOf('/object/sign/');
+    if (item.path && at >= 0) out.set(item.path, url.slice(at));
+  }
+  return out;
+}
+
+async function withSignedUrls(client: SupabaseClient, rows: FeedbackRow[]) {
+  const shotPaths = (r: FeedbackRow) =>
+    r.screenshots_deleted_at ? [] : Array.from({ length: r.screenshot_count }, (_, i) => `users/${r.user_id}/${r.id}/${i + 1}.webp`);
+  const [shots, avatars] = await Promise.all([
+    signPaths(client, 'feedback', rows.flatMap(shotPaths)),
+    signPaths(client, 'photos', [...new Set(rows.flatMap((r) => (r.avatar_path ? [r.avatar_path] : [])))]),
+  ]);
+  // user_id 與檔案路徑不回給畫面
+  return rows.map((r) => {
+    const out: Record<string, unknown> = {
+      ...r,
+      avatar_url: (r.avatar_path && avatars.get(r.avatar_path)) || null,
+      screenshot_urls: shotPaths(r).flatMap((p) => shots.get(p) ?? []),
+    };
+    delete out.user_id;
+    delete out.avatar_path;
+    return out;
+  });
+}
 
 async function run(client: SupabaseClient, admin: string, req: AdminRequest): Promise<{ data: unknown } | { error: string; status: number }> {
   const rpc = async (fn: string, args: Record<string, unknown>) => {
@@ -63,6 +113,17 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_get_product_metrics', {});
     case 'get_gates':
       return await rpc('admin_get_gates', {});
+    case 'list_feedback': {
+      const result = await rpc('admin_list_feedback', {
+        p_status: req.status,
+        p_before_created_at: req.before,
+        p_before_id: req.beforeId,
+        p_limit: req.limit,
+      });
+      return 'error' in result ? result : { data: await withSignedUrls(client, (result.data ?? []) as FeedbackRow[]) };
+    }
+    case 'resolve_feedback':
+      return await rpc('admin_resolve_feedback', { p_id: req.feedbackId, p_reply: req.reply });
     case 'list_unmatched_dishes':
       return await rpc('admin_list_unmatched_dishes', { p_status: req.status });
     case 'review_dish_name':

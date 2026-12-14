@@ -455,6 +455,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"feedback": {
+                  Row: {
+                    "app_version": string,"created_at": string,"handled_at": string | null,"id": string,"installed": boolean,"kind": string,"message": string,"platform": string,"reply": string | null,"screenshot_count": number,"screenshots_deleted_at": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version": string,"created_at"?: string,"handled_at"?: string | null,"id": string,"installed": boolean,"kind": string,"message": string,"platform": string,"reply"?: string | null,"screenshot_count"?: number,"screenshots_deleted_at"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string,"created_at"?: string,"handled_at"?: string | null,"id"?: string,"installed"?: boolean,"kind"?: string,"message"?: string,"platform"?: string,"reply"?: string | null,"screenshot_count"?: number,"screenshots_deleted_at"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friend_code_lookups": {
                   Row: {
                     "created_at": string,"id": number,"user_id": string
@@ -583,17 +597,23 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
+                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "notifications_feedback_id_fkey"
+      columns: ["feedback_id"]
+isOneToOne: false
+      referencedRelation: "feedback"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notifications_post_id_fkey"
       columns: ["post_id"]
 isOneToOne: false
@@ -993,6 +1013,11 @@ isOneToOne: false
 "admin_list_audit_logs":
 { Args: { "p_admin": string,"p_before"?: string,"p_limit"?: number }; Returns: Json
                            },
+"admin_list_feedback":
+{ Args: { "p_admin": string,"p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
+              "app_version": string,"avatar_path": string,"created_at": string,"display_name": string,"handled_at": string,"id": string,"installed": boolean,"kind": string,"message": string,"platform": string,"reply": string,"screenshot_count": number,"screenshots_deleted_at": string,"status": string,"user_id": string
+            }[]
+                           },
 "admin_list_invites":
 { Args: { "p_admin": string }; Returns: Json
                            },
@@ -1009,6 +1034,9 @@ isOneToOne: false
                            },
 "admin_resolve_ai_alert":
 { Args: { "p_admin": string,"p_alert_id": string,"p_resolution": string }; Returns: undefined
+                           },
+"admin_resolve_feedback":
+{ Args: { "p_admin": string,"p_id": string,"p_reply"?: string }; Returns: undefined
                            },
 "admin_review_dish_name":
 { Args: { "p_admin": string,"p_name_key": string,"p_status": string }; Returns: undefined
@@ -1192,6 +1220,9 @@ isOneToOne: false
               "id": string,"key": string,"url": string
             }[]
                            },
+"list_stale_feedback_screenshots":
+{ Args: { "p_limit"?: number }; Returns: string[]
+                           },
 "log_error":
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },
@@ -1199,6 +1230,9 @@ isOneToOne: false
 { Args: { "p_wish_id": string }; Returns: {
               "friend_id": string,"reason": string
             }[]
+                           },
+"mark_feedback_screenshots_deleted":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[] }; Returns: undefined
@@ -1245,6 +1279,11 @@ isOneToOne: false
               "cook_count": number,"cover_cook_id": string,"cover_photo_id": string,"cover_thumb_path": string,"dish_id": string,"dish_name": string,"first_cooked_on": string,"group_key": string,"last_cook_id": string,"last_cooked_on": string,"last_title": string,"versions": Json
             }[]
                            },
+"my_feedback":
+{ Args: { "p_id": string }; Returns: {
+              "created_at": string,"kind": string,"message": string,"reply": string
+            }[]
+                           },
 "my_friend_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1268,7 +1307,7 @@ isOneToOne: false
                            },
 "my_notifications":
 { Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
-              "actor_count": number,"actor_names": (string)[],"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
+              "actor_count": number,"actor_names": (string)[],"feedback_id": string,"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
             }[]
                            },
 "my_sent_friend_requests":
@@ -1544,6 +1583,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"submit_feedback":
+{ Args: { "p_app_version": string,"p_id": string,"p_installed": boolean,"p_kind": string,"p_message": string,"p_platform": string,"p_screenshot_count": number }; Returns: undefined
+                           },
 "subscribe_push":
 { Args: { "p_auth_secret": string,"p_endpoint": string,"p_p256dh": string,"p_platform": string }; Returns: undefined
                            },

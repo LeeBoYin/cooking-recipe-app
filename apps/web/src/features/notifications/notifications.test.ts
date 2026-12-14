@@ -5,7 +5,8 @@ import { actorLabel, notificationTarget, notificationText } from './Notification
 
 const base: NotificationItem = {
   id: 'n1', type: 'comment', actorNames: ['阿傑'], actorCount: 1, itemCount: 1,
-  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, reactionKinds: [], read: false, updatedAt: '2026-12-03T00:00:00Z',
+  postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, reactionKinds: [],
+  feedbackId: null, read: false, updatedAt: '2026-12-03T00:00:00Z',
 };
 
 describe('通知文字', () => {

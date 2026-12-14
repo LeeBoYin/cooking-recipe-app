@@ -18,6 +18,8 @@ export type AdminError =
   | 'user_not_found'
   | 'alert_not_found'
   | 'dish_name_not_found'
+  | 'feedback_not_found'
+  | 'feedback_handled'
   | 'network'
   | 'server_error';
 
@@ -37,6 +39,8 @@ const KNOWN: ReadonlySet<string> = new Set<AdminError>([
   'user_not_found',
   'alert_not_found',
   'dish_name_not_found',
+  'feedback_not_found',
+  'feedback_handled',
   'server_error',
 ]);
 
@@ -102,12 +106,34 @@ export interface AdminOverview {
   registered_users: number;
   active_users_30d: number;
   pending_invites: number;
+  new_feedback: number;
   ai_spent_usd: number;
   ai_budget_usd: number;
   storage_bytes: number;
   database_bytes: number;
   errors_7d: number;
   critical_errors_7d: number;
+}
+
+export type FeedbackStatus = 'new' | 'done';
+
+export interface AdminFeedback {
+  id: string;
+  kind: 'bug' | 'idea';
+  message: string;
+  screenshot_count: number;
+  screenshots_deleted_at: string | null;
+  app_version: string;
+  platform: 'ios' | 'android' | 'desktop';
+  installed: boolean;
+  status: FeedbackStatus;
+  reply: string | null;
+  handled_at: string | null;
+  created_at: string;
+  display_name: string | null;
+  // 短效的簽名網址，只有 /object/sign/… 那一段
+  avatar_url: string | null;
+  screenshot_urls: string[];
 }
 
 export type DishReviewStatus = 'new' | 'seen' | 'skip';
@@ -353,6 +379,9 @@ export const adminApi = {
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),
+  feedback: (status: FeedbackStatus, limit: number, cursor?: { before: string; beforeId: string }) =>
+    adminCall<AdminFeedback[]>({ action: 'list_feedback', status, limit, ...cursor }),
+  resolveFeedback: (feedbackId: string, reply: string | null) => adminCall<null>({ action: 'resolve_feedback', feedbackId, reply }),
   unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
   reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),
   aiMatchedDishes: () => adminCall<AiMatchedDish[]>({ action: 'list_ai_matched_dishes' }),

@@ -8,6 +8,10 @@ describe('通知點了去哪裡', () => {
     expect(notificationPath({ ...base, type: 'friend_request', postId: null, postKind: null })).toBe('/me#friends');
     expect(notificationPath({ ...base, type: 'invitee_joined', postId: null, postKind: null })).toBe('/me#friends');
   });
+  it('煮啥回覆了你的回報：「你的回報」頁', () => {
+    expect(notificationPath({ ...base, type: 'feedback_reply', postId: null, postKind: null, feedbackId: 'f1' })).toBe('/feedback/f1');
+    expect(notificationPath({ ...base, type: 'feedback_reply', postId: null, postKind: null })).toBe('/');
+  });
   it('朋友請你來看：那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'look_invite' })).toBe('/cook/p1');
   });

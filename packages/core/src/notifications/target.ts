@@ -11,7 +11,8 @@ export type NotificationType =
   | 'comment_reaction'
   | 'invitee_joined'
   | 'friend_request'
-  | 'look_invite';
+  | 'look_invite'
+  | 'feedback_reply';
 
 export interface NotificationTargetInput {
   type: string;
@@ -20,6 +21,8 @@ export interface NotificationTargetInput {
   postKind: string | null;
   // 接著做、也做了：朋友新做的那一筆紀錄。舊的通知是空的，退回用 postId
   targetCookId: string | null;
+  // 只有 feedback_reply：點了去「你的回報」頁
+  feedbackId?: string | null;
 }
 
 // 留言類：點進去直接看到留言
@@ -27,6 +30,9 @@ export const COMMENTS_HASH = '#comments';
 
 export function notificationPath(n: NotificationTargetInput): string {
   switch (n.type) {
+    // 煮啥回覆了你的回報
+    case 'feedback_reply':
+      return n.feedbackId ? `/feedback/${n.feedbackId}` : '/';
     case 'friend_request':
     case 'invitee_joined':
       return '/me#friends';
