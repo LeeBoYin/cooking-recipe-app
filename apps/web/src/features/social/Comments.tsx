@@ -28,6 +28,7 @@ import { useToast } from '../shell/Toast.tsx';
 import { socialKey, type PostKind } from './ReactionBar.tsx';
 import { CommentReactorsSheet } from './ReactorsSheet.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { vibrate } from '../../ui/vibrate.ts';
 
 const commentsKey = (postId: string) => ['comments', postId] as const;
 const heartsKey = (postId: string) => ['comment-hearts', postId] as const;
@@ -179,6 +180,7 @@ function useComposer(postId: string, postKind: PostKind) {
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
   const send = useMutation({
     mutationFn: () => addComment({ id: newId(), postId, text: text.trim(), parentId: replyTo?.id ?? null }),
+    onMutate: () => vibrate(10),
     onSuccess: () => {
       track('social.comment', { target, reply: replyTo !== null });
       setText('');
@@ -274,6 +276,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
   const heart = useMutation({
     mutationFn: (row: CommentRow) => toggleCommentHeart(row.id),
     onMutate: async (row) => {
+      vibrate(10);
       await queryClient.cancelQueries({ queryKey: heartsKey(postId) });
       const prev = queryClient.getQueryData<Record<string, CommentHeart>>(heartsKey(postId));
       const cur = prev?.[row.id] ?? { count: 0, mine: false };

@@ -1315,32 +1315,8 @@ isOneToOne: false
             }[]
                            },
 "publish_cook":
-{ Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: {
-              "body": string | null,
-"cooked_on": string,
-"created_at": string,
-"deleted_at": string | null,
-"distance": string | null,
-"edited_at": string | null,
-"id": string,
-"not_same_dish_key": string | null,
-"published_at": string | null,
-"purged_at": string | null,
-"status": string,
-"subtitle": string | null,
-"title": string,
-"updated_at": string,
-"user_id": string | null,
-"version_id": string | null,
-"visibility": string,
-"wish_id": string | null
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "cooks"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
+{ Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: Json
+                           },
 "push_prepare":
 { Args: { "p_notification_id": string }; Returns: Json
                            },
