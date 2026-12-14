@@ -116,11 +116,19 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   return (
     <article className="flex flex-col">
       {/* 頭像列和下面的內容空 16px，和細線到頭像、左右內距一樣 */}
-      <span className="mb-4 flex flex-col gap-1">
+      <span className="mb-4 flex flex-col gap-2">
+        {item.invitedMe && (
+          <span className="flex items-center gap-1.5 text-small text-ink-muted">
+            <span className="flex shrink-0 text-brand">
+              <Icon name="bell" size={16} />
+            </span>
+            {t('feed.cook.invitedMe')}
+          </span>
+        )}
         <AuthorRow item={item}>
-          {item.fromWishTitle ? <>{` ${t('feed.cook.fromWish')} `}<b>{item.fromWishTitle}</b></> : null}
+          {` ${t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made')} `}
+          <b>{item.fromWishTitle || item.title}</b>
         </AuthorRow>
-        {item.invitedMe && <span className="text-small text-brand-text">{t('feed.cook.invitedMe')}</span>}
       </span>
       <Link
         to={`/cook/${item.postId}`}
