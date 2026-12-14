@@ -33,6 +33,8 @@ export interface FeedCookItem extends FeedBase {
   fromWishTitle: string | null;
   // 作者發佈時請我來看（只有被請的人是 true）
   invitedMe: boolean;
+  // 接著做的是誰的哪一道；看不到來源就是 null
+  continued: { cookId: string; authorId: string; authorName: string; title: string } | null;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -86,6 +88,7 @@ interface CookPayload {
   from_wish?: boolean;
   from_wish_title?: string | null;
   invited_me?: boolean;
+  continued?: { cook_id: string; author_id: string; author_name: string; title: string } | null;
 }
 
 export interface WishPayload {
@@ -112,6 +115,11 @@ interface WelcomePayload {
   inviter_id: string;
   inviter_name: string | null;
   relation: WelcomeRelation;
+}
+
+// 接著做的來源；看不到就沒有
+function toContinued(c: CookPayload['continued']): FeedCookItem['continued'] {
+  return c ? { cookId: c.cook_id, authorId: c.author_id, authorName: c.author_name, title: c.title } : null;
 }
 
 // 來源的作者：先看從哪一則想做收進來的，沒有（或看不到）再看從哪一筆紀錄收進來的
@@ -173,7 +181,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued) });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {

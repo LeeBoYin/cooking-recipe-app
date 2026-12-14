@@ -112,6 +112,29 @@ function AuthorRow({ item, children }: { item: FeedItem; children?: ReactNode })
   );
 }
 
+// 頭像列名字後面的那一句（02 G）：做了他想做的、接著做了誰的（菜名點了到那一筆）、做了
+function CookHeadline({ item }: { item: FeedCookItem }) {
+  const viewerId = useSession()?.user.id;
+  const source = item.fromWishTitle ? null : item.continued;
+  if (source) {
+    const name = source.authorId === viewerId ? t('feed.wish.originYou') : source.authorName;
+    return (
+      <>
+        {` ${t('feed.cook.continued')} `}
+        <Link to={`/cook/${source.cookId}`} className="text-ink no-underline">
+          <b>{t('feed.wish.titleFrom', { name, dish: source.title })}</b>
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      {` ${t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made')} `}
+      <b>{item.fromWishTitle || item.title}</b>
+    </>
+  );
+}
+
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
   return (
     <article className="flex flex-col">
@@ -126,8 +149,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
           </span>
         )}
         <AuthorRow item={item}>
-          {` ${t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made')} `}
-          <b>{item.fromWishTitle || item.title}</b>
+          <CookHeadline item={item} />
         </AuthorRow>
       </span>
       <Link

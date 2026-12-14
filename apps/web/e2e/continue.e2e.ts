@@ -21,11 +21,17 @@ test('接著做：在朋友的紀錄按「我做了」，朋友收到通知', as
   // 第一次接著朋友做
   await expect(page.getByText(t('record.moment.firstContinue', { name: mei.name }))).toBeVisible();
   await page.getByRole('button', { name: t('record.moment.done') }).click();
+  // 動態的頭像列寫接著誰的哪一道，點了到那一筆
+  await expect(page.getByRole('link', { name: t('feed.wish.titleFrom', { name: mei.name, dish: '紅燒肉' }), exact: true })).toBeVisible();
 
   // 朋友用另一支手機看
   const theirs = await (await browser.newContext()).newPage();
   await loginToApp(theirs, mei);
   await theirs.goto('/notifications');
   await expect(theirs.getByText(t('notifications.continued_your_cook', { who: an.name, dish: '紅燒肉' }))).toBeVisible();
+  // 來源作者看到的是「你的」
+  await theirs.goto('/');
+  await theirs.getByRole('link', { name: t('feed.wish.titleFrom', { name: t('feed.wish.originYou'), dish: '紅燒肉' }), exact: true }).click();
+  await expect(theirs).toHaveURL(new RegExp(`/cook/${source}$`));
   await theirs.context().close();
 });

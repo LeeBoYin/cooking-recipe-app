@@ -829,6 +829,7 @@ export const zhTW = {
   "wish.companions.empty": "還沒有朋友也想做。",
   "wish.companions.failed": "讀不到名單，等一下再試試看。",
   "feed.cook.made": "做了",
+  "feed.cook.continued": "接著做了",
   "feed.cook.fromWish": "做了他想做的",
   "feed.wish.more": "想做動態的選項",
   "feed.wish.editText": "編輯動態的話",
