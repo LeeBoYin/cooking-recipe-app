@@ -1,7 +1,7 @@
 -- 產品事件與分析 ID（M1a-11）：兩張表一般使用者讀寫不了、註冊會建分析 ID、
 -- 寫入函式只收白名單的名稱、不參與統計就整批不記、刪除帳號後事件對不回人
 begin;
-select plan(22);
+select plan(25);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -86,6 +86,27 @@ select is((select count(*)::int from public.product_events), 2, 'bob 的事件�
 -- 刪除帳號：對照跟著刪（on delete cascade），事件不設外鍵、留下但對不回人
 select is((select confdeltype::text from pg_constraint where conrelid = 'public.analytics_identities'::regclass and contype = 'f'), 'c', '刪帳號時對照一起刪');
 select is((select count(*)::int from pg_constraint where conrelid = 'public.product_events'::regclass and contype = 'f'), 0, '事件沒有外鍵，帳號刪了事件留下');
+
+
+-- 屬性最多的事件要寫得進去：超過上限會整批寫不進去，同一批的其他事件一起丟掉
+set local role service_role;
+select is(
+  public.track_events(:'alice', '0.1.0', 'ios', true,
+    format('[{"name":"cook.publish","sessionId":"%s","props":{"entry":"wish","photoCount":3,"hasBody":true,"bodyLength":"long","sourceContinue":false,"sourceAdopt":false,"sourceAncestor":true,"visibility":"friends","distanceSet":false,"newVersion":true},"at":"2026-11-22T02:00:00Z"},
+             {"name":"wish.cooked","sessionId":"%s","at":"2026-11-22T02:00:00Z"}]', :'s1', :'s1')::jsonb),
+  2, 'cook.publish（10 個屬性）和同一批的事件都寫得進去');
+-- schemaVersion 加 19 個＝上限 20
+select is(
+  public.track_events(:'alice', '0.1.0', 'ios', true,
+    jsonb_build_array(jsonb_build_object('name', 'app.open', 'sessionId', :'s1', 'at', '2026-11-22T02:00:00Z',
+      'props', (select jsonb_object_agg('k' || g, true) from generate_series(1, 19) g)))),
+  1, '屬性到上限可以寫');
+select throws_ok(
+  format($$select public.track_events(%L, '0.1.0', 'ios', true,
+    jsonb_build_array(jsonb_build_object('name', 'app.open', 'sessionId', %L, 'at', '2026-11-22T02:00:00Z',
+      'props', (select jsonb_object_agg('k' || g, true) from generate_series(1, 20) g))))$$, :'alice', :'s1'),
+  '23514', null, '屬性超過上限被資料表擋下');
+reset role;
 
 select * from finish();
 rollback;
