@@ -1143,7 +1143,7 @@ export const zhTW = {
   "card.layout.grid": "格子",
   "card.layout.timeline": "時間",
   "card.size.label": "尺寸",
-  "card.size.post": "直式",
+  "card.size.post": "直式貼文",
   "card.size.story": "限時動態",
   "card.pick": "選菜",
   "card.pick.done": "完成",

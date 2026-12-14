@@ -180,7 +180,7 @@ export const CARD_BODY_LINE = 45;
 // 限時動態的照片區最少多高：一張是畫面的 40%；放多張時再高一點，每張才不會太小
 const MIN_AREA_ONE = 768;
 const MIN_AREA_MANY = 900;
-// 直式的心得最多行數
+// 直式貼文的心得最多行數
 const POST_BODY_LINES = 5;
 // 3、4 張時下面那排小圖的高度（4 張時剛好是正方形）
 const SMALL_ROW = 309;
@@ -205,7 +205,7 @@ export interface CookCardPlanInput {
   picked: boolean;
 }
 
-// 自己挑過就照挑的張數放，放不下截心得。沒挑過：直式只放一張；限時動態心得放得完才放多張
+// 自己挑過就照挑的張數放，放不下截心得。沒挑過：直式貼文只放一張；限時動態心得放得完才放多張
 export function cookCardPlan({ size, available, fixed, bodyLines, photos, picked }: CookCardPlanInput): CookCardPlan {
   const most = Math.min(photos, MAX_CARD_PHOTOS);
   if (size === 'post') return { count: picked ? most : 1, bodyMax: POST_BODY_LINES };

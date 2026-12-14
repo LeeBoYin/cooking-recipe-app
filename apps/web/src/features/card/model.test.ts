@@ -123,7 +123,7 @@ describe('cookCardPlan', () => {
     expect(cookCardPlan({ ...story, bodyLines: 30, photos: 3, picked: true })).toEqual({ count: 3, bodyMax: 7 });
   });
 
-  it('直式沒挑過只放一張；挑了幾張就幾張', () => {
+  it('直式貼文沒挑過只放一張；挑了幾張就幾張', () => {
     const post = { ...story, size: 'post' as const, available: 1142, bodyLines: 1 };
     expect(cookCardPlan(post)).toEqual({ count: 1, bodyMax: 5 });
     expect(cookCardPlan({ ...post, photos: 3, picked: true })).toEqual({ count: 3, bodyMax: 5 });

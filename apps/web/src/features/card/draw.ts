@@ -265,7 +265,7 @@ export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; count:
   const textHeight = fixed - 32 + body.length * CARD_BODY_LINE;
   // 限時動態與多張照片：文字以外全給照片，上下不留白
   const fill = card.size === 'story' || count > 1;
-  // 直式單張：寬度滿版、高度照原本比例，最多圖卡的 60%，也要留得下文字，整塊上下置中
+  // 直式貼文單張：寬度滿版、高度照原本比例，最多圖卡的 60%，也要留得下文字，整塊上下置中
   const photoHeight = fill
     ? available - 32 - textHeight
     : Math.floor(Math.min((inner.width * images[0]!.height) / images[0]!.width, canvas.height * 0.6, available - 32 - textHeight));
