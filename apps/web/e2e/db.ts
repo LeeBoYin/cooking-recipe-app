@@ -99,3 +99,8 @@ export function feedbackOf(user: User): string {
     select count(*) from storage.objects o where o.bucket_id = 'feedback' and o.name like 'users/' || f.user_id || '/' || f.id || '/%')
   from public.feedback f where f.user_id = ${q(user.id)};`);
 }
+
+/** 把 user「動態看到哪裡」倒回一天前：近況卡片只算之後發佈的朋友紀錄 */
+export function rewindFeedRecap(user: User) {
+  sql(`update public.user_settings set feed_recap_seen_at = now() - interval '1 day' where user_id = ${q(user.id)};`);
+}

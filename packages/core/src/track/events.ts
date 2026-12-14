@@ -110,6 +110,9 @@ export const TRACK_EVENTS = {
   // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
   'invite_card.shown': { first: b },
   'invite_card.closed': { action: e(['invite', 'dismiss']) },
+  // 動態的近況卡片：出現、點照片進紀錄。不記內容
+  'feed_recap.shown': {},
+  'feed_recap.opened': {},
   // 料理足跡與紀錄圖卡按「分享」（14 圖）：shared＝系統分享選單送出、cancelled＝關掉、downloaded＝改成下載。不記菜名與張數
   'footprint.shared': { range: e(['all', 'year', 'recent']), layout: e(['grid', 'timeline']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
   'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },

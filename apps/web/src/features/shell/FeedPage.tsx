@@ -8,6 +8,7 @@ import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard, useInviteCard } from '../feed/InviteCard.tsx';
+import { RecapCard, useFeedRecap, visibleRecap } from '../feed/RecapCard.tsx';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
 import { FRIENDS_KEY } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
@@ -36,6 +37,8 @@ export function FeedPage() {
   const hasFriends = (friends.data?.length ?? 0) > 0;
   const inviteCard = useInviteCard();
   const card = inviteCard.data?.show ? <InviteCard remaining={inviteCard.data.remaining} /> : null;
+  const feedRecap = useFeedRecap();
+  const recap = visibleRecap(feedRecap.recap, friends.data ?? []);
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
   const showAddFriend = !hasFriends && !card;
   const finished = !!feed.data && items.length > 0 && !feed.hasNextPage && hasFriends;
@@ -90,7 +93,7 @@ export function FeedPage() {
       )}
       {feed.isError ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
-      ) : !feed.data || friends.isPending || inviteCard.isPending ? (
+      ) : !feed.data || friends.isPending || inviteCard.isPending || feedRecap.pending ? (
         <FeedSkeleton />
       ) : items.length === 0 ? (
         <>
@@ -109,6 +112,7 @@ export function FeedPage() {
         </>
       ) : (
         <div className="flex flex-col gap-6 pt-2">
+          {recap && <RecapCard recap={recap} />}
           {card}
           {/* 一則一段：全寬細線隔開，線的上下各留 20px（17 畫面 1） */}
           <ul className="m-0 flex list-none flex-col p-0">
