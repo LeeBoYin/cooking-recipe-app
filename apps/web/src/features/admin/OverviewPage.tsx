@@ -31,6 +31,7 @@ export function OverviewPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Stat label={t('admin.overview.registered')} value={formatNumber(o.registered_users)} />
           <Stat label={t('admin.overview.active')} value={formatNumber(o.active_users_30d)} hint={t('admin.overview.activeHint')} />
+          <Stat label={t('admin.overview.feedback')} value={formatNumber(o.new_feedback)} />
           <Stat label={t('admin.overview.pending')} value={formatNumber(o.pending_invites)} />
           <Stat
             label={t('admin.overview.ai')}

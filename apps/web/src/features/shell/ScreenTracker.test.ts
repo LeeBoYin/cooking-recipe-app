@@ -8,6 +8,8 @@ describe('screenOf', () => {
     expect(screenOf('/dishes')).toBe('mine');
     expect(screenOf('/wishes')).toBe('wishes');
     expect(screenOf('/settings')).toBe('settings');
+    expect(screenOf('/feedback')).toBe('feedback');
+    expect(screenOf('/feedback/0190-abc')).toBe('feedback');
     expect(screenOf('/trash')).toBe('trash');
     expect(screenOf('/drafts')).toBe('drafts');
     expect(screenOf('/add-friend')).toBe('friends');

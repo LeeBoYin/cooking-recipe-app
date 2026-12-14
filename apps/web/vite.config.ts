@@ -45,7 +45,11 @@ function startupFilesArePrecached(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   // 錯誤紀錄用：回報時附上 App 版本
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    // Netlify 建置時的 commit，回報問題用來認是哪一版（本機是空字串）
+    __BUILD_ID__: JSON.stringify(process.env.COMMIT_REF?.slice(0, 7) ?? ''),
+  },
   plugins: [
     publicOriginInHtml(mode),
     startupFilesArePrecached(),

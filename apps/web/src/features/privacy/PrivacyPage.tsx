@@ -7,7 +7,7 @@ import { SubPage } from '../shell/SubPage.tsx';
 // 寄信的地址是公開的聯絡方式（02 M）。
 export const CONTACT_EMAIL = 'leeboyin@gmail.com';
 
-const SECTIONS = ['stored', 'ai', 'visibility', 'admin', 'events', 'where', 'delete'] as const;
+const SECTIONS = ['stored', 'ai', 'visibility', 'admin', 'feedback', 'events', 'where', 'delete'] as const;
 
 function PrivacyBody() {
   return (

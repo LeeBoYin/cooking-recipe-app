@@ -84,3 +84,18 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
 export function block(blocker: User, blocked: User) {
   asUser(blocker, `select public.block_user(${q(blocked.id)}::uuid) is not null;`);
 }
+
+/** 管理員把 user 最新的一則回報標成已處理並回覆（和後台按「已處理」走同一個資料庫函式） */
+export function resolveFeedback(user: User, reply: string) {
+  const admin = createUser('管理員');
+  sql(`update public.user_profiles set role = 'system_admin' where user_id = ${q(admin.id)};
+select public.admin_resolve_feedback(${q(admin.id)}::uuid,
+  (select id from public.feedback where user_id = ${q(user.id)} order by created_at desc limit 1), ${q(reply)});`);
+}
+
+/** user 送出過的回報：文字、截圖張數、實際傳到 Storage 的檔案數 */
+export function feedbackOf(user: User): string {
+  return sql(`select f.message || '|' || f.screenshot_count || '|' || (
+    select count(*) from storage.objects o where o.bucket_id = 'feedback' and o.name like 'users/' || f.user_id || '/' || f.id || '/%')
+  from public.feedback f where f.user_id = ${q(user.id)};`);
+}

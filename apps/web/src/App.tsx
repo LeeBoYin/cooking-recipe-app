@@ -15,6 +15,8 @@ import { CookRoute } from './features/feed/CookRoute.tsx';
 import { PostPage } from './features/feed/PostPage.tsx';
 import { DraftsPage } from './features/mine/DraftsPage.tsx';
 import { HistoryPage } from './features/mine/HistoryPage.tsx';
+import { FeedbackPage } from './features/feedback/FeedbackPage.tsx';
+import { MyFeedbackPage } from './features/feedback/MyFeedbackPage.tsx';
 import { PersonPage } from './features/person/PersonPage.tsx';
 import { PrivacyPublicPage, PrivacySubPage } from './features/privacy/PrivacyPage.tsx';
 import { SharedGroupPage } from './features/person/SharedGroupPage.tsx';
@@ -83,6 +85,8 @@ const signedInRoutes = (
         <Route path="share" element={<SharePage />} />
         <Route path="drafts" element={<DraftsPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="feedback" element={<FeedbackPage />} />
+        <Route path="feedback/:id" element={<MyFeedbackPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="trash" element={<TrashPage />} />
         <Route path="privacy" element={<PrivacySubPage />} />

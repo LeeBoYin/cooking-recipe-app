@@ -109,3 +109,12 @@ Deno.test('通知編號不對就拒絕', async () => {
   await assertRejects(() => runPush('nope', { rpc, keys }), Error, 'bad_request');
   await assertRejects(() => runPush(undefined, { rpc, keys }), Error, 'bad_request');
 });
+
+Deno.test('回報的回覆：固定一句話，點了去「你的回報」', () => {
+  assertEquals(buildMessage(prepared({ type: 'feedback_reply', actor_names: [], post_id: null, post_kind: null, post_title: null, feedback_id: 'f1' }), NID), {
+    title: '煮啥回覆了你的回報',
+    body: '',
+    url: '/feedback/f1',
+    tag: NID,
+  });
+});

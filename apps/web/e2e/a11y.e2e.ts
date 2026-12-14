@@ -44,7 +44,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.waitForLoadState('networkidle');
         await expectNoSeriousViolations(page, screen);
       }
-      for (const [path, screen] of [[`/cook/${cook}`, '朋友的紀錄'], ['/settings', '設定'], ['/notifications', '通知'], ['/add-friend', '加好友'], ['/record', '選照片']] as const) {
+      for (const [path, screen] of [[`/cook/${cook}`, '朋友的紀錄'], ['/settings', '設定'], ['/notifications', '通知'], ['/add-friend', '加好友'], ['/record', '選照片'], ['/feedback', '回報問題']] as const) {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
         await expectNoSeriousViolations(page, screen);

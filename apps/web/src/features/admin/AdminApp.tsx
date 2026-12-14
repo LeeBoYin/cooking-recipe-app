@@ -8,6 +8,7 @@ import { supabase } from '../../data/supabase.ts';
 import { t } from '../../i18n/index.ts';
 import { AuthLayout, ErrorLine, linkButton } from '../auth/AuthLayout.tsx';
 import { DictionaryPage } from './DictionaryPage.tsx';
+import { FeedbackPage } from './FeedbackPage.tsx';
 import { MetricsPage } from './MetricsPage.tsx';
 import { OverviewPage } from './OverviewPage.tsx';
 import { AiUsagePage } from './AiUsagePage.tsx';
@@ -45,6 +46,7 @@ function useGate(): [Gate, () => void] {
 
 const NAV = [
   { to: '/admin', end: true, id: 'admin.nav.overview' },
+  { to: '/admin/feedback', end: false, id: 'admin.nav.feedback' },
   { to: '/admin/invites', end: false, id: 'admin.nav.invites' },
   { to: '/admin/users', end: false, id: 'admin.nav.users' },
   { to: '/admin/metrics', end: false, id: 'admin.nav.metrics' },
@@ -135,6 +137,7 @@ export function AdminApp() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<OverviewPage />} />
+            <Route path="feedback" element={<FeedbackPage />} />
             <Route path="invites" element={<InvitesPage />} />
             <Route path="metrics" element={<MetricsPage />} />
             <Route path="dictionary" element={<DictionaryPage />} />

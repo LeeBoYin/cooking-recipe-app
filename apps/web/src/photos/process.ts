@@ -60,3 +60,27 @@ export async function renderAvatar(bitmap: ImageBitmap, crop: Crop): Promise<Blo
   ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
   return encodeWebp(canvas);
 }
+
+// 回報的截圖：只要一種尺寸，長邊 1600px 的 WebP，一張最多 1 MB（超過就再縮）。
+export const SCREENSHOT_MAX_BYTES = 1024 * 1024;
+
+export async function processScreenshot(file: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    for (const edge of [PHOTO_SIZES.original, 1200, 800]) {
+      const size = fitLongEdge(bitmap.width, bitmap.height, edge);
+      const canvas = document.createElement('canvas');
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas_unavailable');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, size.width, size.height);
+      const blob = await encodeWebp(canvas);
+      if (blob.size <= SCREENSHOT_MAX_BYTES) return blob;
+    }
+    throw new Error('screenshot_too_large');
+  } finally {
+    bitmap.close();
+  }
+}

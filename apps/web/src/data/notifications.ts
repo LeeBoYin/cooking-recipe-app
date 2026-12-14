@@ -11,7 +11,8 @@ export type NotificationType =
   | 'comment_reaction'
   | 'invitee_joined'
   | 'friend_request'
-  | 'look_invite';
+  | 'look_invite'
+  | 'feedback_reply';
 
 export interface NotificationItem {
   id: string;
@@ -28,6 +29,8 @@ export interface NotificationItem {
   targetCookId: string | null;
   // 反應通知：通知裡那幾位現在對這則動態按了哪些反應（種類代碼，取聯集）；全部取消了或不是反應通知就是空的
   reactionKinds: string[];
+  // 只有 feedback_reply：點了去「你的回報」頁
+  feedbackId: string | null;
   read: boolean;
   updatedAt: string;
 }
@@ -45,6 +48,7 @@ interface Row {
   post_title: string | null;
   target_cook_id: string | null;
   reaction_kinds: string[] | null;
+  feedback_id: string | null;
   read_at: string | null;
   updated_at: string;
 }
@@ -67,6 +71,7 @@ export async function listNotifications(before?: { updatedAt: string; id: string
     postTitle: r.post_title,
     targetCookId: r.target_cook_id,
     reactionKinds: r.reaction_kinds ?? [],
+    feedbackId: r.feedback_id ?? null,
     read: r.read_at !== null,
     updatedAt: r.updated_at,
   }));

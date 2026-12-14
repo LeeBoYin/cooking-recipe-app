@@ -13,6 +13,7 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/me$/, 'me'],
   [/^\/people\/[^/]+$/, 'person'],
   [/^\/settings$/, 'settings'],
+  [/^\/feedback(\/[^/]+)?$/, 'feedback'],
   [/^\/trash$/, 'trash'],
   [/^\/drafts$/, 'drafts'],
   [/^\/notifications$/, 'notifications'],

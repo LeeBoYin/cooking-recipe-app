@@ -1,8 +1,10 @@
 // maintenance：需要 Storage API 的維護工作（16 第六節）：掃孤兒照片檔（預設；body 帶 { allow_orphans } 是查過之後的一次性清理），
 // 以及一次性重抓已經存在的祖先（body 帶 { task: 'refresh_ancestors', after }，手動觸發）。
+// 每週的掃描也清回報的截圖（已處理 30 天、帳號刪除、沒送出的），回應多一個 feedback_removed。
 // 只有排程（GitHub Actions 每週）呼叫：要帶 MAINTENANCE_TOKEN，不開放給一般使用者。
 // 回傳數字給呼叫端寫進錯誤紀錄，不回傳檔名。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { removeAllStale } from './feedback.ts';
 import { chunk, planOrphanRemoval, safeEqual, type StoredFile } from './orphans.ts';
 import { refreshPage, type RefreshRow } from './refresh.ts';
 import { refreshAncestor, upsertAncestorArgs } from '../link/handle.ts';
@@ -78,8 +80,10 @@ Deno.serve(async (req) => {
     return json({ error: 'invalid_input' }, 400);
   }
 
-  let stage = 'list';
+  let stage = 'feedback';
   try {
+    const feedbackRemoved = await removeStaleFeedbackShots(client);
+    stage = 'list';
     const [files, referenced] = await Promise.all([listAll(client), referencedPaths(client)]);
     const plan = planOrphanRemoval(files, referenced, new Date(), allowOrphans as number | undefined);
     let removed = 0;
@@ -91,7 +95,7 @@ Deno.serve(async (req) => {
         removed += batch.length;
       }
     }
-    return json({ total: plan.total, orphans: plan.orphans.length, removed, refused: plan.refusedReason ?? null });
+    return json({ total: plan.total, orphans: plan.orphans.length, removed, refused: plan.refusedReason ?? null, feedback_removed: feedbackRemoved });
   } catch (err) {
     // 呼叫端已經通過通行證驗證，回報是哪一階段、什麼錯誤（資料庫或 Storage 的錯誤訊息，不含檔名與內容）
     const message = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
@@ -99,6 +103,25 @@ Deno.serve(async (req) => {
     return json({ error: 'failed', stage, message: message.slice(0, 300) }, 500);
   }
 });
+
+// 回報的截圖（02 N〈保留〉）：該刪哪些由資料庫決定（已處理 30 天、帳號刪除、沒送出的），這裡只負責刪檔案
+async function removeStaleFeedbackShots(client: SupabaseClient): Promise<number> {
+  const removed = await removeAllStale({
+    async list(limit) {
+      const { data, error } = await client.rpc('list_stale_feedback_screenshots', { p_limit: limit });
+      if (error) throw error;
+      return data as string[];
+    },
+    async remove(paths) {
+      const { data, error } = await client.storage.from('feedback').remove(paths);
+      if (error) throw error;
+      return data.length;
+    },
+  });
+  const { error } = await client.rpc('mark_feedback_screenshots_deleted');
+  if (error) throw error;
+  return removed;
+}
 
 async function refreshAncestors(client: SupabaseClient, after: string | null): Promise<Response> {
   try {

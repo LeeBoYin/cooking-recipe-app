@@ -25,6 +25,7 @@ export const TRACK_SCREENS = [
   'share', // 分享進來
   'footprint', // 拼一張
   'cook_card', // 做成圖卡
+  'feedback', // 回報問題與你的回報
   'onboarding',
   'other',
 ] as const;
@@ -120,13 +121,15 @@ export const TRACK_EVENTS = {
   'social.comment_reaction': { target: e(['cook', 'wish', 'welcome']), added: b, reply: b },
   // 通知：點開一則通知（記哪一類，不記內容）
   'notification.opened': {
-    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite']),
+    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite', 'feedback_reply']),
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關
   'push.ask': { reason: e(['cook_activity', 'wish_shared']), answer: e(['accepted', 'declined', 'needs_install']) },
   'push.permission': { result: e(['granted', 'denied', 'dismissed']) },
   'push.toggled': { enabled: b },
+  // 回報問題／給建議送出：類型與幾張截圖，不記文字
+  'feedback.sent': { kind: e(['bug', 'idea']), screenshots: i(3) },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},
