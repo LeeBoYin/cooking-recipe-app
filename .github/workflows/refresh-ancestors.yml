@@ -25,7 +25,7 @@ jobs:
     steps:
       - name: 重抓祖先
         env:
-          PROJECT_ID: ${{ inputs.target == 'production' && 'dvlfioarakgddstcwfiu' || 'usnsgpcutztcmnjbqopg' }}
+          PROJECT_ID: ${{ inputs.target == 'production' && 'jgenmhtionnxpbtlcagw' || 'usnsgpcutztcmnjbqopg' }}
           MAINTENANCE_TOKEN: ${{ inputs.target == 'production' && secrets.MAINTENANCE_TOKEN_PRODUCTION || secrets.MAINTENANCE_TOKEN_STAGING }}
         run: |
           token=$(printf '%s' "$MAINTENANCE_TOKEN" | tr -d '[:space:]')

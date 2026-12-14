@@ -42,7 +42,7 @@ concurrency:
 env:
   SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
   STAGING_PROJECT_ID: usnsgpcutztcmnjbqopg
-  PRODUCTION_PROJECT_ID: dvlfioarakgddstcwfiu
+  PRODUCTION_PROJECT_ID: jgenmhtionnxpbtlcagw
 
 jobs:
   dry-run:
