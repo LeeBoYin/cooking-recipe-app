@@ -13,7 +13,7 @@ export function BootPrefetch({ userId }: { userId: string }) {
   useEffect(() => {
     void queryClient.prefetchQuery({ queryKey: queryKeys.settings, queryFn: getMySettings, staleTime: SETTINGS_STALE_MS });
     if (window.location.pathname === '/') {
-      void queryClient.prefetchInfiniteQuery(feedQueryOptions(userId));
+      void queryClient.prefetchInfiniteQuery(feedQueryOptions(userId, queryClient));
       void queryClient.prefetchQuery(friendsQueryOptions);
     }
   }, [queryClient, userId]);

@@ -1,22 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { REACTION_EMOJI, REACTION_KINDS, pinnedReaction, type ReactionKind } from '@zhusha/core';
-import { loadOnePostSocial, toggleReaction, type PostSocial } from '../../data/social.ts';
+import { toggleReaction, type PostSocial } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { ReactorsSheet } from './ReactorsSheet.tsx';
+import { socialKey, socialQueryOptions } from './socialQueries.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { vibrate } from '../../ui/vibrate.ts';
 
 export type PostKind = 'cook' | 'wish' | 'member_joined';
 
-export const socialKey = (postId: string) => ['post-social', postId] as const;
-
-// 一則動態的反應與留言數。每張卡片各讀一次（數量小，不必批次）
+// 一則動態的反應與留言數。動態這類一次列很多則的清單，在載入那一頁時就用一次 post_social 批次放進快取
+// （socialQueries.ts 的 primeSocial），這裡讀到的是現成的；快取沒有時（單一動態頁、被 invalidate）才自己讀一則
 export function usePostSocial(postId: string) {
-  return useQuery({ queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: 30_000 });
+  return useQuery(socialQueryOptions(postId));
 }
 
 // 要列出的反應：所有有人按過的，人數多的在前，不設上限；預設的那個沒人按也列出，一樣多時排在前面。

@@ -93,9 +93,21 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
   return out;
 }
 
+// 沒有任何反應與留言（資料庫沒回這一則時也是這個）
+export function emptySocial(): PostSocial {
+  return { reactions: [], reactorCount: 0, commentCount: 0, previewComments: [] };
+}
+
+// 一批動態各自的反應與留言預覽：每一則都有值，資料庫沒回的當成沒有互動，格式和單張讀取（loadOnePostSocial）完全一樣
+export function fillSocial(postIds: string[], loaded: Record<string, PostSocial>): Record<string, PostSocial> {
+  const out: Record<string, PostSocial> = {};
+  for (const id of postIds) out[id] = loaded[id] ?? emptySocial();
+  return out;
+}
+
 export async function loadOnePostSocial(postId: string): Promise<PostSocial> {
   const all = await loadPostSocial([postId]);
-  return all[postId] ?? { reactions: [], reactorCount: 0, commentCount: 0, previewComments: [] };
+  return all[postId] ?? emptySocial();
 }
 
 // 一則動態的留言，舊的在前。刪除的與互相封鎖的人的留言讀不到（資料庫的 RLS）
