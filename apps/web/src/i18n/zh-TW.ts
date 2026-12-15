@@ -1002,6 +1002,7 @@ export const zhTW = {
   "record.moment.secondTime": "{when}第一次做，今天又做了",
   "record.moment.secondTimeOn": "{when}第一次做，{date}又做了",
   "record.moment.thisPhoto": "這次的照片",
+  "record.moment.flip": "翻到另一面",
   "record.loadFailed": "草稿讀不進來，等一下再試。",
   "mine.day": "{month} 月 {day} 日",
   "mine.dayWithYear": "{year} 年 {day}",
