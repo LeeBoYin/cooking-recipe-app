@@ -21,7 +21,9 @@ const root = document.getElementById('root');
 if (!root) throw new Error('找不到 #root');
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
+  // staleTime：30 秒內回到看過的頁面直接用快取，不整頁重讀；之後回到畫面或 App 照樣重讀。
+  // 下拉重新整理與各處的 invalidate 不受影響；要每次都讀新的，在該查詢自己設 staleTime: 0
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 30_000 } },
 });
 
 createRoot(root).render(

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { listFriends } from '../../data/friends.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -9,8 +8,8 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard, useInviteCard } from '../feed/InviteCard.tsx';
 import { RecapCard, useFeedRecap, visibleRecap } from '../feed/RecapCard.tsx';
-import { BOOT_STALE_MS, useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
-import { FRIENDS_KEY } from '../friends/queries.ts';
+import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
+import { friendsQueryOptions } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
 import { BAR_FADE } from './barFade.ts';
@@ -30,7 +29,7 @@ export function FeedPage() {
   const feed = useFeed();
   const unread = useUnreadDot();
   useNotificationsLive();
-  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, staleTime: BOOT_STALE_MS });
+  const friends = useQuery(friendsQueryOptions);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
   const fresh = useFeedFresh(items, !!feed.data);

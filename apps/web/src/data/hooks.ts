@@ -15,7 +15,7 @@ export const queryKeys = {
 };
 
 // 開 App 先讀進快取的設定，這段時間內掛上畫面不再重讀（改設定時有 invalidate）
-export const SETTINGS_STALE_MS = 30_000;
+export const SETTINGS_STALE_MS = 5 * 60_000;
 
 export function useMySettings() {
   return useQuery({ queryKey: queryKeys.settings, queryFn: getMySettings, staleTime: SETTINGS_STALE_MS });
@@ -30,7 +30,7 @@ export function useTextLimit(key: keyof typeof DEFAULT_TEXT_LIMITS): number {
 }
 
 export function useMyIdentity() {
-  return useQuery({ queryKey: queryKeys.identity, queryFn: getMyIdentity });
+  return useQuery({ queryKey: queryKeys.identity, queryFn: getMyIdentity, staleTime: SETTINGS_STALE_MS });
 }
 
 // 照片的簽名網址（私有 bucket）。每個 path 的網址各自存在 signPhotoUrls 的快取，在這次開啟 App 期間重複使用，
