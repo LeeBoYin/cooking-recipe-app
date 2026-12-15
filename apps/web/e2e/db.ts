@@ -161,3 +161,13 @@ export function feedbackOf(user: User): string {
 export function rewindFeedRecap(user: User) {
   sql(`update public.user_settings set feed_recap_seen_at = now() - interval '1 day' where user_id = ${q(user.id)};`);
 }
+
+/** user 的「動態看到哪裡」（毫秒；還沒記過是 0） */
+export function feedRecapSeenAt(user: User): number {
+  return Number(sql(`select coalesce((extract(epoch from feed_recap_seen_at) * 1000)::bigint, 0) from public.user_settings where user_id = ${q(user.id)};`));
+}
+
+/** 全站人數上限放大：測試一直在建帳號，人數滿了邀請朋友卡片就不會出現 */
+export function raiseUserLimit() {
+  sql('update public.app_config set max_users = 100000;');
+}

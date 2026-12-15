@@ -58,6 +58,7 @@
 | [x] 2-72 | **切換畫面更順 G：點下去之前先讀**：動態卡片、近況卡片、「每一次」照片牆、版本歷史的格子，手指按下 50ms 後（滑動超過 8px 或被瀏覽器接手捲動就不讀；快速點一下則放開時馬上讀）先讀目標紀錄的紀錄、照片、來源、用了（作者是別人時加作者名字），和紀錄頁用同一份 `cookQueryOptions` 等查詢，資料還新就不重發、讀到一半的接著用同一個請求。從動態與照片牆點進去時，帶進紀錄頁的暫存照片補上長寬，照片框第一格就是對的比例（照片牆的讀取多選 `width`、`height`）。純前端、不動資料庫；單元測試 `pressPrefetch.test.ts`、`cookQueries.test.ts`、`photoHints.test.ts`，端對端測試 `press-prefetch.e2e.ts`（按下未放開就發出紀錄與照片的請求、點進去不再讀；拖動不讀） | Sonnet・medium | 04 ADR-02；開發待辦〈切換畫面更順〉 |
 | [x] 2-73 | **切換畫面更順 F：紀錄頁一次到位**：一筆紀錄頁原本分批長出來（紀錄與照片 → 來源、用到的、歷程 → 「接著…做」那一行再讀來源紀錄與作者名字 → 我也想做／做過了），內容一段一段往下推。新的資料庫函式 `cook_page_extras(p_cook_id)`（SECURITY INVOKER，一次回傳來源與參考連結、用了與用在、版本歷程、接著誰做的菜名與作者名字、作者名字、我有沒有想做／做過同一道菜；看不到的來源 `visible` 是 false、沒有菜名與名字）；前端進頁（或手指按下）就和紀錄、照片同時讀，讀回來放進各區塊原本的快取（`cook-sources`、`cook-uses`、`cook-origin`、`history`、`identity-name`、想做、做過了），`CookRoute` 三組都到了才畫整頁，自己的與朋友的紀錄頁用同一套；讀失敗不擋畫面（各區塊自己讀）。按下預讀跟著改讀這一組。migration 只新增函式、不動舊函式，舊版 App 照舊各自讀；權限測試 `94_cook_page_extras.sql`（看不到的來源、來源已刪除、看不到的紀錄、與原函式一致）、單元測試 `cookExtras.test.ts`、`cookQueries.test.ts`、端對端測試 `cook-page-at-once.e2e.ts`（做法的位置進頁後不變、「接著…做」和做法一起出現、其餘只讀一次、看不到的來源不漏名字） | Sonnet・medium | 04 ADR-02；16 `cook_page_extras`；17 讀取中的骨架；開發待辦〈切換畫面更順〉 |
 | [x] 2-74 | **切換畫面更順 D：大頭貼跟著資料帶**：頭像原本每個人各讀一次 `photos`、拿到路徑再簽網址，比卡片晚出來（正式站近 24 小時 3,331 次）。新的資料庫函式 `avatar_paths(p_user_ids)`（SECURITY INVOKER，可見範圍照 `photos` 的 RLS）一次讀好幾個人；`feed_page` 多回 `avatars`（這張卡片上的人 → 大頭貼路徑）、`my_friends` 多回 `avatar_path`，由 `private.avatar_map`（SECURITY DEFINER，明確套用和 RLS 相同的規則）一頁算完。前端把路徑放進 `queryKeys.avatar(userId)` 的快取（`primeAvatars`），動態每頁把照片與大頭貼的簽名網址和 `post_social` 同時一次簽好；`useAvatar` 沒有現成快取時，同一瞬間要的人合成一次 `avatar_paths` 請求（留言、反應名單、近況等），大頭貼快取 5 分鐘。migration 只加欄位與函式（`feed_page`、`my_friends` 刪掉重建，原本的欄位與簽名不變），舊版 App 忽略新欄位、照舊自己讀；權限測試 `95_avatar_with_data.sql`（本人、好友、朋友的朋友、陌生人、封鎖、沒設大頭貼、與直接讀 `photos` 一致）、單元測試 `photos.test.ts`（批次合併）、端對端測試 `avatar-with-data.e2e.ts`（打開動態時作者不再各讀一次、頭像與卡片同時出現、好友清單、留言批次） | Sonnet・medium | 04 ADR-02；16 `avatar_paths`、`feed_page`、`my_friends`；開發待辦〈切換畫面更順〉 |
+| [x] 2-75 | **切換畫面更順 E：動態不等近況卡片和邀請卡片**：動態的骨架原本要等動態、好友、`invite_card`（正式站中位數 0.43 秒、慢的 3.3 秒）、`feed_recap`（中位數 0.81 秒、慢的 4.7 秒）四個都回來，卡片晚到時還會插到已經看得到的內容上面。現在骨架只等動態與好友；兩張卡片在開 App 時和動態同時開始讀（`BootPrefetch`），動態畫出來那一刻（`features/feed/feedCards.ts` 的純函式決定一次）已經讀好的才放，晚到的不放、資料留在快取給下次用。「看過」改成真的畫出來才記：新的資料庫函式 `feed_recap_peek()`（只讀、`stable`，不鎖設定列、不寫）與 `mark_feed_recap_seen()`（畫出卡片或確定沒有卡片之後，同一份結果呼叫一次）；舊的 `feed_recap` 原樣保留給前一版 App，之後的版本拿掉。`private.feed_recap_data` 把好友與封鎖放在作者這一層一次判斷，不再對每一則紀錄呼叫 `can_view_post`（本機 40 位朋友、1,600 則未看過的紀錄：200 ms → 1.5 ms）。`feed_recap.shown` 改成卡片畫出來才記。權限測試 `96_feed_recap_peek.sql`（peek 不動看到哪裡、mark 才記、新使用者第一次只記時間、看不到的紀錄不計入、與舊函式回一樣的內容、別人與沒登入不能記）、單元測試 `feedCards.test.ts`、端對端測試 `feed-cards-late.e2e.ts`（晚到的卡片不插進去也不算看過、下次打開才出現）與 `recap.e2e.ts` | Sonnet・medium | 02 G〈近況卡片〉；16 `feed_recap_peek`；17 近況卡片；開發待辦〈切換畫面更順〉 |
 
 **有空就順手做**（沒有排順序，細節見 [08 第三節](08-open-items.md#三待辦事項)）：照片的標註、分享想做的預設、鍵盤底部圓角、進紀錄的短暫閃動、外觀存到雲端、iPhone 實機確認。
 
@@ -268,8 +269,8 @@
 | 階段 | 段數 |
 |------|------|
 | 階段一 | 28 |
-| 階段二（含試用期的 2-45～2-74） | 75 |
+| 階段二（含試用期的 2-45～2-75） | 76 |
 | 階段三（含 3-06c、3-07） | 10 |
-| **合計** | **113** |
+| **合計** | **114** |
 
 數字是目前的切法，不是承諾；做到一半發現太大就拆，有些段落合併就併。

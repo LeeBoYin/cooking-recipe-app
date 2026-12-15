@@ -1196,6 +1196,9 @@ isOneToOne: false
 "feed_recap":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"feed_recap_peek":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "find_ancestor":
 { Args: { "p_key": string }; Returns: {
               "created_at": string,
@@ -1261,6 +1264,9 @@ isOneToOne: false
 { Args: { "p_cook_id"?: string,"p_wish_id"?: string }; Returns: {
               "friend_id": string,"reason": string
             }[]
+                           },
+"mark_feed_recap_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "mark_feedback_screenshots_deleted":
 { Args: Record<PropertyKey, never>; Returns: number

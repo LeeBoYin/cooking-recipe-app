@@ -226,9 +226,9 @@ export interface FeedRecap {
   cooks: { cookId: string; authorId: string; authorName: string; title: string; photos: FeedPhoto[] }[];
 }
 
-// 呼叫一次就算看過（資料庫記下看到哪裡），不要多叫。沒有卡片回 null
+// 只讀，不算看過（看到哪裡由 markFeedRecapSeen 記）。沒有卡片、還沒記過看到哪裡（新使用者）都回 null
 export async function loadFeedRecap(): Promise<FeedRecap | null> {
-  const { data, error } = await supabase().rpc('feed_recap');
+  const { data, error } = await supabase().rpc('feed_recap_peek');
   if (error) throw error;
   const r = data as unknown as {
     authors: FeedRecap['authors'];
@@ -239,4 +239,10 @@ export async function loadFeedRecap(): Promise<FeedRecap | null> {
     authors: r.authors,
     cooks: r.cooks.map((c) => ({ cookId: c.cook_id, authorId: c.author_id, authorName: c.author_name, title: c.title, photos: c.photos })),
   };
+}
+
+// 近況卡片（或「沒有卡片」的結果）已經畫在動態上之後才呼叫：資料庫記下「看到這裡」，之後只算比這個時間新的
+export async function markFeedRecapSeen(): Promise<void> {
+  const { error } = await supabase().rpc('mark_feed_recap_seen');
+  if (error) throw error;
 }

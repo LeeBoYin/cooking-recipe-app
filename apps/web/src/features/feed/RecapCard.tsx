@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedRecap, type FeedRecap } from '../../data/feed.ts';
@@ -11,34 +11,37 @@ import { t } from '../../i18n/index.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 
-// 這段時間內回到動態沿用同一份：重抓一次就算看過，卡片會跟著不見
+// 這段時間內回到動態沿用同一份：重抓之後，看過的卡片就不再畫
 const KEEP_MS = 30 * 60_000;
 
 // 不放在 'published-cooks' 底下：按「我也想做」、改紀錄等 invalidate 不能讓卡片不見
 export const RECAP_KEY = ['feed-recap'] as const;
 
-// 近況卡片要放什麼（02 G〈近況卡片〉）。讀不到就當作沒有，不影響動態。
-// 會重抓的時機：下拉或再點一次分頁、「有新的分享」、超過 KEEP_MS 後回到動態、重新打開 App
-export function useFeedRecap() {
-  const userId = useSession()?.user.id;
-  const query = useQuery({
+// 近況卡片要放什麼（02 G〈近況卡片〉）：只讀，不算看過；畫出來之後才由 useFeedCards 記下「看到這裡」。
+// 讀不到時整個查詢是失敗狀態，不當作「沒有卡片」（否則會把沒看過的紀錄記成看過）。開 App 時就先讀（BootPrefetch）
+export function feedRecapQueryOptions(userId: string | undefined) {
+  return queryOptions({
     queryKey: [...RECAP_KEY, userId],
-    enabled: !!userId,
     staleTime: KEEP_MS,
     gcTime: Infinity,
-    queryFn: async () => {
-      try {
-        const recap = await loadFeedRecap();
-        if (recap) track('feed_recap.shown');
-        return recap;
-      } catch {
-        return null;
-      }
-    },
+    queryFn: loadFeedRecap,
   });
+}
+
+// 會重抓的時機：下拉或再點一次分頁、「有新的分享」、超過 KEEP_MS 後回到動態。
+// 動態不等這個查詢；有沒有放進這一次的動態由 feedCards.ts 決定
+export function useFeedRecap() {
+  const userId = useSession()?.user.id;
+  const query = useQuery({ ...feedRecapQueryOptions(userId), enabled: !!userId });
   // 放太久的舊卡片在重抓時先不畫，免得先出現又不見
   const expired = query.isStale && query.isFetching;
-  return { pending: query.isPending, recap: expired ? null : (query.data ?? null) };
+  return {
+    // 資料（不管有沒有卡片）已經回來、而且沒有放太久
+    ready: query.isSuccess && !expired,
+    expired,
+    updatedAt: query.dataUpdatedAt,
+    recap: query.data ?? null,
+  };
 }
 
 // 抓回來之後才「不看動態」、移除或封鎖的人，手上這一份裡的照片不再畫出來
