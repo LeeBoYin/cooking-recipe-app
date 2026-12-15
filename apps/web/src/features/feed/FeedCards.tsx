@@ -164,6 +164,12 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         </span>
         <CookBodySummary body={item.body} className="text-caption text-ink-muted" />
       </Link>
+      {/* 你早就想做、或另外收的同一道菜：新資訊才提醒；從這筆收進來的是自己剛做的事，不加（02 C） */}
+      {item.myWish?.relation === 'same_dish' && (
+        <Link to="/wishes" className="flex h-11 items-center text-small text-ink-muted no-underline">
+          {t('feed.cook.alsoWish')}
+        </Link>
+      )}
       <CardSocial item={item} />
     </article>
   );

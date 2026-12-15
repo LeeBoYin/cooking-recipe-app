@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   getCookSources,
   getCookUses,
@@ -21,6 +21,8 @@ import { Carousel, useCookPhotos } from '../mine/CookPage.tsx';
 import { cookOrdinal, dayLabel } from '../mine/model.ts';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
+import { getCookMyWish } from '../../data/wishes.ts';
+import { dateText } from '../wish/WishList.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
@@ -36,6 +38,9 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
   const sources = useQuery({ queryKey: ['cook-sources', cook.id], queryFn: () => getCookSources(cook.id) });
   const uses = useQuery({ queryKey: ['cook-uses', cook.id], queryFn: () => getCookUses(cook.id) });
   const history = useQuery({ queryKey: ['history', cook.version_id], queryFn: () => getVersionHistory(cook.version_id as string), enabled: !!cook.version_id });
+
+  // 我有沒有對得到的想做（'wishes' 開頭：收進想做、做過了、刪除之後會一起重讀）
+  const myWish = useQuery({ queryKey: ['wishes', 'cook-my-wish', cook.id], queryFn: () => getCookMyWish(cook.id) }).data ?? null;
 
   const navigate = useNavigate();
   const [wishing, setWishing] = useState(false);
@@ -74,6 +79,11 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
       </div>
       <h2 className="mt-3 mb-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
+      {myWish && (
+        <Link to="/wishes" className="mt-2 flex min-h-11 items-center text-small text-ink-muted no-underline">
+          {myWish.relation === 'from_this' ? t('cook.friend.fromThis') : t('cook.friend.alsoWish', { date: dateText(new Date(myWish.addedAt)) })}
+        </Link>
+      )}
       <CookOrigin sources={sources.data ?? []} />
       <CookBody body={cook.body} className="mt-3 text-body" />
       <UsesSection uses={uses.data ?? []} />
@@ -84,10 +94,16 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
       )}
       <SocialSection postId={cook.id} postKind="cook" postAuthorId={authorId} />
       <BottomActionBar
-        secondary={<Button variant="secondary" onClick={() => setWishing(true)}>{t('cook.friend.wish')}</Button>}
+        secondary={
+          myWish ? (
+            <Button variant="secondary" className="!text-ink-muted" onClick={() => void navigate('/wishes')}>{t('cook.friend.alreadyWish')}</Button>
+          ) : (
+            <Button variant="secondary" onClick={() => setWishing(true)}>{t('cook.friend.wish')}</Button>
+          )
+        }
         primary={
           <Button
-            onClick={() => void navigate('/record', { state: { from: { title: cook.title, ancestor: null, continueCookId: cook.id } } })}
+            onClick={() => void navigate('/record', { state: { from: { title: cook.title, ancestor: null, continueCookId: cook.id, wishId: myWish?.wishId } } })}
           >
             {t('cook.friend.cooked')}
           </Button>

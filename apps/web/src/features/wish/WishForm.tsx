@@ -163,7 +163,7 @@ export function WishForm({
       // 從朋友的想做按「我也想做」：動態上的按鈕要換成「已在想做」、人數也變了
       // 分享到動態的想做：回到動態就要看得到
       if (shared) refreshFeedAfterOwnPost(queryClient);
-      if (initial?.sourceWishId) {
+      if (initial?.sourceWishId || initial?.sourceCookId) {
         void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
         void queryClient.invalidateQueries({ queryKey: ['post-card'] });
       }

@@ -81,6 +81,32 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
 }
 
+/** 把一筆紀錄的版本對到字典裡的一道菜，回傳那道菜的 id（想做也用同一道，才算同一道菜） */
+export function giveDish(cookId: string): string {
+  return sql(`update public.versions v set dish_id = d.id, dish_matched_by = 'dictionary'
+from public.cooks c, (select id from public.dishes order by id limit 1) d
+where c.id = ${q(cookId)} and v.id = c.version_id
+returning d.id;`).split('\n')[0] ?? '';
+}
+
+/** 直接替 user 收一則想做（可以指定同一道菜，或從哪一筆紀錄收進來） */
+export function addWish(
+  user: User,
+  title: string,
+  { dishId = null as string | null, sourceCookId = null as string | null, shared = false } = {},
+): string {
+  const id = newId();
+  sql(`insert into public.wishes (id, user_id, title, dish_id, source_cook_id, shared_to_feed)
+values (${q(id)}, ${q(user.id)}, ${q(title)}, ${dishId ? q(dishId) : 'null'}, ${sourceCookId ? q(sourceCookId) : 'null'}, ${shared});`);
+  return id;
+}
+
+/** 字典裡的一道菜（id 與名稱）：菜名打成這個名字，發紀錄時就對得到這道菜 */
+export function firstDish(): { id: string; name: string } {
+  const [id = '', name = ''] = sql('select id, name from public.dishes order by id limit 1;').split('|');
+  return { id, name };
+}
+
 export function block(blocker: User, blocked: User) {
   asUser(blocker, `select public.block_user(${q(blocked.id)}::uuid) is not null;`);
 }
