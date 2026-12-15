@@ -1003,7 +1003,7 @@ export const zhTW = {
   "record.moment.withFriend": "和{name}一起想做的",
   "record.moment.fromCookBefore": "從{name}的",
   "record.moment.fromCookAfter": "看到的",
-  "record.moment.firstContinue": "第一次接著{name}做",
+  "record.moment.continued": "接著{name}做",
   "record.moment.secondTime": "{when}第一次做，今天又做了",
   "record.moment.secondTimeOn": "{when}第一次做，{date}又做了",
   "record.moment.thisPhoto": "這次的照片",

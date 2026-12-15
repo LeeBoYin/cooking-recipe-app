@@ -8,6 +8,7 @@ import { Confetti } from './Celebrate.tsx';
 import { momentSentence, type CookMoment } from './moment.ts';
 
 // 專屬慶祝畫面（17 第八節）：停在這裡，按「我做到了！」才回動態。
+// 想做做到了與接著朋友做是翻面（想做的縮圖或朋友那筆的代表照，翻成這次的照片）；第二次做是兩張並排。
 // 左邊（或翻面前）的圖載好了再開始動，最多等 1.5 秒；翻面（或第二張出現）那一下震動
 const START_DELAY_MS = 400;
 const WAIT_IMAGE_MS = 1500;
@@ -79,7 +80,7 @@ export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment
     >
       <Confetti loop />
       <div className="flex min-h-0 flex-[2] flex-col items-center justify-end pb-6">
-        {moment.kind === 'wish_done' ? (
+        {moment.kind === 'wish_done' || moment.kind === 'continued' ? (
           <div className="relative size-[200px] [perspective:800px]">
             <div className={`moment-flip ${turned && !showBefore ? 'moment-flipped' : ''}`}>
               <div aria-hidden className="moment-face overflow-hidden rounded-[16px]">{beforeImage}</div>

@@ -1,7 +1,7 @@
 -- 2-48 完成想做的慶祝與做菜的時刻（02 A〈發佈後的慶祝與做菜的時刻〉、16 publish_cook）
 -- A 是發佈的人，B 是 A 的好友，X 不認識 A。
 begin;
-select plan(30);
+select plan(33);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -114,28 +114,41 @@ select is(:'mg'::jsonb->'source'->>'kind', 'wish', '來源是朋友分享的想�
 select is(:'mg'::jsonb->'source'->>'name', 'b', '帶朋友的暱稱');
 
 ---------------------------------------------------------------------------
--- 第一次接著朋友做（想做優先）
+-- 來源是朋友的紀錄的想做（沒有帶接著做來源）：想做做到了
+---------------------------------------------------------------------------
+select private.uuid_v7() as w6 \gset
+select public.add_wish(:'w6', '紅燒肉', p_source_cook_id => :'b1');
+select tests.draft('紅燒肉', null, null, :'w6') as i1 \gset
+select tests.publish(:'i1') as mi \gset
+select is(:'mi'::jsonb->>'kind', 'wish_done', '沒有接著做來源：想做做到了');
+select is(:'mi'::jsonb->'source'->>'kind', 'cook', '來源是朋友的紀錄');
+select is(:'mi'::jsonb->'source'->>'title', '紅燒肉', '帶那筆的菜名');
+select is(:'mi'::jsonb->>'thumb_path',
+  (select thumb_path from public.photos where owner_id = :'b1' and owner_type = 'cook'), '想做的縮圖是朋友紀錄的代表照');
+select public.delete_cook(:'i1');
+
+---------------------------------------------------------------------------
+-- 接著朋友做（比想做做到了優先；想做照樣標成做過了）
 ---------------------------------------------------------------------------
 select private.uuid_v7() as w5 \gset
 select public.add_wish(:'w5', '紅燒肉', p_source_cook_id => :'b1');
 select tests.draft('紅燒肉', null, tests.continue_from(:'b1'), :'w5') as h1 \gset
 select tests.publish(:'h1') as mh \gset
-select is(:'mh'::jsonb->>'kind', 'wish_done', '同時符合：想做做到了優先');
-select is(:'mh'::jsonb->'source'->>'kind', 'cook', '來源是朋友的紀錄');
-select is(:'mh'::jsonb->'source'->>'title', '紅燒肉', '帶那筆的菜名');
+select is(:'mh'::jsonb->>'kind', 'continued', '同時符合：接著朋友做優先');
 select is(:'mh'::jsonb->>'thumb_path',
-  (select thumb_path from public.photos where owner_id = :'b1' and owner_type = 'cook'), '想做的縮圖是朋友紀錄的代表照');
+  (select thumb_path from public.photos where owner_id = :'b1' and owner_type = 'cook'), '翻面的縮圖是朋友那筆的代表照');
+select is((select cooked_cook_id from public.wishes where id = :'w5'), :'h1'::uuid, '想做照樣標成做過了');
 
--- 上面那一次已經是「第一次接著朋友做」了：之後接著做不再播
+-- 每一次接著朋友做都播（不只第一次）
 select tests.draft('滷肉飯', null, tests.continue_from(:'b2')) as h2 \gset
-select is(tests.publish(:'h2'), 'null'::jsonb, '接著朋友做的第二筆不播');
+select is(tests.publish(:'h2')->>'kind', 'continued', '接著朋友做的第二筆也播');
 
 -- 把有接著做來源的紀錄都刪掉，就又是第一筆
 select public.delete_cook(:'h1');
 select public.delete_cook(:'h2');
 select tests.draft('滷肉飯', null, tests.continue_from(:'b2')) as h3 \gset
 select tests.publish(:'h3') as m3 \gset
-select is(:'m3'::jsonb->>'kind', 'first_continue', '第一次接著朋友做');
+select is(:'m3'::jsonb->>'kind', 'continued', '接著朋友做');
 select is(:'m3'::jsonb->>'friend_name', 'b', '朋友的暱稱');
 select is(:'m3'::jsonb->>'friend_id', :'b', '朋友的 id');
 select is(:'m3'::jsonb->>'thumb_path',
@@ -144,7 +157,7 @@ select is(:'m3'::jsonb->>'thumb_path',
 -- 接在已經有紀錄的版本後面：接著做記成收下（adopt），照樣算
 select public.delete_cook(:'h3');
 select tests.draft('滷肉飯', :'v1', tests.continue_from(:'b2')) as h4 \gset
-select is(tests.publish(:'h4')->>'kind', 'first_continue', '記成 adopt 的也算');
+select is(tests.publish(:'h4')->>'kind', 'continued', '記成 adopt 的也算');
 select is((select kind from public.cook_sources where cook_id = :'h4'), 'adopt', '（來源確實記成 adopt）');
 
 -- 回傳的紀錄欄位原樣還在（舊版 App）

@@ -23,8 +23,9 @@ test('接著做：朋友的紀錄先收進想做，再從想做按「我做了�
   // 出處自動接上朋友那一筆
   await expect(page.getByText(t('record.sources.continueOf', { name: mei.name, dish: '紅燒肉' }))).toBeVisible();
   await page.getByRole('button', { name: t('record.write.publish') }).click();
-  // 從想做寫的：播「想做做到了」
-  await expect(page.getByText(t('record.moment.wishDone', { when: t('record.moment.thisMonth') }))).toBeVisible();
+  // 同時是想做做到了與接著朋友做：播接著朋友做
+  await expect(page.getByText(t('record.moment.continued', { name: mei.name }))).toBeVisible();
+  await expect(page.locator('.moment-flipped')).toHaveCount(1);
   await page.getByRole('button', { name: t('record.moment.done') }).click();
   // 動態的頭像列寫接著誰的哪一道，點了到那一筆
   await expect(page.getByRole('link', { name: t('feed.wish.titleFrom', { name: mei.name, dish: '紅燒肉' }), exact: true })).toBeVisible();

@@ -15,7 +15,7 @@ export type CookMoment =
         | { kind: 'wish'; user_id: string; name: string }
         | null;
     }
-  | { kind: 'first_continue'; friend_id: string | null; friend_name: string | null; thumb_path: string | null }
+  | { kind: 'continued'; friend_id: string | null; friend_name: string | null; thumb_path: string | null }
   | { kind: 'second_time'; cooked_on: string; thumb_path: string | null };
 
 // 「這個月」「10 月」「2025 年 10 月」；day 是 'YYYY-MM-DD'
@@ -34,8 +34,8 @@ function dayUnlessToday(day: string, now: Date): string | null {
 }
 
 export function momentSentence(moment: CookMoment, cookedOn: string, now = new Date()): string {
-  if (moment.kind === 'first_continue') {
-    return t('record.moment.firstContinue', { name: moment.friend_name ?? t('record.moment.friend') });
+  if (moment.kind === 'continued') {
+    return t('record.moment.continued', { name: moment.friend_name ?? t('record.moment.friend') });
   }
   const date = dayUnlessToday(cookedOn, now);
   if (moment.kind === 'wish_done') {

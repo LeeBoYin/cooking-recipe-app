@@ -70,7 +70,7 @@ export const TRACK_EVENTS = {
     distanceSet: b,
     newVersion: b,
     // 舊版 App 不帶
-    moment: { ...e(['none', 'wish_done', 'first_continue', 'second_time']), optional: true },
+    moment: { ...e(['none', 'wish_done', 'continued', 'first_continue', 'second_time']), optional: true },
     lookInvites: { ...i(50), optional: true },
   },
   'cook.abandon': { step: e(['photos', 'write']) },

@@ -25,9 +25,9 @@ describe('做菜的時刻的句子', () => {
     expect(momentSentence(moment, '2025-12-31', now)).toBe('9 月第一次做，2025 年 12 月 31 日又做了');
   });
 
-  it('第一次接著朋友做：認不得名字就寫朋友', () => {
-    const moment: CookMoment = { kind: 'first_continue', friend_id: null, friend_name: '阿美', thumb_path: null };
-    expect(momentSentence(moment, '2026-12-14', now)).toBe('第一次接著阿美做');
-    expect(momentSentence({ ...moment, friend_name: null }, '2026-12-14', now)).toBe('第一次接著朋友做');
+  it('接著朋友做：認不得名字就寫朋友', () => {
+    const moment: CookMoment = { kind: 'continued', friend_id: null, friend_name: '阿美', thumb_path: null };
+    expect(momentSentence(moment, '2026-12-14', now)).toBe('接著阿美做');
+    expect(momentSentence({ ...moment, friend_name: null }, '2026-12-14', now)).toBe('接著朋友做');
   });
 });
