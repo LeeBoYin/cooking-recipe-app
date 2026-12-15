@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorCode, isModuleLoadError, platformFromUserAgent, toErrorKind } from "./errors.ts";
+import { appVersionLabel, errorCode, isModuleLoadError, platformFromUserAgent, toErrorKind } from "./errors.ts";
 
 describe("platformFromUserAgent", () => {
   it("認得 iPhone 與 Android，其他算桌機", () => {
@@ -36,5 +36,13 @@ describe("errorCode", () => {
     expect(errorCode(new Error("Minified React error #300; visit https://react.dev/errors/300"))).toBe("react_300");
     expect(errorCode(new TypeError("使用者的菜名"))).toBe("typeerror");
     expect(errorCode("字串")).toBe("unknown");
+  });
+});
+
+describe("appVersionLabel", () => {
+  it("有 build id 就接在版本後面，沒有就只送版本，長度放得進欄位上限", () => {
+    expect(appVersionLabel("0.0.0", "abc1234")).toBe("0.0.0+abc1234");
+    expect(appVersionLabel("0.0.0", "")).toBe("0.0.0");
+    expect(appVersionLabel("12.34.56", "abc1234").length).toBeLessThanOrEqual(32);
   });
 });

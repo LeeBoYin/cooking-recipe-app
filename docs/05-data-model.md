@@ -933,7 +933,7 @@ interface ErrorLog {                  // 錯誤紀錄（ADR-21）；保留 90 �
   kind: string;
   location: string;
   severity: 'info' | 'warning' | 'critical';
-  appVersion?: string;
+  appVersion?: string;                // 手機端是「版本＋build id」，例 0.0.0+abc1234（上限 32 字元）
   platform?: 'ios' | 'android' | 'desktop';
   analyticsId?: string;
   count: number;                      // 同一種錯誤一小時內只記一筆、累加次數

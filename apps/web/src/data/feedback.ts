@@ -1,6 +1,6 @@
 // 回報問題／給建議（02 N）。截圖先傳到私有 bucket `feedback` 自己的前綴（只能傳、不能讀也不能覆寫），
 // 送出經 submit_feedback；次數上限與檔案是否傳完由資料庫檢查。
-import { platformFromUserAgent } from './errors.ts';
+import { APP_VERSION_LABEL, platformFromUserAgent } from './errors.ts';
 import { supabase } from './supabase.ts';
 import { isStandalone } from '../pwa/install.ts';
 
@@ -26,7 +26,7 @@ export async function submitFeedback(input: { id: string; kind: FeedbackKind; me
     p_kind: input.kind,
     p_message: input.message,
     p_screenshot_count: input.screenshots,
-    p_app_version: __BUILD_ID__ ? `${__APP_VERSION__}+${__BUILD_ID__}` : __APP_VERSION__,
+    p_app_version: APP_VERSION_LABEL,
     p_platform: platformFromUserAgent(navigator.userAgent),
     p_installed: isStandalone(),
   });

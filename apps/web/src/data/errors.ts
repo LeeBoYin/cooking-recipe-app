@@ -5,6 +5,14 @@ import { supabase } from "./supabase.ts";
 export type ErrorSeverity = "info" | "warning" | "critical";
 export type ErrorPlatform = "ios" | "android" | "desktop";
 
+// 回報時附的版本：「版本＋build id」（例 0.0.0+abc1234），後台才分得出是哪一次部署造成的；
+// 本機沒有 build id 就只送版本。資料庫欄位上限 32 字元，build id 是 7 碼 commit。
+export function appVersionLabel(version: string, buildId: string): string {
+  return buildId ? `${version}+${buildId}` : version;
+}
+
+export const APP_VERSION_LABEL = appVersionLabel(__APP_VERSION__, __BUILD_ID__);
+
 export function platformFromUserAgent(userAgent: string): ErrorPlatform {
   if (/iPhone|iPad|iPod/i.test(userAgent)) return "ios";
   if (/Android/i.test(userAgent)) return "android";
@@ -40,7 +48,7 @@ export async function reportError(
       p_kind: toErrorKind(kind),
       p_location: location.slice(0, 100),
       p_severity: severity,
-      p_app_version: __APP_VERSION__,
+      p_app_version: APP_VERSION_LABEL,
       p_platform: platformFromUserAgent(navigator.userAgent),
     });
   } catch {
