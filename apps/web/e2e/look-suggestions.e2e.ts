@@ -32,6 +32,7 @@ test('請朋友來看：沒掛想做，也把也想做這道菜的朋友排在�
   // 預設都不勾
   await expect(rows.nth(0)).not.toBeChecked();
   await expect(rows.nth(1)).not.toBeChecked();
-  await rows.nth(0).check({ force: true });
+  // 勾選框是 sr-only，點整列（label）才像真的手指點
+  await sheet.locator('label:has(input[type=checkbox])').first().click();
   await expect(rows.nth(0)).toBeChecked();
 });

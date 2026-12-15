@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoAttachUrl, checklistRows, collectionCovers, filterWishes, pastedUrl, sharedUrl, wishDateParts, wishesInCollection } from './model.ts';
+import { autoAttachUrl, checklistRows, collectionCovers, pastedUrl, sharedUrl, splitWishes, wishDateParts, wishesInCollection } from './model.ts';
 
 describe('sharedUrl', () => {
   it('url 欄位是網址就直接用', () => {
@@ -26,18 +26,22 @@ describe('pastedUrl', () => {
   });
 });
 
-describe('filterWishes', () => {
+describe('splitWishes', () => {
   const list = [
     { id: 'a', cooked: null, done_at: null },
-    { id: 'b', cooked: { id: 'c1' }, done_at: null },
+    { id: 'b', cooked: { cooked_on: '2026-12-01' }, done_at: null },
     { id: 'c', cooked: null, done_at: null },
-    { id: 'd', cooked: null, done_at: '2026-12-04T00:00:00Z' },
+    { id: 'd', cooked: null, done_at: new Date(2026, 11, 4, 10).toISOString() },
+    { id: 'e', cooked: { cooked_on: '2026-12-04' }, done_at: null },
+    { id: 'f', cooked: { cooked_on: '2026-12-01' }, done_at: null },
   ];
-  it('全部不動', () => expect(filterWishes(list, 'all')).toBe(list));
-  it('還沒做 / 做過了，順序不變', () => {
-    expect(filterWishes(list, 'todo').map((w) => w.id)).toEqual(['a', 'c']);
-    expect(filterWishes(list, 'done').map((w) => w.id)).toEqual(['b', 'd']);
+  it('還沒做：照原本的順序', () => {
+    expect(splitWishes(list).todo.map((w) => w.id)).toEqual(['a', 'c']);
   });
+  it('做過了：做過的時間新的在前（紀錄用紀錄的日期，只標記的用標記時間），同一天照原本的順序', () => {
+    expect(splitWishes(list).done.map((w) => w.id)).toEqual(['d', 'e', 'b', 'f']);
+  });
+  it('沒有想做', () => expect(splitWishes([])).toEqual({ todo: [], done: [] }));
 });
 
 describe('wishDateParts', () => {
@@ -66,6 +70,12 @@ describe('想做的清單', () => {
     const wishes = ['a', 'b', 'c', 'd', 'e'].map((id) => w(id));
     expect(collectionCovers(wishes, items, 'x').map((v) => v.id)).toEqual(['e', 'b', 'd', 'a']);
     expect(collectionCovers([], items, 'x')).toEqual([]);
+  });
+  it('封面：先放還沒做的，不夠 4 則才補做過的', () => {
+    const at = (wishId: string, day: number) => ({ collectionId: 'x', wishId, addedAt: `2026-12-0${day}T00:00:00+00:00` });
+    const items = [at('a', 1), at('b', 2), at('c', 3), at('d', 4), at('e', 5)];
+    const wishes = [w('a'), w('b', true), w('c'), w('d', true), w('e', true)];
+    expect(collectionCovers(wishes, items, 'x').map((v) => v.id)).toEqual(['c', 'a', 'e', 'd']);
   });
   it('清單裡的想做照原本的順序', () => {
     const items = [

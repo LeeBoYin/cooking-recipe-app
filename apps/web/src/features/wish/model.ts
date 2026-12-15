@@ -30,37 +30,32 @@ export function autoAttachUrl(raw: string): string | null {
   return extractFirstUrl(raw.trim());
 }
 
-// ── 想做清單的篩選（只是畫面偏好，記在手機）──
-export type WishFilter = 'all' | 'todo' | 'done';
-const FILTER_KEY = 'wish-filter';
-
-export function readWishFilter(): WishFilter {
-  try {
-    const v = localStorage.getItem(FILTER_KEY);
-    return v === 'todo' || v === 'done' ? v : 'all';
-  } catch {
-    return 'all';
-  }
-}
-
-export function writeWishFilter(filter: WishFilter): void {
-  try {
-    if (filter === 'all') localStorage.removeItem(FILTER_KEY);
-    else localStorage.setItem(FILTER_KEY, filter);
-  } catch {
-    // 讀寫不到瀏覽器儲存空間時，這次還是照選的顯示
-  }
-}
+// ── 想做清單分成「還沒做」與「做過了」兩段 ──
+type DoneFields = { cooked: { cooked_on?: string } | null; done_at?: string | null };
 
 // 做過了 = 做出來的那筆紀錄還在（被刪掉的不算），或先標成做過了（還沒寫）
 export function isWishDone(w: { cooked: unknown; done_at?: string | null }): boolean {
   return w.cooked !== null || Boolean(w.done_at);
 }
 
-// 順序不變（新收進來的在前），只是濾掉
-export function filterWishes<T extends { cooked: unknown; done_at?: string | null }>(wishes: T[], filter: WishFilter): T[] {
-  if (filter === 'all') return wishes;
-  return wishes.filter((w) => (filter === 'done') === isWishDone(w));
+// 想做頁的「做過了」先露幾筆，更多的進「做過了」頁看
+export const DONE_PREVIEW = 3;
+
+// 做過的時間：有紀錄用紀錄的日期（當天），只標成做過了的用標記的時間
+function doneTime(w: DoneFields): number {
+  const on = w.cooked?.cooked_on;
+  if (on) {
+    const [y, m, d] = on.split('-').map(Number);
+    return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).getTime();
+  }
+  return w.done_at ? Date.parse(w.done_at) : 0;
+}
+
+// 還沒做：照原本的順序（新收進來的在前）；做過了：照做過的時間，新的在前，同一時間照原本的順序
+export function splitWishes<T extends DoneFields>(wishes: T[]): { todo: T[]; done: T[] } {
+  const todo = wishes.filter((w) => !isWishDone(w));
+  const done = wishes.filter((w) => isWishDone(w)).sort((a, b) => doneTime(b) - doneTime(a));
+  return { todo, done };
 }
 
 // 「收進來」的日期：今年只寫月/日，往年寫年/月/日（只寫日期，不寫相對時間）
@@ -70,14 +65,16 @@ export function wishDateParts(date: Date, now = new Date()): { year?: number; mo
   return date.getFullYear() === now.getFullYear() ? { month, day } : { year: date.getFullYear(), month, day };
 }
 
-// 封面：最近加入清單的 4 則；同時加進來的照原本的順序（和 my_wish_collections 一樣）
-export function collectionCovers<T extends { id: string }>(
+// 封面：先放還沒做的，不夠 4 則才補做過的；各自照最近加入清單的順序，同時加進來的照原本的順序
+// （和 my_wish_collections 一樣）
+export function collectionCovers<T extends { id: string; cooked: unknown; done_at?: string | null }>(
   wishes: T[],
   items: { collectionId: string; wishId: string; addedAt: string }[],
   collectionId: string,
 ): T[] {
   const added = new Map(items.filter((i) => i.collectionId === collectionId).map((i) => [i.wishId, Date.parse(i.addedAt)]));
-  return [...wishes].sort((a, b) => (added.get(b.id) ?? 0) - (added.get(a.id) ?? 0)).slice(0, 4);
+  const recent = [...wishes].sort((a, b) => (added.get(b.id) ?? 0) - (added.get(a.id) ?? 0));
+  return [...recent.filter((w) => !isWishDone(w)), ...recent.filter((w) => isWishDone(w))].slice(0, 4);
 }
 
 // 新增想做面板的清單勾選：收起時先露幾個

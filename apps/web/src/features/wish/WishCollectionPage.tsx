@@ -14,12 +14,11 @@ import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CollectionNameDialog, PickWishesSheet, refreshCollections, useCollectionItems, useWishCollections } from './collections.tsx';
-import { WishFilterButton, WishFilterNotice } from './filter.tsx';
-import { wishesInCollection, type WishFilter } from './model.ts';
+import { wishesInCollection } from './model.ts';
 import { WishList } from './WishList.tsx';
 import { WishSheet } from './WishSheet.tsx';
 
-// 清單的頁面（17 畫面 10b）：頂端列的篩選和想做頁同一種（預設全部、不記住），卡片和想做頁同一種
+// 清單的頁面（17 畫面 10b）：想做分「還沒做」與「做過了」兩段，全部列出，卡片和想做頁同一種
 export function WishCollectionPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -28,7 +27,6 @@ export function WishCollectionPage() {
   const collections = useWishCollections();
   const items = useCollectionItems();
   const wishes = useWishList();
-  const [filter, setFilter] = useState<WishFilter>('all');
   const [menu, setMenu] = useState(false);
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -100,7 +98,6 @@ export function WishCollectionPage() {
       title={collection.name}
       right={
         <div className="flex items-center">
-          {inside.length > 0 && <WishFilterButton filter={filter} onChange={setFilter} />}
           <button
             type="button"
             aria-label={t('wishCollection.more')}
@@ -119,8 +116,7 @@ export function WishCollectionPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <WishFilterNotice filter={filter} onChange={setFilter} />
-          <WishList filter={filter} collectionId={id} />
+          <WishList collectionId={id} />
         </div>
       )}
 

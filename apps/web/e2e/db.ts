@@ -89,15 +89,16 @@ where c.id = ${q(cookId)} and v.id = c.version_id
 returning d.id;`).split('\n')[0] ?? '';
 }
 
-/** 直接替 user 收一則想做（可以指定同一道菜，或從哪一筆紀錄收進來） */
+/** 直接替 user 收一則想做（可以指定同一道菜，或從哪一筆紀錄收進來；doneDaysAgo 是 N 天前先標成做過了） */
 export function addWish(
   user: User,
   title: string,
-  { dishId = null as string | null, sourceCookId = null as string | null, shared = false } = {},
+  { dishId = null as string | null, sourceCookId = null as string | null, shared = false, doneDaysAgo = null as number | null } = {},
 ): string {
   const id = newId();
-  sql(`insert into public.wishes (id, user_id, title, dish_id, source_cook_id, shared_to_feed)
-values (${q(id)}, ${q(user.id)}, ${q(title)}, ${dishId ? q(dishId) : 'null'}, ${sourceCookId ? q(sourceCookId) : 'null'}, ${shared});`);
+  const doneAt = doneDaysAgo === null ? 'null' : `now() - interval '${Math.floor(doneDaysAgo)} days'`;
+  sql(`insert into public.wishes (id, user_id, title, dish_id, source_cook_id, shared_to_feed, done_at)
+values (${q(id)}, ${q(user.id)}, ${q(title)}, ${dishId ? q(dishId) : 'null'}, ${sourceCookId ? q(sourceCookId) : 'null'}, ${shared}, ${doneAt});`);
   return id;
 }
 

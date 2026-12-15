@@ -15,7 +15,7 @@ import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { WishIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { filterWishes, wishDateParts, wishesInCollection, type WishFilter } from './model.ts';
+import { DONE_PREVIEW, splitWishes, wishDateParts, wishesInCollection } from './model.ts';
 import { AddToCollectionsSheet, refreshCollections, useCollectionItems } from './collections.tsx';
 import { updateCollectionItems } from '../../data/wishCollections.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
@@ -24,10 +24,14 @@ import { WishCompanionLines } from './WishCompanions.tsx';
 import { WishSheet } from './WishSheet.tsx';
 import { WishShareSheet } from './WishShareSheet.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
+import { SeeAllLink } from '../../ui/SeeAllLink.tsx';
 
-// 「想做」分頁的清單：新收進來的在前面（篩選不改順序）；不顯示放了多久、不提醒（02 C）。
-// collectionId：清單的頁面只列這個清單裡的（空的清單由清單的頁面自己顯示）
-export function WishList({ filter = 'all', collectionId }: { filter?: WishFilter; collectionId?: string }) {
+// 「想做」分頁的清單：分成「還沒做」（新收進來的在前）與「做過了」（最近做的在前）兩段；
+// 不顯示放了多久、不提醒（02 C）。
+// collectionId：清單的頁面只列這個清單裡的，兩段都全部列出（空的清單由清單的頁面自己顯示）。
+// headed：還沒有做過的也要有「還沒做」小標題（想做頁上面接著清單區塊時）。
+// doneOnly：「做過了」頁，只列做過了的，全部。
+export function WishList({ collectionId, headed = false, doneOnly = false }: { collectionId?: string; headed?: boolean; doneOnly?: boolean }) {
   const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
   const items = useCollectionItems();
   const [adding, setAdding] = useState(false);
@@ -35,7 +39,7 @@ export function WishList({ filter = 'all', collectionId }: { filter?: WishFilter
   if (!wishes.data || (collectionId && !items.data)) return <RowsSkeleton />;
   const base = collectionId ? wishesInCollection(wishes.data, items.data ?? [], collectionId) : wishes.data;
   if (collectionId && base.length === 0) return null;
-  if (base.length === 0) {
+  if (base.length === 0 && !doneOnly) {
     // 「新增想做」和「＋」面板裡的是同一個面板
     return (
       <>
@@ -48,11 +52,46 @@ export function WishList({ filter = 'all', collectionId }: { filter?: WishFilter
       </>
     );
   }
-  const shown = filterWishes(base, filter);
-  if (shown.length === 0) return <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('wish.filter.none')}</p>;
+  const { todo, done } = splitWishes(base);
+  if (doneOnly) {
+    return done.length === 0 ? (
+      <p className="m-0 py-6 text-center text-caption text-ink-muted">{t('wish.done.empty')}</p>
+    ) : (
+      <WishCards wishes={done} />
+    );
+  }
+  // 沒有做過的：只有一段，沒有小標題（上面接著清單區塊時才加「還沒做」）
+  if (done.length === 0) {
+    return (
+      <>
+        {headed && <h2 className="m-0 text-caption font-bold text-ink">{t('wish.section.todo')}</h2>}
+        <WishCards wishes={todo} collectionId={collectionId} />
+      </>
+    );
+  }
+  // 想做頁只露最近幾筆，更多的進「做過了」頁；清單的頁面已經是內頁，全部列出
+  const shownDone = collectionId ? done : done.slice(0, DONE_PREVIEW);
+  return (
+    <>
+      <section className="flex flex-col gap-3">
+        <h2 className="m-0 text-caption font-bold text-ink">{t('wish.section.todo')}</h2>
+        {todo.length === 0 ? <p className="m-0 text-caption text-ink-muted">{t('wish.section.todoNone')}</p> : <WishCards wishes={todo} collectionId={collectionId} />}
+      </section>
+      <section className="mt-3 flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="m-0 text-caption font-bold text-ink">{t('wish.section.done')}</h2>
+          {!collectionId && done.length > DONE_PREVIEW && <SeeAllLink to="/wishes/done" text={t('wish.section.seeAll')} label={t('wish.section.seeAllDone')} />}
+        </div>
+        <WishCards wishes={shownDone} collectionId={collectionId} />
+      </section>
+    </>
+  );
+}
+
+function WishCards({ wishes, collectionId }: { wishes: WishWithAncestor[]; collectionId?: string }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
-      {shown.map((w) => (
+      {wishes.map((w) => (
         <li key={w.id}>
           <WishCard wish={w} collectionId={collectionId} />
         </li>

@@ -29,7 +29,7 @@ import { useToast } from '../shell/Toast.tsx';
 import { checklistRows, collectionCovers, isWishDone, wishesInCollection } from './model.ts';
 
 // 想做的清單（02 C〈清單〉、17 畫面 10、10b～10e）。清單、每個清單放了哪些想做各一份快取；
-// 數量與封面用想做頁同一份想做清單算，做過了的定義和篩選相同。
+// 數量與封面用想做頁同一份想做清單算。
 
 export const useWishCollections = () => useQuery({ queryKey: ['wish-collections'], queryFn: listWishCollections });
 export const useCollectionItems = () => useQuery({ queryKey: ['wish-collection-items'], queryFn: listCollectionItems });
@@ -39,9 +39,14 @@ export function refreshCollections(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ['wish-collection-items'] });
 }
 
-// 「6 則想做」；空的清單寫「還沒有想做」
+// 「4 則想做・2 則做過了」：某一邊是 0 就省略；空的清單寫「還沒有想做」。只有數字，不用分數、百分比
 export function collectionCountText(wishes: WishWithAncestor[]): string {
-  return wishes.length === 0 ? t('wishCollection.emptyCount') : t('wishCollection.count', { count: wishes.length });
+  const done = wishes.filter((w) => isWishDone(w)).length;
+  const todo = wishes.length - done;
+  if (wishes.length === 0) return t('wishCollection.emptyCount');
+  if (done === 0) return t('wishCollection.count', { count: todo });
+  if (todo === 0) return t('wishCollection.countDone', { count: done });
+  return t('wishCollection.countBoth', { todo, done });
 }
 
 // 縮圖：網址的縮圖 → 朋友紀錄的代表照；都沒有是 undefined

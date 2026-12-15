@@ -80,7 +80,8 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
       <h2 className="mt-3 mb-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
       {myWish && (
-        <Link to="/wishes" className="mt-2 flex min-h-11 items-center text-small text-ink-muted no-underline">
+        <Link to="/wishes" className="mt-2 flex min-h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
+          <Icon name="bulb" size={16} className="shrink-0" />
           {myWish.relation === 'from_this' ? t('cook.friend.fromThis') : t('cook.friend.alsoWish', { date: dateText(new Date(myWish.addedAt)) })}
         </Link>
       )}
