@@ -33,10 +33,11 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
 
   await tab(page, t('tab.wish')).click();
   await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();
-  // 做過了的想做不再算：紀錄頁又是「我也想做」
+  // 做過了的想做不再算，而且自己接著這筆做過了：紀錄頁不再有想做的提示，也沒有兩顆按鈕（只留互動）
   await page.goto(`/cook/${cook}`);
-  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeVisible();
   await expect(page.getByText(t('cook.friend.fromThis'))).toBeHidden();
+  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: t('cook.friend.cooked') })).toBeHidden();
 });
 
 test('看了才收進來：紀錄頁寫「你已收進想做」，動態卡片不加那一行', async ({ page }) => {

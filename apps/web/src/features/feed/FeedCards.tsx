@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { showsCookedHint } from '../../data/myCooked.ts';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
 import { useSession } from '../../data/auth.ts';
 import { CookError } from '../../data/cooks.ts';
@@ -26,6 +27,7 @@ import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from '../wish/SourceCookCard.tsx';
 import { WishCompanionLines } from '../wish/WishCompanions.tsx';
+import { MyCookedHint } from './MyCookedHint.tsx';
 import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
@@ -164,8 +166,10 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         </span>
         <CookBodySummary body={item.body} className="text-caption text-ink-muted" />
       </Link>
-      {/* 你早就想做、或另外收的同一道菜：新資訊才提醒；從這筆收進來的是自己剛做的事，不加（02 C） */}
-      {item.myWish?.relation === 'same_dish' && (
+      {/* 你也做過同一道菜：優先於想做（做過了就不用再想做）；接著做的關係標題已經寫了，不加（02 C） */}
+      {showsCookedHint(item.myCooked) ? (
+        <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="h-11" />
+      ) : !item.myCooked && item.myWish?.relation === 'same_dish' && (
         <Link to="/wishes" className="flex h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
           <Icon name="bulb" size={16} className="shrink-0" />
           {t('feed.cook.alsoWish')}
