@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { currentUserId } from '../../data/account.ts';
+import { FRIENDS_KEY } from '../friends/queries.ts';
 import {
   NOTIFICATIONS_PAGE_SIZE,
   hasUnreadNotifications,
@@ -14,7 +15,7 @@ export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const UNREAD_KEY = ['notifications-unread'] as const;
 
 export function useUnreadDot() {
-  return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications });
+  return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications, staleTime: 0 });
 }
 
 // 進通知頁就呼叫一次：圓點消失
@@ -30,6 +31,8 @@ export function useMarkSeenOnEnter() {
 export function useNotificationList() {
   return useInfiniteQuery({
     queryKey: NOTIFICATIONS_KEY,
+    // 通知每次打開都讀新的（Realtime 斷線時才不會看到舊的）
+    staleTime: 0,
     queryFn: ({ pageParam }) => listNotifications(pageParam),
     initialPageParam: undefined as { updatedAt: string; id: string } | undefined,
     getNextPageParam: (last) =>
@@ -63,6 +66,8 @@ export function useNotificationsLive(viewing = false): { connected: boolean } {
           userId,
           () => {
             void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+            // 好友接受邀請等也會發通知：好友名單跟著重讀
+            void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
             if (viewing) {
               void markNotificationsSeen()
                 .catch(() => undefined)

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAvatar } from '../../data/hooks.ts';
-import { listFriendRequests, listFriendSuggestions, listFriends, listSentFriendRequests, respondFriendRequest, type Friend, type FriendRequest, type SentFriendRequest } from '../../data/friends.ts';
+import { listFriendRequests, listFriendSuggestions, listSentFriendRequests, respondFriendRequest, type Friend, type FriendRequest, type SentFriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
@@ -14,7 +14,7 @@ import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
-import { FRIENDS_KEY, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
+import { FRIENDS_KEY, friendsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
@@ -22,7 +22,7 @@ type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted:
 // 不顯示好友人數、下廚頻率。
 export function FriendsSection() {
   const navigate = useNavigate();
-  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
+  const friends = useQuery(friendsQueryOptions);
   const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
   const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   const sent = useQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests });

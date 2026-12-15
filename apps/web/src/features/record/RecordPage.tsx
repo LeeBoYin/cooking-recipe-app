@@ -19,7 +19,7 @@ import {
 } from '../../data/cooks.ts';
 import { listFriends } from '../../data/friends.ts';
 import { useMySettings } from '../../data/hooks.ts';
-import { FRIENDS_KEY } from '../friends/queries.ts';
+import { FRIENDS_KEY, friendsQueryOptions } from '../friends/queries.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
@@ -313,7 +313,7 @@ export function RecordPage() {
 
   // ── 請朋友來看：只在好友看得到時（02 K）──
   const lookOn = (visibility ?? settings.data?.default_visibility ?? 'friends') === 'friends';
-  const friendsQuery = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, enabled: lookOn });
+  const friendsQuery = useQuery({ ...friendsQueryOptions, enabled: lookOn });
   // 推薦是資料庫依雲端上的草稿算的：打開面板先把沒存的存好，存完才查；每次打開都重查（lookRound）
   const [lookRound, setLookRound] = useState(0);
   const [lookSaved, setLookSaved] = useState(false);
