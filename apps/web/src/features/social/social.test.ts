@@ -19,19 +19,25 @@ describe('buildThreads', () => {
 
 describe('visibleReactions', () => {
   const r = (kind: string, count: number, mine = false) => ({ kind, count, mine }) as never;
-  it('一直在第一個，沒人按也列出', () => {
+  it('預設的那個沒人按也列出', () => {
     expect(visibleReactions(undefined, 'yummy').map((x) => x.kind)).toEqual(['yummy']);
     expect(visibleReactions({ reactions: [], reactorCount: 0, commentCount: 0, previewComments: [] }, 'drooling').map((x) => x.kind)).toEqual(['drooling']);
   });
   it('有人按過的全部列出，不設上限；人數多的在前，附上人數與自己有沒有按', () => {
     const reactions = [r('fire', 2), r('love', 8), r('wow', 7), r('lol', 6), r('cool', 1, true), r('clap', 3), r('yummy', 4)];
     const list = visibleReactions({ reactions, reactorCount: 0, commentCount: 0, previewComments: [] }, 'yummy');
-    expect(list.map((k) => k.kind)).toEqual(['yummy', 'love', 'wow', 'lol', 'clap', 'fire', 'cool']);
-    expect(list[0]).toMatchObject({ kind: 'yummy', count: 4 });
+    expect(list.map((k) => k.kind)).toEqual(['love', 'wow', 'lol', 'yummy', 'clap', 'fire', 'cool']);
+    expect(list[3]).toMatchObject({ kind: 'yummy', count: 4 });
     expect(list.find((k) => k.kind === 'cool')).toMatchObject({ mine: true, count: 1 });
   });
-  it('固定的那個沒人按時人數是 0', () => {
-    expect(visibleReactions({ reactions: [r('fire', 1)], reactorCount: 0, commentCount: 0, previewComments: [] }, 'yummy')[0]).toMatchObject({ kind: 'yummy', count: 0, mine: false });
+  it('預設的那個沒人按時人數是 0，排在有人按過的後面；一樣多時排在前面', () => {
+    const of = (reactions: never[]) => visibleReactions({ reactions, reactorCount: 0, commentCount: 0, previewComments: [] }, 'yummy');
+    expect(of([r('fire', 1)])[1]).toMatchObject({ kind: 'yummy', count: 0, mine: false });
+    expect(of([r('fire', 2), r('yummy', 2)]).map((x) => x.kind)).toEqual(['yummy', 'fire']);
+  });
+  it('自己剛按過時順序不變，新的反應接在後面、沒人按的拿掉', () => {
+    const social = { reactions: [r('fire', 3, true), r('love', 5), r('wow', 1, true)], reactorCount: 0, commentCount: 0, previewComments: [] };
+    expect(visibleReactions(social, 'yummy', ['yummy', 'fire', 'lol', 'love']).map((x) => x.kind)).toEqual(['yummy', 'fire', 'love', 'wow']);
   });
 });
 

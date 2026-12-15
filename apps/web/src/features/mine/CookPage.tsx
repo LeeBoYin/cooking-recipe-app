@@ -21,6 +21,7 @@ import { getPhotoHint, photoFrameRatio, photoRatio, type PhotoHint } from '../..
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
+import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -277,13 +278,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
           />
         ))}
       </div>
-      {photos.length > 1 && (
-        <div aria-hidden className="mt-2 flex justify-center gap-1.5">
-          {photos.map((p, i) => (
-            <span key={p.id} className={`size-1.5 rounded-full ${i === index ? 'bg-ink' : 'bg-line'}`} />
-          ))}
-        </div>
-      )}
+      <PhotoDots count={photos.length} index={index} className="mt-2" />
     </div>
   );
 }
