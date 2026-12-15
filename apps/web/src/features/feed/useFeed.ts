@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
@@ -8,6 +8,8 @@ import { RECAP_KEY } from './RecapCard.tsx';
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
 const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
 const LATEST_POLL_MS = 60_000;
+// 開 App 先讀進快取的動態，這段時間內掛上畫面不再重讀一次（下拉重新整理與「有新的分享」照舊）
+export const BOOT_STALE_MS = 30_000;
 
 // 自己剛發佈（或收回）了會出現在動態的東西：動態整份重讀，回到動態就是最新的，不用手動重新整理。
 // 用 reset 而不是 invalidate：動態沒在畫面上時，invalidate 只標成過期，回去會先看到舊的那份
@@ -32,16 +34,21 @@ export function removeFromFeed(queryClient: QueryClient, postId: string): void {
   void queryClient.invalidateQueries({ queryKey: latestKey });
 }
 
-// 自己和朋友的動態，一頁一頁往下載入
-export function useFeed() {
-  const userId = useSession()?.user.id;
-  return useInfiniteQuery({
+// 動態的讀取設定：畫面與開 App 時的預先讀取（BootPrefetch）共用，快取才對得上
+export function feedQueryOptions(userId: string | undefined) {
+  return infiniteQueryOptions({
     queryKey: feedKey(userId),
-    enabled: !!userId,
+    staleTime: BOOT_STALE_MS,
     initialPageParam: null as FeedPage['next'],
     queryFn: ({ pageParam }) => loadFeedPage(pageParam),
     getNextPageParam: (last) => last.next,
   });
+}
+
+// 自己和朋友的動態，一頁一頁往下載入
+export function useFeed() {
+  const userId = useSession()?.user.id;
+  return useInfiniteQuery({ ...feedQueryOptions(userId), enabled: !!userId });
 }
 
 // 「有新的分享」：每分鐘（和回到 App 時）看一眼最新的一則；比目前載入的都新才提示，點了才載入（不在捲動時跳動）

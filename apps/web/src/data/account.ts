@@ -10,11 +10,13 @@ export type UserSettingsPatch = Partial<
   Pick<UserSettings, 'analytics_opt_out' | 'default_visibility' | 'feed_order' | 'notify' | 'suggest_me' | 'show_suggestions' | 'onboarding_completed_steps' | 'onboarding_completed_at' | 'seen_hints'>
 >;
 
+// 讀手機上的登入狀態，不問伺服器（getUser 每次多一趟來回）；資料能不能讀寫由資料庫的 RLS 判斷，
+// 不靠這個 ID，所以不需要伺服器再確認一次
 export async function currentUserId(): Promise<string> {
-  const { data, error } = await supabase().auth.getUser();
+  const { data, error } = await supabase().auth.getSession();
   if (error) throw error;
-  if (!data.user) throw new Error('not_signed_in');
-  return data.user.id;
+  if (!data.session) throw new Error('not_signed_in');
+  return data.session.user.id;
 }
 
 export async function getMySettings(): Promise<UserSettings> {
