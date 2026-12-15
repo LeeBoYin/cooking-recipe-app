@@ -1245,7 +1245,6 @@ export const zhTW = {
   "cook.friend.cookedTitle": "你做過這道",
   "cook.friend.cookedWish": "標成做過了",
   "cook.friend.fromThis": "你已收進想做",
-  "cook.friend.cooked": "我做了",
   "cook.uses.title": "用了",
   "cook.usedIn.title": "用在",
   "cook.usedIn.more": "還有 {count} 筆",

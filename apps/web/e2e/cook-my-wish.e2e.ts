@@ -3,7 +3,7 @@ import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, giveDish, publishCook } from './db.ts';
 import { loginToApp, pickPhoto, tab } from './ui.ts';
 
-test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，「我做了」接上自己的想做', async ({ page }) => {
+test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，從想做按「我做了」接上自己的想做', async ({ page }) => {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
@@ -23,8 +23,10 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
   await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
   await expect(page.getByRole('button', { name: t('cook.friend.alreadyWish') })).toBeVisible();
 
-  // 「我做了」一併帶那則想做：發佈後標成做過了，播「想做做到了」
-  await page.getByRole('button', { name: t('cook.friend.cooked') }).click();
+  // 從想做按「我做了」寫：一併帶那則想做：發佈後標成做過了，播「想做做到了」
+  await page.goto('/wishes');
+  await page.getByRole('button', { name: t('wish.cook'), exact: true }).click();
+  await page.getByRole('button', { name: t('wish.cookSheet.write') }).click();
   await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
   await page.getByRole('button', { name: t('record.photos.next') }).click();
   await page.getByRole('button', { name: t('record.write.publish') }).click();
@@ -40,11 +42,10 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
 
   await tab(page, t('tab.wish')).click();
   await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();
-  // 做過了的想做不再算，而且自己接著這筆做過了：紀錄頁不再有想做的提示，也沒有兩顆按鈕（只留互動）
+  // 做過了的想做不再算，而且自己接著這筆做過了：紀錄頁不再有想做的提示，也沒有「我也想做」（只留互動）
   await page.goto(`/cook/${cook}`);
   await expect(page.getByText(t('cook.friend.fromThis'))).toBeHidden();
   await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
-  await expect(page.getByRole('button', { name: t('cook.friend.cooked') })).toBeHidden();
 });
 
 test('看了才收進來：紀錄頁寫「你已收進想做」，動態卡片不加那一行', async ({ page }) => {

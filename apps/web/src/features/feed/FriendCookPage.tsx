@@ -19,7 +19,6 @@ import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Carousel, useCookPhotos } from '../mine/CookPage.tsx';
 import { cookOrdinal, dayLabel } from '../mine/model.ts';
-import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { getCookMyWish } from '../../data/wishes.ts';
 import { getCookMyCooked } from '../../data/myCooked.ts';
@@ -31,7 +30,8 @@ import { CookOrigin } from './CookOrigin.tsx';
 import { MyCookedHint } from './MyCookedHint.tsx';
 
 // 17 畫面 2：朋友的一筆紀錄，唯讀。照片輪播、作者列、菜名與副標題、完整的做法和心得、用了、參考的祖先卡片。
-// 底部「我也想做」（收進想做，來源是這一筆）與「我做了」（發紀錄，接著這一筆做）；自己做過同一道菜時兩顆都不放，只留互動（02 C）；底下是反應列與留言。
+// 菜名右邊「我也想做」（收進想做，來源是這一筆；已收進時換成灰色的「已在想做」）；自己做過同一道菜時不放（02 C）；底下是反應列與留言。
+// 沒有置底列，也沒有「我做了」：想做朋友的菜，一律先收進想做，再從想做按「我做了」寫。
 export function FriendCookPage({ cook }: { cook: Cook }) {
   const authorId = cook.user_id as string;
   const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
@@ -56,7 +56,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
   const ancestors = (sources.data ?? []).flatMap((s) => (s.ancestors ? [s] : []));
 
   return (
-    <section className={myCooked ? 'pb-8' : 'pb-28'}>
+    <section className="pb-8">
       <TopBar className=""
         title={who ? t('cook.title', { name: who, dish: cook.title }) : cook.title}
         right={
@@ -82,7 +82,21 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
           <span className="text-small text-ink-muted">{when}</span>
         </div>
       </div>
-      <h2 className="mt-3 mb-0 text-[22px] leading-tight font-bold">{cook.title}</h2>
+      {/* 菜名很長時在左邊換行，按鈕固定在右邊、對齊第一行（和自己的紀錄頁「又做了一次」同位置、同樣式） */}
+      <div className="mt-3 flex items-start gap-3">
+        <h2 className="m-0 min-w-0 flex-1 text-[22px] leading-tight font-bold break-words">{cook.title}</h2>
+        {!myCooked &&
+          (myWish ? (
+            <Button variant="muted" className="-mt-0.5 shrink-0" onClick={() => void navigate('/wishes')}>
+              {t('cook.friend.alreadyWish')}
+            </Button>
+          ) : (
+            <Button variant="outline" className="-mt-0.5 shrink-0" onClick={() => setWishing(true)}>
+              <Icon name="plus" size={16} />
+              {t('cook.friend.wish')}
+            </Button>
+          ))}
+      </div>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
       {myCooked ? (
         // 這筆接著我的做時，來源那一行已經寫了，不重複
@@ -104,24 +118,6 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
         </div>
       )}
       <SocialSection postId={cook.id} postKind="cook" postAuthorId={authorId} />
-      {!myCooked && (
-        <BottomActionBar
-          secondary={
-            myWish ? (
-              <Button variant="secondary" className="!text-ink-muted" onClick={() => void navigate('/wishes')}>{t('cook.friend.alreadyWish')}</Button>
-            ) : (
-              <Button variant="secondary" onClick={() => setWishing(true)}>{t('cook.friend.wish')}</Button>
-            )
-          }
-          primary={
-            <Button
-              onClick={() => void navigate('/record', { state: { from: { title: cook.title, ancestor: null, continueCookId: cook.id, wishId: myWish?.wishId } } })}
-            >
-              {t('cook.friend.cooked')}
-            </Button>
-          }
-        />
-      )}
       {wishing && <WishSheet initial={{ title: cook.title, sourceCookId: cook.id }} onClose={() => setWishing(false)} />}
     </section>
   );
