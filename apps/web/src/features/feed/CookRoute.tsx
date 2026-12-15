@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { useSession } from '../../data/auth.ts';
-import { getCook, getCookPhotos } from '../../data/cooks.ts';
-import { getPhotoHint } from '../../data/photoHints.ts';
-import { Carousel, CookLoading, OwnCookPage, hintToPhotos } from '../mine/CookPage.tsx';
+import { cookPhotosQueryOptions, cookQueryOptions } from '../../data/cookQueries.ts';
+import { getPhotoHint, hintToPhotos } from '../../data/photoHints.ts';
+import { Carousel, CookLoading, OwnCookPage } from '../mine/CookPage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { FriendCookPage } from './FriendCookPage.tsx';
@@ -14,8 +14,8 @@ import { FriendCookPage } from './FriendCookPage.tsx';
 export function CookRoute() {
   const { id = '' } = useParams();
   const userId = useSession()?.user.id;
-  const cook = useQuery({ queryKey: ['cook', id], queryFn: () => getCook(id), enabled: id !== '' });
-  const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: id !== '' });
+  const cook = useQuery(cookQueryOptions(id));
+  const photos = useQuery(cookPhotosQueryOptions(id));
   if (cook.isPending || photos.isPending) {
     const hint = getPhotoHint(id);
     if (!hint) return <CookLoading />;

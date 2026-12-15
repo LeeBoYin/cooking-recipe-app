@@ -1,5 +1,8 @@
 import { Link } from 'react-router';
+import type { PublishedCook } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
+import { rememberPhotoHint } from '../../data/photoHints.ts';
+import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 import { t } from '../../i18n/index.ts';
 import { WallSkeleton } from '../../ui/Skeleton.tsx';
 import { groupByMonth, monthLabel } from './model.ts';
@@ -27,24 +30,31 @@ export function CookWall() {
             <span aria-hidden className="flex-1 border-0 border-t border-solid border-divider" />
           </h2>
           <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0">
-            {group.items.map(({ cook, thumb_path }) => {
-              const url = thumb_path ? urls.data?.[thumb_path] : undefined;
-              return (
-                <li key={cook.id}>
-                  <Link
-                    to={`/cook/${cook.id}`}
-                    aria-label={cook.title}
-                    className="relative block aspect-square overflow-hidden rounded-tag bg-surface"
-                  >
-                    {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
-                  </Link>
-                </li>
-              );
-            })}
+            {group.items.map((item) => (
+              <WallTile key={item.cook.id} item={item} url={item.thumb_path ? urls.data?.[item.thumb_path] : undefined} />
+            ))}
           </ul>
         </section>
       ))}
       <LoadMore query={cooks} />
     </div>
+  );
+}
+
+function WallTile({ item, url }: { item: PublishedCook; url: string | undefined }) {
+  const { cook } = item;
+  const prefetch = usePrefetchCookOnPress(cook.id);
+  return (
+    <li>
+      <Link
+        to={`/cook/${cook.id}`}
+        aria-label={cook.title}
+        onClick={() => rememberPhotoHint(cook.id, { title: cook.title, photos: item.photos })}
+        {...prefetch}
+        className="relative block aspect-square overflow-hidden rounded-tag bg-surface"
+      >
+        {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
+      </Link>
+    </li>
   );
 }

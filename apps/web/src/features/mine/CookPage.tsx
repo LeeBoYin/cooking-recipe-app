@@ -4,10 +4,6 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import {
   CookError,
   deleteCook,
-  getCook,
-  getCookPhotos,
-  getCookSources,
-  getCookUses,
   getVersion,
   getVersionHistory,
   restoreCook,
@@ -16,8 +12,9 @@ import {
   type Cook,
   type Visibility,
 } from '../../data/cooks.ts';
+import { cookPhotosQueryOptions, cookQueryOptions, cookSourcesQueryOptions, cookUsesQueryOptions } from '../../data/cookQueries.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
-import { getPhotoHint, photoFrameRatio, photoRatio, type PhotoHint } from '../../data/photoHints.ts';
+import { getPhotoHint, hintToPhotos, photoFrameRatio, photoRatio } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
@@ -65,12 +62,12 @@ export function OwnCookPage() {
   const toast = useToast();
   const identity = useMyIdentity();
   const avatar = useAvatar(identity.data?.user_id);
-  const cookQuery = useQuery({ queryKey: ['cook', id], queryFn: () => getCook(id), enabled: id !== '' });
+  const cookQuery = useQuery(cookQueryOptions(id));
   const cook = cookQuery.data;
   const versionId = cook?.version_id ?? '';
   const photos = useCookPhotos(id);
-  const sources = useQuery({ queryKey: ['cook-sources', id], queryFn: () => getCookSources(id), enabled: !!cook });
-  const uses = useQuery({ queryKey: ['cook-uses', id], queryFn: () => getCookUses(id), enabled: !!cook });
+  const sources = useQuery({ ...cookSourcesQueryOptions(id), enabled: !!cook });
+  const uses = useQuery({ ...cookUsesQueryOptions(id), enabled: !!cook });
   const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
@@ -231,13 +228,9 @@ export interface CarouselPhoto {
 
 // 一筆紀錄的照片：資料還沒到時用動態帶來的暫時資料，照片框第一格就畫好
 export function useCookPhotos(cookId: string): CarouselPhoto[] {
-  const photos = useQuery({ queryKey: ['cook-photos', cookId], queryFn: () => getCookPhotos(cookId), enabled: cookId !== '' });
+  const photos = useQuery(cookPhotosQueryOptions(cookId));
   if (photos.data) return photos.data;
   return hintToPhotos(getPhotoHint(cookId));
-}
-
-export function hintToPhotos(hint: PhotoHint | undefined): CarouselPhoto[] {
-  return (hint?.photos ?? []).map((p) => ({ id: p.feed_path, feed_path: p.feed_path, thumb_path: p.thumb_path }));
 }
 
 // 滿版照片輪播：框的比例照第一張照片，限制在 4:5～1.91:1；每張照片填滿框、置中裁掉超出的部分（17 第七節）。
@@ -348,7 +341,7 @@ function EditView({
   const photos = usePhotos(cook.id, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
   );
-  const photoRows = useQuery({ queryKey: ['cook-photos', cook.id], queryFn: () => getCookPhotos(cook.id) });
+  const photoRows = useQuery(cookPhotosQueryOptions(cook.id));
   const [photosLoaded, setPhotosLoaded] = useState(false);
   const photosStarted = useRef(false);
   const initialPhotoIds = useRef<string[]>([]);
