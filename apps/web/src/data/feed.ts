@@ -2,7 +2,7 @@
 import { supabase } from './supabase.ts';
 import type { Ancestor } from './links.ts';
 import { toCompanionSummary, type CookMyWish, type WishCompanionSummary } from './wishes.ts';
-import { toMyCooked, type CookMyCooked, type RawMyCooked } from './myCooked.ts';
+import { toFriendsCooked, toMyCooked, type CookMyCooked, type FriendsCooked, type RawMyCooked } from './myCooked.ts';
 
 export const FEED_PAGE_SIZE = 20;
 
@@ -40,6 +40,8 @@ export interface FeedCookItem extends FeedBase {
   myWish: CookMyWish | null;
   // 我有沒有做過同一道菜（自己的紀錄、沒對到是 null）
   myCooked: CookMyCooked | null;
+  // 看得到的好友也做過同一道菜：人數、最近兩位的名字、最多三位的 ID（頭像用）；沒有就是 null
+  friendsCooked: FriendsCooked | null;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -96,6 +98,7 @@ interface CookPayload {
   continued?: { cook_id: string; author_id: string; author_name: string; title: string } | null;
   my_wish?: { wish_id: string; relation: string; added_at: string } | null;
   my_cooked?: RawMyCooked | null;
+  friends_cooked?: { count: number; names: string[]; user_ids: string[] } | null;
 }
 
 export interface WishPayload {
@@ -111,10 +114,14 @@ export interface WishPayload {
   source_cook_author_name?: string | null;
   also_count?: number;
   also_name?: string | null;
+  also_names?: string[];
   also_user_ids?: string[];
   cooked_count?: number;
   cooked_name?: string | null;
+  cooked_names?: string[];
   cooked_user_ids?: string[];
+  you_also?: boolean;
+  you_cooked?: boolean;
   already_mine?: boolean;
 }
 
@@ -188,7 +195,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: c.my_wish ? { wishId: c.my_wish.wish_id, relation: c.my_wish.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: c.my_wish.added_at } : null, myCooked: toMyCooked(c.my_cooked) });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: c.my_wish ? { wishId: c.my_wish.wish_id, relation: c.my_wish.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: c.my_wish.added_at } : null, myCooked: toMyCooked(c.my_cooked), friendsCooked: toFriendsCooked(c.friends_cooked) });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {
