@@ -79,10 +79,11 @@ test('停在動態超過 30 秒再回到 App：動態整批重讀一次，卡片
   // 回到 App 之前別人留了言：整批重讀後卡片上看得到
   addComment(jie, a, '看起來好好吃');
   // 時間往後推 31 秒（快取都變舊），再模擬從別的 App 切回來
+  // （瀏覽器的 visibilitychange 從 document 往上傳到 window，TanStack Query 聽的是 window）
   await page.evaluate(() => {
     const realNow = Date.now.bind(Date);
     Date.now = () => realNow() + 31_000;
-    document.dispatchEvent(new Event('visibilitychange'));
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
   });
   await expect(page.getByRole('article').filter({ hasText: '蒜頭雞湯' }).getByText('看起來好好吃')).toBeVisible();
   await page.waitForTimeout(1000);
