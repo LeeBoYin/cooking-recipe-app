@@ -32,6 +32,7 @@ import { AppShell } from './features/shell/AppShell.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
 import { WishCollectionPage } from './features/wish/WishCollectionPage.tsx';
 import { WishCollectionsPage } from './features/wish/WishCollectionsPage.tsx';
+import { WishDonePage } from './features/wish/WishDonePage.tsx';
 import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
@@ -102,6 +103,7 @@ const signedInRoutes = (
         <Route path="cook/:id" element={<CookRoute />} />
         <Route path="cooks/:id/card" element={<Suspense fallback={null}><CookCardPage /></Suspense>} />
         <Route path="mine/footprint" element={<Suspense fallback={null}><FootprintPage /></Suspense>} />
+        <Route path="wishes/done" element={<WishDonePage />} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />
         <Route path="post/:id" element={<PostPage />} />
