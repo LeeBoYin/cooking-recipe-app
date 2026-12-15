@@ -23,21 +23,7 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "_perf_viewer": {
-                  Row: {
-                    "id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string | null
-                  }
-                  Update: {
-                    "id"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"admin_audit_logs": {
+            "admin_audit_logs": {
                   Row: {
                     "action": string,"admin_user_id": string,"created_at": string,"detail": NonNullable<Json>,"id": string,"target_id": string | null,"target_type": string | null
                   }
