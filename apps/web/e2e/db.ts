@@ -82,6 +82,15 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
 }
 
+/** 給 user 一張大頭貼（只建 Storage 與資料列，沒有真的圖檔：簽得出網址，圖本身載不到） */
+export function giveAvatar(user: User) {
+  const id = newId();
+  const path = `users/${user.id}/avatar/${id}.webp`;
+  sql(`insert into storage.objects (bucket_id, name, owner_id) values ('photos', ${q(path)}, ${q(user.id)});
+insert into public.photos (id, user_id, owner_type, owner_id, storage_path, feed_path, thumb_path, width, height)
+values (${q(id)}, ${q(user.id)}, 'avatar', ${q(user.id)}, ${q(path)}, ${q(path)}, ${q(path)}, 400, 400);`);
+}
+
 /** cook 是接著 source 做的（和接著做發佈後的結果一樣：來源那一列 kind 是 continue） */
 export function continueFrom(cook: string, source: string) {
   sql(`insert into public.cook_sources (cook_id, kind, source_cook_id) values (${q(cook)}, 'continue', ${q(source)});`);

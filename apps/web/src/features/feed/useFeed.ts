@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, type FeedCursor, type FeedItem, type FeedPage } from '../../data/feed.ts';
+import { primeAvatars } from '../../data/hooks.ts';
+import { signPhotoUrls } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
 import { primeSocial } from '../social/socialQueries.ts';
 import { RECAP_KEY } from './RecapCard.tsx';
@@ -35,12 +37,26 @@ export function removeFromFeed(queryClient: QueryClient, postId: string): void {
   void queryClient.invalidateQueries({ queryKey: latestKey });
 }
 
-// 讀一頁動態，並用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，等這一批到了才算讀完：
-// 卡片一次到位，不用每張各發一次請求，也不會先出現卡片、留言預覽晚到才把下面的卡片頂下去。
+// 這一頁要簽網址的照片：卡片的照片與每個人的大頭貼，一次簽完
+export function feedPagePhotoPaths(page: FeedPage): string[] {
+  const paths = new Set<string>();
+  for (const item of page.items) if (item.kind === 'cook') for (const p of item.photos) paths.add(p.feed_path);
+  for (const path of Object.values(page.avatars)) if (path) paths.add(path);
+  return [...paths];
+}
+
+// 讀一頁動態：卡片上每個人的大頭貼路徑跟著 feed_page 一起來（放進各人的快取）；
+// 再同時做兩件事，等這一批到了才算讀完：用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，
+// 和一次把這一頁的照片與大頭貼簽好網址（和簽名網址的快取共用）。
+// 卡片一次到位，頭像和照片不用每張各發一次請求，也不會先出現卡片、其他東西晚到才把下面的卡片頂下去。
 // 批次讀失敗時照樣回傳這一頁，卡片自己讀。第一頁、下一頁、重新整理都走這裡
 export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: FeedCursor | null): Promise<FeedPage> {
   const page = await loadFeedPage(cursor);
-  await primeSocial(queryClient, page.items.map((i) => i.postId));
+  primeAvatars(queryClient, page.avatars);
+  await Promise.all([
+    primeSocial(queryClient, page.items.map((i) => i.postId)),
+    signPhotoUrls(feedPagePhotoPaths(page)).catch(() => undefined),
+  ]);
   return page;
 }
 
