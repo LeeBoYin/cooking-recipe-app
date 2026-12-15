@@ -64,7 +64,7 @@ export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment
       aria-labelledby="moment-sentence"
       className="fixed inset-0 z-50 flex flex-col bg-bg px-4 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+16px)]"
     >
-      <Confetti />
+      <Confetti loop />
       <div className="flex min-h-0 flex-[2] flex-col items-center justify-end pb-6">
         {moment.kind === 'wish_done' ? (
           <div className="size-[200px] [perspective:800px]">
