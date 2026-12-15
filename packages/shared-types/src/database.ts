@@ -1108,6 +1108,11 @@ isOneToOne: false
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
                            },
+"cook_my_wish":
+{ Args: { "p_cook_id": string }; Returns: {
+              "added_at": string,"relation": string,"wish_id": string
+            }[]
+                           },
 "cook_uses":
 { Args: { "p_cook_id": string }; Returns: {
               "author_id": string,"cook_id": string,"cooked_on": string,"direction": string,"is_deleted": boolean,"source_id": string,"subtitle": string,"thumb_path": string,"title": string
@@ -1230,7 +1235,7 @@ isOneToOne: false
 { Args: { "p_app_version"?: string,"p_kind": string,"p_location": string,"p_platform"?: string,"p_severity": string }; Returns: undefined
                            },
 "look_invite_suggestions":
-{ Args: { "p_wish_id": string }; Returns: {
+{ Args: { "p_cook_id"?: string,"p_wish_id"?: string }; Returns: {
               "friend_id": string,"reason": string
             }[]
                            },

@@ -7,6 +7,13 @@ import type { Ancestor } from './links.ts';
 import type { Row } from './types.ts';
 
 export type Wish = Row<'wishes'>;
+// 朋友的紀錄對得到我哪一則還沒做過的想做（02 C〈紀錄上的「你也想做」〉）
+// relation：from_this 是從這筆收進來的，same_dish 是同一道菜或同一個網址
+export interface CookMyWish {
+  wishId: string;
+  relation: 'from_this' | 'same_dish';
+  addedAt: string;
+}
 // 想做卡片上引用的紀錄：做過了的那筆、從朋友收進來的那筆（看不到就是 null）
 export interface WishCookRef {
   id: string;
@@ -223,6 +230,14 @@ export function toCompanionSummary(w: {
     cookedUserIds: w.cooked_user_ids ?? [],
     alreadyMine: w.already_mine ?? false,
   };
+}
+
+// 朋友的一筆紀錄頁：我有沒有對得到的想做（看不到、自己的紀錄都是 null）
+export async function getCookMyWish(cookId: string): Promise<CookMyWish | null> {
+  const { data, error } = await supabase().rpc('cook_my_wish', { p_cook_id: cookId });
+  if (error) throw toCookError(error);
+  const r = data[0];
+  return r ? { wishId: r.wish_id, relation: r.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: r.added_at } : null;
 }
 
 export async function loadWishCompanions(wishId: string): Promise<WishCompanion[]> {

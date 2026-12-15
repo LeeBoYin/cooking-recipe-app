@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { t } from '../src/i18n/index.ts';
+import { addWish, befriend, createUser, giveDish, publishCook } from './db.ts';
+import { loginToApp, pickPhoto, tab } from './ui.ts';
+
+test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，「我做了」接上自己的想做', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  // 小安先把這道菜放進想做，阿美後來才做
+  const dishId = giveDish(publishCook(mei, '蒜頭雞湯'));
+  const cook = publishCook(mei, '蒜頭雞湯 2');
+  giveDish(cook);
+  addWish(an, '蒜頭雞湯', { dishId });
+
+  await loginToApp(page, an);
+  // 動態的紀錄卡：新資訊，所以多一行
+  await expect(page.getByRole('link', { name: t('feed.cook.alsoWish') }).first()).toBeVisible();
+
+  await page.goto(`/cook/${cook}`);
+  await expect(page.getByText(t('cook.friend.alsoWish', { date: '' }).split('・')[0] ?? '')).toBeVisible();
+  // 已經有了：「我也想做」換成「已在想做」
+  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: t('cook.friend.alreadyWish') })).toBeVisible();
+
+  // 「我做了」一併帶那則想做：發佈後標成做過了，播「想做做到了」
+  await page.getByRole('button', { name: t('cook.friend.cooked') }).click();
+  await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(page.getByText(t('record.moment.wishDone', { when: t('record.moment.thisMonth') }))).toBeVisible();
+  await page.getByRole('button', { name: t('record.moment.done') }).click();
+
+  await tab(page, t('tab.wish')).click();
+  await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();
+  // 做過了的想做不再算：紀錄頁又是「我也想做」
+  await page.goto(`/cook/${cook}`);
+  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeVisible();
+  await expect(page.getByText(t('cook.friend.fromThis'))).toBeHidden();
+});
+
+test('看了才收進來：紀錄頁寫「你已收進想做」，動態卡片不加那一行', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, '蒜頭雞湯');
+  giveDish(cook);
+
+  await loginToApp(page, an);
+  await expect(page.getByRole('link', { name: t('feed.cook.alsoWish') })).toBeHidden();
+  await page.goto(`/cook/${cook}`);
+  await expect(page.getByText(t('cook.friend.fromThis'))).toBeHidden();
+  await page.getByRole('button', { name: t('cook.friend.wish'), exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('wish.save'), exact: true }).click();
+  await expect(page.getByText(t('wish.saved'))).toBeVisible();
+
+  await expect(page.getByText(t('cook.friend.fromThis'))).toBeVisible();
+  await expect(page.getByRole('button', { name: t('cook.friend.alreadyWish') })).toBeVisible();
+  // 動態上不加「你也想做這道」：是自己剛做的事
+  await page.goto('/');
+  await expect(page.getByText('蒜頭雞湯').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: t('feed.cook.alsoWish') })).toBeHidden();
+});

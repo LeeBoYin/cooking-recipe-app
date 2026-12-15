@@ -314,10 +314,15 @@ export function RecordPage() {
   // ── 請朋友來看：只在好友看得到時（02 K）──
   const lookOn = (visibility ?? settings.data?.default_visibility ?? 'friends') === 'friends';
   const friendsQuery = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, enabled: lookOn });
+  // 推薦是資料庫依雲端上的草稿算的：打開面板先把沒存的存好，存完才查；每次打開都重查（lookRound）
+  const [lookRound, setLookRound] = useState(0);
+  const [lookSaved, setLookSaved] = useState(false);
   const suggestQuery = useQuery({
-    queryKey: ['look-suggestions', wishId],
-    queryFn: () => getLookSuggestions(wishId!),
-    enabled: lookOn && sheet === 'look' && wishId !== null,
+    queryKey: ['look-suggestions', cookId, wishId, lookRound],
+    queryFn: () => getLookSuggestions(cookId, wishId),
+    enabled: lookOn && sheet === 'look' && lookSaved,
+    gcTime: 0,
+    retry: false,
   });
 
   // ── 草稿自動存 ──
@@ -486,6 +491,13 @@ export function RecordPage() {
     chain.current = chain.current.then(runSave);
     return chain.current;
   }, [runSave]);
+
+  const openLook = () => {
+    setLookSaved(false);
+    setLookRound((n) => n + 1);
+    setSheet('look');
+    void saveNow().finally(() => setLookSaved(true));
+  };
 
   useEffect(() => {
     if (!ready || !dishesReady || closed.current) return;
@@ -792,7 +804,7 @@ export function RecordPage() {
           visibility={effectiveVisibility}
           onVisibility={() => setSheet('visibility')}
           lookValue={effectiveVisibility === 'friends' ? lookSummary(friendsQuery.data, lookInvites) : null}
-          onLook={() => setSheet('look')}
+          onLook={openLook}
           myDishes={dishes}
           dishLink={link}
           versionName={versionName}
@@ -840,7 +852,8 @@ export function RecordPage() {
       )}
       {sheet === 'look' && (
         <LookInviteSheet
-          friends={friendsQuery.data}
+          // 推薦還在算的時候先顯示載入中，免得名單打開後又跳動；算不出來（網路等）就照好友清單的順序
+          friends={suggestQuery.isPending ? undefined : friendsQuery.data}
           failed={friendsQuery.isError}
           suggestions={suggestQuery.data ?? []}
           selected={lookInvites}

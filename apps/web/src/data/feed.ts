@@ -1,7 +1,7 @@
 // 動態（02 G）：feed_page 一頁一頁取，依 kind 分開。權限與排序都在資料庫，這裡只負責呼叫與轉換。
 import { supabase } from './supabase.ts';
 import type { Ancestor } from './links.ts';
-import { toCompanionSummary, type WishCompanionSummary } from './wishes.ts';
+import { toCompanionSummary, type CookMyWish, type WishCompanionSummary } from './wishes.ts';
 
 export const FEED_PAGE_SIZE = 20;
 
@@ -35,6 +35,8 @@ export interface FeedCookItem extends FeedBase {
   invitedMe: boolean;
   // 接著做的是誰的哪一道；看不到來源就是 null
   continued: { cookId: string; authorId: string; authorName: string; title: string } | null;
+  // 我有沒有對得到的想做（自己的紀錄、沒對到是 null）
+  myWish: CookMyWish | null;
 }
 
 export interface FeedWishItem extends FeedBase {
@@ -89,6 +91,7 @@ interface CookPayload {
   from_wish_title?: string | null;
   invited_me?: boolean;
   continued?: { cook_id: string; author_id: string; author_name: string; title: string } | null;
+  my_wish?: { wish_id: string; relation: string; added_at: string } | null;
 }
 
 export interface WishPayload {
@@ -181,7 +184,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued) });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: c.my_wish ? { wishId: c.my_wish.wish_id, relation: c.my_wish.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: c.my_wish.added_at } : null });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {

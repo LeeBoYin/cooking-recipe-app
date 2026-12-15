@@ -198,14 +198,14 @@ export async function getCookLookInvites(cookId: string): Promise<string[]> {
   return data.map((r) => r.invitee_id);
 }
 
-// 跟這道菜有關的朋友（source 推薦你這道的朋友、also 也想做這道），依草稿掛的想做判斷
+// 跟這道菜有關的朋友（source 推薦你這道的朋友、also 也想做這道）：依這篇草稿的一道菜與網址、掛的想做判斷（02 K）
 export interface LookSuggestion {
   friendId: string;
   reason: 'source' | 'also';
 }
 
-export async function getLookSuggestions(wishId: string): Promise<LookSuggestion[]> {
-  const { data, error } = await supabase().rpc('look_invite_suggestions', { p_wish_id: wishId });
+export async function getLookSuggestions(cookId: string, wishId: string | null): Promise<LookSuggestion[]> {
+  const { data, error } = await supabase().rpc('look_invite_suggestions', { p_cook_id: cookId, ...(wishId ? { p_wish_id: wishId } : {}) });
   if (error) throw error;
   return data.map((r) => ({ friendId: r.friend_id, reason: r.reason as LookSuggestion['reason'] }));
 }
