@@ -2,12 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { getMySettings } from '../../data/account.ts';
 import { queryKeys, SETTINGS_STALE_MS } from '../../data/hooks.ts';
+import { inviteCardQueryOptions } from '../feed/InviteCard.tsx';
+import { feedRecapQueryOptions } from '../feed/RecapCard.tsx';
 import { feedQueryOptions } from '../feed/useFeed.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
 
-// 登入狀態一還原就同時開始讀設定、動態、好友：原本是設定讀完、新手引導的關卡放行之後，
+// 登入狀態一還原就同時開始讀設定、動態、好友、近況卡片與邀請朋友卡片：原本是設定讀完、新手引導的關卡放行之後，
 // 動態才掛上、才開始讀，打開 App 的骨架多等好幾趟。這裡只是先讀進快取，畫面照樣用自己的 hook；
-// 讀失敗就算了，畫面掛上時會自己再讀。動態與好友只在首頁網址預讀（從別的頁面打開時用不到）。
+// 讀失敗就算了，畫面掛上時會自己再讀。動態、好友與兩張卡片只在首頁網址預讀（從別的頁面打開時用不到）。
 export function BootPrefetch({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -15,6 +17,9 @@ export function BootPrefetch({ userId }: { userId: string }) {
     if (window.location.pathname === '/') {
       void queryClient.prefetchInfiniteQuery(feedQueryOptions(userId, queryClient));
       void queryClient.prefetchQuery(friendsQueryOptions);
+      // 近況卡片與邀請朋友卡片和動態同時開始讀：動態不等它們，要趕在動態畫出來之前回來才放得進去
+      void queryClient.prefetchQuery(feedRecapQueryOptions(userId));
+      void queryClient.prefetchQuery(inviteCardQueryOptions(userId));
     }
   }, [queryClient, userId]);
   return null;

@@ -6,9 +6,10 @@ import { Button } from '../../ui/Button.tsx';
 import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
-import { InviteCard, useInviteCard } from '../feed/InviteCard.tsx';
-import { RecapCard, useFeedRecap, visibleRecap } from '../feed/RecapCard.tsx';
+import { InviteCard } from '../feed/InviteCard.tsx';
+import { RecapCard } from '../feed/RecapCard.tsx';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
+import { useFeedCards } from '../feed/useFeedCards.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
@@ -34,10 +35,11 @@ export function FeedPage() {
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
   const fresh = useFeedFresh(items, !!feed.data);
   const hasFriends = (friends.data?.length ?? 0) > 0;
-  const inviteCard = useInviteCard();
-  const card = inviteCard.data?.show ? <InviteCard remaining={inviteCard.data.remaining} /> : null;
-  const feedRecap = useFeedRecap();
-  const recap = visibleRecap(feedRecap.recap, friends.data ?? []);
+  // 近況卡片與邀請朋友卡片不擋骨架：動態畫出來那一刻有回來的才放，晚到的不插進已經看得到的內容
+  const feedReady = !!feed.data && !friends.isPending;
+  const cards = useFeedCards(feedReady, friends.data ?? []);
+  const recap = cards.recap;
+  const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} /> : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
   const showAddFriend = !hasFriends && !card;
   const finished = !!feed.data && items.length > 0 && !feed.hasNextPage && hasFriends;
@@ -92,7 +94,7 @@ export function FeedPage() {
       )}
       {feed.isError ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
-      ) : !feed.data || friends.isPending || inviteCard.isPending || feedRecap.pending ? (
+      ) : !feed.data || friends.isPending ? (
         <FeedSkeleton />
       ) : items.length === 0 ? (
         <>

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '../../data/auth.ts';
@@ -14,12 +14,11 @@ const COLLAPSE_MS = 200;
 // 'published-cooks' 開頭：發佈紀錄後既有的 invalidate 會一起重讀
 const inviteCardKey = (userId: string | undefined) => ['published-cooks', 'invite-card', userId] as const;
 
-// 邀請朋友卡片要不要出現（02 G〈邀請朋友卡片的時機〉）：每次回到動態都問一次資料庫。讀不到就當作沒有
-export function useInviteCard() {
-  const userId = useSession()?.user.id;
-  return useQuery({
+// 邀請朋友卡片要不要出現（02 G〈邀請朋友卡片的時機〉）：每次回到動態都問一次資料庫。讀不到就當作沒有。
+// 動態不等這個查詢；有沒有放進這一次的動態由 feedCards.ts 決定。開 App 時就先讀（BootPrefetch）
+export function inviteCardQueryOptions(userId: string | undefined) {
+  return queryOptions({
     queryKey: inviteCardKey(userId),
-    enabled: !!userId,
     refetchOnMount: 'always',
     queryFn: async () => {
       const card = await loadInviteCard();
@@ -27,6 +26,11 @@ export function useInviteCard() {
       return card;
     },
   });
+}
+
+export function useInviteCard() {
+  const userId = useSession()?.user.id;
+  return useQuery({ ...inviteCardQueryOptions(userId), enabled: !!userId });
 }
 
 // 動態最上面只有自己看得到的小卡（17 畫面 1）。邀請名額的數字是產品原則 6 允許的例外
