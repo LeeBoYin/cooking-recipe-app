@@ -29,6 +29,7 @@ import { SharePage } from './features/wish/SharePage.tsx';
 import { ProfileEditPage } from './features/me/ProfileEditPage.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
+import { BootPrefetch } from './features/shell/BootPrefetch.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
 import { WishCollectionPage } from './features/wish/WishCollectionPage.tsx';
 import { WishCollectionsPage } from './features/wish/WishCollectionsPage.tsx';
@@ -137,6 +138,7 @@ export function App() {
       {session === undefined ? <AppLoadingScreen /> : session ? (
         <GoogleGate userId={session.user.id}>
         <TransitionRouter isInner={isInnerPath}>
+          <BootPrefetch userId={session.user.id} />
           <PhotoSync />
           <PushHost />
           <ScreenTracker />

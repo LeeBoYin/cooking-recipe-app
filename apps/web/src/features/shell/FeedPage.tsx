@@ -9,7 +9,7 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard, useInviteCard } from '../feed/InviteCard.tsx';
 import { RecapCard, useFeedRecap, visibleRecap } from '../feed/RecapCard.tsx';
-import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
+import { BOOT_STALE_MS, useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
 import { FRIENDS_KEY } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
 import { startRecord } from '../record/startRecord.ts';
@@ -30,7 +30,7 @@ export function FeedPage() {
   const feed = useFeed();
   const unread = useUnreadDot();
   useNotificationsLive();
-  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends });
+  const friends = useQuery({ queryKey: FRIENDS_KEY, queryFn: listFriends, staleTime: BOOT_STALE_MS });
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
   const fresh = useFeedFresh(items, !!feed.data);
