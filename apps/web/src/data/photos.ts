@@ -50,8 +50,63 @@ export async function uploadFile(path: string, blob: Blob): Promise<void> {
 }
 
 // 簽名網址：到期時間對齊「後天凌晨」（當地時間），同一天內不重新簽，瀏覽器的快取才用得上。
-// 這個快取只在這次開啟 App 期間有效。
-const urlCache = new Map<string, { url: string; expiresAt: number }>();
+// 網址連同到期時間記在手機（localStorage），重開 App 沿用同一個網址，照片才不用整批重新下載；
+// 到期前一小時就不再沿用。網址在到期前等於那張照片的鑰匙，和瀏覽器快取裡的照片一樣留在這支手機，登出時清掉。
+type UrlEntry = { url: string; expiresAt: number };
+const STORE_KEY = 'photo-urls:v1';
+const STORE_MAX = 1500;
+const REUSE_MARGIN_MS = 3_600_000;
+
+// 去掉快到期的，太多時留下最晚到期的（最新簽的）
+export function pruneUrlEntries(entries: [string, UrlEntry][], now: number, max = STORE_MAX): [string, UrlEntry][] {
+  const live = entries.filter(([, e]) => e.expiresAt - now > REUSE_MARGIN_MS);
+  if (live.length <= max) return live;
+  return live.sort((a, b) => b[1].expiresAt - a[1].expiresAt).slice(0, max);
+}
+
+function loadStoredUrls(): Map<string, UrlEntry> {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return new Map();
+    const entries = parsed.filter(
+      (x): x is [string, UrlEntry] =>
+        Array.isArray(x) && typeof x[0] === 'string' && typeof x[1]?.url === 'string' && typeof x[1]?.expiresAt === 'number',
+    );
+    return new Map(pruneUrlEntries(entries, Date.now()));
+  } catch {
+    return new Map();
+  }
+}
+
+const urlCache = loadStoredUrls();
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleSave() {
+  if (saveTimer !== undefined) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = undefined;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(pruneUrlEntries([...urlCache], Date.now())));
+    } catch {
+      // 寫不進去（空間滿、無痕模式）就只留在這次開啟期間
+    }
+  }, 1000);
+}
+
+// 登出（或登入狀態沒了）：網址全部清掉，換帳號不會沿用上一個人的
+export function clearPhotoUrlCache(): void {
+  urlCache.clear();
+  if (saveTimer !== undefined) {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+  }
+  try {
+    localStorage.removeItem(STORE_KEY);
+  } catch {
+    // 讀寫不到就算了
+  }
+}
 
 function expiryAfterTomorrow(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
@@ -63,7 +118,7 @@ export function peekPhotoUrls(paths: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const p of paths) {
     const hit = urlCache.get(p);
-    if (hit && hit.expiresAt - now > 3_600_000) out[p] = hit.url;
+    if (hit && hit.expiresAt - now > REUSE_MARGIN_MS) out[p] = hit.url;
   }
   return out;
 }
@@ -74,7 +129,7 @@ export async function signPhotoUrls(paths: string[]): Promise<Record<string, str
   const missing: string[] = [];
   for (const p of paths) {
     const hit = urlCache.get(p);
-    if (hit && hit.expiresAt - now > 3_600_000) out[p] = hit.url;
+    if (hit && hit.expiresAt - now > REUSE_MARGIN_MS) out[p] = hit.url;
     else missing.push(p);
   }
   if (missing.length > 0) {
@@ -88,6 +143,7 @@ export async function signPhotoUrls(paths: string[]): Promise<Record<string, str
         out[item.path] = item.signedUrl;
       }
     }
+    scheduleSave();
   }
   return out;
 }
