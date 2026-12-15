@@ -1108,6 +1108,16 @@ isOneToOne: false
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
                            },
+"cook_my_cooked":
+{ Args: { "p_cook_id": string }; Returns: {
+              "last_id": string,"last_kind": string,"last_on": string,"multiple": boolean,"relation": string
+            }[]
+                           },
+"cook_my_cooked_list":
+{ Args: { "p_before_id"?: string,"p_before_on"?: string,"p_cook_id": string,"p_limit"?: number }; Returns: {
+              "entry_id": string,"entry_kind": string,"has_more": boolean,"on_date": string,"thumb_path": string,"title": string
+            }[]
+                           },
 "cook_my_wish":
 { Args: { "p_cook_id": string }; Returns: {
               "added_at": string,"relation": string,"wish_id": string

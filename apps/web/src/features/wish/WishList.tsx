@@ -105,7 +105,7 @@ export function dateText(d: Date): string {
   const p = wishDateParts(d);
   return p.year ? t('wish.dateYmd', { year: p.year, month: p.month, day: p.day }) : t('wish.dateMd', { month: p.month, day: p.day });
 }
-function ymdText(ymd: string): string {
+export function ymdText(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
   return dateText(new Date(y ?? 0, (m ?? 1) - 1, d ?? 1));
 }
