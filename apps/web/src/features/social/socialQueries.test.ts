@@ -1,7 +1,7 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver, focusManager } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { emptySocial, fillSocial, type PostSocial } from '../../data/social.ts';
-import { primeSocial, socialKey } from './socialQueries.ts';
+import { feedSocialQueryOptions, primeSocial, socialKey, socialQueryOptions } from './socialQueries.ts';
 
 const social = (commentCount: number): PostSocial => ({
   reactions: [{ kind: 'yummy', count: 2, mine: true }],
@@ -46,5 +46,47 @@ describe('primeSocial', () => {
     queryClient.setQueryData(socialKey('a'), social(1));
     await primeSocial(queryClient, ['a'], vi.fn().mockResolvedValue({ a: social(5) }));
     expect(queryClient.getQueryData<PostSocial>(socialKey('a'))?.commentCount).toBe(5);
+  });
+});
+
+// 放進一筆已經過了 30 秒的快取，掛上一個觀察者，再模擬回到 App；回傳單張讀取被叫了幾次
+async function refetchesWhenStale(options: ReturnType<typeof socialQueryOptions>) {
+  const queryClient = new QueryClient();
+  const queryFn = vi.fn().mockResolvedValue(social(9));
+  queryClient.setQueryData(socialKey('a'), social(1), { updatedAt: Date.now() - 31_000 });
+  const observer = new QueryObserver(queryClient, { ...options, queryFn });
+  const unsubscribe = observer.subscribe(() => undefined);
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+  await new Promise((r) => setTimeout(r, 0));
+  unsubscribe();
+  focusManager.setFocused(undefined);
+  return queryFn.mock.calls.length;
+}
+
+describe('feedSocialQueryOptions', () => {
+  it('動態卡片：快取舊了也不因為掛上或回到 App 各自重讀（交給動態整批更新）', async () => {
+    expect(await refetchesWhenStale(feedSocialQueryOptions('a'))).toBe(0);
+  });
+  it('單一動態頁照舊：快取舊了掛上或回到 App 會重讀', async () => {
+    expect(await refetchesWhenStale(socialQueryOptions('a'))).toBeGreaterThan(0);
+  });
+  it('快取沒有資料時（批次讀失敗）動態卡片照樣自己讀', async () => {
+    const queryClient = new QueryClient();
+    const queryFn = vi.fn().mockResolvedValue(social(2));
+    const observer = new QueryObserver(queryClient, { ...feedSocialQueryOptions('a'), queryFn });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(1));
+    unsubscribe();
+  });
+  it('按反應或留言後的 invalidate 照舊重讀', async () => {
+    const queryClient = new QueryClient();
+    const queryFn = vi.fn().mockResolvedValue(social(2));
+    queryClient.setQueryData(socialKey('a'), social(1));
+    const observer = new QueryObserver(queryClient, { ...feedSocialQueryOptions('a'), queryFn });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await queryClient.invalidateQueries({ queryKey: socialKey('a') });
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });

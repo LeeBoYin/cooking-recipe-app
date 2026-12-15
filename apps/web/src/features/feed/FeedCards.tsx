@@ -57,14 +57,14 @@ export function FeedCard({ item, urls, inPage }: { item: FeedItem; urls: Urls; i
 // 卡片底下的反應列與卡片上的留言（02 G〈卡片上的留言〉）；留言數與留言預覽點了都開留言面板
 function CardSocial({ item, inPage, extra }: { item: FeedItem; inPage?: boolean; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const social = usePostSocial(item.postId);
+  const social = usePostSocial(item.postId, !inPage);
   if (inPage) return <SocialSection postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} extra={extra} />;
   const preview = social.data?.previewComments ?? [];
   const total = social.data?.commentCount ?? 0;
   // 間距放在這裡：紀錄卡的 article 沒有 gap，反應列和留言仍要空 8px（17〈卡片上的留言〉）
   return (
     <div className="flex flex-col gap-2">
-      <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} extra={extra} />
+      <ReactionBar postId={item.postId} postKind={item.kind as PostKind} onOpenComments={() => setOpen(true)} extra={extra} inFeed />
       {preview.length > 0 && (
         <button
           type="button"
