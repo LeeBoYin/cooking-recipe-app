@@ -13,6 +13,7 @@ import {
 } from '../../data/cooks.ts';
 import { cookPhotosQueryOptions, cookQueryOptions, cookSourcesQueryOptions, cookUsesQueryOptions, historyQueryOptions } from '../../data/cookQueries.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
+import { preloadCardPages } from '../card/cardPages.ts';
 import { getPhotoHint, hintToPhotos, photoFrameRatio, photoRatio } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -63,6 +64,8 @@ export function OwnCookPage() {
   const avatar = useAvatar(identity.data?.user_id);
   const cookQuery = useQuery(cookQueryOptions(id));
   const cook = cookQuery.data;
+  // 選單裡的「做成圖卡」：程式先在背景下載
+  useEffect(preloadCardPages, []);
   const versionId = cook?.version_id ?? '';
   const photos = useCookPhotos(id);
   const sources = useQuery({ ...cookSourcesQueryOptions(id), enabled: !!cook });

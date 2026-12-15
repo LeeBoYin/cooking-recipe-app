@@ -5,14 +5,13 @@ import { Button } from '../../ui/Button.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { SIZE_KEY, readCardSize } from './cardSize.ts';
 import { CARD_PIXELS, type CardSize } from './model.ts';
 import { shareImage, type ImageShareResult } from './shareImage.ts';
 
-const SIZE_KEY = 'card.size';
-
 // 尺寸記在手機
 export function useCardSize(): [CardSize, (s: CardSize) => void] {
-  const [size, set] = useState<CardSize>(() => (localStorage.getItem(SIZE_KEY) === 'story' ? 'story' : 'post'));
+  const [size, set] = useState<CardSize>(readCardSize);
   return [
     size,
     (next) => {

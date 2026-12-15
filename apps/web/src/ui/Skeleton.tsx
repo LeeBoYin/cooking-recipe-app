@@ -140,6 +140,26 @@ export function CookSkeleton({ photo = true }: { photo?: boolean }) {
   );
 }
 
+// 「拼一張」與「做成圖卡」：頁面的程式第一次打開才下載，下載期間先畫同形的骨架（頂端列、預覽框、分段切換）。
+// bar 是頂端列（有返回鈕，下載期間也能退回去）；ratio 是預覽框的長寬比；tabs 是預覽下面有幾列分段切換
+export function CardPageSkeleton({ bar, ratio, tabs }: { bar: ReactNode; ratio: number; tabs: number }) {
+  return (
+    <section className="pb-28">
+      {bar}
+      <Busy>
+        <div className="-mx-4 flex justify-center bg-surface-2 px-8 py-5">
+          <span aria-hidden className="skeleton block max-w-full" style={{ width: `min(100%, calc(52dvh * ${ratio}))`, aspectRatio: `${ratio}` }} />
+        </div>
+        <div className="mt-4 flex flex-col gap-3">
+          {Array.from({ length: tabs }, (_, i) => (
+            <Block key={i} className="h-12 rounded-full" />
+          ))}
+        </div>
+      </Busy>
+    </section>
+  );
+}
+
 // 打開 App 時的畫面：和動態同樣的外框（字標、卡片），確認登入與帳號期間先顯示它
 export function AppLoadingScreen() {
   return (

@@ -82,6 +82,16 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
 }
 
+/** 以 user 的身分存一筆草稿（沒有發佈） */
+export function draftCook(user: User, title: string): string {
+  const cookId = newId();
+  const fields = { title, subtitle: null, body: '', cooked_on: new Date().toISOString().slice(0, 10), visibility: 'friends' };
+  const version = { id: newId(), new: true };
+  asUser(user, `select public.save_cook(${q(cookId)}::uuid, null, ${q(JSON.stringify(fields))}::jsonb,
+  ${q(JSON.stringify(version))}::jsonb, '[]'::jsonb) is not null;`);
+  return cookId;
+}
+
 /** 給 user 一張大頭貼（只建 Storage 與資料列，沒有真的圖檔：簽得出網址，圖本身載不到） */
 export function giveAvatar(user: User) {
   const id = newId();
