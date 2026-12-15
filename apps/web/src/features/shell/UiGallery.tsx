@@ -78,7 +78,7 @@ export default function UiGallery() {
         <EmptyState compact illustration={<DraftIllustration />} body="草稿" />
         <EmptyState compact illustration={<FriendsIllustration />} body="好友清單" />
       </div>
-      <BottomActionBar secondary={<Button variant="secondary">想做</Button>} primary={<Button>我也做了</Button>} />
+      <BottomActionBar secondary={<Button variant="secondary">想做</Button>} primary={<Button>下一步</Button>} />
     </section>
   );
 }

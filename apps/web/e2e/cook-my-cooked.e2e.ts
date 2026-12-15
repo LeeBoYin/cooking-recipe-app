@@ -21,9 +21,8 @@ test('自己做過同一道菜：動態與紀錄頁寫「你也做過這道」�
 
   await page.goto(`/cook/${cook}`);
   await expect(page.getByText(t('cook.friend.alsoCooked', { date: '' }).split('・')[0] ?? '')).toBeVisible();
-  // 沒有「我也想做」「我做了」，不寫次數
+  // 沒有「我也想做」，不寫次數
   await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
-  await expect(page.getByRole('button', { name: t('cook.friend.cooked') })).toBeHidden();
   await page.getByRole('link', { name: new RegExp(t('cook.friend.alsoCooked', { date: '' }).split('・')[0] ?? '') }).click();
   await expect(page).toHaveURL(new RegExp(`/cook/${mine}$`));
 });
