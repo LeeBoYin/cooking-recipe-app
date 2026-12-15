@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
-import { loadFeedPage, type FeedItem, type FeedPage } from '../../data/feed.ts';
+import { loadFeedPage, type FeedCursor, type FeedItem, type FeedPage } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
+import { primeSocial } from '../social/socialQueries.ts';
 import { RECAP_KEY } from './RecapCard.tsx';
 
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
@@ -34,13 +35,22 @@ export function removeFromFeed(queryClient: QueryClient, postId: string): void {
   void queryClient.invalidateQueries({ queryKey: latestKey });
 }
 
+// 讀一頁動態，並用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，等這一批到了才算讀完：
+// 卡片一次到位，不用每張各發一次請求，也不會先出現卡片、留言預覽晚到才把下面的卡片頂下去。
+// 批次讀失敗時照樣回傳這一頁，卡片自己讀。第一頁、下一頁、重新整理都走這裡
+export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: FeedCursor | null): Promise<FeedPage> {
+  const page = await loadFeedPage(cursor);
+  await primeSocial(queryClient, page.items.map((i) => i.postId));
+  return page;
+}
+
 // 動態的讀取設定：畫面與開 App 時的預先讀取（BootPrefetch）共用，快取才對得上
-export function feedQueryOptions(userId: string | undefined) {
+export function feedQueryOptions(userId: string | undefined, queryClient: QueryClient) {
   return infiniteQueryOptions({
     queryKey: feedKey(userId),
     staleTime: BOOT_STALE_MS,
     initialPageParam: null as FeedPage['next'],
-    queryFn: ({ pageParam }) => loadFeedPage(pageParam),
+    queryFn: ({ pageParam }) => loadFeedPageWithSocial(queryClient, pageParam),
     getNextPageParam: (last) => last.next,
   });
 }
@@ -48,7 +58,8 @@ export function feedQueryOptions(userId: string | undefined) {
 // 自己和朋友的動態，一頁一頁往下載入
 export function useFeed() {
   const userId = useSession()?.user.id;
-  return useInfiniteQuery({ ...feedQueryOptions(userId), enabled: !!userId });
+  const queryClient = useQueryClient();
+  return useInfiniteQuery({ ...feedQueryOptions(userId, queryClient), enabled: !!userId });
 }
 
 // 「有新的分享」：每分鐘（和回到 App 時）看一眼最新的一則；比目前載入的都新才提示，點了才載入（不在捲動時跳動）
