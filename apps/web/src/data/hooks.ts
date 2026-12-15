@@ -14,8 +14,11 @@ export const queryKeys = {
   photoUrls: (paths: string[]) => ['photo-urls', ...paths] as const,
 };
 
+// 開 App 先讀進快取的設定，這段時間內掛上畫面不再重讀（改設定時有 invalidate）
+export const SETTINGS_STALE_MS = 30_000;
+
 export function useMySettings() {
-  return useQuery({ queryKey: queryKeys.settings, queryFn: getMySettings });
+  return useQuery({ queryKey: queryKeys.settings, queryFn: getMySettings, staleTime: SETTINGS_STALE_MS });
 }
 
 // 字數上限：讀回來之前先用預設值，讀失敗也一樣（資料庫另外會擋）
