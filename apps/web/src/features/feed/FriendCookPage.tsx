@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import { getVersionHistory, type Cook } from '../../data/cooks.ts';
-import { cookSourcesQueryOptions, cookUsesQueryOptions, identityNameQueryOptions } from '../../data/cookQueries.ts';
+import type { Cook } from '../../data/cooks.ts';
+import {
+  cookMyCookedQueryOptions,
+  cookMyWishQueryOptions,
+  cookSourcesQueryOptions,
+  cookUsesQueryOptions,
+  historyQueryOptions,
+  identityNameQueryOptions,
+} from '../../data/cookQueries.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -15,8 +22,6 @@ import { AncestorCard } from '../links/AncestorCard.tsx';
 import { Carousel, useCookPhotos } from '../mine/CookPage.tsx';
 import { cookOrdinal, dayLabel } from '../mine/model.ts';
 import { TopBar } from '../shell/SubPage.tsx';
-import { getCookMyWish } from '../../data/wishes.ts';
-import { getCookMyCooked } from '../../data/myCooked.ts';
 import { dateText, ymdText } from '../wish/WishList.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
@@ -34,13 +39,13 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
   const photos = useCookPhotos(cook.id);
   const sources = useQuery(cookSourcesQueryOptions(cook.id));
   const uses = useQuery(cookUsesQueryOptions(cook.id));
-  const history = useQuery({ queryKey: ['history', cook.version_id], queryFn: () => getVersionHistory(cook.version_id as string), enabled: !!cook.version_id });
+  const history = useQuery(historyQueryOptions(cook.version_id ?? ''));
 
   // 我有沒有對得到的想做（'wishes' 開頭：收進想做、做過了、刪除之後會一起重讀）
-  const myWish = useQuery({ queryKey: ['wishes', 'cook-my-wish', cook.id], queryFn: () => getCookMyWish(cook.id) }).data ?? null;
+  const myWish = useQuery(cookMyWishQueryOptions(cook.id)).data ?? null;
 
   // 我有沒有做過同一道菜（發佈新紀錄後會一起重讀）
-  const myCooked = useQuery({ queryKey: ['published-cooks', 'cook-my-cooked', cook.id], queryFn: () => getCookMyCooked(cook.id) }).data ?? null;
+  const myCooked = useQuery(cookMyCookedQueryOptions(cook.id)).data ?? null;
 
   const navigate = useNavigate();
   const [wishing, setWishing] = useState(false);
@@ -104,7 +109,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
           {myWish.relation === 'from_this' ? t('cook.friend.fromThis') : t('cook.friend.alsoWish', { date: dateText(new Date(myWish.addedAt)) })}
         </Link>
       )}
-      <CookOrigin sources={sources.data ?? []} />
+      <CookOrigin cookId={cook.id} />
       <CookBody body={cook.body} className="mt-3 text-body" />
       <UsesSection uses={uses.data ?? []} />
       {ancestors.length > 0 && (

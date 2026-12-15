@@ -146,7 +146,7 @@ function CookHeadline({ item }: { item: FeedCookItem }) {
 }
 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
-  const prefetch = usePrefetchCookOnPress(item.postId, item.authorId);
+  const prefetch = usePrefetchCookOnPress(item.postId);
   return (
     <article className="flex flex-col">
       {/* 頭像列和下面的內容空 16px，和細線到頭像、左右內距一樣 */}

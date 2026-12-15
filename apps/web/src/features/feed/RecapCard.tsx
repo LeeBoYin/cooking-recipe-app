@@ -74,7 +74,7 @@ export function RecapCard({ recap }: { recap: FeedRecap }) {
 }
 
 function RecapTile({ cook: c, url }: { cook: FeedRecap['cooks'][number]; url: string | undefined }) {
-  const prefetch = usePrefetchCookOnPress(c.cookId, c.authorId);
+  const prefetch = usePrefetchCookOnPress(c.cookId);
   return (
     <li>
       <Link

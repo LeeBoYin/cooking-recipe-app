@@ -5,14 +5,13 @@ import {
   CookError,
   deleteCook,
   getVersion,
-  getVersionHistory,
   restoreCook,
   starCook,
   updateCook,
   type Cook,
   type Visibility,
 } from '../../data/cooks.ts';
-import { cookPhotosQueryOptions, cookQueryOptions, cookSourcesQueryOptions, cookUsesQueryOptions } from '../../data/cookQueries.ts';
+import { cookPhotosQueryOptions, cookQueryOptions, cookSourcesQueryOptions, cookUsesQueryOptions, historyQueryOptions } from '../../data/cookQueries.ts';
 import { useAvatar, useMyIdentity, usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
 import { getPhotoHint, hintToPhotos, photoFrameRatio, photoRatio } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
@@ -68,14 +67,14 @@ export function OwnCookPage() {
   const photos = useCookPhotos(id);
   const sources = useQuery({ ...cookSourcesQueryOptions(id), enabled: !!cook });
   const uses = useQuery({ ...cookUsesQueryOptions(id), enabled: !!cook });
-  const history = useQuery({ queryKey: ['history', versionId], queryFn: () => getVersionHistory(versionId), enabled: versionId !== '' });
+  const history = useQuery(historyQueryOptions(versionId));
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const shareCook = useShareCook(cook);
 
   const invalidate = () => {
-    for (const key of [['cook', id], ['cook-photos', id], ['post-card'], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
+    for (const key of [['cook', id], ['cook-photos', id], ['post-card'], ['cook-extras', id], ['cook-origin', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -189,7 +188,7 @@ export function OwnCookPage() {
         </Button>
       </div>
       {cook.subtitle && <p className="mt-1 mb-0 text-small text-ink-muted break-words">{cook.subtitle}</p>}
-      <CookOrigin sources={sources.data ?? []} />
+      <CookOrigin cookId={id} />
       <CookBody body={cook.body} className="mt-3 text-body" />
       <UsesSection uses={uses.data ?? []} />
       {(sources.data ?? []).some((s) => s.ancestors) && (

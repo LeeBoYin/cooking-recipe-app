@@ -82,6 +82,16 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
 }
 
+/** cook 是接著 source 做的（和接著做發佈後的結果一樣：來源那一列 kind 是 continue） */
+export function continueFrom(cook: string, source: string) {
+  sql(`insert into public.cook_sources (cook_id, kind, source_cook_id) values (${q(cook)}, 'continue', ${q(source)});`);
+}
+
+/** 作者刪掉一筆紀錄（進最近刪除） */
+export function softDeleteCook(cook: string) {
+  sql(`update public.cooks set deleted_at = now() where id = ${q(cook)};`);
+}
+
 /** 以 user 的身分在一則動態留言 */
 export function addComment(user: User, postId: string, text: string) {
   sql(`insert into public.comments (id, post_id, user_id, text) values (${q(newId())}, ${q(postId)}, ${q(user.id)}, ${q(text)});`);
