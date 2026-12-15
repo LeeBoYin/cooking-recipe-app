@@ -1,6 +1,7 @@
 // 登入狀態。M0 只有密碼登入；不開放註冊，帳號由管理員建立（M1a 起經邀請）。
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
+import { clearPhotoUrlCache } from './photos.ts';
 import { supabase } from './supabase.ts';
 
 export type SignInError = 'invalid_credentials' | 'network' | 'unknown';
@@ -18,6 +19,7 @@ export async function signIn(email: string, password: string): Promise<SignInErr
 }
 
 export async function signOut(): Promise<void> {
+  clearPhotoUrlCache();
   await supabase().auth.signOut();
 }
 
@@ -33,6 +35,7 @@ export function useSession(): Session | null | undefined {
     const auth = supabase().auth;
     const update = (next: Session | null) => {
       lastSession = next;
+    if (next === null) clearPhotoUrlCache();
       setSession(next);
     };
     void auth.getSession().then(({ data }) => update(data.session));
