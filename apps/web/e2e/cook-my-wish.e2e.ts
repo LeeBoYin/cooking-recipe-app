@@ -29,6 +29,13 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
   await page.getByRole('button', { name: t('record.photos.next') }).click();
   await page.getByRole('button', { name: t('record.write.publish') }).click();
   await expect(page.getByText(t('record.moment.wishDone', { when: t('record.moment.thisMonth') }))).toBeVisible();
+  // 翻面結束後卡片可以再點：翻回想做的縮圖，再點翻回這次的照片
+  const flip = page.getByRole('button', { name: t('record.moment.flip') });
+  await expect(page.locator('.moment-flipped')).toHaveCount(1);
+  await flip.click();
+  await expect(page.locator('.moment-flipped')).toHaveCount(0);
+  await flip.click();
+  await expect(page.locator('.moment-flipped')).toHaveCount(1);
   await page.getByRole('button', { name: t('record.moment.done') }).click();
 
   await tab(page, t('tab.wish')).click();
