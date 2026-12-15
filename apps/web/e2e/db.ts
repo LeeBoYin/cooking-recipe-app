@@ -67,18 +67,29 @@ update public.user_profiles set invite_id = ${q(inviteId)} where user_id = ${q(o
 }
 
 /** 以 user 的身分發一筆紀錄（沒有照片檔：畫面上是佔位的底色） */
-export function publishCook(user: User, title: string, { visibility = 'friends', body = '' } = {}): string {
+export function publishCook(user: User, title: string, { visibility = 'friends', body = '', photoCount = 1 } = {}): string {
   const cookId = newId();
   const fields = { title, subtitle: null, body, cooked_on: new Date().toISOString().slice(0, 10), visibility };
-  const photo = { id: newId(), width: 800, height: 600, caption: null, taken_at: null };
+  const photos = Array.from({ length: photoCount }, () => ({ id: newId(), width: 800, height: 600, caption: null, taken_at: null }));
   const version = { id: newId(), new: true };
-  // 照片檔要先在 Storage 裡才能發佈：只建一筆檔案的資料列就夠了
+  // 照片檔要先在 Storage 裡才能發佈：只建檔案的資料列就夠了
   sql(`insert into storage.objects (bucket_id, name, owner_id)
-select 'photos', 'users/${user.id}/${photo.id}' || s || '.webp', ${q(user.id)} from unnest(array['', '_feed', '_thumb']) s;`);
+select 'photos', 'users/${user.id}/' || id || s || '.webp', ${q(user.id)}
+from unnest(array['', '_feed', '_thumb']) s, unnest(array[${photos.map((p) => q(p.id)).join(', ')}]) id;`);
   asUser(user, `select public.save_cook(${q(cookId)}::uuid, null, ${q(JSON.stringify(fields))}::jsonb,
-  ${q(JSON.stringify(version))}::jsonb, ${q(JSON.stringify([photo]))}::jsonb) is not null;
+  ${q(JSON.stringify(version))}::jsonb, ${q(JSON.stringify(photos))}::jsonb) is not null;
 select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
+}
+
+/** 以 user 的身分在一則動態留言 */
+export function addComment(user: User, postId: string, text: string) {
+  sql(`insert into public.comments (id, post_id, user_id, text) values (${q(newId())}, ${q(postId)}, ${q(user.id)}, ${q(text)});`);
+}
+
+/** user 在一則動態按一個反應 */
+export function addReaction(user: User, postId: string, kind: string) {
+  sql(`insert into public.reactions (user_id, post_id, kind) values (${q(user.id)}, ${q(postId)}, ${q(kind)});`);
 }
 
 /** 把一筆紀錄的版本對到字典裡的一道菜，回傳那道菜的 id（想做也用同一道，才算同一道菜） */

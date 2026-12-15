@@ -19,14 +19,24 @@ export function usePostSocial(postId: string) {
   return useQuery({ queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: 30_000 });
 }
 
-// 要列出的反應：一直在第一個的在最前面，後面是所有有人按過的（人數多的在前，一樣多時照原本的順序），不設上限
-export function visibleReactions(social: PostSocial | undefined, pinned: ReactionKind): { kind: ReactionKind; mine: boolean; count: number }[] {
+// 要列出的反應：所有有人按過的，人數多的在前，不設上限；預設的那個沒人按也列出，一樣多時排在前面。
+// keepOrder：照這個順序排、新的接在後面（自己剛按過時用，按鈕才不會從手指下跑掉）
+export function visibleReactions(
+  social: PostSocial | undefined,
+  pinned: ReactionKind,
+  keepOrder?: ReactionKind[] | null,
+): { kind: ReactionKind; mine: boolean; count: number }[] {
   const byKind = new Map((social?.reactions ?? []).map((r) => [r.kind, r]));
-  const others = (social?.reactions ?? []).filter((r) => r.kind !== pinned && r.count > 0).sort((x, y) => y.count - x.count);
-  return [pinned, ...others.map((r) => r.kind)].map((kind) => ({
+  const countOf = (kind: ReactionKind) => byKind.get(kind)?.count ?? 0;
+  const others = (social?.reactions ?? []).filter((r) => r.kind !== pinned && r.count > 0).map((r) => r.kind);
+  const kinds = [pinned, ...others].sort((x, y) => countOf(y) - countOf(x));
+  const ordered = keepOrder
+    ? [...keepOrder.filter((k) => kinds.includes(k)), ...kinds.filter((k) => !keepOrder.includes(k))]
+    : kinds;
+  return ordered.map((kind) => ({
     kind,
     mine: byKind.get(kind)?.mine ?? false,
-    count: byKind.get(kind)?.count ?? 0,
+    count: countOf(kind),
   }));
 }
 
@@ -55,6 +65,8 @@ export function ReactionBar({
   const [sheet, setSheet] = useState(false);
   const [reactors, setReactors] = useState(false);
   const [popped, setPopped] = useState<ReactionKind | null>(null);
+  // 自己按過之後，這張卡片還在畫面上時順序不變；下次打開才照人數重排
+  const [order, setOrder] = useState<ReactionKind[] | null>(null);
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
 
   const toggle = useMutation({
@@ -85,7 +97,11 @@ export function ReactionBar({
     onSettled: () => void queryClient.invalidateQueries({ queryKey: socialKey(postId) }),
   });
 
-  const chips = visibleReactions(social.data, pinnedReaction(postKind));
+  const chips = visibleReactions(social.data, pinnedReaction(postKind), order);
+  const react = (kind: ReactionKind) => {
+    setOrder(chips.map((c) => c.kind));
+    toggle.mutate(kind);
+  };
   const count = social.data?.commentCount ?? 0;
 
   return (
@@ -96,7 +112,7 @@ export function ReactionBar({
           type="button"
           aria-pressed={mine}
           aria-label={t(`reaction.${kind}`)}
-          onClick={() => toggle.mutate(kind)}
+          onClick={() => react(kind)}
           className="group grid h-11 min-w-8 place-items-center border-0 bg-transparent px-0.5"
         >
           <span
@@ -147,7 +163,7 @@ export function ReactionBar({
       {sheet && (
         <ReactionSheet
           mine={new Set((social.data?.reactions ?? []).filter((r) => r.mine).map((r) => r.kind))}
-          onPick={(kind) => toggle.mutate(kind)}
+          onPick={react}
           onClose={() => setSheet(false)}
         />
       )}

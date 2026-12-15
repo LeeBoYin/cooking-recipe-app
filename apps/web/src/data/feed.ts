@@ -30,7 +30,7 @@ export interface FeedCookItem extends FeedBase {
   photos: FeedPhoto[];
   // 從某一則想做做出來的（看得到那則想做才是 true）
   fromWish: boolean;
-  // 那則想做的菜名（和 fromWish 同一個條件才有）：標題寫「小明 做了他想做的 薑母鴨」
+  // 那則想做的菜名（和 fromWish 同一個條件才有）：有值時頭像列寫「做了想做的菜」
   fromWishTitle: string | null;
   // 作者發佈時請我來看（只有被請的人是 true）
   invitedMe: boolean;

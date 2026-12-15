@@ -70,10 +70,10 @@ function CardSocial({ item, inPage, extra }: { item: FeedItem; inPage?: boolean;
           onClick={() => setOpen(true)}
           className="flex min-w-0 flex-col gap-0.5 border-0 bg-transparent p-0 text-left text-caption"
         >
-          {total > preview.length && <span className="text-ink-muted">{t('social.previewAll', { n: total })}</span>}
           {preview.map((c) => (
             <PreviewLine key={c.id} comment={c} />
           ))}
+          {total > preview.length && <span className="text-ink-muted">{t('social.previewAll', { n: total })}</span>}
         </button>
       )}
       {open && <CommentsSheet postId={item.postId} postKind={item.kind as PostKind} postAuthorId={item.authorId} onClose={() => setOpen(false)} />}
@@ -94,7 +94,8 @@ function PreviewLine({ comment }: { comment: PreviewComment }) {
   );
 }
 
-// 頭像和名字點了照 02 I〈朋友的頁面〉的規則打開；children 是名字後面的字
+// 頭像列（17 畫面 1）：上面名字，下面「做的事・時間」（children 是做的事，放不下時截掉，時間一定完整）。
+// 頭像和名字點了照 02 I〈朋友的頁面〉的規則打開
 function AuthorRow({ item, children }: { item: FeedItem; children?: ReactNode }) {
   const avatar = useAvatar(item.authorId);
   const name = item.authorName;
@@ -103,18 +104,29 @@ function AuthorRow({ item, children }: { item: FeedItem; children?: ReactNode })
       <PersonTap userId={item.authorId} name={name} label={name} className="flex shrink-0 rounded-full">
         <Avatar photo={avatar.data} name={name || '?'} size={36} />
       </PersonTap>
-      <span className="min-w-0 flex-1 truncate text-list">
-        <PersonTap userId={item.authorId} name={name}>
-          <b>{name}</b>
-        </PersonTap>
-        {children}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-list leading-tight">
+          <PersonTap userId={item.authorId} name={name}>
+            <b>{name}</b>
+          </PersonTap>
+        </span>
+        <ActionLine at={item.publishedAt}>{children}</ActionLine>
       </span>
-      <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
     </span>
   );
 }
 
-// 頭像列名字後面的那一句（02 G）：做了他想做的、接著做了誰的（菜名點了到那一筆）、做了
+function ActionLine({ at, children }: { at: string; children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 text-small text-ink-muted">
+      <span className="truncate">{children}</span>
+      <span className="shrink-0">・<RelativeTime value={at} /></span>
+    </span>
+  );
+}
+
+// 頭像列第二行做的事（02 G）：做了想做的菜、接著做了誰的（菜名點了到那一筆）、做了一道菜。
+// 自己這筆的菜名在照片下面，這裡不重複
 function CookHeadline({ item }: { item: FeedCookItem }) {
   const viewerId = useSession()?.user.id;
   const source = item.fromWishTitle ? null : item.continued;
@@ -122,19 +134,14 @@ function CookHeadline({ item }: { item: FeedCookItem }) {
     const name = source.authorId === viewerId ? t('feed.wish.originYou') : source.authorName;
     return (
       <>
-        {` ${t('feed.cook.continued')} `}
+        {`${t('feed.cook.continued')} `}
         <Link to={`/cook/${source.cookId}`} className="text-ink no-underline">
           <b>{t('feed.wish.titleFrom', { name, dish: source.title })}</b>
         </Link>
       </>
     );
   }
-  return (
-    <>
-      {` ${t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made')} `}
-      <b>{item.fromWishTitle || item.title}</b>
-    </>
-  );
+  return t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made');
 }
 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
@@ -160,17 +167,20 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         className="flex flex-col gap-2 text-ink no-underline"
       >
         <PhotoSwiper photos={item.photos} urls={urls} />
-        <span className="break-words">
-          <b className="text-card-title">{item.title}</b>
-          {item.subtitle && <span className="text-caption text-ink-muted">{`・${item.subtitle}`}</span>}
+        <span className="flex flex-col gap-1">
+          <span className="break-words">
+            <b className="text-card-title">{item.title}</b>
+            {item.subtitle && <span className="text-caption text-ink-muted">{`・${item.subtitle}`}</span>}
+          </span>
+          <CookBodySummary body={item.body} className="text-caption" />
         </span>
-        <CookBodySummary body={item.body} className="text-caption text-ink-muted" />
       </Link>
-      {/* 你也做過同一道菜：優先於想做（做過了就不用再想做）；接著做的關係標題已經寫了，不加（02 C） */}
+      {/* 你也做過同一道菜：優先於想做（做過了就不用再想做）；接著做的關係標題已經寫了，不加（02 C）。
+          點擊區 44px 高，負的外距讓看得到的空白小一點 */}
       {showsCookedHint(item.myCooked) ? (
-        <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="h-11" />
+        <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="-my-1.5 h-11" />
       ) : !item.myCooked && item.myWish?.relation === 'same_dish' && (
-        <Link to="/wishes" className="flex h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
+        <Link to="/wishes" className="-my-1.5 flex h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
           <Icon name="bulb" size={16} className="shrink-0" />
           {t('feed.cook.alsoWish')}
         </Link>
@@ -213,9 +223,9 @@ function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boo
         <span className="min-w-0 flex-1">
           <AuthorRow item={item}>
             {item.origin?.kind === 'wish' ? (
-              <>{` ${t('feed.wish.alsoFrom', { name: originName })} `}<b>{item.title}</b></>
+              <>{`${t('feed.wish.alsoFrom', { name: originName })} `}<b className="text-list leading-none text-ink">{item.title}</b></>
             ) : (
-              <>{` ${t('feed.wish.verb')} `}<b>{item.origin ? t('feed.wish.titleFrom', { name: originName, dish: item.title }) : item.title}</b></>
+              <>{`${t('feed.wish.verb')} `}<b className="text-list leading-none text-ink">{item.origin ? t('feed.wish.titleFrom', { name: originName, dish: item.title }) : item.title}</b></>
             )}
           </AuthorRow>
         </span>
@@ -380,8 +390,8 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
   );
 }
 
-// 歡迎新朋友（02 G）：「小明加入了，是阿美邀請的」。看的人還不是新朋友的好友時多一句「你也認識小明嗎？」和「加好友」；
-// 新朋友自己看到「你加入了…」，可以從「選項」拿掉
+// 歡迎新朋友（02 G）：「小明」下面「加入了，是阿美邀請的」。看的人還不是新朋友的好友時多一句「你也認識小明嗎？」和「加好友」；
+// 新朋友自己看到名字寫「你」，可以從「選項」拿掉
 function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean }) {
   const self = item.relation === 'self';
   const avatar = useAvatar(item.authorId);
@@ -392,9 +402,6 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
   });
   const dismiss = useDismissWelcome(item);
   const showAdd = item.relation === 'none' || item.relation === 'pending_received' || item.relation === 'pending_sent';
-  const text = self
-    ? t('feed.welcome.self', { inviter: item.inviterName })
-    : t('feed.welcome.other', { name: item.authorName, inviter: item.inviterName });
   return (
     <article className="flex flex-col gap-2">
       <span className="mb-2 flex items-center gap-2">
@@ -406,9 +413,11 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
           className="flex min-w-0 flex-1 items-center gap-2 text-ink"
         >
           <Avatar photo={avatar.data} name={item.authorName || '?'} size={36} />
-          <span className="min-w-0 flex-1 text-list">{text}</span>
+          <span className="flex min-w-0 flex-1 flex-col text-left">
+            <b className="truncate text-list leading-tight">{self ? t('feed.wish.originYou') : item.authorName}</b>
+            <ActionLine at={item.publishedAt}>{t('feed.welcome.joined', { inviter: item.inviterName })}</ActionLine>
+          </span>
         </PersonTap>
-        <span className="text-small text-ink-muted"><RelativeTime value={item.publishedAt} /></span>
         {self && (
           <button
             type="button"
