@@ -6,7 +6,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { ReactorsSheet } from './ReactorsSheet.tsx';
-import { socialKey, socialQueryOptions } from './socialQueries.ts';
+import { feedSocialQueryOptions, socialKey, socialQueryOptions } from './socialQueries.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { vibrate } from '../../ui/vibrate.ts';
@@ -14,9 +14,10 @@ import { vibrate } from '../../ui/vibrate.ts';
 export type PostKind = 'cook' | 'wish' | 'member_joined';
 
 // 一則動態的反應與留言數。動態這類一次列很多則的清單，在載入那一頁時就用一次 post_social 批次放進快取
-// （socialQueries.ts 的 primeSocial），這裡讀到的是現成的；快取沒有時（單一動態頁、被 invalidate）才自己讀一則
-export function usePostSocial(postId: string) {
-  return useQuery(socialQueryOptions(postId));
+// （socialQueries.ts 的 primeSocial），這裡讀到的是現成的；快取沒有時（單一動態頁、被 invalidate）才自己讀一則。
+// inFeed：動態卡片上，回到 App 或重新掛上時不各自重讀，交給動態整批更新（feedSocialQueryOptions）
+export function usePostSocial(postId: string, inFeed = false) {
+  return useQuery(inFeed ? feedSocialQueryOptions(postId) : socialQueryOptions(postId));
 }
 
 // 要列出的反應：所有有人按過的，人數多的在前，不設上限；預設的那個沒人按也列出，一樣多時排在前面。
@@ -52,14 +53,17 @@ export function ReactionBar({
   postKind,
   onOpenComments,
   extra,
+  inFeed = false,
 }: {
   postId: string;
   postKind: PostKind;
   onOpenComments: () => void;
   // 最右邊多一顆按鈕（朋友分享的想做的「我也想做」）
   extra?: ReactNode;
+  // 在動態卡片上：快取交給動態整批更新（見 usePostSocial）
+  inFeed?: boolean;
 }) {
-  const social = usePostSocial(postId);
+  const social = usePostSocial(postId, inFeed);
   const toast = useToast();
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState(false);

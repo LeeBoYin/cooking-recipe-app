@@ -59,3 +59,35 @@ test('批次讀失敗：動態照常出現，各張卡片自己讀', async ({ pa
   // 第一次（整頁）失敗，之後各張卡片自己讀
   expect(calls.length).toBeGreaterThanOrEqual(2);
 });
+
+test('停在動態超過 30 秒再回到 App：動態整批重讀一次，卡片不各自再讀', async ({ page }) => {
+  const mei = createUser('阿美');
+  const jie = createUser('阿傑');
+  const an = createUser('小安');
+  befriend(mei, an);
+  befriend(jie, an);
+  const a = publishCook(mei, '蒜頭雞湯');
+  publishCook(jie, '三杯雞');
+  publishCook(mei, '滷肉飯');
+
+  const calls = countSocialCalls(page);
+  await loginToApp(page, an);
+  await expect(page.getByRole('article')).toHaveCount(3);
+  await page.waitForTimeout(500);
+  expect(calls).toHaveLength(1);
+
+  // 回到 App 之前別人留了言：整批重讀後卡片上看得到
+  addComment(jie, a, '看起來好好吃');
+  // 時間往後推 31 秒（快取都變舊），再模擬從別的 App 切回來
+  // （瀏覽器的 visibilitychange 從 document 往上傳到 window，TanStack Query 聽的是 window）
+  await page.evaluate(() => {
+    const realNow = Date.now.bind(Date);
+    Date.now = () => realNow() + 31_000;
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  });
+  await expect(page.getByRole('article').filter({ hasText: '蒜頭雞湯' }).getByText('看起來好好吃')).toBeVisible();
+  await page.waitForTimeout(1000);
+  // 開頭一次加回到 App 的一次，每次都是整頁 3 則；沒有只讀一則的請求
+  expect(calls).toHaveLength(2);
+  for (const ids of calls) expect(ids).toHaveLength(3);
+});

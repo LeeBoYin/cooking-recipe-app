@@ -10,6 +10,13 @@ export function socialQueryOptions(postId: string) {
   return { queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: SOCIAL_STALE_MS };
 }
 
+// 動態卡片上的讀取設定：快取由動態每讀一頁時的 primeSocial 更新（回到 App、切回動態時動態自己會重讀並整批放進來），
+// 卡片不因為回到 App 或重新掛上就各自再讀一次，否則停在動態超過 30 秒再回來，畫面上每張卡片都會各發一次請求。
+// 快取沒有資料時（批次讀失敗）照樣自己讀；按反應、留言後的 invalidate 照舊重讀
+export function feedSocialQueryOptions(postId: string) {
+  return { ...socialQueryOptions(postId), refetchOnWindowFocus: false, refetchOnMount: false } as const;
+}
+
 // 一頁動態回來後，用一次 post_social 讀整頁的反應與留言預覽，放進每張卡片原本的快取。
 // 卡片掛上時快取已經有資料，不再各自發請求，也不會因為留言預覽晚到而變高。
 // 讀失敗不擋整頁：不放進去，卡片自己會讀（回 false）
