@@ -10,6 +10,8 @@ export interface Friend {
   lookMuted: boolean;
   // 好友最近一筆我看得到的紀錄的菜名；沒有就是 null。不給日期與次數（不顯示下廚頻率）
   latestCookTitle: string | null;
+  // 好友的大頭貼縮圖路徑（跟著清單一起來）；沒有大頭貼是 null
+  avatarPath: string | null;
 }
 
 export interface FriendRequest {
@@ -34,6 +36,7 @@ export async function listFriends(): Promise<Friend[]> {
     muted: r.muted,
     lookMuted: r.look_muted,
     latestCookTitle: r.latest_cook_title,
+    avatarPath: r.avatar_path ?? null,
   }));
 }
 

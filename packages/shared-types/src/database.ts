@@ -1077,6 +1077,11 @@ isOneToOne: false
 "ai_record_usage":
 { Args: { "p_cache_read_tokens": number,"p_cache_write_tokens": number,"p_cost_usd": number,"p_input_hash"?: string,"p_input_ratio"?: number,"p_input_tokens": number,"p_latency_ms"?: number,"p_model": string,"p_now"?: string,"p_ok": boolean,"p_output_tokens": number,"p_session_id"?: string,"p_task": string,"p_user": string }; Returns: undefined
                            },
+"avatar_paths":
+{ Args: { "p_user_ids": (string)[] }; Returns: {
+              "thumb_path": string,"user_id": string
+            }[]
+                           },
 "befriend_via_invite":
 { Args: { "p_token": string }; Returns: string
                            },
@@ -1185,7 +1190,7 @@ isOneToOne: false
                            },
 "feed_page":
 { Args: { "p_before_id"?: string,"p_before_published_at"?: string,"p_limit"?: number }; Returns: {
-              "author_id": string,"author_name": string,"cook": Json,"has_more": boolean,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
+              "author_id": string,"author_name": string,"avatars": Json,"cook": Json,"has_more": boolean,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
             }[]
                            },
 "feed_recap":
@@ -1320,7 +1325,7 @@ isOneToOne: false
                            },
 "my_friends":
 { Args: Record<PropertyKey, never>; Returns: {
-              "display_name": string,"friend_id": string,"latest_cook_title": string,"look_muted": boolean,"muted": boolean
+              "avatar_path": string,"display_name": string,"friend_id": string,"latest_cook_title": string,"look_muted": boolean,"muted": boolean
             }[]
                            },
 "my_inviter":

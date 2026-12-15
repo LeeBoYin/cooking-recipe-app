@@ -17,17 +17,54 @@ export function avatarPath(userId: string, id: string) {
   return `users/${userId}/avatar/${id}.webp`;
 }
 
-// 某人的大頭貼（看得到的人由 RLS 判斷；沒有時是 null）
-export async function getAvatar(userId: string): Promise<Photo | null> {
-  const { data, error } = await supabase()
-    .from('photos')
-    .select('*')
-    .eq('owner_type', 'avatar')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+// 畫面上用到的大頭貼只要縮圖的路徑（列表一起帶來的也只有路徑）
+export type AvatarPhoto = Pick<Photo, 'thumb_path'>;
+
+// 一次讀好幾個人的大頭貼（看得到的人由 RLS 判斷；沒有或看不到的人不在結果裡）
+async function fetchAvatars(userIds: string[]): Promise<Map<string, AvatarPhoto>> {
+  const out = new Map<string, AvatarPhoto>();
+  for (let i = 0; i < userIds.length; i += AVATAR_BATCH_MAX) {
+    const { data, error } = await supabase().rpc('avatar_paths', { p_user_ids: userIds.slice(i, i + AVATAR_BATCH_MAX) });
+    if (error) throw error;
+    for (const r of data) out.set(r.user_id, { thumb_path: r.thumb_path });
+  }
+  return out;
 }
+
+export const AVATAR_BATCH_MAX = 100;
+const AVATAR_BATCH_WAIT_MS = 10;
+
+// 同一瞬間掛上的好幾個頭像，合成一次請求：每個人各自讀一次 photos 的話，列表越長越慢
+export function createBatchLoader<T>(
+  fetchMany: (keys: string[]) => Promise<Map<string, T>>,
+  waitMs = AVATAR_BATCH_WAIT_MS,
+): (key: string) => Promise<T | null> {
+  let pending = new Map<string, { resolve: (v: T | null) => void; reject: (e: unknown) => void }[]>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    const batch = pending;
+    pending = new Map();
+    timer = null;
+    fetchMany([...batch.keys()]).then(
+      (found) => {
+        for (const [key, waiters] of batch) for (const w of waiters) w.resolve(found.get(key) ?? null);
+      },
+      (e) => {
+        for (const waiters of batch.values()) for (const w of waiters) w.reject(e);
+      },
+    );
+  };
+  return (key) =>
+    new Promise<T | null>((resolve, reject) => {
+      const waiters = pending.get(key);
+      if (waiters) waiters.push({ resolve, reject });
+      else pending.set(key, [{ resolve, reject }]);
+      timer ??= setTimeout(flush, waitMs);
+    });
+}
+
+// 某人的大頭貼（沒有或看不到時是 null）；同一瞬間要的人合成一次請求
+export const getAvatar: (userId: string) => Promise<AvatarPhoto | null> = createBatchLoader(fetchAvatars);
 
 // 換大頭貼：400px 的檔案傳完才建立資料列（set_avatar 同一個交易刪掉舊的）；
 // 舊檔交給每週的孤兒照片檔掃描。重試同一個 id 是安全的（檔案覆寫、資料列重建）

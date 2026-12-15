@@ -1,11 +1,11 @@
 // TanStack Query 的讀取。資料一律即時向雲端讀取，不做離線快取（04 ADR-02）。
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
 import { currentUserId, getMyIdentity, getTextLimits, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';
 import { LinkError, resolveLink } from './links.ts';
 import { track } from './track.ts';
 import { trackError } from './trackError.ts';
-import { getAvatar, peekPhotoUrls, replaceAvatar, signPhotoUrls } from './photos.ts';
+import { getAvatar, peekPhotoUrls, replaceAvatar, signPhotoUrls, type AvatarPhoto } from './photos.ts';
 
 export const queryKeys = {
   settings: ['me', 'settings'] as const,
@@ -62,13 +62,24 @@ export function useUpdateProfile() {
   });
 }
 
-// 大頭貼：回傳照片資料列（沒有時是 null）；網址用 usePhotoUrls 另外簽
+// 大頭貼：回傳縮圖路徑（沒有時是 null）；網址用 usePhotoUrls 另外簽。
+// 動態、好友清單這類列表會把每個人的大頭貼路徑跟著資料一起帶來（primeAvatars 放進這裡的快取），
+// 頭像就和卡片同時出現；快取沒有的才自己讀，同一瞬間要的人合成一次請求。
+// 換大頭貼時有 invalidate，所以新鮮度放寬到 5 分鐘（別人換了，下一次列表重讀就會更新）
 export function useAvatar(userId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.avatar(userId ?? ''),
     queryFn: () => getAvatar(userId as string),
     enabled: !!userId,
+    staleTime: SETTINGS_STALE_MS,
   });
+}
+
+// 把列表帶來的大頭貼路徑（user_id → 路徑；沒有大頭貼是 null）放進每個人的快取
+export function primeAvatars(queryClient: QueryClient, paths: Record<string, string | null>): void {
+  for (const [userId, path] of Object.entries(paths)) {
+    queryClient.setQueryData<AvatarPhoto | null>(queryKeys.avatar(userId), path ? { thumb_path: path } : null);
+  }
 }
 
 // 換大頭貼：裁好的 400px WebP 傳上去，再由 set_avatar 換掉舊的

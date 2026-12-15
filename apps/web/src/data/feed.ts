@@ -84,6 +84,8 @@ export interface FeedPage {
   items: FeedItem[];
   // 沒有下一頁是 null
   next: FeedCursor | null;
+  // 這一頁卡片上的人的大頭貼路徑：user_id → 路徑（沒有大頭貼是 null）
+  avatars: Record<string, string | null>;
 }
 
 interface CookPayload {
@@ -186,7 +188,9 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
   if (error) throw error;
 
   const items: FeedItem[] = [];
+  const avatars: Record<string, string | null> = {};
   for (const r of data) {
+    Object.assign(avatars, r.avatars as Record<string, string | null> | null);
     const base = {
       postId: r.post_id,
       authorId: r.author_id,
@@ -211,7 +215,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     );
     next = { publishedAt: oldest.published_at, id: oldest.post_id };
   }
-  return { items, next };
+  return { items, next, avatars };
 }
 
 // 近況卡片（02 G）：沒看過的朋友紀錄夠多時的作者與照片
