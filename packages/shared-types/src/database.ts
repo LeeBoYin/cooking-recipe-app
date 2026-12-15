@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "admin_audit_logs": {
+            "_perf_viewer": {
+                  Row: {
+                    "id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string | null
+                  }
+                  Update: {
+                    "id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"admin_audit_logs": {
                   Row: {
                     "action": string,"admin_user_id": string,"created_at": string,"detail": NonNullable<Json>,"id": string,"target_id": string | null,"target_type": string | null
                   }
@@ -1108,6 +1122,11 @@ isOneToOne: false
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
                            },
+"cook_also_cooked_list":
+{ Args: { "p_before_id"?: string,"p_before_on"?: string,"p_cook_id": string,"p_limit"?: number }; Returns: {
+              "display_name": string,"entry_id": string,"entry_kind": string,"has_more": boolean,"on_date": string,"thumb_path": string,"title": string,"user_id": string,"who": string
+            }[]
+                           },
 "cook_my_cooked":
 { Args: { "p_cook_id": string }; Returns: {
               "last_id": string,"last_kind": string,"last_on": string,"multiple": boolean,"relation": string
@@ -1718,7 +1737,7 @@ isOneToOne: false
                            },
 "wish_list_social":
 { Args: { "p_ids": (string)[] }; Returns: {
-              "also_count": number,"also_name": string,"also_user_ids": (string)[],"cooked_count": number,"cooked_name": string,"cooked_user_ids": (string)[],"wish_id": string
+              "also_count": number,"also_name": string,"also_names": (string)[],"also_user_ids": (string)[],"cooked_count": number,"cooked_name": string,"cooked_names": (string)[],"cooked_user_ids": (string)[],"wish_id": string,"you_also": boolean,"you_cooked": boolean
             }[]
                            }
           }

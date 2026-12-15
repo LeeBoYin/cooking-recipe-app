@@ -27,7 +27,7 @@ import { CookBody, CookBodySummary } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { SourceCookCard } from '../wish/SourceCookCard.tsx';
 import { WishCompanionLines } from '../wish/WishCompanions.tsx';
-import { MyCookedHint } from './MyCookedHint.tsx';
+import { FriendsCookedHint, MyCookedHint } from './MyCookedHint.tsx';
 import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
@@ -177,9 +177,14 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       </Link>
       {/* 你也做過同一道菜：優先於想做（做過了就不用再想做）；接著做的關係標題已經寫了，不加（02 C）。
           點擊區 44px 高，負的外距讓看得到的空白小一點 */}
-      {showsCookedHint(item.myCooked) ? (
-        <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="-my-1.5 h-11" />
-      ) : !item.myCooked && item.myWish?.relation === 'same_dish' && (
+      {item.friendsCooked ? (
+        <FriendsCookedHint cookId={item.postId} friends={item.friendsCooked} you={showsCookedHint(item.myCooked)} className="-my-1.5 h-11" />
+      ) : (
+        showsCookedHint(item.myCooked) && (
+          <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="-my-1.5 h-11" />
+        )
+      )}
+      {!item.myCooked && item.myWish?.relation === 'same_dish' && (
         <Link to="/wishes" className="-my-1.5 flex h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
           <Icon name="bulb" size={16} className="shrink-0" />
           {t('feed.cook.alsoWish')}

@@ -192,11 +192,17 @@ export interface WishCompanion {
 export interface WishCompanionSummary {
   alsoCount: number;
   alsoName: string | null;
+  // 最近的兩位名字（卡片上寫「阿美和小華也想做這道」）
+  alsoNames: string[];
   // 最多三位看得到身分的人，疊頭像用
   alsoUserIds: string[];
   cookedCount: number;
   cookedName: string | null;
+  cookedNames: string[];
   cookedUserIds: string[];
+  // 看的人自己也有同一道的想做（還沒做）、或做過了；只有別人的想做才會是 true
+  youAlso: boolean;
+  youCooked: boolean;
   // 自己已經有同一則（網址相同、或已經從這則按過）沒刪除的想做
   alreadyMine: boolean;
 }
@@ -204,10 +210,14 @@ export interface WishCompanionSummary {
 export const NO_COMPANIONS: WishCompanionSummary = {
   alsoCount: 0,
   alsoName: null,
+  alsoNames: [],
   alsoUserIds: [],
   cookedCount: 0,
   cookedName: null,
+  cookedNames: [],
   cookedUserIds: [],
+  youAlso: false,
+  youCooked: false,
   alreadyMine: false,
 };
 
@@ -215,19 +225,28 @@ export const NO_COMPANIONS: WishCompanionSummary = {
 export function toCompanionSummary(w: {
   also_count?: number;
   also_name?: string | null;
+  also_names?: string[];
   also_user_ids?: string[];
   cooked_count?: number;
   cooked_name?: string | null;
+  cooked_names?: string[];
   cooked_user_ids?: string[];
+  you_also?: boolean;
+  you_cooked?: boolean;
   already_mine?: boolean;
 }): WishCompanionSummary {
   return {
     alsoCount: w.also_count ?? 0,
     alsoName: w.also_name ?? null,
+    // 舊的回傳只有一個名字
+    alsoNames: w.also_names ?? (w.also_name ? [w.also_name] : []),
     alsoUserIds: w.also_user_ids ?? [],
     cookedCount: w.cooked_count ?? 0,
     cookedName: w.cooked_name ?? null,
+    cookedNames: w.cooked_names ?? (w.cooked_name ? [w.cooked_name] : []),
     cookedUserIds: w.cooked_user_ids ?? [],
+    youAlso: w.you_also ?? false,
+    youCooked: w.you_cooked ?? false,
     alreadyMine: w.already_mine ?? false,
   };
 }

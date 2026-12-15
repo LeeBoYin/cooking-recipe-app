@@ -83,3 +83,54 @@ export async function listMyCooked(cookId: string, cursor?: MyCookedCursor | nul
   const more = data[0]?.has_more === true && last;
   return { items, next: more ? { on: last.on, id: last.id } : null };
 }
+
+// 看得到的好友也做過同一道菜（動態卡片）：人數、最近兩位的名字、最多三位的 ID（頭像用）
+export interface FriendsCooked {
+  count: number;
+  names: string[];
+  userIds: string[];
+}
+
+export function toFriendsCooked(r: { count: number; names?: string[]; user_ids?: string[] } | null | undefined): FriendsCooked | null {
+  return r && r.count > 0 ? { count: r.count, names: r.names ?? [], userIds: r.user_ids ?? [] } : null;
+}
+
+// 點開「也做過這道」的名單：好友的每一筆加上自己的每一筆，新的在前
+export interface AlsoCookedEntry {
+  who: 'you' | 'friend';
+  userId: string | null;
+  name: string | null;
+  kind: 'cook' | 'wish';
+  id: string;
+  title: string;
+  on: string;
+  thumbPath: string | null;
+}
+
+export interface AlsoCookedPage {
+  items: AlsoCookedEntry[];
+  next: MyCookedCursor | null;
+}
+
+export async function listAlsoCooked(cookId: string, cursor?: MyCookedCursor | null): Promise<AlsoCookedPage> {
+  const { data, error } = await supabase().rpc('cook_also_cooked_list', {
+    p_cook_id: cookId,
+    p_before_on: cursor?.on,
+    p_before_id: cursor?.id,
+    p_limit: PAGE,
+  });
+  if (error) throw toCookError(error);
+  const items: AlsoCookedEntry[] = data.map((r) => ({
+    who: r.who === 'you' ? 'you' : 'friend',
+    userId: r.user_id ?? null,
+    name: r.display_name ?? null,
+    kind: r.entry_kind === 'wish' ? 'wish' : 'cook',
+    id: r.entry_id,
+    title: r.title,
+    on: r.on_date,
+    thumbPath: r.thumb_path ?? null,
+  }));
+  const last = items[items.length - 1];
+  const more = data[0]?.has_more === true && last;
+  return { items, next: more ? { on: last.on, id: last.id } : null };
+}
