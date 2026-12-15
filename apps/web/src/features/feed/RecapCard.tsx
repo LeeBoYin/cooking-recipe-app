@@ -6,6 +6,7 @@ import type { Friend } from '../../data/friends.ts';
 import { useAvatar, usePhotoUrls } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { track } from '../../data/track.ts';
+import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 import { t } from '../../i18n/index.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { Avatar } from '../me/Avatar.tsx';
@@ -65,28 +66,33 @@ export function RecapCard({ recap }: { recap: FeedRecap }) {
       <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0">
         {recap.cooks.map((c) => {
           const thumb = c.photos[0]?.thumb_path;
-          const url = thumb ? urls.data?.[thumb] : undefined;
-          return (
-            <li key={c.cookId}>
-              <Link
-                to={`/cook/${c.cookId}`}
-                aria-label={t('feed.recap.photo', { name: c.authorName, dish: c.title })}
-                onClick={() => {
-                  track('feed_recap.opened');
-                  rememberPhotoHint(c.cookId, { title: c.title, photos: c.photos });
-                }}
-                className="relative block aspect-square overflow-hidden rounded-lg bg-surface-2"
-              >
-                {url && <SeenImg lazy={false} src={url} alt="" className="size-full object-cover" />}
-                <span className="absolute bottom-1 left-1 flex rounded-full ring-2 ring-surface">
-                  <Face userId={c.authorId} name={c.authorName} />
-                </span>
-              </Link>
-            </li>
-          );
+          return <RecapTile key={c.cookId} cook={c} url={thumb ? urls.data?.[thumb] : undefined} />;
         })}
       </ul>
     </aside>
+  );
+}
+
+function RecapTile({ cook: c, url }: { cook: FeedRecap['cooks'][number]; url: string | undefined }) {
+  const prefetch = usePrefetchCookOnPress(c.cookId, c.authorId);
+  return (
+    <li>
+      <Link
+        to={`/cook/${c.cookId}`}
+        aria-label={t('feed.recap.photo', { name: c.authorName, dish: c.title })}
+        onClick={() => {
+          track('feed_recap.opened');
+          rememberPhotoHint(c.cookId, { title: c.title, photos: c.photos });
+        }}
+        {...prefetch}
+        className="relative block aspect-square overflow-hidden rounded-lg bg-surface-2"
+      >
+        {url && <SeenImg lazy={false} src={url} alt="" className="size-full object-cover" />}
+        <span className="absolute bottom-1 left-1 flex rounded-full ring-2 ring-surface">
+          <Face userId={c.authorId} name={c.authorName} />
+        </span>
+      </Link>
+    </li>
   );
 }
 

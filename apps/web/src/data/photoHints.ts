@@ -2,7 +2,8 @@
 // 不用等紀錄和照片的資料回來；動態的圖片載入後也記下長寬比，照片框一開始就留對比例。只在這次開啟 App 期間有效。
 export interface PhotoHint {
   title: string;
-  photos: { thumb_path: string; feed_path: string }[];
+  // width、height：照片原本的長寬，照片框一開始就留對比例（沒有就用圖片載入後量到的）
+  photos: { thumb_path: string; feed_path: string; width?: number; height?: number }[];
 }
 
 const hints = new Map<string, PhotoHint>();
@@ -14,6 +15,11 @@ export function rememberPhotoHint(cookId: string, hint: PhotoHint): void {
 
 export function getPhotoHint(cookId: string): PhotoHint | undefined {
   return hints.get(cookId);
+}
+
+// 輪播要的照片欄位：動態帶來的路徑與長寬先畫，資料庫的照片列到了就換掉
+export function hintToPhotos(hint: PhotoHint | undefined): { id: string; feed_path: string; thumb_path: string; width?: number; height?: number }[] {
+  return (hint?.photos ?? []).map((p) => ({ id: p.feed_path, feed_path: p.feed_path, thumb_path: p.thumb_path, width: p.width, height: p.height }));
 }
 
 export function rememberPhotoRatio(path: string, width: number, height: number): void {

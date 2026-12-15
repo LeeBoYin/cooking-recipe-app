@@ -8,6 +8,7 @@ import { CookError } from '../../data/cooks.ts';
 import { dismissFriendSuggestion, hideWelcomePost } from '../../data/friends.ts';
 import { useAvatar, useTextLimit } from '../../data/hooks.ts';
 import { rememberPhotoHint } from '../../data/photoHints.ts';
+import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { listWishes, loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
@@ -145,6 +146,7 @@ function CookHeadline({ item }: { item: FeedCookItem }) {
 }
 
 function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
+  const prefetch = usePrefetchCookOnPress(item.postId, item.authorId);
   return (
     <article className="flex flex-col">
       {/* 頭像列和下面的內容空 16px，和細線到頭像、左右內距一樣 */}
@@ -164,6 +166,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       <Link
         to={`/cook/${item.postId}`}
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
+        {...prefetch}
         className="flex flex-col gap-2 text-ink no-underline"
       >
         <PhotoSwiper photos={item.photos} urls={urls} />

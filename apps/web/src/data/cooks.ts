@@ -462,7 +462,7 @@ export interface PublishedCook {
   thumb_path: string | null;
   feed_path: string | null;
   // 全部照片（照順序），動態卡片橫滑用；照片牆只用 thumb_path，不載這些
-  photos: { thumb_path: string; feed_path: string }[];
+  photos: { thumb_path: string; feed_path: string; width: number; height: number }[];
 }
 
 export interface PublishedCooksPage {
@@ -503,18 +503,18 @@ export async function listPublishedCooks(userId: string, cursor?: PublishedCurso
       ? { cooked_on: last.cooked_on, published_at: last.published_at, id: last.id }
       : null;
 
-  const byCook = new Map<string, { thumb_path: string; feed_path: string }[]>();
+  const byCook = new Map<string, PublishedCook['photos']>();
   if (rows.length > 0) {
     const { data: photos, error: photoError } = await supabase()
       .from('photos')
-      .select('owner_id, thumb_path, feed_path, sort_order')
+      .select('owner_id, thumb_path, feed_path, width, height, sort_order')
       .eq('owner_type', 'cook')
       .in('owner_id', rows.map((r) => r.id))
       .order('sort_order');
     if (photoError) throw photoError;
     for (const p of photos) {
       const list = byCook.get(p.owner_id) ?? [];
-      list.push({ thumb_path: p.thumb_path, feed_path: p.feed_path });
+      list.push({ thumb_path: p.thumb_path, feed_path: p.feed_path, width: p.width, height: p.height });
       byCook.set(p.owner_id, list);
     }
   }

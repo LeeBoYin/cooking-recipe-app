@@ -1,13 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import {
-  getCookSources,
-  getCookUses,
-  getVersionHistory,
-  type Cook,
-} from '../../data/cooks.ts';
-import { getIdentityName } from '../../data/account.ts';
+import { getVersionHistory, type Cook } from '../../data/cooks.ts';
+import { cookSourcesQueryOptions, cookUsesQueryOptions, identityNameQueryOptions } from '../../data/cookQueries.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -34,11 +29,11 @@ import { MyCookedHint } from './MyCookedHint.tsx';
 // 沒有置底列，也沒有「我做了」：想做朋友的菜，一律先收進想做，再從想做按「我做了」寫。
 export function FriendCookPage({ cook }: { cook: Cook }) {
   const authorId = cook.user_id as string;
-  const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
+  const name = useQuery(identityNameQueryOptions(authorId));
   const avatar = useAvatar(authorId);
   const photos = useCookPhotos(cook.id);
-  const sources = useQuery({ queryKey: ['cook-sources', cook.id], queryFn: () => getCookSources(cook.id) });
-  const uses = useQuery({ queryKey: ['cook-uses', cook.id], queryFn: () => getCookUses(cook.id) });
+  const sources = useQuery(cookSourcesQueryOptions(cook.id));
+  const uses = useQuery(cookUsesQueryOptions(cook.id));
   const history = useQuery({ queryKey: ['history', cook.version_id], queryFn: () => getVersionHistory(cook.version_id as string), enabled: !!cook.version_id });
 
   // 我有沒有對得到的想做（'wishes' 開頭：收進想做、做過了、刪除之後會一起重讀）
