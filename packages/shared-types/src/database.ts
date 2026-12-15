@@ -1128,6 +1128,9 @@ isOneToOne: false
               "added_at": string,"relation": string,"wish_id": string
             }[]
                            },
+"cook_page_extras":
+{ Args: { "p_cook_id": string }; Returns: Json
+                           },
 "cook_uses":
 { Args: { "p_cook_id": string }; Returns: {
               "author_id": string,"cook_id": string,"cooked_on": string,"direction": string,"is_deleted": boolean,"source_id": string,"subtitle": string,"thumb_path": string,"title": string

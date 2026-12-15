@@ -255,7 +255,16 @@ export function toCompanionSummary(w: {
 export async function getCookMyWish(cookId: string): Promise<CookMyWish | null> {
   const { data, error } = await supabase().rpc('cook_my_wish', { p_cook_id: cookId });
   if (error) throw toCookError(error);
-  const r = data[0];
+  return toMyWish(data[0]);
+}
+
+export interface RawMyWish {
+  wish_id: string;
+  relation: string;
+  added_at: string;
+}
+
+export function toMyWish(r: RawMyWish | null | undefined): CookMyWish | null {
   return r ? { wishId: r.wish_id, relation: r.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: r.added_at } : null;
 }
 

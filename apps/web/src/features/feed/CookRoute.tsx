@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { useSession } from '../../data/auth.ts';
-import { cookPhotosQueryOptions, cookQueryOptions } from '../../data/cookQueries.ts';
+import { cookExtrasQueryOptions, cookPhotosQueryOptions, cookQueryOptions } from '../../data/cookQueries.ts';
 import { getPhotoHint, hintToPhotos } from '../../data/photoHints.ts';
 import { Carousel, CookLoading, OwnCookPage } from '../mine/CookPage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
@@ -9,14 +9,16 @@ import { TopBar } from '../shell/SubPage.tsx';
 import { FriendCookPage } from './FriendCookPage.tsx';
 
 // /cook/:id：自己的紀錄進完整的一筆紀錄頁（可編輯），朋友的進唯讀的一筆紀錄頁。
-// 紀錄和照片的資料同時開始抓，兩邊都到了才畫整頁（照片晚到會把下面的內容往下推）；
+// 紀錄、照片、其餘（來源、用了、歷程、接著誰做、作者名字、我也想做／做過了，資料庫一次回傳）同時開始抓，
+// 三邊都到了才畫整頁：內容不會一段一段往下推。其餘讀失敗不擋（各區塊自己讀）。
 // 從動態點進來時，等的這一下先用動態已經有的菜名與照片把頂端畫出來。
 export function CookRoute() {
   const { id = '' } = useParams();
   const userId = useSession()?.user.id;
   const cook = useQuery(cookQueryOptions(id));
   const photos = useQuery(cookPhotosQueryOptions(id));
-  if (cook.isPending || photos.isPending) {
+  const extras = useQuery(cookExtrasQueryOptions(id));
+  if (cook.isPending || photos.isPending || extras.isPending) {
     const hint = getPhotoHint(id);
     if (!hint) return <CookLoading />;
     return (
