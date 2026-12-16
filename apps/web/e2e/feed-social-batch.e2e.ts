@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { addComment, addReaction, befriend, createUser, publishCook } from './db.ts';
-import { loginToApp } from './ui.ts';
+import { loginToApp, tab } from './ui.ts';
 
 // 攔下 post_social 的請求並計數；fail 的次數內回 500（模擬批次讀失敗）
 function countSocialCalls(page: Page, failFirst = 0) {
@@ -88,6 +88,33 @@ test('停在動態超過 30 秒再回到 App：動態整批重讀一次，卡片
   await expect(page.getByRole('article').filter({ hasText: '蒜頭雞湯' }).getByText('看起來好好吃')).toBeVisible();
   await page.waitForTimeout(1000);
   // 開頭一次加回到 App 的一次，每次都是整頁 3 則；沒有只讀一則的請求
+  expect(calls).toHaveLength(2);
+  for (const ids of calls) expect(ids).toHaveLength(3);
+});
+
+test('在動態最上面再點一次動態分頁（重新整理）：動態整批重讀一次，卡片不各自再讀', async ({ page }) => {
+  const mei = createUser('阿美');
+  const jie = createUser('阿傑');
+  const an = createUser('小安');
+  befriend(mei, an);
+  befriend(jie, an);
+  const a = publishCook(mei, '蒜頭雞湯');
+  publishCook(jie, '三杯雞');
+  publishCook(mei, '滷肉飯');
+
+  const calls = countSocialCalls(page);
+  await loginToApp(page, an);
+  await expect(page.getByRole('article')).toHaveCount(3);
+  await page.waitForTimeout(500);
+  expect(calls).toHaveLength(1);
+
+  // 重新整理之前別人留了言：整批重讀後卡片上看得到
+  addComment(jie, a, '看起來好好吃');
+  // 已經在最上面，再點一次動態分頁 = 和下拉一樣重新整理
+  await tab(page, t('tab.feed')).click();
+  await expect(page.getByRole('article').filter({ hasText: '蒜頭雞湯' }).getByText('看起來好好吃')).toBeVisible();
+  await page.waitForTimeout(1000);
+  // 開頭一次加重新整理的一次，每次都是整頁 3 則；沒有只讀一則的請求
   expect(calls).toHaveLength(2);
   for (const ids of calls) expect(ids).toHaveLength(3);
 });

@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver, focusManager } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { emptySocial, fillSocial, type PostSocial } from '../../data/social.ts';
-import { feedSocialQueryOptions, primeSocial, socialKey, socialQueryOptions } from './socialQueries.ts';
+import { feedSocialQueryOptions, isFeedCardSocial, primeSocial, socialKey, socialQueryOptions } from './socialQueries.ts';
 
 const social = (commentCount: number): PostSocial => ({
   reactions: [{ kind: 'yummy', count: 2, mine: true }],
@@ -88,5 +88,45 @@ describe('feedSocialQueryOptions', () => {
     await queryClient.invalidateQueries({ queryKey: socialKey('a') });
     expect(queryFn).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+});
+
+// 下拉重新整理（或在頂端再點一次分頁）用的篩選：只掛在動態卡片上的反應快取不各自重讀
+describe('isFeedCardSocial', () => {
+  function watch(queryClient: QueryClient, options: ReturnType<typeof socialQueryOptions>, queryFn: () => Promise<PostSocial>) {
+    const observer = new QueryObserver(queryClient, { ...options, queryFn });
+    return observer.subscribe(() => undefined);
+  }
+  const queryOf = (queryClient: QueryClient, id: string) => queryClient.getQueryCache().find({ queryKey: socialKey(id) })!;
+
+  it('只有動態卡片在看的那則跳過；單一動態頁也在看、或只有單一動態頁在看的照舊重讀', async () => {
+    const queryClient = new QueryClient();
+    const feedOnly = vi.fn().mockResolvedValue(social(1));
+    const both = vi.fn().mockResolvedValue(social(1));
+    const pageOnly = vi.fn().mockResolvedValue(social(1));
+    for (const id of ['a', 'b', 'c']) queryClient.setQueryData(socialKey(id), social(0));
+    const offs = [
+      watch(queryClient, feedSocialQueryOptions('a'), feedOnly),
+      watch(queryClient, feedSocialQueryOptions('b'), both),
+      watch(queryClient, socialQueryOptions('b'), both),
+      watch(queryClient, socialQueryOptions('c'), pageOnly),
+    ];
+    expect(isFeedCardSocial(queryOf(queryClient, 'a'))).toBe(true);
+    expect(isFeedCardSocial(queryOf(queryClient, 'b'))).toBe(false);
+    expect(isFeedCardSocial(queryOf(queryClient, 'c'))).toBe(false);
+
+    await queryClient.refetchQueries({ type: 'active', predicate: (q) => !isFeedCardSocial(q) });
+    expect(feedOnly).not.toHaveBeenCalled();
+    expect(both).toHaveBeenCalledTimes(1);
+    expect(pageOnly).toHaveBeenCalledTimes(1);
+    offs.forEach((off) => off());
+  });
+
+  it('別的資料、沒有人在看的快取都不算', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['published-cooks', 'feed'], []);
+    queryClient.setQueryData(socialKey('z'), social(0));
+    expect(isFeedCardSocial(queryClient.getQueryCache().find({ queryKey: ['published-cooks', 'feed'] })!)).toBe(false);
+    expect(isFeedCardSocial(queryOf(queryClient, 'z'))).toBe(false);
   });
 });

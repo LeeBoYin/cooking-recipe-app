@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { t } from '../i18n/index.ts';
 import { Icon } from '../features/shell/Icon.tsx';
+import { isFeedCardSocial } from '../features/social/socialQueries.ts';
 import { useToast } from '../features/shell/Toast.tsx';
 import {
   HOLD_OFFSET,
@@ -30,10 +31,11 @@ function lockOverscroll() {
   };
 }
 
-// 重新抓目前畫面上正在用的資料（不是整頁重新載入）；失敗時 throw，讓下拉元件顯示網路錯誤
+// 重新抓目前畫面上正在用的資料（不是整頁重新載入）；失敗時 throw，讓下拉元件顯示網路錯誤。
+// 動態卡片上的反應快取不各自重讀：動態重讀時 primeSocial 會整批更新（見 isFeedCardSocial）
 export function useRefetchActive() {
   const qc = useQueryClient();
-  return () => qc.refetchQueries({ type: 'active' }, { throwOnError: true });
+  return () => qc.refetchQueries({ type: 'active', predicate: (q) => !isFeedCardSocial(q) }, { throwOnError: true });
 }
 
 const REFRESH_EVENT = 'zhusha:refresh';
