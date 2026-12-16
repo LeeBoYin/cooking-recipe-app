@@ -1,10 +1,11 @@
 #!/bin/bash
-# 把正式資料庫備份到這台 Mac（04 ADR-04〈沒有自動備份〉）。只讀正式專案，不寫入。
+# 每天把正式資料庫備份到這台 Mac（04 ADR-04〈沒有自動備份〉）。只讀正式專案，不寫入。
+# 備份資料夾由 Google Drive 電腦版同步到雲端（安裝時自己加，見 04〈試用期的本機備份〉）。
 # 平常不直接跑這個檔：先用 scripts/backup-install.sh 安裝，之後由 launchd 排程，
 # 要手動跑就點兩下 ~/Backups/tsu-siann/立刻備份.command。
 #
 # 用法：backup-prod.sh            立刻備份
-#       backup-prod.sh --if-due   距上次成功滿 7 天才備份（排程用）
+#       backup-prod.sh --if-due   今天（這台 Mac 的時區）還沒成功過才備份（排程用）
 #       backup-prod.sh --status   看最近一份備份與排程狀態
 #
 # 資料庫密碼只從 macOS Keychain 讀，經 PGPASSWORD 傳給 pg_dump；不寫進任何檔案、紀錄或指令列。
@@ -26,9 +27,9 @@ KEYCHAIN_SERVICE="${TSU_BACKUP_KEYCHAIN_SERVICE:-tsu-siann-backup}"
 KEYCHAIN_ACCOUNT="prod-db"
 LABEL="today.tsu-siann.backup"
 PREFIX="tsu-siann-prod-"
-KEEP=8
-# 7 天減 12 小時：排程每天同一個時間檢查，扣掉誤差才不會拖成 8 天
-DUE_SECONDS=$((7 * 86400 - 43200))
+# 超過 14 天的刪掉，但至少留最新的 7 份（Mac 關機幾天也不會刪到只剩一兩份）
+KEEP_DAYS=14
+KEEP_MIN=7
 MIN_BYTES=10240
 LOCK="${APP_DIR}/lock"
 
@@ -69,25 +70,23 @@ last_success_text() {
   fi
 }
 
-notify_ok() {
+# Google Drive 電腦版沒在跑，備份就只在這台 Mac 上
+drive_running() {
   [ "${TSU_BACKUP_NO_UI:-}" = 1 ] && return 0
-  /usr/bin/osascript - "$1" >/dev/null 2>>"${LOG}" <<'OSA' || log "通知沒有送出"
-on run argv
-  display notification (item 1 of argv) with title "煮啥備份完成"
-end run
-OSA
+  /usr/bin/pgrep -xq "Google Drive"
 }
 
 # 不會自己消失的對話框；12 小時沒人按就收掉，免得擋住隔天的排程
 show_failure_dialog() {
+  local title="${2:-煮啥備份失敗}"
   if [ "${TSU_BACKUP_NO_UI:-}" = 1 ]; then
     echo "$1" >&2
     return 0
   fi
-  /usr/bin/osascript - "$1" "${LOG}" >/dev/null 2>>"${LOG}" <<'OSA' || log "失敗對話框沒有顯示"
+  /usr/bin/osascript - "$1" "${LOG}" "${title}" >/dev/null 2>>"${LOG}" <<'OSA' || log "對話框沒有顯示"
 on run argv
   activate
-  set answer to display dialog (item 1 of argv) with title "煮啥備份失敗" buttons {"打開紀錄", "知道了"} default button "知道了" with icon caution giving up after 43200
+  set answer to display dialog (item 1 of argv) with title (item 3 of argv) buttons {"打開紀錄", "知道了"} default button "知道了" with icon caution giving up after 43200
   if button returned of answer is "打開紀錄" then do shell script "/usr/bin/open -t " & quoted form of (item 2 of argv)
 end run
 OSA
@@ -208,14 +207,17 @@ verify_dump() {
 }
 
 prune_old() {
-  local files=() f i
+  local files=() f i cutoff
   for f in "${BACKUP_DIR}/${PREFIX}"*.dump; do
     [ -e "${f}" ] && files+=("${f}")
   done
-  # 檔名帶時間，字母順序就是新舊順序
-  for ((i = 0; i < ${#files[@]} - KEEP; i++)); do
-    rm -f "${files[i]}"
-    log "刪掉舊備份 $(basename "${files[i]}")"
+  cutoff=$(($(date +%s) - KEEP_DAYS * 86400))
+  # 檔名帶時間，字母順序就是新舊順序；最新的 KEEP_MIN 份不動
+  for ((i = 0; i < ${#files[@]} - KEEP_MIN; i++)); do
+    if [ "$(stat -f %m "${files[i]}")" -lt "${cutoff}" ]; then
+      rm -f "${files[i]}"
+      log "刪掉舊備份 $(basename "${files[i]}")"
+    fi
   done
 }
 
@@ -227,6 +229,12 @@ status() {
   else
     echo "最近一份：${newest}"
     echo "時間：$(last_success_text)（$(($(age_seconds "${newest}") / 86400)) 天前）"
+    echo "份數：$(ls "${BACKUP_DIR}/${PREFIX}"*.dump 2>/dev/null | wc -l | tr -d ' ')"
+  fi
+  if drive_running; then
+    echo "Google Drive：有在跑（雲端那份到 drive.google.com 左邊的「電腦」看）"
+  else
+    echo "Google Drive：沒在跑，備份只在這台 Mac 上"
   fi
   if launchctl print "gui/$(id -u)/${LABEL}" >/dev/null 2>&1; then
     echo "排程：已載入"
@@ -252,7 +260,8 @@ main() {
 
   local newest
   newest="$(newest_backup)"
-  if [ "${mode}" = "--if-due" ] && [ -n "${newest}" ] && [ "$(age_seconds "${newest}")" -lt "${DUE_SECONDS}" ]; then
+  if [ "${mode}" = "--if-due" ] && [ -n "${newest}" ] &&
+    [ "$(date -r "$(stat -f %m "${newest}")" '+%Y-%m-%d')" = "$(date '+%Y-%m-%d')" ]; then
     return 0
   fi
 
@@ -281,10 +290,11 @@ main() {
   [ -x "${PG_BIN}/pg_dump" ] || fail "找不到 pg_dump" "到終端機執行：brew install postgresql@17"
   read_config
 
-  rm -f "${BACKUP_DIR}/"*.partial
+  # 寫到一半的檔案放在不同步的資料夾，寫完驗過才搬進備份資料夾，Drive 才不會上傳半份
+  rm -f "${BACKUP_DIR}/"*.partial "${APP_DIR}/"*.partial
   local final
   final="${BACKUP_DIR}/${PREFIX}$(date '+%Y-%m-%d_%H%M%S').dump"
-  PARTIAL="${final}.partial"
+  PARTIAL="${APP_DIR}/$(basename "${final}").partial"
   ERR_FILE="$(mktemp "${APP_DIR}/err.XXXXXX")"
 
   run_dump
@@ -296,7 +306,13 @@ main() {
   local summary
   summary="$(basename "${final}")（$(du -h "${final}" | awk '{print $1}')）"
   log "完成：${summary}"
-  notify_ok "${summary}"
+  # 成功不跳通知；Drive 沒在跑才提醒，不然雲端那份會一直停在舊的
+  if ! drive_running; then
+    log "Google Drive 電腦版沒在跑"
+    show_failure_dialog "備份完成了，但 Google Drive 電腦版沒在跑，這份只在這台 Mac 上。
+
+怎麼辦：打開 Google Drive 電腦版，確認 ~/Backups/tsu-siann 有在同步（偏好設定 → 我的 Mac）。" "煮啥備份沒上傳到雲端"
+  fi
 }
 
 main "$@"

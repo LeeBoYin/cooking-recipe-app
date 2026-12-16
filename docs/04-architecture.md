@@ -82,28 +82,30 @@ flowchart LR
   | 檔案儲存 1 GB | 照片是主要用量（三種尺寸合計每張約 400 KB），約可放 2,500 張；每筆紀錄最多 10 張，用得比以前快 | 後台總覽顯示用量，用到 80% 提醒你；必要時把原圖長邊從 1600px 降到 1280px（動態圖與縮圖不動） |
   | 流量 5 GB（另有 5 GB 快取流量） | 動態的照片最耗流量 | 動態與列表的小圖都用 400px 的縮圖，點開看大圖才載入 1080px；照片設長效快取，Service Worker 也快取看過的照片 |
   | 一週沒有使用會暫停專案 | 人少的時候容易發生 | 用 GitHub Actions 每週排程呼叫一次，保持專案啟用。後台總覽顯示上次喚醒與上次清孤兒照片檔的時間，超過 8 天沒執行就提醒你 |
-  | 沒有自動備份 | 資料庫出問題時無法還原 | 朋友試用期間每週在本機自動 `pg_dump` 正式專案（見下面〈試用期的本機備份〉）；有風險的 migration 前再手動匯出一次。在用的人超過 30 人之前，升級 Supabase 付費方案的每日備份。照片不備份（接受風險） |
+  | 沒有自動備份 | 資料庫出問題時無法還原 | 朋友試用期間每天在本機自動 `pg_dump` 正式專案，再由 Google Drive 電腦版同步到雲端（見下面〈試用期的本機備份〉）；有風險的 migration 前再手動匯出一次。在用的人超過 30 人之前，升級 Supabase 付費方案的每日備份。照片不備份（接受風險） |
   | 最多 2 個啟用中的專案 | — | 一個正式環境、一個測試環境；測試環境不放真實使用者資料，一樣每週喚醒。開發時用本機的 Supabase CLI |
 
   任一項用到 80%，或需要每日備份時，再和你一起檢討預算。
 
 #### 試用期的本機備份
 
-每週把正式資料庫備份到自己的 Mac。只讀正式專案。儲存庫是公開的，備份檔、密碼、連線字串都不進儲存庫，也不經過 GitHub Actions。
+每天把正式資料庫備份到自己的 Mac，再由 Google Drive 電腦版同步一份到自己的 Google 雲端硬碟。只讀正式專案。儲存庫是公開的，備份檔、密碼、連線字串都不進儲存庫，也不經過 GitHub Actions。
 
 - **備份什麼**：`public`、`private`、`auth`、`storage`、`supabase_migrations` 的結構與資料（`pg_dump -Fc`）。登入 session、refresh token 這類短期資料不備份。
 - **不在備份裡**：照片檔、Vault 秘密、Edge Function Secrets、Google 登入設定。
-- **放哪裡**：`~/Backups/tsu-siann/`（只有自己讀得到，不同步雲端），留最近 8 份。
-- **什麼時候跑**：每天 13:00 和登入時檢查，距上次成功滿 7 天才備份。睡眠錯過的醒來補跑。
-- **通知**：成功跳一則通知。失敗跳對話框，寫原因和怎麼辦；紀錄在 `~/Library/Logs/tsu-siann-backup.log`。
+- **放哪裡**：`~/Backups/tsu-siann/`（只有自己讀得到），由 Google Drive 電腦版雙向同步到雲端（drive.google.com 左邊的「電腦」）。超過 14 天的刪掉，但至少留最新 7 份；本機刪掉的，雲端會跟著移到垃圾桶，Google 再放 30 天才清掉。寫到一半的檔案先放在不同步的資料夾，驗過才搬進來。
+- **不加密**（12/16 決定，人少先求簡單）：備份裡有每個人的 email 和所有貼文，連只給好友看的也在。所以雲端硬碟的資料夾不分享、Google 帳號要開兩步驟驗證；人多了或要公開前再加密。
+- **什麼時候跑**：每天 13:00 和登入時檢查，今天（Mac 的時區）還沒成功過才備份。睡眠錯過的醒來補跑。Mac 關機的日子就沒有備份。
+- **通知**：成功不通知。失敗跳對話框，寫原因和怎麼辦；成功了但 Google Drive 電腦版沒在跑，也跳對話框提醒。紀錄在 `~/Library/Logs/tsu-siann-backup.log`。
 - **密碼**：資料庫密碼只放 macOS Keychain（項目 `tsu-siann-backup`）。它有完整的讀寫權限，你帳號下的程式都能用 `security` 讀到。
 
 | 做什麼 | 怎麼做 |
 |--------|--------|
 | 安裝、更新 | `brew install postgresql@17`，再 `bash scripts/backup-install.sh`。要貼 Session pooler 的連線字串（後台 → Connect；直接連線只有 IPv6）和輸入密碼。改過備份腳本要重跑 |
+| 同步到雲端（做一次） | 裝 Google Drive 電腦版 → 偏好設定 → 我的 Mac → 新增資料夾 → 選 `~/Backups/tsu-siann` →「與 Google 雲端硬碟同步」。到 drive.google.com 的「電腦」確認看得到 |
 | 立刻備份 | 點兩下 `~/Backups/tsu-siann/立刻備份.command` |
-| 看狀態 | `bash scripts/backup-prod.sh --status` |
-| 還原演練 | 開 OrbStack，`bash scripts/backup-restore-drill.sh`（可以指定備份檔；`--keep` 保留下來查資料） |
+| 看狀態 | `bash scripts/backup-prod.sh --status`（最近一份、份數、Google Drive 有沒有在跑） |
+| 還原演練 | 開 OrbStack，`bash scripts/backup-restore-drill.sh`（可以指定備份檔，例如從 Drive 下載的那份；`--keep` 保留下來查資料） |
 | 移除 | `bash scripts/backup-install.sh --uninstall`（備份檔留著） |
 
 **還原演練**做的事：另開一套暫時的本機 Supabase（不動開發資料庫），用 repo 的 migration 建到備份當時的版本，只灌入資料，比對各表筆數，再整套刪掉。只印筆數。兩個差異要在還原時處理：雲端的 Auth 可能比本機新（空的表不灌）；改版前寫入的舊資料可能不符合現在的 `CHECK`（灌資料時先拿掉，灌完以 `NOT VALID` 加回）。裝好之後先做一次，之後資料庫結構有大改時再做。

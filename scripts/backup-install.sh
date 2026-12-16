@@ -1,5 +1,5 @@
 #!/bin/bash
-# 安裝或移除每週自動備份正式資料庫的排程（只影響這台 Mac）。
+# 安裝或移除每天自動備份正式資料庫的排程（只影響這台 Mac）。
 # 用法：bash scripts/backup-install.sh              安裝或更新（改過 backup-prod.sh 後要重跑一次）
 #       bash scripts/backup-install.sh --uninstall  移除排程；備份檔留著
 #
@@ -96,7 +96,7 @@ read -r -p "按 Enter 關閉"
 EOF
 chmod 700 "${RUN_NOW}"
 
-# 每天 13:00 和登入時檢查一次，距上次成功滿 7 天才備份。
+# 每天 13:00 和登入時檢查一次，今天還沒成功過才備份。
 # Mac 睡著錯過的時間醒來會補跑；關機錯過的靠登入時那一次。
 cat >"${PLIST}" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -141,7 +141,15 @@ done
 
 echo
 echo "安裝好了。"
-echo "- 還沒有備份或超過 7 天時，現在就會在背景跑一次，完成會跳通知"
+echo "- 今天還沒備份的話，現在就會在背景跑一次；成功不跳通知，失敗會跳對話框"
 echo "- 手動備份：點兩下 ${RUN_NOW}"
 echo "- 看狀態：bash scripts/backup-prod.sh --status"
-echo "- 備份檔：${BACKUP_DIR}"
+echo "- 備份檔：${BACKUP_DIR}（留 14 天，至少 7 份）"
+echo
+if [ -d "/Applications/Google Drive.app" ]; then
+  echo "還沒加過的話，讓 Google Drive 同步備份資料夾（只要做一次）："
+else
+  echo "還要裝 Google Drive 電腦版（https://www.google.com/drive/download/），再讓它同步備份資料夾："
+fi
+echo "  Google Drive 偏好設定（Preferences）→ 我的 Mac（My Mac）→ 新增資料夾 → 選 ${BACKUP_DIR} → 「與 Google 雲端硬碟同步」（Sync with Google Drive）"
+echo "  加好後到 drive.google.com 左邊的「電腦」確認看得到備份檔。資料夾不要分享給別人。"
