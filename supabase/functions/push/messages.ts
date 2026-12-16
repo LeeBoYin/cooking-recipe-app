@@ -17,6 +17,8 @@ export interface PreparedPush {
   feedback_id?: string | null;
   // 反應通知：通知裡那幾位現在按了哪些種（代碼）；其他類型是 null，舊版資料庫沒有這個欄位
   reaction_kinds?: string[] | null;
+  // 煮啥有狀況（只給系統管理員）：哪幾件；其他類型是 null，舊版資料庫沒有這個欄位
+  alert_codes?: string[] | null;
   subscriptions: { id: string; endpoint: string; p256dh: string; auth: string }[];
 }
 
@@ -25,6 +27,22 @@ export interface PushMessage {
   body: string;
   url: string; // App 內的路徑
   tag: string; // 同一個 tag 的通知會取代，不堆疊
+}
+
+// 煮啥有狀況的各項文字。和 App 內後台總覽一樣（apps/web 的 zh-TW.ts「admin.health.*」），改的時候兩邊一起改
+const ALERT_LABELS: Record<string, string> = {
+  errors_spike: '嚴重錯誤變多',
+  new_critical: '出現新的嚴重錯誤',
+  cron_failed: '排程失敗',
+  maintenance_missing: '每天的維護沒跑',
+  weekly_missing: '每週的喚醒沒跑',
+  backup_stale: '備份超過 2 天沒成功',
+  data_mismatch: '資料對不上',
+};
+
+function alertTitle(codes: string[]): string {
+  const labels = codes.map((c) => ALERT_LABELS[c] ?? c);
+  return labels.length > 0 ? `煮啥有狀況：${labels.join('、')}` : '煮啥有狀況要你看一下';
 }
 
 function who(p: PreparedPush): string {
@@ -54,6 +72,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'friend_request': title = spaced`${w}想加你好友`; break;
     case 'look_invite': title = spaced`${w}做了${dish}，請你來看看`; break;
     case 'feedback_reply': title = '煮啥回覆了你的回報'; break;
+    case 'system_alert': title = alertTitle(p.alert_codes ?? []); break;
     default: return null;
   }
   const url = notificationPath({

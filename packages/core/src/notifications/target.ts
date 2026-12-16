@@ -12,7 +12,8 @@ export type NotificationType =
   | 'invitee_joined'
   | 'friend_request'
   | 'look_invite'
-  | 'feedback_reply';
+  | 'feedback_reply'
+  | 'system_alert';
 
 export interface NotificationTargetInput {
   type: string;
@@ -30,6 +31,9 @@ export const COMMENTS_HASH = '#comments';
 
 export function notificationPath(n: NotificationTargetInput): string {
   switch (n.type) {
+    // 給系統管理員：煮啥有狀況，去後台總覽看是哪幾件
+    case 'system_alert':
+      return '/admin';
     // 煮啥回覆了你的回報
     case 'feedback_reply':
       return n.feedbackId ? `/feedback/${n.feedbackId}` : '/';

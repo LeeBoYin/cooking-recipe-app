@@ -590,6 +590,7 @@ type NotificationType =
   | 'friend_request'                  // 阿哲想加你好友
   | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
+  | 'system_alert'                    // 只給系統管理員：每天的健康檢查發現狀況（沒有動作的人；不能關；點了去後台總覽）
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
   | 'adopted_your_cook';              // 阿美試了你的少糖，做出來了（階段三）
 
@@ -603,6 +604,7 @@ interface Notification {
   postId?: string;                    // 和哪一則動態有關（continued、adopted 是你被接著做的那一筆）
   targetCookId?: string;              // 點了去哪一筆紀錄：continued、adopted 是朋友新做的那一筆；其他類型沒有，照 postId 走
   feedbackId?: string;                // 只有 feedback_reply：點了去「你的回報」頁
+  alertCodes?: string[];              // 只有 system_alert：狀況代號（見 16 九〈健康檢查〉），itemCount 是狀況數
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;

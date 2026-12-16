@@ -42,6 +42,8 @@ export function notificationText(n: NotificationItem): string {
     case 'friend_request': return t('notifications.friend_request', { who });
     case 'look_invite': return t('notifications.look_invite', { who, dish });
     case 'feedback_reply': return t('notifications.feedback_reply');
+    // 只給系統管理員：幾件事，點了去後台總覽看是哪幾件
+    case 'system_alert': return t('notifications.system_alert', { count: n.itemCount });
   }
 }
 

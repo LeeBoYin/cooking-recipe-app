@@ -110,6 +110,17 @@ Deno.test('通知編號不對就拒絕', async () => {
   await assertRejects(() => runPush(undefined, { rpc, keys }), Error, 'bad_request');
 });
 
+Deno.test('煮啥有狀況（給系統管理員）：列出哪幾件，點了去後台總覽', () => {
+  const base = { type: 'system_alert', actor_names: [], actor_count: 0, post_id: null, post_kind: null, post_title: null };
+  assertEquals(buildMessage(prepared({ ...base, alert_codes: ['cron_failed', 'backup_stale'] }), NID), {
+    title: '煮啥有狀況：排程失敗、備份超過 2 天沒成功',
+    body: '',
+    url: '/admin',
+    tag: NID,
+  });
+  assertEquals(buildMessage(prepared({ ...base, alert_codes: null }), NID)?.title, '煮啥有狀況要你看一下');
+});
+
 Deno.test('回報的回覆：固定一句話，點了去「你的回報」', () => {
   assertEquals(buildMessage(prepared({ type: 'feedback_reply', actor_names: [], post_id: null, post_kind: null, post_title: null, feedback_id: 'f1' }), NID), {
     title: '煮啥回覆了你的回報',
