@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
 import { takeBackState } from './backState.ts';
+import { needsFeedBelow } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 
@@ -21,7 +22,18 @@ function historyIdx(): number {
 
 export function TransitionRouter({ isInner, children }: { isInner: (pathname: string) => boolean; children: ReactNode }) {
   const historyRef = useRef<ReturnType<typeof createBrowserHistory>>(null);
-  historyRef.current ??= createBrowserHistory({ v5Compat: true });
+  if (!historyRef.current) {
+    // 要在 createBrowserHistory 之前看：它會把沒有 idx 的這一筆補成第 0 筆
+    const feedBelow = needsFeedBelow(window.history.state, window.location.pathname, isInner);
+    const created = createBrowserHistory({ v5Compat: true });
+    // 從外面直接打開內頁：這一筆換成動態、再把內頁推上去，返回與左滑才回得到動態（backStack.ts）
+    if (feedBelow) {
+      const { pathname, search, hash } = created.location;
+      created.replace('/');
+      created.push({ pathname, search, hash });
+    }
+    historyRef.current = created;
+  }
   const history = historyRef.current;
 
   const [state, setState] = useState<{ action: NavigationType; location: Location }>({
