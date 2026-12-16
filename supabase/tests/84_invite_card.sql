@@ -1,6 +1,6 @@
 -- invite_card、close_invite_card（2-47）：出現與收起的條件。時間用直接改資料列模擬
 begin;
-select plan(34);
+select plan(37);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -51,6 +51,8 @@ $$;
 
 -- 第一次：要發佈過紀錄
 select is(pg_temp.card(:'alice')->>'show', 'false', '沒發佈過紀錄不出現');
+-- 2-79：狀態沒變時不鎖、不寫（這一列在這個交易裡還沒被改過，xmax 有值就是被鎖過）
+select is((select xmax::text from public.user_settings where user_id = :'alice'), '0', '狀態沒變時不鎖設定列');
 insert into public.cooks (id, user_id, title, cooked_on) values (private.uuid_v7(), :'alice', '草稿', current_date);
 select is(pg_temp.card(:'alice')->>'show', 'false', '只有草稿不算');
 select pg_temp.publish(:'alice', interval '100 days') as c1 \gset
@@ -58,6 +60,12 @@ select is(pg_temp.card(:'alice'), '{"show": true, "remaining": 5, "started": "fi
 select is(pg_temp.state(:'alice')->>'appearances', '1', '算出現一次');
 select is(pg_temp.card(:'alice'), '{"show": true, "remaining": 5, "started": null}'::jsonb, '再打開照樣顯示，不重算');
 select is(pg_temp.state(:'alice')->>'appearances', '1', '次數沒有增加');
+-- 2-79：存的時間是別的時區格式，比的是時間本身
+set local timezone = 'Asia/Taipei';
+select pg_temp.set_card(:'alice', 1, interval '1 day', null);
+reset timezone;
+select is(pg_temp.card(:'alice')->>'show', 'true', '存的時間是別的時區格式也照樣顯示');
+select ok(pg_temp.state(:'alice')->>'shownAt' like '%+08:00', '時間一樣只是時區格式不同，不重寫');
 
 -- 7 天內沒按按鈕就一直在；滿 7 天自己收起
 select pg_temp.set_card(:'alice', 1, interval '6 days 23 hours', null);
