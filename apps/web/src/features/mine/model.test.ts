@@ -30,9 +30,13 @@ describe('dayLabel', () => {
 
 describe('dishSubtitle', () => {
   const on = (last_cooked_on: string, cook_count = 3) => dish({ last_cooked_on, cook_count });
-  it('今年寫月日，只做過一次也同一種格式', () => {
-    expect(dishSubtitle(dish(), now)).toBe('3 次・最近 11 月 20 日');
-    expect(dishSubtitle(on('2026-11-20', 1), now)).toBe('1 次・最近 11 月 20 日');
+  it('今年寫月日', () => expect(dishSubtitle(dish(), now)).toBe('3 次・最近 11 月 20 日'));
+  it('只做過一次不寫「最近」', () => {
+    expect(dishSubtitle(on('2026-11-20', 1), now)).toBe('1 次・11 月 20 日');
+    expect(dishSubtitle(on('2026-12-01', 1), now)).toBe('1 次・昨天');
+    expect(dishSubtitle(on('2025-01-09', 1), now)).toBe('1 次・2025.1.9');
+    expect(dishSummary(on('2026-11-20', 1), now)).toBe('做過 1 次・11 月 20 日');
+    expect(dishSummary(on('2026-12-01', 1), now)).toBe('做過 1 次・昨天');
   });
   it('今天、昨天、前天', () => {
     expect(dishSubtitle(on('2026-12-02'), now)).toBe('3 次・最近一次是今天');
