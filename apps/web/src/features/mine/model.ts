@@ -43,15 +43,17 @@ function lastDay(ymd: string, now: Date): { day: string; recent: boolean } {
   return { day: recent || y === now.getFullYear() ? dayLabel(ymd, now) : `${y}.${m}.${d}`, recent };
 }
 
-// 方格很窄：只有「今天」這種短的詞放得下「最近一次是」，日期只寫「最近」
+// 方格很窄：只有「今天」這種短的詞放得下「最近一次是」，日期只寫「最近」。只做過一次就只寫那一天
 export function dishSubtitle(dish: DishTotals, now = new Date()): string {
   const { day, recent } = lastDay(dish.last_cooked_on, now);
+  if (dish.cook_count === 1) return t('mine.subtitle.once', { day });
   return t(recent ? 'mine.subtitle.recent' : 'mine.subtitle.count', { count: dish.cook_count, day });
 }
 
 // 成長紀錄最上面夠寬，一律寫完整
 export function dishSummary(dish: DishTotals, now = new Date()): string {
-  return t('history.summary', { count: dish.cook_count, day: lastDay(dish.last_cooked_on, now).day });
+  const { day } = lastDay(dish.last_cooked_on, now);
+  return dish.cook_count === 1 ? t('history.summary.once', { day }) : t('history.summary', { count: dish.cook_count, day });
 }
 
 // 方格的封面有沒有星號：封面那一筆是標星的那次
