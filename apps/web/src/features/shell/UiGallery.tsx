@@ -13,7 +13,20 @@ import { BottomActionBar } from './BottomActionBar.tsx';
 import { useToast } from './Toast.tsx';
 import { TopBar } from './SubPage.tsx';
 import { EmptyState } from './EmptyState.tsx';
-import { BellIllustration, DraftIllustration, FeedIllustration, FriendsIllustration, PlateIllustration, WishIllustration } from './illustrations/index.tsx';
+import {
+  BellIllustration,
+  CardsIllustration,
+  ClocheIllustration,
+  DraftIllustration,
+  FeedIllustration,
+  FootprintsIllustration,
+  FridgeNoteIllustration,
+  FriendsIllustration,
+  PlateIllustration,
+  PotIllustration,
+  SpoonsIllustration,
+  WishIllustration,
+} from './illustrations/index.tsx';
 
 // 只在開發模式（/_ui）出現的元件展示頁，用來檢查淺色／深色與手機寬度。內容不進介面字典。
 export default function UiGallery() {
@@ -77,6 +90,12 @@ export default function UiGallery() {
         <EmptyState compact illustration={<PlateIllustration />} body="我的菜" />
         <EmptyState compact illustration={<DraftIllustration />} body="草稿" />
         <EmptyState compact illustration={<FriendsIllustration />} body="好友清單" />
+        <EmptyState compact illustration={<PotIllustration />} body="朋友做過的" />
+        <EmptyState compact illustration={<FridgeNoteIllustration />} body="朋友想做" />
+        <EmptyState compact illustration={<SpoonsIllustration />} body="我們之間" />
+        <EmptyState compact illustration={<CardsIllustration />} body="空的清單" />
+        <EmptyState compact illustration={<ClocheIllustration />} body="看不到了" />
+        <EmptyState compact illustration={<FootprintsIllustration />} body="料理足跡" />
       </div>
       <BottomActionBar secondary={<Button variant="secondary">想做</Button>} primary={<Button>下一步</Button>} />
     </section>

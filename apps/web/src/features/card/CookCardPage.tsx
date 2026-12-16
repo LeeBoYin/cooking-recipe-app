@@ -10,6 +10,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
+import { ClocheIllustration } from '../shell/illustrations/index.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { CardPreview, ShareBar, SizeTabs, useCardSize, useRendered } from './CardParts.tsx';
 import { drawCookCard, loadBitmap, type PhotoSource } from './draw.ts';
@@ -84,6 +85,7 @@ export function CookCardPage() {
         rendered={empty === undefined && key === null ? { ...rendered, busy: true } : rendered}
         size={size}
         empty={empty}
+        art={empty === t('cook.gone') ? <ClocheIllustration /> : undefined}
         label={cook?.title ?? t('card.cook.title')}
       />
       <div className="mt-4 flex flex-col gap-3">

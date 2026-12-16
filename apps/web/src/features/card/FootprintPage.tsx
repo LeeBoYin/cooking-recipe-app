@@ -14,6 +14,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { FootprintsIllustration } from '../shell/illustrations/index.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { todayLocal } from '../uses/model.ts';
 import { CardPreview, ShareBar, SizeTabs, useCardSize, useRendered } from './CardParts.tsx';
@@ -107,6 +108,7 @@ export function FootprintPage() {
         rendered={empty === undefined && key === null ? { ...rendered, busy: true } : rendered}
         size={size}
         empty={empty}
+        art={empty === t('card.footprint.empty') ? <FootprintsIllustration /> : undefined}
         label={title}
       />
       <div className="mt-4 flex flex-col gap-3">

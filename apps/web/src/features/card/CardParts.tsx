@@ -1,5 +1,5 @@
 // 「拼一張」與「做成圖卡」共用的部分（17 畫面 9b、9c）：預覽、尺寸選擇、分享。
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
@@ -69,7 +69,20 @@ export function useRendered(key: string | null, draw: () => Promise<Blob>): Rend
   };
 }
 
-export function CardPreview({ rendered, size, empty, label }: { rendered: Rendered; size: CardSize; empty?: string; label: string }) {
+export function CardPreview({
+  rendered,
+  size,
+  empty,
+  art,
+  label,
+}: {
+  rendered: Rendered;
+  size: CardSize;
+  empty?: string;
+  /** 放在 empty 那句話上面的插圖 */
+  art?: ReactNode;
+  label: string;
+}) {
   const { width, height } = CARD_PIXELS[size];
   return (
     <div className="-mx-4 flex justify-center bg-surface-2 px-8 py-5">
@@ -79,7 +92,10 @@ export function CardPreview({ rendered, size, empty, label }: { rendered: Render
         style={{ width: `min(100%, calc(52dvh * ${width / height}))`, aspectRatio: `${width} / ${height}` }}
       >
         {empty !== undefined ? (
-          <p className="m-0 text-caption text-ink-muted">{empty}</p>
+          <div className="flex flex-col items-center gap-3 text-center">
+            {art}
+            <p className="m-0 text-caption text-ink-muted">{empty}</p>
+          </div>
         ) : rendered.failed ? (
           <div className="flex flex-col items-center gap-2">
             <p role="alert" className="m-0 text-caption text-error">{t('card.failed')}</p>

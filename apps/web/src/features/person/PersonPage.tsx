@@ -17,6 +17,7 @@ import { Avatar } from '../me/Avatar.tsx';
 import { DishGrid } from '../mine/MyDishes.tsx';
 import { useBottomUi } from '../shell/bottomUi.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
+import { ClocheIllustration, FridgeNoteIllustration, PotIllustration } from '../shell/illustrations/index.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useNavHidden } from '../shell/navVisibility.ts';
 import { StatusBarCover } from '../shell/StatusBarCover.tsx';
@@ -167,7 +168,7 @@ function Cooks({ userId, name }: { userId: string; name: string }) {
   const dishes = useQuery({ queryKey: ['person-dishes', userId], queryFn: () => listPersonDishes(userId) });
   if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p>;
   if (!dishes.data) return <DishGridSkeleton />;
-  if (dishes.data.length === 0) return <EmptyState compact body={t('person.empty.cooks', { name })} />;
+  if (dishes.data.length === 0) return <EmptyState compact illustration={<PotIllustration />} body={t('person.empty.cooks', { name })} />;
   return <DishGrid dishes={dishes.data} />;
 }
 
@@ -183,7 +184,7 @@ function Wishes({ userId, name }: { userId: string; name: string }) {
     return wishes.isError ? <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p> : <FeedSkeleton />;
   }
   const items = wishes.data.pages.flatMap((p) => p.items);
-  if (items.length === 0) return <EmptyState compact body={t('person.empty.wishes', { name })} />;
+  if (items.length === 0) return <EmptyState compact illustration={<FridgeNoteIllustration />} body={t('person.empty.wishes', { name })} />;
   return (
     <div className="flex flex-col gap-6 pt-2">
       <ul className="m-0 flex list-none flex-col p-0">
@@ -205,7 +206,7 @@ function Unavailable({ userId }: { userId: string }) {
   return (
     <section>
       <TopBar />
-      <EmptyState compact body={t('person.unavailable')} />
+      <EmptyState compact illustration={<ClocheIllustration />} body={t('person.unavailable')} />
       {name.data && !closed && <PersonCard userId={userId} name={name.data} onClose={() => setClosed(true)} />}
     </section>
   );
