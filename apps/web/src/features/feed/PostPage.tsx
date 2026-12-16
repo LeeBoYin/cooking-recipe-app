@@ -6,6 +6,8 @@ import { listWishes } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Tag } from '../../ui/Tag.tsx';
+import { EmptyState } from '../shell/EmptyState.tsx';
+import { ClocheIllustration } from '../shell/illustrations/index.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { WishCard } from '../wish/WishList.tsx';
 import { FeedCard } from './FeedCards.tsx';
@@ -67,7 +69,7 @@ export function PostPage() {
       ) : wishes.isPending ? (
         <FeedSkeleton count={1} />
       ) : (
-        <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('notifications.postGone')}</p>
+        <EmptyState illustration={<ClocheIllustration />} body={t('notifications.postGone')} />
       )}
     </section>
   );

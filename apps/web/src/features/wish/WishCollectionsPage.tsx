@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
+import { DishGridSkeleton } from '../../ui/Skeleton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { CollectionGrid, CollectionNameDialog, useWishCollections } from './collections.tsx';
@@ -27,7 +28,7 @@ export function WishCollectionsPage() {
       {collections.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('wishCollection.loadError')}</p>
       ) : !collections.data ? (
-        <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
+        <DishGridSkeleton count={4} />
       ) : collections.data.length === 0 ? (
         <p className="m-0 py-10 text-center text-list text-ink-muted">{t('wishCollection.none')}</p>
       ) : (

@@ -43,6 +43,8 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { EmptyState } from '../shell/EmptyState.tsx';
+import { ClocheIllustration } from '../shell/illustrations/index.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
@@ -84,7 +86,14 @@ export function OwnCookPage() {
 
   if (cookQuery.isError) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('cook.loadError')}</p>;
   if (cookQuery.isPending) return <CookLoading />;
-  if (!cook || cook.deleted_at || cook.purged_at) return <p className="m-0 pt-24 text-center text-caption text-ink-muted">{t('cook.gone')}</p>;
+  if (!cook || cook.deleted_at || cook.purged_at) {
+    return (
+      <section className="pb-8">
+        <TopBar />
+        <EmptyState illustration={<ClocheIllustration />} body={t('cook.gone')} />
+      </section>
+    );
+  }
   if (cook.status === 'draft') return <Navigate to={`/record/${id}`} replace />;
 
   const name = identity.data?.display_name ?? '';

@@ -11,6 +11,7 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { useWishList } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { CardsIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CollectionNameDialog, PickWishesSheet, refreshCollections, useCollectionItems, useWishCollections } from './collections.tsx';
@@ -111,6 +112,7 @@ export function WishCollectionPage() {
     >
       {inside.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <CardsIllustration />
           <p className="m-0 text-list text-ink-muted">{t('wishCollection.emptyBody')}</p>
           <Button variant="outline" size="md" onClick={() => setPicking(true)}>{t('wishCollection.pickMore')}</Button>
         </div>

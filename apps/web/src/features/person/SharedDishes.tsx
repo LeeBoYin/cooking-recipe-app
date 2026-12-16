@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { SeeAllLink } from '../../ui/SeeAllLink.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
+import { SpoonsIllustration } from '../shell/illustrations/index.tsx';
 import { SharedCards } from './SharedDishCard.tsx';
 import { SHARED_GROUPS } from './sharedGroups.ts';
 
@@ -14,7 +15,7 @@ export function SharedDishes({ userId, name }: { userId: string; name: string })
   if (!dishes.data) {
     return dishes.isError ? <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p> : <RowsSkeleton />;
   }
-  if (dishes.data.length === 0) return <EmptyState compact body={t('person.empty.us')} />;
+  if (dishes.data.length === 0) return <EmptyState compact illustration={<SpoonsIllustration />} body={t('person.empty.us')} />;
   return (
     <div className="flex flex-col gap-6 pt-2">
       {SHARED_GROUPS.map((group) => {
