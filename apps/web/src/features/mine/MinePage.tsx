@@ -39,10 +39,16 @@ export function MinePage() {
         )}
         <TabHeaderButton label={t('add.record')} icon="plus" onClick={() => startRecord(navigate)} />
       </TabHeader>
-      {/* 有草稿時才出現的一列，兩種切換都看得到；沒有就不出現，也不顯示數量 */}
+      {/* 有草稿時才出現的一列，右邊寫有幾篇，兩種切換都看得到；沒有就不出現 */}
       {!draftsPending && (drafts.data?.length ?? 0) > 0 && (
         <ListGroup>
-          <ListRow chevron icon="edit" label={t('mine.drafts')} onClick={() => void navigate('/drafts')} />
+          <ListRow
+            chevron
+            icon="edit"
+            label={t('mine.drafts')}
+            value={t('mine.drafts.count', { count: drafts.data?.length ?? 0 })}
+            onClick={() => void navigate('/drafts')}
+          />
         </ListGroup>
       )}
       {draftsPending ? (

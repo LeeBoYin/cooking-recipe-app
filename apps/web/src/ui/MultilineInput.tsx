@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { fitHeight } from './autoGrow.ts';
-import { continueList } from './listEdit.ts';
+import { continueList, lineCountChanged, renumberLists } from './listEdit.ts';
 
 const MIN_HEIGHT = 96;
 const MAX_HEIGHT = 480;
@@ -89,6 +89,23 @@ export function MultilineInput(props: {
     if (over > 0) panel.scrollTop += over + 4;
   }, [props.value, props.minHeight]);
 
+  // 換行、刪行、貼上、剪下之後把編號排好。排在這一次輸入結束後做（execCommand 不能在另一個 execCommand 裡面跑）；
+  // 是另一步復原，復原時（history…）不重排
+  const renumberAfter = (el: HTMLTextAreaElement, native: Event) => {
+    const e = native as InputEvent;
+    if (e.isComposing || e.inputType?.startsWith('history') || !lineCountChanged(props.value, el.value)) return;
+    queueMicrotask(() => {
+      const r = renumberLists(el.value, el.selectionStart);
+      if (r.value === el.value || r.value.length > props.maxLength) return;
+      if (applyNative(el, r.value)) {
+        el.setSelectionRange(r.caret, r.caret);
+        return;
+      }
+      pendingCaret.current = r.caret;
+      props.onChange(r.value);
+    });
+  };
+
   // 套用清單編輯的結果。先用 execCommand 在輸入框裡「打」出差異，這樣會進瀏覽器原生的復原堆疊；
   // 不支援或沒成功時才退回用 React 狀態改值（原生復原會斷掉）。
   const apply = (r: { value: string; caret: number }) => {
@@ -114,7 +131,10 @@ export function MultilineInput(props: {
         maxLength={props.maxLength}
         placeholder={props.placeholder}
         aria-label={props.label ? undefined : props.ariaLabel}
-        onChange={(e) => props.onChange(e.target.value)}
+        onChange={(e) => {
+          renumberAfter(e.currentTarget, e.nativeEvent);
+          props.onChange(e.target.value);
+        }}
         onKeyDown={(e) => {
           // 注音、手寫選字時的 Enter 是確認選字，不能當換行（iOS 的 keyCode 229 也是）
           if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;

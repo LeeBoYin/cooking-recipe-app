@@ -351,7 +351,9 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       {!replyShown && <CommentComposer c={composer} />}
       {/* 回覆時多留一段空白，輸入列才捲得到可見範圍的上方 */}
       {replyShown && <div aria-hidden className="h-[45dvh] flex-none" />}
-      {hearters && <CommentReactorsSheet commentId={hearters} onClose={() => setHearters(null)} />}
+      {hearters && (
+        <CommentReactorsSheet commentId={hearters} count={hearts.data?.[hearters]?.count ?? 0} onClose={() => setHearters(null)} />
+      )}
       {deleting && <DeleteCommentDialog row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
   );

@@ -7,6 +7,7 @@ import { peopleText } from '../../data/peopleLine.ts';
 import { loadWishCompanions, type WishCompanion, type WishCompanionSummary } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { PeopleSkeleton } from '../../ui/Skeleton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { PersonTap } from '../person/PersonTap.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -67,14 +68,14 @@ export function WishCompanionLines({ wishId, summary }: { wishId: string; summar
     <div className="flex flex-col">
       {also && line(also, withYou(summary.youAlso, viewerId, summary.alsoUserIds), summary.youAlso ? t('people.you') : summary.alsoName)}
       {cooked && line(cooked, withYou(summary.youCooked, viewerId, summary.cookedUserIds), summary.youCooked ? t('people.you') : summary.cookedName)}
-      {open && <WishCompanionsSheet wishId={wishId} onClose={() => setOpen(false)} />}
+      {open && <WishCompanionsSheet wishId={wishId} summary={summary} onClose={() => setOpen(false)} />}
     </div>
   );
 }
 
 // 名單面板：「也想做」「做過」兩段，做過的點了進那筆紀錄（只標成做過了的不能點）。
-// 名單與身分都由資料庫判斷（wish_companions），這裡只負責顯示
-export function WishCompanionsSheet({ wishId, onClose }: { wishId: string; onClose: () => void }) {
+// 名單與身分都由資料庫判斷（wish_companions），這裡只負責顯示。讀到之前照卡片上已經有的人數放骨架
+function WishCompanionsSheet({ wishId, summary, onClose }: { wishId: string; summary: WishCompanionSummary; onClose: () => void }) {
   const list = useQuery({ queryKey: ['wish-companions', wishId], queryFn: () => loadWishCompanions(wishId), staleTime: 0, gcTime: 0 });
   const rows = list.data ?? [];
   const also = rows.filter((r) => r.kind === 'also');
@@ -85,7 +86,12 @@ export function WishCompanionsSheet({ wishId, onClose }: { wishId: string; onClo
         <h2 className="m-0 text-card-title font-bold">{t('wish.companions.title')}</h2>
         {list.isError ? (
           <p role="alert" className="m-0 text-caption text-error">{t('wish.companions.failed')}</p>
-        ) : list.isSuccess && rows.length === 0 ? (
+        ) : list.isPending ? (
+          <>
+            <SectionSkeleton title={t('wish.companions.sectionAlso')} count={summary.alsoCount} />
+            <SectionSkeleton title={t('wish.companions.sectionCooked')} count={summary.cookedCount} />
+          </>
+        ) : rows.length === 0 ? (
           <p className="m-0 text-caption text-ink-muted">{t('wish.companions.empty')}</p>
         ) : (
           <>
@@ -95,6 +101,16 @@ export function WishCompanionsSheet({ wishId, onClose }: { wishId: string; onClo
         )}
       </div>
     </Sheet>
+  );
+}
+
+function SectionSkeleton({ title, count }: { title: string; count: number }) {
+  if (count === 0) return null;
+  return (
+    <section className="flex flex-col">
+      <h3 className="m-0 text-caption font-bold text-ink-muted">{`${title} ${count}`}</h3>
+      <PeopleSkeleton count={count} />
+    </section>
   );
 }
 

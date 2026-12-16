@@ -61,6 +61,20 @@ export function DishGridSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
+// 名單面板（誰按了、也想做與做過）：每人一列頭像＋名字。人數在打開前就知道，有幾個人畫幾列，最多 8 列（超過的反正要捲）
+export function PeopleSkeleton({ count }: { count: number }) {
+  return (
+    <Busy className="flex flex-col">
+      {Array.from({ length: Math.min(count, 8) }, (_, i) => (
+        <div key={i} className="flex min-h-12 items-center gap-3 py-1">
+          <Block className="size-9 shrink-0 rounded-full" />
+          <Block className="h-4 w-24 rounded-tag" />
+        </div>
+      ))}
+    </Busy>
+  );
+}
+
 // 一列一筆的列表（想做、草稿、垃圾桶）；thumb 有值時左邊多一塊縮圖，short 是較矮的一列
 export function RowsSkeleton({ count = 4, thumb = false, short = false }: { count?: number; thumb?: boolean; short?: boolean }) {
   return (

@@ -203,7 +203,7 @@ export function WriteStage(props: {
             onClick={props.onVisibility}
           />
           {props.lookValue !== null && (
-            <ListRow chevron label={t('record.look.row')} icon="bell" value={props.lookValue} onClick={props.onLook} />
+            <ListRow chevron label={t('record.look.row')} icon="megaphone" value={props.lookValue} onClick={props.onLook} />
           )}
         </ListGroup>
       </div>

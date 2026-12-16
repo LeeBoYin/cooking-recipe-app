@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
-import { cookOrdinal, dayLabel, dishSubtitle, findGroupByVersion, oneLiner, pickFeatured, groupByMonth, monthLabel } from './model.ts';
+import { cookOrdinal, dayLabel, dishSubtitle, dishSummary, findGroupByVersion, oneLiner, pickFeatured, groupByMonth, monthLabel } from './model.ts';
 
 const now = new Date(2026, 11, 2);
 const dish = (over: Partial<MyDish> = {}): MyDish => ({
@@ -29,15 +29,24 @@ describe('dayLabel', () => {
 });
 
 describe('dishSubtitle', () => {
-  it('只做過一次', () => expect(dishSubtitle(dish({ cook_count: 1 }), now)).toBe('做過一次'));
-  it('多個版本列出名字', () => {
-    const versions = [
-      { version_id: 'a', label: null, name: '紅燒肉', starred: true, cook_count: 2, branched: false },
-      { version_id: 'b', label: '快速版', name: '快速版', starred: false, cook_count: 1, branched: true },
-    ];
-    expect(dishSubtitle(dish({ versions }), now)).toBe('2 個版本：紅燒肉、快速版');
+  const on = (last_cooked_on: string, cook_count = 3) => dish({ last_cooked_on, cook_count });
+  it('今年寫月日，只做過一次也同一種格式', () => {
+    expect(dishSubtitle(dish(), now)).toBe('3 次・最近 11 月 20 日');
+    expect(dishSubtitle(on('2026-11-20', 1), now)).toBe('1 次・最近 11 月 20 日');
   });
-  it('一個版本做過好幾次是最近一次的日期', () => expect(dishSubtitle(dish(), now)).toBe('最近：11 月 20 日'));
+  it('今天、昨天、前天', () => {
+    expect(dishSubtitle(on('2026-12-02'), now)).toBe('3 次・最近一次是今天');
+    expect(dishSubtitle(on('2026-12-01'), now)).toBe('3 次・最近一次是昨天');
+    expect(dishSubtitle(on('2026-11-30'), now)).toBe('3 次・最近一次是前天');
+  });
+  it('往年寫 yyyy.m.d 不補零；跨年的昨天還是昨天', () => {
+    expect(dishSubtitle(on('2025-01-09'), now)).toBe('3 次・最近 2025.1.9');
+    expect(dishSubtitle(on('2025-12-31'), new Date(2026, 0, 1))).toBe('3 次・最近一次是昨天');
+  });
+  it('成長紀錄最上面寫完整的一行', () => {
+    expect(dishSummary(dish(), now)).toBe('做過 3 次・最近一次是 11 月 20 日');
+    expect(dishSummary(on('2026-12-01'), now)).toBe('做過 3 次・最近一次是昨天');
+  });
 });
 
 describe('成長紀錄', () => {
