@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
 import { BAR_FADE } from './barFade.ts';
+import { hasInAppBack } from './backStack.ts';
 import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
 
@@ -35,7 +36,8 @@ export function TopBar({
       <button
         type="button"
         aria-label={t('common.back')}
-        onClick={onBack ?? (() => void navigate(-1))}
+        // 沒有上一頁（第 0 筆）時退不回去，改去動態
+        onClick={onBack ?? (() => void (hasInAppBack(window.history.state) ? navigate(-1) : navigate('/', { replace: true })))}
         className="flex size-11 shrink-0 items-center justify-center rounded-card border-0 bg-transparent text-ink"
       >
         <Icon name="back" />
