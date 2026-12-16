@@ -32,13 +32,26 @@ export function groupByMonth<T>(items: readonly T[], dayOf: (item: T) => string)
   return groups;
 }
 
-// 方格底下的一行小字：只做過一次是「做過一次」；有好幾個版本列出名字；否則是最近一次的日期
-export function dishSubtitle(dish: MyDish, now = new Date()): string {
-  if (dish.versions.length > 1) {
-    return t('mine.subtitle.versions', { count: dish.versions.length, names: dish.versions.map((v) => v.name).join('、') });
-  }
-  if (dish.cook_count <= 1) return t('mine.subtitle.first');
-  return t('mine.subtitle.last', { day: dayLabel(dish.last_cooked_on, now) });
+// 整道菜（所有版本）做過幾次、最近一次哪一天
+type DishTotals = Pick<MyDish, 'cook_count' | 'last_cooked_on'>;
+
+// 今天、昨天、前天（recent）與今年的月日和 dayLabel 一樣；往年寫短一點的 2025.1.5，窄的方格才放得下
+function lastDay(ymd: string, now: Date): { day: string; recent: boolean } {
+  const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
+  const days = calendarDaysBetween(new Date(y, m - 1, d), now);
+  const recent = days >= 0 && days <= 2; // 跨年的昨天還是寫「昨天」
+  return { day: recent || y === now.getFullYear() ? dayLabel(ymd, now) : `${y}.${m}.${d}`, recent };
+}
+
+// 方格很窄：只有「今天」這種短的詞放得下「最近一次是」，日期只寫「最近」
+export function dishSubtitle(dish: DishTotals, now = new Date()): string {
+  const { day, recent } = lastDay(dish.last_cooked_on, now);
+  return t(recent ? 'mine.subtitle.recent' : 'mine.subtitle.count', { count: dish.cook_count, day });
+}
+
+// 成長紀錄最上面夠寬，一律寫完整
+export function dishSummary(dish: DishTotals, now = new Date()): string {
+  return t('history.summary', { count: dish.cook_count, day: lastDay(dish.last_cooked_on, now).day });
 }
 
 // 方格的封面有沒有星號：封面那一筆是標星的那次

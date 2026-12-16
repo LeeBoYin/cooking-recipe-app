@@ -89,7 +89,7 @@ select throws_ok($$insert into public.friend_preferences (user_id, friend_id, mu
 -- 好友清單
 ---------------------------------------------------------------------------
 select is((select count(*)::int from public.my_friends()), 2, 'A 有兩位好友（還沒確認的不算）');
-select is((select friend_id from public.my_friends() limit 1), :'c'::uuid, '新加的好友在前面');
+select is((select friend_id from public.my_friends() limit 1), :'b'::uuid, '做過菜的好友排在沒做過的前面，即使比較早加');
 select is((select latest_cook_title from public.my_friends() where friend_id = :'b'), '滷蛋', '最近做的一道菜：B 最新一筆我看得到的紀錄（不含只有自己和草稿）');
 select is((select latest_cook_title from public.my_friends() where friend_id = :'c'), null, 'C 沒有紀錄就是空的');
 select is((select display_name from public.my_friends() where friend_id = :'b'), 'b', '好友的暱稱');

@@ -17,7 +17,7 @@ import { InputDialog } from '../../ui/InputDialog.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
-import { dayLabel, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
+import { dayLabel, dishSummary, findGroupByVersion, oneLiner, pickFeatured } from './model.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 
@@ -99,6 +99,8 @@ export function HistoryPage() {
         <p className="m-0 text-caption text-ink-muted">{t('history.empty')}</p>
       ) : (
         <div className="flex flex-col gap-4">
+          {/* 整道菜的次數，和「每道菜」方格上的一樣；切換版本不會變 */}
+          {group && <p className="m-0 text-caption text-ink-muted">{dishSummary(group)}</p>}
           {group && group.versions.length > 1 && (
             <Tabs
               variant="segmented"
@@ -160,11 +162,8 @@ function Featured({ entry, url }: { entry: VersionHistoryEntry; url: string | un
           </span>
         )}
       </span>
-      <b className="text-list">
-        {entry.is_starred
-          ? t('history.best', { day: dayLabel(entry.cooked_on) })
-          : t('history.latest', { day: dayLabel(entry.cooked_on) })}
-      </b>
+      {/* 沒有標星時不另寫「最近一次」：最上面那一行已經有日期 */}
+      {entry.is_starred && <b className="text-list">{t('history.best', { day: dayLabel(entry.cooked_on) })}</b>}
     </Link>
   );
 }

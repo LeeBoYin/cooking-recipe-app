@@ -154,7 +154,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         {item.invitedMe && (
           <span className="flex items-center gap-1.5 text-small text-ink-muted">
             <span className="flex shrink-0 text-brand">
-              <Icon name="bell" size={16} />
+              <Icon name="megaphone" size={16} />
             </span>
             {t('feed.cook.invitedMe')}
           </span>

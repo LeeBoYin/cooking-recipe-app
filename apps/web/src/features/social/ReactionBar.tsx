@@ -163,7 +163,7 @@ export function ReactionBar({
         </button>
         {extra}
       </div>
-      {reactors && <ReactorsSheet postId={postId} onClose={() => setReactors(false)} />}
+      {reactors && social.data && <ReactorsSheet postId={postId} social={social.data} onClose={() => setReactors(false)} />}
       {sheet && (
         <ReactionSheet
           mine={new Set((social.data?.reactions ?? []).filter((r) => r.mine).map((r) => r.kind))}
