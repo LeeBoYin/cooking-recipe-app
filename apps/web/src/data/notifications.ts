@@ -12,7 +12,8 @@ export type NotificationType =
   | 'invitee_joined'
   | 'friend_request'
   | 'look_invite'
-  | 'feedback_reply';
+  | 'feedback_reply'
+  | 'system_alert';
 
 export interface NotificationItem {
   id: string;

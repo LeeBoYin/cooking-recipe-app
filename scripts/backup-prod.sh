@@ -160,9 +160,13 @@ read_config() {
   export PGSSLMODE="${PGSSLMODE:-require}" PGGSSENCMODE=disable PGCONNECT_TIMEOUT=15
 }
 
+db_password() {
+  /usr/bin/security find-generic-password -s "${KEYCHAIN_SERVICE}" -a "${KEYCHAIN_ACCOUNT}" -w 2>/dev/null
+}
+
 run_dump() {
   local password attempt table
-  password="$(/usr/bin/security find-generic-password -s "${KEYCHAIN_SERVICE}" -a "${KEYCHAIN_ACCOUNT}" -w 2>/dev/null)" ||
+  password="$(db_password)" ||
     fail "Keychain 裡沒有資料庫密碼（或 Keychain 鎖住了）" "到終端機執行，照提示輸入密碼：
 security add-generic-password -U -s ${KEYCHAIN_SERVICE} -a ${KEYCHAIN_ACCOUNT} -w"
 
@@ -306,12 +310,26 @@ main() {
   local summary
   summary="$(basename "${final}")（$(du -h "${final}" | awk '{print $1}')）"
   log "完成：${summary}"
+  report_success
   # 成功不跳通知；Drive 沒在跑才提醒，不然雲端那份會一直停在舊的
   if ! drive_running; then
     log "Google Drive 電腦版沒在跑"
     show_failure_dialog "備份完成了，但 Google Drive 電腦版沒在跑，這份只在這台 Mac 上。
 
 怎麼辦：打開 Google Drive 電腦版，確認 ~/Backups/tsu-siann 有在同步（偏好設定 → 我的 Mac）。" "煮啥備份沒上傳到雲端"
+  fi
+}
+
+# 備份成功時在正式資料庫的錯誤紀錄記一筆（source backup、kind backup_ok），資料庫每天早上檢查：超過 2 天沒有就推播給管理員。
+# 只寫這一筆、不帶檔名或大小；寫不進去不算備份失敗，記在紀錄檔就好（下次成功會再寫）。
+report_success() {
+  local password
+  password="$(db_password)" || { log "沒有回報備份成功：讀不到 Keychain 的密碼"; return 0; }
+  if PGPASSWORD="${password}" "${PG_BIN}/psql" --no-password -X -q -v ON_ERROR_STOP=1 \
+      -c "select private.log_error('backup', 'backup_ok', 'mac', 'info')" >/dev/null 2>>"${LOG}"; then
+    log "已回報備份成功"
+  else
+    log "沒有回報備份成功（不影響備份檔）"
   fi
 }
 

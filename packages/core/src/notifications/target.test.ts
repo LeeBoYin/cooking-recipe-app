@@ -12,6 +12,9 @@ describe('通知點了去哪裡', () => {
     expect(notificationPath({ ...base, type: 'feedback_reply', postId: null, postKind: null, feedbackId: 'f1' })).toBe('/feedback/f1');
     expect(notificationPath({ ...base, type: 'feedback_reply', postId: null, postKind: null })).toBe('/');
   });
+  it('煮啥有狀況（給系統管理員）：後台總覽', () => {
+    expect(notificationPath({ ...base, type: 'system_alert', postId: null, postKind: null })).toBe('/admin');
+  });
   it('朋友請你來看：那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'look_invite' })).toBe('/cook/p1');
   });

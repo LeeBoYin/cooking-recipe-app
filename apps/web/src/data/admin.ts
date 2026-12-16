@@ -113,6 +113,8 @@ export interface AdminOverview {
   database_bytes: number;
   errors_7d: number;
   critical_errors_7d: number;
+  // 現在的狀況（和每天早上的檢查同一個判斷，有就會推播給管理員）；舊版資料庫沒有這個欄位
+  health_problems?: string[];
 }
 
 export type FeedbackStatus = 'new' | 'done';

@@ -597,14 +597,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_count": number,"actor_ids": (string)[],"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
+                    "actor_count": number,"actor_ids": (string)[],"alert_codes": (string)[] | null,"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
