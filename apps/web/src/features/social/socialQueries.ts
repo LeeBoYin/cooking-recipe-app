@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import { fillSocial, loadOnePostSocial, loadPostSocial, type PostSocial } from '../../data/social.ts';
 
 export const socialKey = (postId: string) => ['post-social', postId] as const;
@@ -15,6 +15,14 @@ export function socialQueryOptions(postId: string) {
 // 快取沒有資料時（批次讀失敗）照樣自己讀；按反應、留言後的 invalidate 照舊重讀
 export function feedSocialQueryOptions(postId: string) {
   return { ...socialQueryOptions(postId), refetchOnWindowFocus: false, refetchOnMount: false } as const;
+}
+
+// 這則的反應快取只掛在動態卡片上（每個 observer 都用 feedSocialQueryOptions）：
+// 下拉重新整理或在頂端再點一次分頁時跳過它，交給動態重讀後的 primeSocial 整批更新，
+// 否則畫面上每張卡片都會各發一次 post_social。單一動態頁也在看的那則照舊重讀
+export function isFeedCardSocial(query: Query): boolean {
+  if (query.queryKey[0] !== 'post-social' || query.observers.length === 0) return false;
+  return query.observers.every((o) => o.options.refetchOnMount === false && o.options.refetchOnWindowFocus === false);
 }
 
 // 一頁動態回來後，用一次 post_social 讀整頁的反應與留言預覽，放進每張卡片原本的快取。
