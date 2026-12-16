@@ -47,6 +47,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 - 每張表都要有 RLS，並先寫權限測試。權限全部由 RLS 判斷，不靠前端隱藏。
 - 要改好幾張表的動作寫成 RPC（`save_cook`、`publish_cook`…），一次全部成功或全部不做。
 - 雲端的 `service_role` 對資料表沒有預設的讀寫權限（本機比較寬鬆）：Edge Function 要直接讀的表明確 `grant select`，寫入走 `SECURITY DEFINER` 函式；pgTAP 用「收回權限」模擬雲端（見 `spikes/README.md` 04）。
+- 新增或改函式、表的權限後，`supabase/tests/97_permissions_catalog.sql` 會擋：App 要呼叫的 public 函式加進它的白名單，不給呼叫的 `revoke execute … from public, anon, authenticated`；函式一律 `set search_path = ''`；App 能直接改的欄位也列在那裡。
 - 衍生欄位由資料庫函式計算，不信任手機送來的值。
 - ID 由手機產生（UUID v7）；`created_at`、`updated_at` 由資料庫設定。
 - 列舉用 `text`＋`CHECK`，不用 Postgres 的 `ENUM`；`jsonb` 欄位用 `pg_jsonschema` 檢查格式，並帶 `schemaVersion`。
