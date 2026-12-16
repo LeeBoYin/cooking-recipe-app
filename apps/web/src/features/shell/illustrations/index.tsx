@@ -93,6 +93,83 @@ export function FriendsIllustration({ className }: IllustrationProps) {
   );
 }
 
+// 朋友的頁面・做過的：蓋著鍋蓋、還沒開火的鍋子（爐口的小火苗）
+export function PotIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="18 22 104 86" className={className ?? 'w-28'}>
+      <path {...ink} d="M36 46 c22 -1 46 1 68 0 c0 12 1 24 -3 32 c-4 7 -10 8 -16 8 c-10 0 -22 1 -32 0 c-7 0 -12 -2 -15 -9 c-3 -8 -2 -20 -2 -31 z" />
+      <path {...ink} d="M36 54 c-7 -2 -13 0 -12 5 c1 4 6 5 12 4 M104 54 c7 -2 13 0 12 5 c-1 4 -6 5 -12 4" />
+      <path {...ink} d="M32 45 c14 -14 62 -15 76 0 M64 33 c0 -7 12 -8 12 -1" />
+      <path {...ink} d="M44 100 c16 1 36 -1 52 0 M48 100 c-1 -3 0 -5 1 -7 M92 100 c1 -3 0 -5 -1 -7" />
+      <path {...brand} d="M70 89 c5 4 6 8 0 9 c-6 -1 -5 -5 0 -9 z" />
+    </Art>
+  );
+}
+
+// 朋友的頁面・想做：冰箱上一張空白便條（磁鐵）
+export function FridgeNoteIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="24 2 92 106" className={className ?? 'w-24'}>
+      <path {...ink} d="M30 104 c-1 -30 1 -66 0 -92 c0 -4 3 -6 7 -6 c22 -1 46 1 66 0 c5 0 7 3 7 7 c-1 28 1 62 0 91" />
+      <path {...ink} d="M41 28 c0 10 1 22 0 32" />
+      <path {...ink} d="M58 36 c14 -2 28 1 40 -1 c1 14 -1 28 1 40 l-10 11 c-10 -1 -21 1 -31 0 c1 -17 -1 -33 0 -50 z M99 75 c-4 1 -8 -1 -11 1 c1 4 -1 7 0 10" />
+      <circle cx={78} cy={36} r={7} fill="var(--c-brand)" stroke="none" />
+    </Art>
+  );
+}
+
+// 我們之間：兩支湯匙從兩邊伸向同一個空盤（盤中的小火花）
+export function SpoonsIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="6 10 148 84" className={className}>
+      <path {...ink} d="M46 72 c0 -10 15 -17 34 -17 c20 0 34 7 34 17 c0 10 -15 17 -34 17 c-19 0 -34 -7 -34 -17 z M62 72 c0 -5 8 -8 18 -8 c11 0 18 3 18 8 c0 5 -8 8 -18 8 c-10 0 -18 -3 -18 -8 z" />
+      <path {...ink} d="M12 16 c9 7 20 17 30 27 M42 43 c3 -4 11 -1 15 5 c4 6 2 11 -4 10 c-7 -1 -14 -8 -11 -15 z" />
+      <path {...ink} d="M148 16 c-9 7 -20 17 -30 27 M118 43 c-3 -4 -11 -1 -15 5 c-4 6 -2 11 4 10 c7 -1 14 -8 11 -15 z" />
+      <path {...brand} d="M80 46 l0 -11 M69 48 l-6 -8 M91 48 l6 -8" />
+    </Art>
+  );
+}
+
+// 空的想做清單：幾張疊起來的空白卡片（夾子）
+export function CardsIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="20 2 100 98" className={className ?? 'w-24'}>
+      <path {...ink} d="M37 29 c-4 1 -8 1 -11 2 c2 20 3 45 6 63 c4 0 6 -1 9 -1" />
+      <path {...ink} d="M45 23 c-3 0 -6 0 -8 1 c1 23 2 46 4 68" />
+      <path {...ink} d="M45 22 c22 1 46 -2 66 -1 c1 22 -1 48 1 72 c-22 1 -46 -1 -66 1 c-1 -24 1 -50 -1 -72 z" />
+      <path {...brand} d="M70 36 c0 -6 0 -18 0 -20 c0 -9 16 -9 16 0 l0 26 c0 6 -10 6 -10 0 l0 -23" />
+    </Art>
+  );
+}
+
+// 看不到了（貼文、紀錄、朋友頁共用）：蓋著餐罩的空盤（餐罩的把手）
+export function ClocheIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="18 18 114 84" className={className ?? 'w-28'}>
+      <path {...ink} d="M32 82 c0 -28 19 -48 43 -48 c25 0 43 20 43 48" />
+      <path {...ink} d="M24 83 c32 -2 70 1 102 0 M28 84 c6 9 18 12 47 12 c30 0 41 -3 47 -12" />
+      <path {...ink} d="M45 70 c2 -10 8 -18 17 -22" />
+      <path {...brand} d="M68 33 c-4 -12 18 -13 14 0" />
+    </Art>
+  );
+}
+
+// 一個腳印：腳掌加三個腳趾
+const FOOT = 'M0 -6 c6 0 8 6 6 11 c-2 4 -2 7 -3 10 c-1 4 -7 4 -7 0 c0 -4 -3 -8 -3 -12 c0 -5 2 -9 7 -9 z M-5 -12 h0.1 M0 -14 h0.1 M5 -12 h0.1';
+
+// 料理足跡的區間沒有紀錄：一串小腳印（最後一個腳印）
+export function FootprintsIllustration({ className }: IllustrationProps) {
+  return (
+    <Art viewBox="6 4 148 94" className={className}>
+      <path {...ink} d={FOOT} transform="translate(24 80) rotate(52)" />
+      <path {...ink} d={FOOT} transform="translate(56 78) rotate(70)" />
+      <path {...ink} d={FOOT} transform="translate(80 52) rotate(32)" />
+      <path {...ink} d={FOOT} transform="translate(114 48) rotate(66)" />
+      <path {...brand} d={FOOT} transform="translate(136 24) rotate(38)" />
+    </Art>
+  );
+}
+
 // 歡迎卡 1：朋友真的做過的菜（桌上的菜、碗、旁邊的人頭像、品牌色的書籤）
 export function WelcomeFriendsIllustration({ className }: IllustrationProps) {
   return (

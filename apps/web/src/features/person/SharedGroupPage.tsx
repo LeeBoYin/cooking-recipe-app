@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
+import { ClocheIllustration, SpoonsIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { personKey } from './PersonPage.tsx';
 import { SharedCards } from './SharedDishCard.tsx';
@@ -37,7 +38,7 @@ function Group({ userId, group }: { userId: string; group: (typeof SHARED_GROUPS
   if (person.data === null) {
     return (
       <SubPage srTitle={t(group.title)}>
-        <EmptyState compact body={t('person.unavailable')} />
+        <EmptyState compact illustration={<ClocheIllustration />} body={t('person.unavailable')} />
       </SubPage>
     );
   }
@@ -52,7 +53,7 @@ function Group({ userId, group }: { userId: string; group: (typeof SHARED_GROUPS
           <RowsSkeleton />
         )
       ) : items.length === 0 ? (
-        <EmptyState compact body={t('person.empty.us')} />
+        <EmptyState compact illustration={<SpoonsIllustration />} body={t('person.empty.us')} />
       ) : (
         <div className="flex flex-col gap-2">
           <SharedCards dishes={items} name={person.data.displayName} />
