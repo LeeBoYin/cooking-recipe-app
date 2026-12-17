@@ -118,7 +118,7 @@ async function seed(page: Page) {
   return { me, friend };
 }
 
-/** 一次完整的量測：先開一次把東西下載好、存好上次的畫面，再量兩種開 App 與一圈換頁 */
+/** 一次完整的量測：先開一次裝好 Service Worker、存好上次的畫面，再量兩種開 App 與一圈換頁 */
 async function round(browser: Browser, auth: BrowserContextOptions['storageState'], friend: User) {
   const context = await browser.newContext({ storageState: auth });
   await context.addInitScript(catchVitals);
@@ -132,6 +132,8 @@ async function round(browser: Browser, auth: BrowserContextOptions['storageState
   await page.goto('/');
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => onPhone(page), { timeout: 30_000 }).not.toBe('');
+  // 預先快取裝好（active）才算數；下一次打開起由它接管
+  await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active), null, { timeout: 60_000 });
   await page.waitForLoadState('networkidle');
   // 照片要真的載得到，量到的畫面才像平常用的
   const photoWidth = () => cards.first().locator('img').evaluateAll((imgs) => Math.max(0, ...imgs.map((i) => (i as HTMLImageElement).naturalWidth)));
@@ -140,15 +142,20 @@ async function round(browser: Browser, auth: BrowserContextOptions['storageState
 
   const open = async () => {
     const sample = await measure(page, 'app_ready', 'home', () => page.goto('/'));
+    const controlled = await page.evaluate(() => navigator.serviceWorker.controller !== null);
+    expect(controlled, 'Service Worker 沒有接管，量到的不是裝好的 App').toBe(true);
     await page.waitForLoadState('networkidle');
     return sample;
   };
   await page.goto('about:blank');
   const cachedOpen = await open();
   await page.goto('about:blank');
+  // 只清上次的畫面；Service Worker 與它的快取留著
   await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'indexeddb' });
   const coldOpen = await open();
   expect([coldOpen.cached, cachedOpen.cached], '兩種開 App 沒有分開').toEqual([false, true]);
+  // 雲端的請求要照樣經過降速：沒有上次的畫面時，等資料至少一趟來回
+  expect(coldOpen.waitMs, '網路降速沒有套用到資料的請求').toBeGreaterThan(NETWORK.latency);
 
   // 最新一則朋友的紀錄
   const card = cards.first();
