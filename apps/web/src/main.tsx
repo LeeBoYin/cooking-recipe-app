@@ -8,6 +8,7 @@ import { ToastProvider } from './features/shell/Toast.tsx';
 import { flushBootReport, installLoadRecovery } from './pwa/bootDiagnostics.ts';
 import { captureInstallPrompt } from './pwa/install.ts';
 import { installNoZoom } from './ui/noZoom.ts';
+import { installPress } from './ui/press.ts';
 import { initTheme } from './ui/theme.ts';
 import './styles.css';
 
@@ -16,6 +17,7 @@ installLoadRecovery();
 captureInstallPrompt();
 initTheme();
 installNoZoom();
+installPress();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('找不到 #root');

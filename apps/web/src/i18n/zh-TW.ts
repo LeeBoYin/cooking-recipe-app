@@ -1318,6 +1318,8 @@ export const zhTW = {
   "social.commentPlaceholder": "留言⋯⋯",
   "social.commentSend": "送出",
   "social.commentFailed": "留言沒有送出，等一下再試試看。",
+  "social.notSent": "沒送出",
+  "social.commentRetry": "再試一次",
   "social.commentTooLong": "留言太長了，請刪掉 {over} 個字。",
   "social.commentGone": "這則動態已經看不到了。",
   "social.reply": "回覆",

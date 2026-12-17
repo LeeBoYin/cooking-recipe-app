@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { newId } from '@zhusha/core';
 import { getIdentityName } from '../../data/account.ts';
@@ -26,6 +26,7 @@ import { CookBody } from '../body/CookBody.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { type PostKind } from './ReactionBar.tsx';
+import { pendingKey, pendingTime, withPending, type PendingComment } from './pendingComments.ts';
 import { socialKey } from './socialQueries.ts';
 import { CommentReactorsSheet } from './ReactorsSheet.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -36,6 +37,13 @@ const heartsKey = (postId: string) => ['comment-hearts', postId] as const;
 
 export function useComments(postId: string) {
   return useQuery({ queryKey: commentsKey(postId), queryFn: () => listComments(postId) });
+}
+
+// 還沒存好的留言；只存在記憶體，沒有要讀的來源
+function usePending(postId: string, me: string | undefined): PendingComment[] {
+  const q = useQuery<PendingComment[]>({ queryKey: pendingKey(postId), queryFn: skipToken, initialData: [], gcTime: Infinity });
+  // 只放自己的：同一支手機換帳號時，不會看到前一個人沒送出的
+  return (q.data ?? []).filter((r) => r.userId === me);
 }
 
 interface Thread {
@@ -127,6 +135,40 @@ function CommentItem({
   );
 }
 
+// 還沒存好的留言（17〈留言的送出〉）：送出中淡一點、沒有操作；沒送出的標出來，可以再試一次或刪除
+function PendingCommentItem({ row, nested, onRetry, onDiscard }: { row: PendingComment; nested?: boolean; onRetry: () => void; onDiscard: () => void }) {
+  const avatar = useAvatar(row.userId ?? undefined);
+  const name = useQuery({ queryKey: ['identity-name', row.userId], queryFn: () => getIdentityName(row.userId as string), enabled: !!row.userId });
+  return (
+    <div className={`flex gap-2 ${nested ? 'ml-9' : ''}`} aria-busy={!row.failed}>
+      <span className={`shrink-0 self-start ${row.failed ? '' : 'opacity-60'}`}>
+        <Avatar photo={avatar.data} name={name.data || '?'} size={nested ? 24 : 30} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className={row.failed ? '' : 'opacity-60'}>
+          <span className="flex items-baseline gap-2">
+            <b className="truncate text-caption">{name.data ?? ''}</b>
+            <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
+          </span>
+          <CookBody body={row.text} className="text-caption" />
+        </div>
+        {row.failed && (
+          <span className="-mt-2 -mb-3.5 flex items-center gap-3 text-small">
+            <span className="text-error">{t('social.notSent')}</span>
+            <button type="button" onClick={onRetry} className="relative z-10 inline-flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 text-small font-bold text-ink">
+              <Icon name="retry" size={14} />
+              {t('social.commentRetry')}
+            </button>
+            <button type="button" onClick={onDiscard} className="relative z-10 min-h-11 border-0 bg-transparent p-0 text-small text-ink-muted">
+              {t('social.delete')}
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // 17〈留言的愛心〉：操作列最左邊一顆 16px 愛心（點擊範圍 44px），沒按是空心、按了是 brand 的實心；
 // 有人按時右邊是人數，點人數打開誰按了。動畫只在自己點的時候放
 function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; onHeart: () => void; onOpenHearters: () => void }) {
@@ -170,6 +212,7 @@ function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; 
 function useComposer(postId: string, postKind: PostKind) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const me = useSession()?.user.id ?? null;
   const max = useTextLimit('comment');
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
@@ -179,23 +222,45 @@ function useComposer(postId: string, postKind: PostKind) {
     enabled: !!replyTo?.userId,
   });
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
-  const send = useMutation({
-    mutationFn: () => addComment({ id: newId(), postId, text: text.trim(), parentId: replyTo?.id ?? null }),
-    onMutate: () => vibrate(10),
-    onSuccess: () => {
-      track('social.comment', { target, reply: replyTo !== null });
-      setText('');
-      setReplyTo(null);
+  const setPending = (fn: (rows: PendingComment[]) => PendingComment[]) =>
+    queryClient.setQueryData<PendingComment[]>(pendingKey(postId), (rows) => fn(rows ?? []));
+  const dropPending = (id: string) => setPending((rows) => rows.filter((r) => r.id !== id));
+  // 重試用同一個 id：其實已經存好、只是回應沒收到時，伺服器直接回那一則，不會變成兩則。
+  // scope：連續送出的依序存，順序才不會亂；networkMode：斷線時馬上算沒送出，不默默等到有網路
+  const post = useMutation({
+    scope: { id: `comment-${postId}` },
+    networkMode: 'always',
+    mutationFn: (row: PendingComment) => addComment({ id: row.id, postId, text: row.text, parentId: row.parentId }),
+    onMutate: (row) => {
+      vibrate(10);
+      setPending((rows) => [...rows.filter((r) => r.id !== row.id), { ...row, failed: false }]);
+    },
+    onSuccess: async (_data, row) => {
+      track('social.comment', { target, reply: row.parentId !== null });
+      // 先接進列表再重讀，中間不會消失一下
+      await queryClient.cancelQueries({ queryKey: commentsKey(postId) });
+      queryClient.setQueryData<CommentRow[]>(commentsKey(postId), (rows) => rows && withPending(rows, [row]));
+      dropPending(row.id);
       refreshComments(queryClient, postId);
     },
-    onError: (e) => {
+    onError: (e, row) => {
+      setPending((rows) => rows.map((r) => (r.id === row.id ? { ...r, failed: true } : r)));
       if (e instanceof SocialError && e.code === 'post_not_found') toast(t('social.commentGone'));
-      else if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, text.length - max) }));
+      else if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, row.text.length - max) }));
       else toast(t('social.commentFailed'));
       refreshComments(queryClient, postId);
     },
   });
-  return { text, setText, replyTo, setReplyTo, replyName, max, send };
+  const send = () => {
+    const rows = withPending(
+      queryClient.getQueryData<CommentRow[]>(commentsKey(postId)) ?? [],
+      queryClient.getQueryData<PendingComment[]>(pendingKey(postId)) ?? [],
+    );
+    post.mutate({ id: newId(), userId: me, parentId: replyTo?.id ?? null, text: text.trim(), createdAt: pendingTime(rows, new Date()), failed: false });
+    setText('');
+    setReplyTo(null);
+  };
+  return { text, setText, replyTo, setReplyTo, replyName, max, send, retry: (row: PendingComment) => post.mutate(row), discard: dropPending };
 }
 type Composer = ReturnType<typeof useComposer>;
 
@@ -249,7 +314,7 @@ function CommentComposer({ c, focusOnMount = false }: { c: Composer; focusOnMoun
         maxLength={max}
         placeholder={t('social.commentPlaceholder')}
         minHeight={48}
-        trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === '' || send.isPending} onClick={() => send.mutate()} />}
+        trailing={<IconButton icon="send" filled small label={t('social.commentSend')} disabled={text.trim() === ''} onClick={send} />}
       />
     </div>
   );
@@ -300,7 +365,13 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
     track('social.reactors_opened', { target, of: 'comment' });
   };
 
-  const threads = buildThreads(comments.data ?? []);
+  const pending = usePending(postId, me);
+  const threads = buildThreads(withPending(comments.data ?? [], pending));
+  const savedIds = new Set(comments.data?.map((r) => r.id));
+  const pendingOf = (r: CommentRow) => (savedIds.has(r.id) ? undefined : pending.find((p) => p.id === r.id));
+  const pendingItem = (p: PendingComment, nested = false) => (
+    <PendingCommentItem key={p.id} row={p} nested={nested} onRetry={() => composer.retry(p)} onDiscard={() => composer.discard(p.id)} />
+  );
   const canDelete = (r: CommentRow) => r.userId === me || postAuthorId === me;
   // 回覆時輸入列在被回覆的那則留言下面；找不到那則（剛好被刪了）就退回最後面
   const replyHere = (th: Thread) => !!composer.replyTo && th.parent?.id === composer.replyTo.id;
@@ -315,7 +386,9 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       ) : (
         threads.map((th) => (
           <div key={th.parentId} className="flex flex-col gap-3">
-            {th.parent ? (
+            {th.parent && pendingOf(th.parent) ? (
+              pendingItem(pendingOf(th.parent)!)
+            ) : th.parent ? (
               <CommentItem
                 row={th.parent}
                 canDelete={canDelete(th.parent)}
@@ -333,7 +406,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 <CommentComposer c={composer} focusOnMount />
               </div>
             )}
-            {th.replies.map((r) => (
+            {th.replies.map((r) => pendingOf(r) ? pendingItem(pendingOf(r)!, true) : (
               <CommentItem
                 key={r.id}
                 row={r}
@@ -354,7 +427,8 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       {hearters && (
         <CommentReactorsSheet commentId={hearters} count={hearts.data?.[hearters]?.count ?? 0} onClose={() => setHearters(null)} />
       )}
-      {deleting && <DeleteCommentDialog row={deleting} onDone={refresh} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
+      {/* discard：存好了但回應沒收到的那一則，刪掉後不能又以「沒送出」冒出來 */}
+      {deleting && <DeleteCommentDialog row={deleting} onDone={() => { composer.discard(deleting.id); refresh(); }} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
   );
 }

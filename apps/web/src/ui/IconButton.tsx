@@ -26,6 +26,7 @@ export function IconButton({
   return (
     <button
       type={type}
+      data-press={filled ? undefined : 'fill'}
       aria-label={label}
       title={label}
       disabled={loading || disabled}

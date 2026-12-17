@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupReactors, type Reactor } from '../../data/social.ts';
 import { buildThreads } from './Comments.tsx';
+import { pendingTime, withPending } from './pendingComments.ts';
 import { visibleReactions } from './ReactionBar.tsx';
 
 const row = (id: string, parentId: string | null, at: string) => ({ id, userId: 'u', parentId, text: id, createdAt: at });
@@ -14,6 +15,20 @@ describe('buildThreads', () => {
   it('上層讀不到（已刪除）時留一個空位', () => {
     const th = buildThreads([row('a', null, '1'), row('r1', 'gone', '2')]);
     expect(th.map((x) => [x.parentId, x.parent === null])).toEqual([['a', false], ['gone', true]]);
+  });
+});
+
+describe('還沒存好的留言', () => {
+  const pending = (id: string, parentId: string | null, at: string) => ({ ...row(id, parentId, at), failed: false });
+  it('接在列表後面；伺服器已經有同一個 id 就不重複', () => {
+    const rows = [row('a', null, '1'), row('b', null, '2')];
+    expect(withPending(rows, [pending('b', null, '3'), pending('c', null, '3')]).map((r) => r.id)).toEqual(['a', 'b', 'c']);
+  });
+  it('手機時鐘比較慢時，仍排在最後一則之後', () => {
+    const last = '2026-12-17T10:00:00.123456+00:00';
+    const at = pendingTime([row('a', null, last)], new Date('2026-12-17T09:00:00Z'));
+    expect(Date.parse(at)).toBeGreaterThan(Date.parse(last));
+    expect(buildThreads(withPending([row('a', null, last)], [pending('b', null, at)])).map((x) => x.parentId)).toEqual(['a', 'b']);
   });
 });
 

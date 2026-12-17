@@ -34,7 +34,7 @@ function SideTab({
     backToTop({ refresh: to === '/' });
   };
   return (
-    <NavLink to={to} end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
+    <NavLink data-press="icon" to={to} end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
         <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-muted'}`}>
           {avatar ?? <Icon name={icon} />}
@@ -69,6 +69,7 @@ export function AppShell() {
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
         <button
           type="button"
+          data-press="icon"
           aria-label={t('tab.add')}
           aria-haspopup="dialog"
           onClick={() => setAddOpen(true)}

@@ -99,6 +99,7 @@ export function NotificationsPage() {
               <li key={n.id}>
                 <button
                   type="button"
+                  data-press="fill"
                   onClick={() => open(n)}
                   className="flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list text-ink"
                 >

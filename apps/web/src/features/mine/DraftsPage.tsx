@@ -44,6 +44,7 @@ export function DraftsPage() {
               <div key={d.id} className="flex items-center">
                 <button
                   type="button"
+                  data-press="fill"
                   onClick={() => void navigate(`/record/${d.id}`)}
                   className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-ink"
                 >

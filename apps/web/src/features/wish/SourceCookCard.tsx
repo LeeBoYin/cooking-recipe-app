@@ -16,7 +16,7 @@ export function SourceCookCard({ cookRef }: { cookRef: WishCookRef }) {
       ? t('wish.sourceFriend', { name: authorName, dish: title })
       : t('wish.sourceFriendNoName');
   return (
-    <Link to={`/cook/${cookId}`} className="flex w-full items-center gap-3 rounded-card border border-solid border-line p-2 text-ink no-underline">
+    <Link data-press="fill" to={`/cook/${cookId}`} className="flex w-full items-center gap-3 rounded-card border border-solid border-line p-2 text-ink no-underline">
       <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-thumb bg-surface-2 text-ink-muted">
         {url ? <img src={url} alt="" {...seenImageAttrs(url)} onLoad={() => markImageSeen(url)} className="size-full object-cover" /> : <Icon name="pot" size={20} />}
       </span>

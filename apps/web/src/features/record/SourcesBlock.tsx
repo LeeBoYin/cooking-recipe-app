@@ -110,19 +110,19 @@ export function SourcesBlock({
             </div>
           </form>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className={ADD_ROW}>
+          <button type="button" data-press="fill" onClick={() => setAdding(true)} className={ADD_ROW}>
             <Icon name="plus" size={20} />
             {t('record.sources.add')}
           </button>
         )}
         {!wishId && onPickWish && (
-          <button type="button" onClick={() => setSheet('wish')} className={ADD_ROW}>
+          <button type="button" data-press="fill" onClick={() => setSheet('wish')} className={ADD_ROW}>
             <Icon name="plus" size={20} />
             {t('record.sources.addWish')}
           </button>
         )}
         {!continueCookId && onPickContinue && (
-          <button type="button" onClick={() => setSheet('friend')} className={ADD_ROW}>
+          <button type="button" data-press="fill" onClick={() => setSheet('friend')} className={ADD_ROW}>
             <Icon name="plus" size={20} />
             {t('record.sources.addContinue')}
           </button>

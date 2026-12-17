@@ -48,7 +48,7 @@ export function DishCard({
   }
 
   return (
-    <button type="button" aria-label={t('record.dish.open')} onClick={onOpen} className={`${box} flex w-full items-center gap-3 p-3 text-left font-[inherit]`}>
+    <button type="button" data-press="fill" aria-label={t('record.dish.open')} onClick={onOpen} className={`${box} flex w-full items-center gap-3 p-3 text-left font-[inherit]`}>
       {thumb}
       <span className="min-w-0 flex-1">
         <span className="block text-list text-ink">{t('record.dish.joined', { name })}</span>
