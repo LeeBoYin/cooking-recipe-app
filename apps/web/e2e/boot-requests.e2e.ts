@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, onPhone, tab } from './ui.ts';
 
 // 打開動態時，這幾個讀取各只發一次（CORS 的 OPTIONS 預檢不算）
 const READS = [
@@ -55,6 +55,8 @@ test('打開動態：帳號設定、好友、紅點、邀請卡片各只讀一�
   };
 
   await test.step('第一次登入', () => open(() => loginToApp(page, a)));
+  // 有上次的設定在手機上，也照樣重讀一次
+  await expect.poll(() => onPhone(page)).toContain('onboarding_completed_at');
   await test.step('冷啟動', () =>
     open(async () => {
       // 讓邀請卡片比動態先回來（正式站常見的順序）：設定回來、動態掛上時，卡片已經讀好了

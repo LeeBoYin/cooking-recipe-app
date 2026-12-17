@@ -11,6 +11,8 @@ export interface CardsDecision {
   recapAt: number;
   // 邀請朋友卡片的資料已經回來
   inviteIn: boolean;
+  // 畫出來的是上次的動態（打開 App 先畫上次的）：卡片幾乎一定趕不上
+  fromLast: boolean;
 }
 
 export interface CardsInput {
@@ -19,12 +21,13 @@ export interface CardsInput {
   recapIn: boolean;
   recapAt: number;
   inviteIn: boolean;
+  fromLast: boolean;
 }
 
 // 還沒畫出動態：沒有決定（null）；畫出的那一刻決定一次，之後沿用。動態又回到骨架時（例如「有新的分享」整份重讀）重新決定
 export function decideCards(input: CardsInput, prev: CardsDecision | null): CardsDecision | null {
   if (!input.feedReady) return null;
-  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, inviteIn: input.inviteIn };
+  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, inviteIn: input.inviteIn, fromLast: input.fromLast };
 }
 
 // 近況卡片：畫出動態那一刻資料已經在、而且還是那一份（重抓之後看過的就沒有了）才畫
@@ -41,4 +44,9 @@ export function inviteCardShown(decision: CardsDecision | null, liveShow: boolea
 // 而且這一份還沒記過。沒趕上的不記：資料庫的看到哪裡不動，下次打開還在
 export function shouldMarkRecapSeen(decision: CardsDecision | null, markedAt: number | undefined): boolean {
   return !!decision && decision.recapIn && markedAt !== decision.recapAt;
+}
+
+// 先畫了上次的動態，近況的結果之後才回來：卡片不插進去，有卡片時用「有新的分享」提示，點了重新畫出動態才放
+export function recapLate(decision: CardsDecision | null, recapIn: boolean): boolean {
+  return !!decision && decision.fromLast && !decision.recapIn && recapIn;
 }

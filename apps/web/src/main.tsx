@@ -5,6 +5,7 @@ import { App } from './App.tsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
 import { installGlobalErrorReporting } from './data/errors.ts';
 import { ToastProvider } from './features/shell/Toast.tsx';
+import { startLastScreen } from './features/shell/lastScreen.ts';
 import { flushBootReport, installLoadRecovery } from './pwa/bootDiagnostics.ts';
 import { captureInstallPrompt } from './pwa/install.ts';
 import { installNoZoom } from './ui/noZoom.ts';
@@ -27,6 +28,8 @@ const queryClient = new QueryClient({
   // 下拉重新整理與各處的 invalidate 不受影響；要每次都讀新的，在該查詢自己設 staleTime: 0
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 30_000 } },
 });
+
+startLastScreen(queryClient);
 
 createRoot(root).render(
   <StrictMode>

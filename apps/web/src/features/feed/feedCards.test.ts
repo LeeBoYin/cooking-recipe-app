@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { decideCards, inviteCardShown, recapCardShown, shouldMarkRecapSeen, type CardsInput } from './feedCards.ts';
+import { decideCards, inviteCardShown, recapCardShown, recapLate, shouldMarkRecapSeen, type CardsInput } from './feedCards.ts';
 
 const input = (over: Partial<CardsInput> = {}): CardsInput => ({
   feedReady: true,
   recapIn: true,
   recapAt: 100,
   inviteIn: true,
+  fromLast: false,
   ...over,
 });
 
@@ -15,15 +16,15 @@ describe('decideCards', () => {
   });
 
   it('畫出動態那一刻，已經回來的放、沒回來的不放', () => {
-    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, inviteIn: true });
-    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, inviteIn: false });
+    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, inviteIn: true, fromLast: false });
+    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, inviteIn: false, fromLast: false });
   });
 
   it('決定一次就沿用：之後才回來的不補放', () => {
     const first = decideCards(input({ recapIn: false, inviteIn: false }), null);
     const later = decideCards(input({ recapIn: true, recapAt: 200, inviteIn: true }), first);
     expect(later).toBe(first);
-    expect(later).toEqual({ recapIn: false, recapAt: 100, inviteIn: false });
+    expect(later).toEqual({ recapIn: false, recapAt: 100, inviteIn: false, fromLast: false });
   });
 
   it('動態回到骨架就清掉，重新畫出來時重新決定', () => {
@@ -76,5 +77,18 @@ describe('shouldMarkRecapSeen', () => {
   });
   it('動態還沒畫出來不記', () => {
     expect(shouldMarkRecapSeen(null, undefined)).toBe(false);
+  });
+});
+
+describe('recapLate', () => {
+  const last = decideCards(input({ recapIn: false, fromLast: true }), null);
+  it('先畫了上次的動態，近況之後才回來：算晚到', () => {
+    expect(recapLate(last, false)).toBe(false);
+    expect(recapLate(last, true)).toBe(true);
+  });
+  it('趕上的、平常的動態沒趕上的都不算（照舊等下次打開）', () => {
+    expect(recapLate(decideCards(input({ fromLast: true }), null), true)).toBe(false);
+    expect(recapLate(decideCards(input({ recapIn: false }), null), true)).toBe(false);
+    expect(recapLate(null, true)).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { queryKeys } from '../../data/hooks.ts';
 import { completeGoogleSignupIfNeeded, type GoogleCompleteResult } from '../../data/invite.ts';
 import { t } from '../../i18n/index.ts';
 import { AppLoadingScreen } from '../../ui/Skeleton.tsx';
+import { clearLastScreen } from '../shell/lastScreen.ts';
 import { AuthLayout, primaryButton, secondaryButton } from './AuthLayout.tsx';
 
 // 這台手機確認過的帳號（以使用者 ID 為鍵）；只記「確認過」，不含任何個人內容
@@ -56,7 +57,10 @@ export function GoogleGate({ userId, children }: { userId: string; children: Rea
     };
     void completeGoogleSignupIfNeeded(hasAccount).then((r) => {
       if (r === 'ready') setConfirmed(userId, true);
-      else if (r === 'no_invite') setConfirmed(userId, false);
+      else if (r === 'no_invite') {
+        setConfirmed(userId, false);
+        clearLastScreen();
+      }
       if (live) setResult(r);
     });
     return () => {

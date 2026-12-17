@@ -18,8 +18,13 @@ export async function signIn(email: string, password: string): Promise<SignInErr
   }
 }
 
+// 離開帳號時要清手機上的暫存（features/shell/lastScreen.ts 掛上）。leftAccount：登入狀態真的沒了或換了人
+let onLeave: (leftAccount: boolean) => void = () => undefined;
+export const setLeaveHandler = (handler: typeof onLeave) => void (onLeave = handler);
+
 export async function signOut(): Promise<void> {
   clearPhotoUrlCache();
+  onLeave(false);
   await supabase().auth.signOut();
 }
 
@@ -34,8 +39,10 @@ export function useSession(): Session | null | undefined {
   useEffect(() => {
     const auth = supabase().auth;
     const update = (next: Session | null) => {
+      const leftAccount = !!lastSession && lastSession.user.id !== next?.user.id;
       lastSession = next;
-    if (next === null) clearPhotoUrlCache();
+      if (next === null) clearPhotoUrlCache();
+      if (next === null || leftAccount) onLeave(leftAccount);
       setSession(next);
     };
     void auth.getSession().then(({ data }) => update(data.session));
