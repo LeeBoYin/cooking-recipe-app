@@ -17,15 +17,13 @@ async function openLongFeed(page: Page) {
 }
 
 async function scrollTo(page: Page, y: number) {
-  // 往下捲會收起分頁列：往上捲一點讓它出現。兩次捲動要隔開畫格，不然會被當成只往下捲
-  await page.evaluate(async (top) => {
-    const nextFrame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    window.scrollTo(0, top);
-    await nextFrame();
-    window.scrollBy(0, -40);
-    await nextFrame();
-  }, y);
-  await expect(page.getByRole('navigation')).not.toHaveAttribute('inert');
+  const nav = page.getByRole('navigation');
+  // 往下捲會收起分頁列：等它真的收起（App 已經看過這個位置），再往上捲一點讓它出現。
+  // 只等畫格不夠：裝了假時鐘時，App 可能還沒處理第一次捲動，兩次就被當成只往下捲
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await expect(nav).toHaveAttribute('inert');
+  await page.evaluate(() => window.scrollBy(0, -40));
+  await expect(nav).not.toHaveAttribute('inert');
   return scrollY(page);
 }
 
