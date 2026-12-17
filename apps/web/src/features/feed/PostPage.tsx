@@ -53,7 +53,8 @@ export function PostPage() {
       <section className="pb-8">
         <TopBar srTitle={t('post.title')} />
         {onlyMeTag}
-        <FeedCard item={post.data} urls={undefined} inPage />
+        {/* key：從一則直接換到另一則（點推播）時整張重來，打到一半的留言不會帶過去 */}
+        <FeedCard key={id} item={post.data} urls={undefined} inPage />
       </section>
     );
   }

@@ -5,6 +5,7 @@ import { useSession } from '../../data/auth.ts';
 import { FEEDBACK_MESSAGE_MAX, FEEDBACK_SHOTS_MAX, FeedbackRateLimited, submitFeedback, type FeedbackKind } from '../../data/feedback.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -35,6 +36,7 @@ export function FeedbackPage() {
   // 直接用網址進來（沒有上一頁）就回設定
   const back = () => void ((window.history.state as { idx?: number } | null)?.idx ? navigate(-1) : navigate('/settings', { replace: true }));
   const dirty = message.trim() !== '' || shots.shots.length > 0;
+  useUnsavedEdits(dirty);
   const allReady = shots.statuses.every((s) => s === 'ready');
   const remaining = FEEDBACK_MESSAGE_MAX - message.length;
 

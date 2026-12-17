@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import {
   CookError,
   deleteCook,
@@ -18,6 +18,7 @@ import { getPhotoHint, hintToPhotos, photoFrameRatio, photoRatio } from '../../d
 import { track } from '../../data/track.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -76,6 +77,9 @@ export function OwnCookPage() {
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
+  // 已經在這一頁、又從推播打開：離開編輯，看得到留言
+  const { key: locationKey } = useLocation();
+  useEffect(() => setEditing(false), [locationKey]);
   const shareCook = useShareCook(cook);
 
   const invalidate = () => {
@@ -390,6 +394,7 @@ function EditView({
     (loadedSources &&
       (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join() ||
         JSON.stringify(usesInput(uses)) !== JSON.stringify(usesInput(initialUses))));
+  useUnsavedEdits(dirty);
   const tryClose = () => (dirty && !busy ? setLeave(true) : onClose());
 
   const save = async () => {

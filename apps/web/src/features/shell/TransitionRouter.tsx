@@ -141,7 +141,8 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
         marked,
         systemBackAnimates: systemBackAnimates(navigator.userAgent, isStandalone()),
       });
-      if (!direction || typeof document.startViewTransition !== 'function') {
+      // 畫面還在背景（點推播叫到前面的途中）時瀏覽器不播，直接換
+      if (!direction || typeof document.startViewTransition !== 'function' || document.visibilityState === 'hidden') {
         apply();
         return;
       }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity, useSetAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
@@ -23,10 +24,11 @@ export function MePage() {
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const input = useRef<HTMLInputElement>(null);
   const compact = useCompactAfterHide();
   const [picked, setPicked] = useState<File | null>(null);
+  useUnsavedEdits(picked !== null);
   const [installOpen, setInstallOpen] = useState(false);
   // 還沒從主畫面打開、而且這個瀏覽器能教或能裝，才顯示入口
   const [canInstall] = useState(() => installMode() !== null);
@@ -40,7 +42,8 @@ export function MePage() {
   const ready = Boolean(identity.data);
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [ready, hash]);
+    // key：已經在這一頁、又點了好友的推播時，再捲一次
+  }, [ready, hash, key]);
 
   if (identity.isError) {
     return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;

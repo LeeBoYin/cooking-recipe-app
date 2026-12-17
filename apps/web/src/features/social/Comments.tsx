@@ -16,6 +16,7 @@ import {
 } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -209,12 +210,14 @@ function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; 
 // 留言與回覆（02 J）：回覆只有一層。留言的人可以刪自己的，動態的作者可以刪底下任何人的。
 // 輸入用共用的多行輸入框（可以列點與貼連結），顯示照內文格式。
 // 留言輸入列的狀態：列表的「回覆」要設定回覆對象，所以和列表分開放，由外面（頁面或抽屜）持有
-function useComposer(postId: string, postKind: PostKind) {
+// survivesSamePage：頁面上的輸入列，同一頁又從推播打開時還在；面板裡的會跟著面板關掉
+function useComposer(postId: string, postKind: PostKind, { survivesSamePage }: { survivesSamePage: boolean }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const me = useSession()?.user.id ?? null;
   const max = useTextLimit('comment');
   const [text, setText] = useState('');
+  useUnsavedEdits(text.trim() !== '', { survivesSamePage });
   const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
   const replyName = useQuery({
     queryKey: ['identity-name', replyTo?.userId ?? null],
@@ -322,7 +325,7 @@ function CommentComposer({ c, focusOnMount = false }: { c: Composer; focusOnMoun
 
 // 頁面上：留言列表，輸入列在列表裡（最後面，或回覆的那則留言下面）
 export function CommentsSection({ postId, postKind, postAuthorId }: { postId: string; postKind: PostKind; postAuthorId: string }) {
-  const c = useComposer(postId, postKind);
+  const c = useComposer(postId, postKind, { survivesSamePage: true });
   return <CommentsList postId={postId} postKind={postKind} postAuthorId={postAuthorId} composer={c} />;
 }
 
@@ -462,7 +465,7 @@ function DeleteCommentDialog({ row, byAuthor, onDone, onClose }: { row: CommentR
 
 // 動態卡片上的留言：開一個底部面板，裡面是完整的留言與輸入框
 export function CommentsSheet({ postId, postKind, postAuthorId, onClose }: { postId: string; postKind: PostKind; postAuthorId: string; onClose: () => void }) {
-  const c = useComposer(postId, postKind);
+  const c = useComposer(postId, postKind, { survivesSamePage: false });
   return (
     <Sheet label={t('social.commentsTitle')} onClose={onClose} size="tall">
       <div className="flex flex-col gap-3">

@@ -116,6 +116,16 @@ export function addComment(user: User, postId: string, text: string) {
   sql(`insert into public.comments (id, post_id, user_id, text) values (${q(newId())}, ${q(postId)}, ${q(user.id)}, ${q(text)});`);
 }
 
+/** from 在 to 的動態留言（走和 App 一樣的函式，才會有通知），回傳 to 收到的通知 id */
+export function commentAndNotify(from: User, to: User, postId: string, text: string): string {
+  asUser(from, `select public.add_comment(${q(newId())}::uuid, ${q(postId)}::uuid, ${q(text)}) is not null;`);
+  return sql(`select id from public.notifications where user_id = ${q(to.id)} and post_id = ${q(postId)} and type = 'comment';`);
+}
+
+export function isNotificationRead(id: string): boolean {
+  return sql(`select read_at is not null from public.notifications where id = ${q(id)};`) === 't';
+}
+
 /** user 在一則動態按一個反應 */
 export function addReaction(user: User, postId: string, kind: string) {
   sql(`insert into public.reactions (user_id, post_id, kind) values (${q(user.id)}, ${q(postId)}, ${q(kind)});`);

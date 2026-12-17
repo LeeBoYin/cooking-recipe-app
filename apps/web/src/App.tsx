@@ -48,6 +48,7 @@ import { markNow } from './perf/marks.ts';
 import { PhotoSync } from './photos/PhotoSync.tsx';
 import { OfflineBanner } from './pwa/OfflineBanner.tsx';
 import { PushHost } from './pwa/PushHost.tsx';
+import { PushOpenHost } from './pwa/PushOpenHost.tsx';
 import { UpdatePrompt } from './pwa/UpdatePrompt.tsx';
 
 // 管理後台與 Landing Page：獨立的區塊，已登入使用者不會下載或預快取 Landing Page
@@ -158,6 +159,7 @@ export function App() {
           <BootPrefetch userId={session.user.id} />
           <PhotoSync />
           <PushHost />
+          <PushOpenHost />
           <ScreenTracker />
           <Routes>
             {signedInRoutes}

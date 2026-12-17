@@ -13,6 +13,7 @@ import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { listWishes, loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -375,6 +376,7 @@ function WishTextSheet({ wishId, initial, onClose }: { wishId: string; initial: 
   const refresh = useWishFeedRefresh();
   const max = useTextLimit('wish_share_text');
   const [text, setText] = useState(initial);
+  useUnsavedEdits(text !== initial);
   const save = useMutation({
     mutationFn: () => setWishShared(wishId, true, text.trim()),
     onSuccess: () => {
