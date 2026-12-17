@@ -23,7 +23,7 @@ const valid = { ok: true, code: '000000', expiresAt: '2099-01-01T00:00:00Z', inv
 test('打開邀請連結後改按右上角的登入，邀請還在', async ({ page }) => {
   await mockOpen(page, 200, valid);
   await page.goto(`/invite/${TOKEN}`);
-  await page.getByRole('link', { name: t('landing.header.signIn') }).click();
+  await page.getByRole('link', { name: t('landing.header.signIn'), exact: true }).click();
   await expect(page.getByRole('button', { name: t('signIn.google') })).toBeVisible();
   expect(await stored(page)).toBe(TOKEN);
 });
@@ -46,7 +46,7 @@ test.describe('在 App 內建的瀏覽器', () => {
     });
     await mockOpen(page, 200, valid);
     await page.goto(`/invite/${TOKEN}`);
-    await page.getByRole('link', { name: t('landing.header.signIn') }).click();
+    await page.getByRole('link', { name: t('landing.header.signIn'), exact: true }).click();
     // 介紹頁上也有同一顆按鈕，等換到登入頁再找
     await expect(page.getByText(t('signIn.tagline'))).toBeVisible();
     await page.getByRole('button', { name: t('signIn.copyLink') }).click();
