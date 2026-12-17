@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDrafts, listMyDishes } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Block, DishGridSkeleton, WallSkeleton } from '../../ui/Skeleton.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
@@ -26,11 +27,13 @@ export function MinePage() {
   // 有發佈的紀錄才有「拼一張」
   const dishes = useQuery({ queryKey: ['my-dishes'], queryFn: listMyDishes });
   // 照片牆的資料和草稿同時開始讀（照片牆要等草稿才掛上，不然讀取會排在草稿後面）
-  usePublishedCooks();
+  const cooks = usePublishedCooks();
   // 「拼一張」的程式先在背景下載，點下去時才不用等
   useEffect(preloadCardPages, []);
   // 草稿列讀到之前整頁先是骨架：讀到才出現的一列會把切換列和照片牆往下推。草稿列和照片牆一起畫；讀失敗就當沒有草稿
   const draftsPending = drafts.isPending;
+  const shown = view === 'cooks' ? cooks : dishes;
+  useScreenReady('mine', !draftsPending && !!shown.data, drafts.dataUpdatedAt, shown.dataUpdatedAt);
   return (
     <section className="flex flex-col gap-3.5">
       <TabHeader title={t('tab.mine')}>

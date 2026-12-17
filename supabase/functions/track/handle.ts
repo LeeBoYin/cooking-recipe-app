@@ -5,8 +5,10 @@ import { validateBatch, type TrackBatch } from '../../../packages/core/src/index
 export const MAX_BODY_BYTES = 64 * 1024;
 
 export interface TrackDeps {
-  // 寫進資料庫（public.track_events）。回傳寫進幾筆；失敗丟錯
-  write(batch: TrackBatch, dropped: number): Promise<void>;
+  // 產品事件寫進資料庫（public.track_events）；失敗丟錯
+  write(batch: Required<TrackBatch>, dropped: number): Promise<void>;
+  // 載入與操作速度寫進資料庫（public.track_perf）；失敗丟錯
+  writePerf(batch: Required<TrackBatch>): Promise<void>;
   now(): number;
 }
 
@@ -23,11 +25,11 @@ export async function handleTrack(deps: TrackDeps, rawBody: string): Promise<Tra
   }
   const result = validateBatch(parsed, deps.now());
   if (!result) return { status: 400, error: 'invalid_input' };
-  if (result.batch.events.length === 0 && result.dropped === 0) return { status: 204 };
-  try {
-    await deps.write(result.batch, result.dropped);
-  } catch {
-    return { status: 500, error: 'server_error' };
-  }
-  return { status: 204 };
+  const { batch, dropped } = result;
+  // 兩邊各寫各的：量測寫不進去不影響產品事件，也不讓整個請求變成失敗
+  const [events] = await Promise.allSettled([
+    batch.events.length > 0 || dropped > 0 ? deps.write(batch, dropped) : undefined,
+    batch.vitals.length > 0 ? deps.writePerf(batch) : undefined,
+  ]);
+  return events.status === 'rejected' ? { status: 500, error: 'server_error' } : { status: 204 };
 }

@@ -40,6 +40,7 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 
 export type AdminRequest =
   | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' }
+  | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
   | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
   | { action: 'resolve_feedback'; feedbackId: string; reply: string | null }
   | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
@@ -89,6 +90,15 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_gates':
     case 'list_ai_matched_dishes':
       return { ok: true, value: { action: b.action } };
+    case 'get_perf': {
+      const days = b.days === undefined ? 7 : b.days;
+      const platform = b.platform ?? null;
+      const installed = b.installed ?? null;
+      if (days !== 7 && days !== 30) return bad;
+      if (platform !== null && platform !== 'ios' && platform !== 'android' && platform !== 'desktop') return bad;
+      if (installed !== null && typeof installed !== 'boolean') return bad;
+      return { ok: true, value: { action: 'get_perf', days, platform, installed } };
+    }
     case 'list_feedback': {
       const status = b.status === undefined ? 'new' : b.status;
       const limit = b.limit === undefined ? 30 : int(b.limit, 1, 100);

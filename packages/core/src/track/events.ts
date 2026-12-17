@@ -4,6 +4,7 @@
 // 新增事件或屬性時，要同時更新 14 的事件清單，和資料庫的 `private.product_event_names()`（有測試比對）。
 
 import { REACTION_KINDS } from '../reactions/kinds.ts';
+import { cleanBuildId, validatePerfSamples, type PerfSample } from './perf.ts';
 
 // 畫面清單：`screen` 只能是這些代碼，由路由表對應（apps/web 的 trackScreen）
 export const TRACK_SCREENS = [
@@ -179,6 +180,9 @@ export interface TrackBatch {
   platform: TrackPlatform;
   installed: boolean;
   events: TrackWireEvent[];
+  // 載入與操作速度（perf.ts）。舊版 App 不帶
+  buildId?: string;
+  vitals?: PerfSample[];
 }
 
 export const TRACK_MAX_BATCH = 50;
@@ -235,8 +239,9 @@ export function validateEvent(raw: unknown, now: number): TrackWireEvent | null 
   return out;
 }
 
-// 整批：回傳通過的事件與被丟掉的數量（超過一批上限的也算丟掉）。整批的欄位不合格回傳 null
-export function validateBatch(raw: unknown, now: number): { batch: TrackBatch; dropped: number } | null {
+// 整批：回傳通過的事件與被丟掉的數量（超過一批上限的也算丟掉）。整批的欄位不合格回傳 null。
+// 量測（vitals、buildId）格式不對只丟掉量測，不算進 dropped，也不影響事件
+export function validateBatch(raw: unknown, now: number): { batch: Required<TrackBatch>; dropped: number } | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const body = raw as Record<string, unknown>;
   if (typeof body.appVersion !== 'string' || body.appVersion.length === 0 || body.appVersion.length > TRACK_MAX_APP_VERSION_LENGTH) return null;
@@ -250,5 +255,15 @@ export function validateBatch(raw: unknown, now: number): { batch: TrackBatch; d
     if (ev) events.push(ev);
     else dropped += 1;
   }
-  return { batch: { appVersion: body.appVersion, platform: body.platform as TrackPlatform, installed: body.installed, events }, dropped };
+  return {
+    batch: {
+      appVersion: body.appVersion,
+      platform: body.platform as TrackPlatform,
+      installed: body.installed,
+      events,
+      buildId: cleanBuildId(body.buildId),
+      vitals: validatePerfSamples(body.vitals),
+    },
+    dropped,
+  };
 }

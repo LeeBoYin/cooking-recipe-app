@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminFeedback } from '../../data/admin.ts';
+import '../../i18n/admin.ts';
 import { feedbackText } from './feedbackText.ts';
 
 const item: AdminFeedback = {

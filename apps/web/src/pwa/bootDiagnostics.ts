@@ -157,11 +157,25 @@ export function flushBootReport(): void {
   void reportError(kind, location, 'critical');
 }
 
+let quiet = 0;
+
+// 可有可無的程式檔（效能量測）：載入失敗就算了，不自動重新載入、不回報，回傳 undefined
+export async function importQuietly<T>(load: () => Promise<T>): Promise<T | undefined> {
+  quiet += 1;
+  try {
+    return await load();
+  } catch {
+    return undefined;
+  } finally {
+    quiet -= 1;
+  }
+}
+
 // 懶載入的程式檔載入失敗（新版部署後舊頁面找不到舊檔名）時自動復原。
 // 還有沒儲存的編輯時不自動重新載入（會不見），交給畫面自己的錯誤處理。
 export function installLoadRecovery(): void {
   const recover = (url?: string) => {
-    if (hasUnsavedEdits()) return;
+    if (quiet > 0 || hasUnsavedEdits()) return;
     recoverFromLoadFailure(url);
   };
   window.addEventListener('vite:preloadError', () => recover());

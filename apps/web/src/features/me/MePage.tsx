@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity, useSetAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode } from '../../pwa/install.ts';
@@ -18,6 +19,7 @@ import { AvatarCropper } from './AvatarCropper.tsx';
 // 「我」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、右上角設定入口、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
 export function MePage() {
   const identity = useMyIdentity();
+  useScreenReady('me', !!identity.data, identity.dataUpdatedAt);
   const avatar = useAvatar(identity.data?.user_id);
   const setAvatar = useSetAvatar();
   const navigate = useNavigate();

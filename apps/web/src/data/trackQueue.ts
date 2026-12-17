@@ -1,6 +1,6 @@
 // 產品事件的佇列、批次與 session（14 第三節）。不碰網路也不碰瀏覽器，送出的方式由呼叫端注入，方便測試。
 // 送不出去就丟掉，不重試、不暫存。
-import { TRACK_MAX_BATCH, type TrackEventName, type TrackProps, type TrackScreen, type TrackWireEvent } from '@zhusha/core';
+import { PERF_MAX_BATCH, TRACK_MAX_BATCH, type PerfSample, type TrackEventName, type TrackProps, type TrackScreen, type TrackWireEvent } from '@zhusha/core';
 
 export const SESSION_IDLE_MS = 30 * 60_000;
 // 記憶體裡最多留這麼多；送不出去的一直堆下去時，丟最舊的
@@ -10,13 +10,14 @@ export interface TrackerDeps {
   now(): number;
   newId(): string;
   // 送一批；丟錯或回傳 false 都當作失敗（直接丟掉這批）
-  send(events: TrackWireEvent[]): Promise<unknown>;
+  send(events: TrackWireEvent[], vitals: PerfSample[]): Promise<unknown>;
 }
 
 export type TrackArgs<N extends TrackEventName> = keyof TrackProps<N> extends never ? [props?: undefined] : [props: TrackProps<N>];
 
 export function createTracker(deps: TrackerDeps) {
   let queue: TrackWireEvent[] = [];
+  let vitals: PerfSample[] = [];
   let sessionId: string | null = null;
   let lastActivity = 0;
   let screen: TrackScreen | undefined;
@@ -44,6 +45,10 @@ export function createTracker(deps: TrackerDeps) {
     track<N extends TrackEventName>(name: N, ...args: TrackArgs<N>): void {
       push(name, args[0] as Record<string, string | number | boolean> | undefined, screen);
     },
+    // 載入與操作速度（src/perf/）：跟著下一批事件送。同一筆還沒送出又更新時只留最後的值；不算使用者的動作，不碰 session
+    vital(sample: PerfSample): void {
+      vitals = [...vitals.filter((v) => v.id !== sample.id), sample].slice(-QUEUE_LIMIT);
+    },
     // 換頁：記下目前的畫面，之後的事件都帶它
     setScreen(next: TrackScreen): void {
       // 同一個畫面 0.5 秒內重複換頁（例如開發模式的重複掛載）只記一次
@@ -56,14 +61,16 @@ export function createTracker(deps: TrackerDeps) {
     foreground(): void {
       if (touch()) push('app.open', undefined, screen);
     },
-    // 送出最多一批（50 個），剩下的留到下一批。同時只送一批
+    // 送出最多一批（事件與量測各 50 個），剩下的留到下一批。同時只送一批
     flush(): Promise<void> {
       sending = sending.then(async () => {
         const batch = queue.slice(0, TRACK_MAX_BATCH);
-        if (batch.length === 0) return;
+        const samples = vitals.slice(0, PERF_MAX_BATCH);
+        if (batch.length === 0 && samples.length === 0) return;
         queue = queue.slice(batch.length);
+        vitals = vitals.slice(samples.length);
         try {
-          await deps.send(batch);
+          await deps.send(batch, samples);
         } catch {
           // 丟掉，不重試
         }
@@ -73,6 +80,7 @@ export function createTracker(deps: TrackerDeps) {
     pending: () => queue.length,
     clear(): void {
       queue = [];
+      vitals = [];
     },
   };
 }

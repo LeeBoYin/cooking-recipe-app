@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useMySettings, useUpdateSettings } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
+import { markNow } from '../../perf/marks.ts';
 import { DoneStep } from './DoneStep.tsx';
 import { InstallStep } from './InstallStep.tsx';
 import { InviterCooksStep } from './InviterCooksStep.tsx';
@@ -42,6 +43,9 @@ function Steps({ completed }: { completed: string[] }) {
     },
     [done, update, navigate],
   );
+
+  // 這次開 App 先走引導：不算「開 App 到動態可用」
+  useEffect(() => markNow('void'), []);
 
   // 產品事件：每一步顯示時記一次開始
   useEffect(() => {
