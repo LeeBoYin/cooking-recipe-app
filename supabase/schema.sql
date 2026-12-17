@@ -8030,7 +8030,15 @@ begin
 
   select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth_secret)), '[]')
     into v_subs
-  from public.push_subscriptions s where s.user_id = n.user_id;
+  from public.push_subscriptions s
+  where s.user_id = n.user_id
+    -- 那次登入還在才送；沒記到是哪一次的（改版前的訂閱），帳號有任何登入就送
+    and exists (
+      select 1 from auth.sessions a
+      where a.user_id = s.user_id
+        and (s.session_id is null or a.id = s.session_id)
+        and (a.not_after is null or a.not_after > now())
+    );
   if jsonb_array_length(v_subs) = 0 then
     return null;
   end if;
@@ -9227,14 +9235,16 @@ CREATE FUNCTION public.subscribe_push(p_endpoint text, p_p256dh text, p_auth_sec
     AS $$
 declare
   v_user uuid := private.require_active_user();
+  v_session uuid := nullif(auth.jwt() ->> 'session_id', '')::uuid;
 begin
-  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret, platform)
-  values (v_user, p_endpoint, p_p256dh, p_auth_secret, p_platform)
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_secret, platform, session_id)
+  values (v_user, p_endpoint, p_p256dh, p_auth_secret, p_platform, v_session)
   on conflict (endpoint) do update set
     user_id = excluded.user_id,
     p256dh = excluded.p256dh,
     auth_secret = excluded.auth_secret,
     platform = excluded.platform,
+    session_id = excluded.session_id,
     failure_count = 0;
 
   delete from public.push_subscriptions s
@@ -10622,6 +10632,7 @@ CREATE TABLE public.push_subscriptions (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     last_success_at timestamp with time zone,
     failure_count integer DEFAULT 0 NOT NULL,
+    session_id uuid,
     CONSTRAINT push_subscriptions_auth_secret_check CHECK (((length(auth_secret) >= 10) AND (length(auth_secret) <= 100))),
     CONSTRAINT push_subscriptions_endpoint_check CHECK (((endpoint ~~ 'https://%'::text) AND (length(endpoint) <= 2000))),
     CONSTRAINT push_subscriptions_failure_count_check CHECK ((failure_count >= 0)),
