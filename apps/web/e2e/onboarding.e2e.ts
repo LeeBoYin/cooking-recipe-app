@@ -17,7 +17,9 @@ test('新朋友：看邀請者的紀錄、收進想做、走完引導', async ({
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: t('onboarding.inviter.next') }).click();
 
-  // 「加到主畫面」在這個瀏覽器用不到，直接到收尾
+  // 測試的瀏覽器是 Android、沒有系統的安裝提示：看到手動教學，可以先跳過
+  await expect(page.getByText(t('onboarding.install.android.2'))).toBeVisible();
+  await page.getByRole('button', { name: t('onboarding.install.later') }).click();
   await page.getByRole('button', { name: t('onboarding.done.start') }).click();
   await expect(tab(page, t('tab.feed'))).toBeVisible();
 

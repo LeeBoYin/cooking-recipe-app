@@ -2070,6 +2070,18 @@ CREATE FUNCTION private.keep_waiting(p_requester uuid, p_target uuid, p_expires_
 $$;
 
 --
+-- Name: last_friend_activity(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with time zone
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select max(n.updated_at) from public.notifications n
+  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert');
+$$;
+
+--
 -- Name: log_dead_background_job(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2523,7 +2535,68 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+$$;
+
+--
+-- Name: prompt_card_next(uuid, jsonb, jsonb, text, boolean); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_state jsonb := p_state;
+  v_card jsonb := p_state->p_kind;
+  v_count integer := coalesce((p_state->p_kind->>'appearances')::integer, 0);
+  v_shown timestamptz := (p_state->p_kind->>'shownAt')::timestamptz;
+  v_closed timestamptz := (p_state->p_kind->>'closedAt')::timestamptz;
+  v_opens integer := coalesce((p_state->>'opens')::integer, 0);
+  v_opened timestamptz := (p_state->>'openedAt')::timestamptz;
+  v_expired boolean := false;
+  v_show boolean;
+begin
+  -- 「打開過至少 3 次」：相隔 30 分鐘以上算另一次；數到 3 就不再寫
+  if p_kind = 'install' and v_opens < 3 and (v_opened is null or v_opened <= now() - interval '30 minutes') then
+    v_opens := v_opens + 1;
+    v_state := v_state || jsonb_build_object('opens', v_opens, 'openedAt', now());
+  end if;
+
+  -- 出現滿 7 天沒按就自己收起，收起的時間是第 7 天
+  if v_shown is not null and v_shown <= now() - interval '7 days' then
+    v_closed := v_shown + interval '7 days';
+    v_shown := null;
+    v_expired := true;
+  end if;
+
+  -- 這支手機問過推播、帳號裡卻沒有紀錄（這個功能上線前按過「先不要」）：當成剛剛收起
+  if p_kind = 'push' and p_asked and v_card is null then
+    v_count := 1;
+    v_closed := now();
+  end if;
+
+  v_show := v_shown is not null;
+  if not v_show
+     -- 邀請朋友卡片正在的時候不開始新的一次（同一次只放一張，免得還沒看到就開始算 7 天）
+     and not coalesce((p_invite->>'shownAt')::timestamptz > now() - interval '7 days', false)
+     -- 只在朋友剛回應你的時候提
+     and coalesce(private.last_friend_activity(p_user) >= now() - interval '3 days', false) then
+    if v_count = 0 then
+      v_show := p_kind = 'push' or (v_opens >= 3 and exists (
+        select 1 from public.user_profiles u where u.user_id = p_user and u.created_at <= now() - interval '3 days'));
+    elsif v_count = 1 then
+      v_show := v_closed <= now() - interval '30 days';
+    end if;
+  end if;
+
+  if v_count > 0 or v_card is not null then
+    v_state := v_state || jsonb_build_object(p_kind, jsonb_strip_nulls(jsonb_build_object(
+      'appearances', v_count, 'shownAt', v_shown, 'closedAt', v_closed)));
+  end if;
+
+  return jsonb_build_object('state', v_state, 'show', v_show, 'expired', v_expired);
+end;
 $$;
 
 --
@@ -5246,6 +5319,42 @@ end;
 $$;
 
 --
+-- Name: close_prompt_card(text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.close_prompt_card(p_kind text, p_done boolean DEFAULT false) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+  v_card jsonb;
+  v_count integer;
+begin
+  if p_kind is null or p_kind not in ('install', 'push') then
+    raise exception 'invalid_kind';
+  end if;
+  select s.prompt_cards->p_kind into v_card from public.user_settings s where s.user_id = v_uid for update;
+  if not found then
+    return;
+  end if;
+  v_count := coalesce((v_card->>'appearances')::integer, 0);
+  if p_done then
+    v_count := 2;
+  elsif coalesce(v_card ? 'shownAt', false) then
+    null;
+  elsif v_count = 0 then
+    v_count := 1;
+  else
+    return;
+  end if;
+  update public.user_settings s
+     set prompt_cards = s.prompt_cards || jsonb_build_object(p_kind, jsonb_build_object('appearances', v_count, 'closedAt', now()))
+   where s.user_id = v_uid;
+end;
+$$;
+
+--
 -- Name: comment_hearts(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -7720,6 +7829,39 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
 $$;
 
 --
+-- Name: prompt_card(text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.prompt_card(p_kind text, p_asked boolean DEFAULT false) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+  v_state jsonb;
+  v_invite jsonb;
+  v_next jsonb;
+begin
+  if p_kind is null or p_kind not in ('install', 'push') then
+    raise exception 'invalid_kind';
+  end if;
+  -- 先不鎖：大多數時候狀態不會變（同 invite_card，2-79）
+  select s.prompt_cards, s.invite_card into v_state, v_invite from public.user_settings s where s.user_id = v_uid;
+  if not found then
+    return jsonb_build_object('show', false, 'expired', false);
+  end if;
+  v_next := private.prompt_card_next(v_uid, v_state, v_invite, p_kind, p_asked);
+  if v_next->'state' is distinct from v_state then
+    select s.prompt_cards, s.invite_card into v_state, v_invite from public.user_settings s where s.user_id = v_uid for update;
+    v_next := private.prompt_card_next(v_uid, v_state, v_invite, p_kind, p_asked);
+    update public.user_settings s set prompt_cards = v_next->'state'
+     where s.user_id = v_uid and s.prompt_cards is distinct from v_next->'state';
+  end if;
+  return v_next - 'state';
+end;
+$$;
+
+--
 -- Name: publish_cook(uuid, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -8960,6 +9102,37 @@ begin
   ) mp on true
   where p_limit is null or d.rn <= p_limit
   order by d.rank, d.latest desc, d.gkey;
+end;
+$$;
+
+--
+-- Name: show_prompt_card(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.show_prompt_card(p_kind text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+  v_card jsonb;
+  v_count integer;
+begin
+  if p_kind is null or p_kind not in ('install', 'push') then
+    raise exception 'invalid_kind';
+  end if;
+  select s.prompt_cards->p_kind into v_card from public.user_settings s where s.user_id = v_uid for update;
+  if not found or coalesce(v_card ? 'shownAt', false) then
+    return false;
+  end if;
+  v_count := coalesce((v_card->>'appearances')::integer, 0);
+  if v_count >= 2 then
+    return false;
+  end if;
+  update public.user_settings s
+     set prompt_cards = s.prompt_cards || jsonb_build_object(p_kind, jsonb_build_object('appearances', v_count + 1, 'shownAt', now()))
+   where s.user_id = v_uid;
+  return true;
 end;
 $$;
 
@@ -10552,6 +10725,7 @@ CREATE TABLE public.user_settings (
     show_suggestions boolean DEFAULT true NOT NULL,
     invite_card jsonb DEFAULT '{"appearances": 0, "schemaVersion": 1}'::jsonb NOT NULL,
     feed_recap_seen_at timestamp with time zone,
+    prompt_cards jsonb DEFAULT '{"schemaVersion": 1}'::jsonb NOT NULL,
     CONSTRAINT user_settings_default_visibility_check CHECK ((default_visibility = ANY (ARRAY['friends'::text, 'private'::text]))),
     CONSTRAINT user_settings_feed_order_check CHECK ((feed_order = ANY (ARRAY['related'::text, 'time'::text]))),
     CONSTRAINT user_settings_invite_card_check CHECK (extensions.jsonb_matches_schema('{
@@ -10583,7 +10757,31 @@ CREATE TABLE public.user_settings (
         "adopted_your_cook": { "type": "boolean" },
         "look_invite": { "type": "boolean" }
       }
-    }'::json, notify))
+    }'::json, notify)),
+    CONSTRAINT user_settings_prompt_cards_check CHECK (extensions.jsonb_matches_schema('{
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schemaVersion"],
+        "properties": {
+          "schemaVersion": {"const": 1},
+          "opens": {"type": "integer", "minimum": 0, "maximum": 3},
+          "openedAt": {"type": "string"},
+          "install": {"$ref": "#/$defs/card"},
+          "push": {"$ref": "#/$defs/card"}
+        },
+        "$defs": {
+          "card": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["appearances"],
+            "properties": {
+              "appearances": {"type": "integer", "minimum": 0, "maximum": 2},
+              "shownAt": {"type": "string"},
+              "closedAt": {"type": "string"}
+            }
+          }
+        }
+      }'::json, prompt_cards))
 );
 
 --
@@ -13176,6 +13374,12 @@ GRANT ALL ON FUNCTION private.is_uuid_v7(id uuid) TO service_role;
 REVOKE ALL ON FUNCTION private.keep_waiting(p_requester uuid, p_target uuid, p_expires_at timestamp with time zone) FROM PUBLIC;
 
 --
+-- Name: FUNCTION last_friend_activity(p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.last_friend_activity(p_user uuid) FROM PUBLIC;
+
+--
 -- Name: FUNCTION log_dead_background_job(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -13264,6 +13468,12 @@ REVOKE ALL ON FUNCTION private.notify_wish_shared() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.perf_rating(p_metric text, p_value double precision) FROM PUBLIC;
+
+--
+-- Name: FUNCTION prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean) FROM PUBLIC;
 
 --
 -- Name: FUNCTION purge_background_jobs(); Type: ACL; Schema: private; Owner: -
@@ -13832,6 +14042,13 @@ GRANT ALL ON FUNCTION public.close_invite_card() TO service_role;
 GRANT ALL ON FUNCTION public.close_invite_card() TO authenticated;
 
 --
+-- Name: FUNCTION close_prompt_card(p_kind text, p_done boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.close_prompt_card(p_kind text, p_done boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.close_prompt_card(p_kind text, p_done boolean) TO authenticated;
+
+--
 -- Name: FUNCTION comment_hearts(p_post_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -14279,6 +14496,13 @@ REVOKE ALL ON FUNCTION public.post_social(p_post_ids uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.post_social(p_post_ids uuid[]) TO authenticated;
 
 --
+-- Name: FUNCTION prompt_card(p_kind text, p_asked boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) TO authenticated;
+
+--
 -- Name: FUNCTION publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone); Type: ACL; Schema: public; Owner: -
 --
 
@@ -14466,6 +14690,13 @@ GRANT ALL ON FUNCTION public.setup_new_user(p_user_id uuid, p_display_name text,
 
 REVOKE ALL ON FUNCTION public.shared_dishes(p_user_id uuid, p_kind text, p_limit integer, p_before jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.shared_dishes(p_user_id uuid, p_kind text, p_limit integer, p_before jsonb) TO authenticated;
+
+--
+-- Name: FUNCTION show_prompt_card(p_kind text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.show_prompt_card(p_kind text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.show_prompt_card(p_kind text) TO authenticated;
 
 --
 -- Name: FUNCTION star_cook(p_version uuid, p_cook uuid); Type: ACL; Schema: public; Owner: -

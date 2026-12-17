@@ -821,14 +821,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"prompt_cards": NonNullable<Json>,"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1128,6 +1128,9 @@ isOneToOne: false
 "close_invite_card":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"close_prompt_card":
+{ Args: { "p_done"?: boolean,"p_kind": string }; Returns: undefined
+                           },
 "comment_hearts":
 { Args: { "p_post_id": string }; Returns: {
               "comment_id": string,"count": number,"mine": boolean
@@ -1421,6 +1424,9 @@ isOneToOne: false
               "comment_count": number,"latest_comment": Json,"post_id": string,"preview_comments": Json,"reactions": Json,"reactor_count": number
             }[]
                            },
+"prompt_card":
+{ Args: { "p_asked"?: boolean,"p_kind": string }; Returns: Json
+                           },
 "publish_cook":
 { Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: Json
                            },
@@ -1630,6 +1636,9 @@ isOneToOne: false
 { Args: { "p_before"?: Json,"p_kind"?: string,"p_limit"?: number,"p_user_id": string }; Returns: {
               "dish_key": string,"dish_name": string,"kind": string,"latest_at": string,"my_ancestor": Json,"my_at": string,"my_cook_id": string,"my_excerpt": string,"my_marked_only": boolean,"my_note": string,"my_source_cook_id": string,"my_thumb_path": string,"my_thumb_url": string,"my_wish_id": string,"their_ancestor": Json,"their_at": string,"their_cook_id": string,"their_excerpt": string,"their_marked_only": boolean,"their_share_text": string,"their_source_cook_id": string,"their_thumb_path": string,"their_thumb_url": string,"their_wish_id": string
             }[]
+                           },
+"show_prompt_card":
+{ Args: { "p_kind": string }; Returns: boolean
                            },
 "star_cook":
 { Args: { "p_cook"?: string,"p_version": string }; Returns: {

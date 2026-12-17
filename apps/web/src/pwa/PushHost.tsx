@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useMySettings, useUpdateSettings } from '../data/hooks.ts';
+import { closePromptCard } from '../data/promptCard.ts';
 import { track } from '../data/track.ts';
 import { t } from '../i18n/index.ts';
+import { NotifyKinds, type NotifyMap } from '../features/notifications/NotifyKinds.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { InstallGuide } from './InstallGuide.tsx';
 import { installMode, promptInstall } from './install.ts';
@@ -17,11 +20,17 @@ export function PushHost() {
 }
 
 // 12 第三節：先說明、再問系統。按「好」才叫系統的權限視窗；「先不要」不會用掉系統的詢問。
+// 要通知哪些事直接在面板上勾，等系統的權限結果回來才存。
 // 還沒加到主畫面的 iPhone：改成引導先加到主畫面。
 function PushAskSheet({ reason }: { reason: PushAskReason }) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const settings = useMySettings();
+  const update = useUpdateSettings();
+  // 面板上改過的分類（按「好」之前不存）
+  const [picked, setPicked] = useState<NotifyMap | null>(null);
+  const notify = picked ?? (settings.data?.notify as NotifyMap | undefined);
 
   useEffect(() => {
     void getPushState().then((s) => {
@@ -39,8 +48,13 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
     setBusy(true);
     setFailed(false);
     try {
-      await enablePush();
+      const result = await enablePush();
       track('push.ask', { reason, answer: 'accepted' });
+      if (picked) {
+        update.mutate({ notify: picked });
+        track('settings.changed', { key: 'notify' });
+      }
+      if (result === 'on') closePromptCard('push', true).catch(() => {});
       requestClose();
     } catch {
       setFailed(true);
@@ -51,6 +65,8 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
 
   const decline = (requestClose: () => void) => {
     track('push.ask', { reason, answer: 'declined' });
+    // 算提過一次：30 天後朋友又回應時，動態的通知小卡才再問一次
+    closePromptCard('push').catch(() => {});
     requestClose();
   };
 
@@ -65,6 +81,11 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
           ) : (
             <>
               <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('push.ask.what')}</p>
+              {notify && (
+                <div className="-my-2 flex max-h-[40vh] flex-col overflow-y-auto">
+                  <NotifyKinds notify={notify} onChange={setPicked} />
+                </div>
+              )}
               <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('push.ask.later')}</p>
             </>
           )}

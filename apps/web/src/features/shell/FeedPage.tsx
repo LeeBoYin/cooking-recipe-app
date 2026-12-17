@@ -9,6 +9,7 @@ import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard } from '../feed/InviteCard.tsx';
+import { PromptCard } from '../feed/PromptCard.tsx';
 import { RecapCard } from '../feed/RecapCard.tsx';
 import { isStaleFeed } from '../feed/lastFeed.ts';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
@@ -61,9 +62,11 @@ export function FeedPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rereadFailed]);
   const recap = cards.recap;
-  const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} /> : null;
+  const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} />
+    : cards.prompt ? <PromptCard kind={cards.prompt} />
+    : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
-  const showAddFriend = !friends.isPending && !hasFriends && !card;
+  const showAddFriend = !friends.isPending && !hasFriends && !cards.invite;
   const finished = !!feed.data && !stale && items.length > 0 && !feed.hasNextPage && hasFriends;
   useTrackEndReached(finished);
 

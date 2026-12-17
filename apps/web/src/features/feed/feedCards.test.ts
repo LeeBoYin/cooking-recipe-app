@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { decideCards, inviteCardShown, recapCardShown, recapLate, shouldMarkRecapSeen, type CardsInput } from './feedCards.ts';
+import { decideCards, inviteCardShown, pickCard, recapCardShown, recapLate, shouldMarkRecapSeen, type CardsInput } from './feedCards.ts';
 
 const input = (over: Partial<CardsInput> = {}): CardsInput => ({
   feedReady: true,
   recapIn: true,
   recapAt: 100,
   inviteIn: true,
+  promptIn: true,
   fromLast: false,
   ...over,
 });
@@ -16,15 +17,15 @@ describe('decideCards', () => {
   });
 
   it('畫出動態那一刻，已經回來的放、沒回來的不放', () => {
-    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, inviteIn: true, fromLast: false });
-    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, inviteIn: false, fromLast: false });
+    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, inviteIn: true, promptIn: true, fromLast: false });
+    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, inviteIn: false, promptIn: true, fromLast: false });
   });
 
   it('決定一次就沿用：之後才回來的不補放', () => {
     const first = decideCards(input({ recapIn: false, inviteIn: false }), null);
     const later = decideCards(input({ recapIn: true, recapAt: 200, inviteIn: true }), first);
     expect(later).toBe(first);
-    expect(later).toEqual({ recapIn: false, recapAt: 100, inviteIn: false, fromLast: false });
+    expect(later).toEqual({ recapIn: false, recapAt: 100, inviteIn: false, promptIn: true, fromLast: false });
   });
 
   it('動態回到骨架就清掉，重新畫出來時重新決定', () => {
@@ -90,5 +91,14 @@ describe('recapLate', () => {
     expect(recapLate(decideCards(input({ fromLast: true }), null), true)).toBe(false);
     expect(recapLate(decideCards(input({ recapIn: false }), null), true)).toBe(false);
     expect(recapLate(null, true)).toBe(false);
+  });
+});
+
+describe('pickCard', () => {
+  it('同一次只放一張：近況 > 邀請朋友 > 提醒', () => {
+    expect(pickCard({ recap: true, invite: true, prompt: true })).toBe('recap');
+    expect(pickCard({ recap: false, invite: true, prompt: true })).toBe('invite');
+    expect(pickCard({ recap: false, invite: false, prompt: true })).toBe('prompt');
+    expect(pickCard({ recap: false, invite: false, prompt: false })).toBeNull();
   });
 });

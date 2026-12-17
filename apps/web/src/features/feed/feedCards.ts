@@ -1,9 +1,9 @@
-// 動態最上面的兩張卡片（近況卡片、邀請朋友卡片）要不要放，在「動態畫出來那一刻」決定一次：
+// 動態最上面的卡片（近況、邀請朋友、安裝或通知提醒；同一次只放一張）要不要放，在「動態畫出來那一刻」決定一次：
 // 那一刻已經回來的才放，之後才回來的不放（資料照樣進快取，下次打開動態用）。
 // 這樣動態不用等卡片，晚到的卡片也不會插到已經看得到的內容上面、把下面的卡片往下推。
 // 純函式，不碰畫面與網路，方便測試。
 
-// 畫出動態那一刻，兩張卡片的資料回來了沒
+// 畫出動態那一刻，各張卡片的資料回來了沒
 export interface CardsDecision {
   // 近況卡片的資料（不管有沒有卡片）已經回來、而且沒有放太久
   recapIn: boolean;
@@ -11,6 +11,8 @@ export interface CardsDecision {
   recapAt: number;
   // 邀請朋友卡片的資料已經回來
   inviteIn: boolean;
+  // 安裝／通知提醒的資料已經回來
+  promptIn: boolean;
   // 畫出來的是上次的動態（打開 App 先畫上次的）：卡片幾乎一定趕不上
   fromLast: boolean;
 }
@@ -21,13 +23,14 @@ export interface CardsInput {
   recapIn: boolean;
   recapAt: number;
   inviteIn: boolean;
+  promptIn: boolean;
   fromLast: boolean;
 }
 
 // 還沒畫出動態：沒有決定（null）；畫出的那一刻決定一次，之後沿用。動態又回到骨架時（例如「有新的分享」整份重讀）重新決定
 export function decideCards(input: CardsInput, prev: CardsDecision | null): CardsDecision | null {
   if (!input.feedReady) return null;
-  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, inviteIn: input.inviteIn, fromLast: input.fromLast };
+  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, inviteIn: input.inviteIn, promptIn: input.promptIn, fromLast: input.fromLast };
 }
 
 // 近況卡片：畫出動態那一刻資料已經在、而且還是那一份（重抓之後看過的就沒有了）才畫
@@ -38,6 +41,16 @@ export function recapCardShown(decision: CardsDecision | null, live: { updatedAt
 // 邀請朋友卡片：畫出動態那一刻資料已經在、而且現在還要顯示（按了收起之後就不畫）
 export function inviteCardShown(decision: CardsDecision | null, liveShow: boolean | undefined): boolean {
   return !!decision && decision.inviteIn && liveShow === true;
+}
+
+// 安裝／通知提醒：同上
+export function promptCardShown(decision: CardsDecision | null, liveShow: boolean | undefined): boolean {
+  return !!decision && decision.promptIn && liveShow === true;
+}
+
+// 同一次只放一張：近況 > 邀請朋友 > 安裝／通知提醒
+export function pickCard(shown: { recap: boolean; invite: boolean; prompt: boolean }): 'recap' | 'invite' | 'prompt' | null {
+  return shown.recap ? 'recap' : shown.invite ? 'invite' : shown.prompt ? 'prompt' : null;
 }
 
 // 要不要現在告訴資料庫「看到這裡」：畫出動態那一刻近況的結果已經在手上（有卡片，或確定沒有卡片），

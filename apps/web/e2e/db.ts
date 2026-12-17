@@ -181,3 +181,19 @@ export function feedRecapSeenAt(user: User): number {
 export function raiseUserLimit() {
   sql('update public.app_config set max_users = 100000;');
 }
+
+/** 讓 user 到了「加到主畫面」小卡的條件：註冊滿 3 天、打開過（這次是第 3 次）、from 剛剛回應過 */
+export function readyForInstallCard(user: User, from: User) {
+  sql(`alter table public.user_profiles disable trigger set_timestamps;
+update public.user_profiles set created_at = now() - interval '4 days' where user_id = ${q(user.id)};
+alter table public.user_profiles enable trigger set_timestamps;
+update public.user_settings set prompt_cards =
+  jsonb_build_object('schemaVersion', 1, 'opens', 2, 'openedAt', now() - interval '1 hour') where user_id = ${q(user.id)};
+insert into public.notifications (user_id, type, actor_ids) values (${q(user.id)}, 'friend_request', array[${q(from.id)}::uuid]);`);
+}
+
+/** 安裝小卡在帳號裡記的狀態 */
+export function installCardState(user: User): string {
+  return sql(`select coalesce(prompt_cards->'install'->>'appearances', '0') || ':' || (coalesce(prompt_cards->'install' ? 'shownAt', false))::text
+    from public.user_settings where user_id = ${q(user.id)};`);
+}
