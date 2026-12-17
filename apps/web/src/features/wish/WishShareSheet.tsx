@@ -5,6 +5,7 @@ import { useTextLimit } from '../../data/hooks.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { setWishShared, type Wish } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -18,6 +19,7 @@ export function WishShareSheet({ wish, onClose }: { wish: Wish; onClose: () => v
   const queryClient = useQueryClient();
   const max = useTextLimit('wish_share_text');
   const [text, setText] = useState(wish.share_text ?? '');
+  useUnsavedEdits(text !== (wish.share_text ?? ''));
   const [saving, setSaving] = useState(false);
 
   const save = async (close: () => void) => {

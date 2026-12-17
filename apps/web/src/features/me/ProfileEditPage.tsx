@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity, useSetAvatar, useUpdateProfile } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -28,6 +29,12 @@ export function ProfileEditPage() {
   const [picked, setPicked] = useState<File | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [bioDraft, setBioDraft] = useState<string | null>(null);
+
+  useUnsavedEdits(
+    picked !== null ||
+      (!!identity.data &&
+        ((draft !== null && draft !== identity.data.display_name) || (bioDraft !== null && bioDraft !== (identity.data.bio ?? '')))),
+  );
 
   // 先預載 WebP 轉檔程式（iPhone 的 Safari 才需要）
   useEffect(() => {

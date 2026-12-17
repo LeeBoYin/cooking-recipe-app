@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
+import { useUnsavedEdits } from '../pwa/unsaved.ts';
 import { Button } from './Button.tsx';
 import { TextField } from './TextField.tsx';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
@@ -50,6 +51,7 @@ export function InputDialog({
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState(initialValue);
+  useUnsavedEdits(value !== initialValue);
   const closing = useRef(false);
   const busyRef = useRef(busy);
   busyRef.current = busy;

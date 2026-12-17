@@ -27,6 +27,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
@@ -111,6 +112,8 @@ export function RecordPage() {
   const [notSameKey, setNotSameKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'version' | 'visibility' | 'mine' | 'look' | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  // 草稿會自動存，離開時也會；只有沒存成功的才算還沒儲存
+  useUnsavedEdits(saveStatus === 'failed');
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [moment, setMoment] = useState<CookMoment | null>(null);

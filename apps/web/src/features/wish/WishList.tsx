@@ -5,6 +5,7 @@ import { track } from '../../data/track.ts';
 import { useTextLimit, usePhotoUrls } from '../../data/hooks.ts';
 import { deleteWish, listWishes, markWishDone, restoreWish, unmarkWishDone, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -320,6 +321,7 @@ function NoteSheet({ wish, onClose, onSaved }: { wish: WishWithAncestor; onClose
   const toast = useToast();
   const max = useTextLimit('wish_note');
   const [note, setNote] = useState(wish.note ?? '');
+  useUnsavedEdits(note !== (wish.note ?? ''));
   const [saving, setSaving] = useState(false);
   const save = async (close: () => void) => {
     setSaving(true);

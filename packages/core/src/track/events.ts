@@ -137,6 +137,8 @@ export const TRACK_EVENTS = {
   'push.ask': { reason: e(['cook_activity', 'wish_shared', 'friend_activity']), answer: e(['accepted', 'declined', 'needs_install']) },
   'push.permission': { result: e(['granted', 'denied', 'dismissed']) },
   'push.toggled': { enabled: b },
+  // 點推播打開 App：落在哪個畫面；start：warm＝App 開著、自己換頁，cold＝重新打開。不記通知 ID
+  'push.open': { screen: e(TRACK_SCREENS), start: e(['cold', 'warm']) },
   // 回報問題／給建議送出：類型與幾張截圖，不記文字
   'feedback.sent': { kind: e(['bug', 'idea']), screenshots: i(3) },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」

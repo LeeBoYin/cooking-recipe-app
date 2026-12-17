@@ -10,6 +10,7 @@ import { track } from '../../data/track.ts';
 import { addWish, deleteWish } from '../../data/wishes.ts';
 import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { t } from '../../i18n/index.ts';
+import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Checkbox } from '../../ui/Checkbox.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -71,6 +72,14 @@ export function WishForm({
   const [shareText, setShareText] = useState('');
   const [saving, setSaving] = useState(false);
   const [collections, setCollections] = useState<string[]>(collectionIds ?? []);
+
+  useUnsavedEdits(
+    url.trim() !== (initialUrl ?? '') ||
+      (ancestor?.id ?? null) !== (initial?.ancestor?.id ?? null) ||
+      title !== (initial?.title ?? '') ||
+      note.trim() !== '' ||
+      shareText.trim() !== '',
+  );
 
   // 抓到標題後，菜名還空著就用標題裡最長的字典菜名自動填；使用者已經打字就不動。找不到或出錯都算了
   const fillTitleFrom = async (text: string | null | undefined) => {

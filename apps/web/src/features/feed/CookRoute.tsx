@@ -13,6 +13,7 @@ import { FriendCookPage } from './FriendCookPage.tsx';
 // 紀錄、照片、其餘（來源、用了、歷程、接著誰做、作者名字、我也想做／做過了，資料庫一次回傳）同時開始抓，
 // 三邊都到了才畫整頁：內容不會一段一段往下推。其餘讀失敗不擋（各區塊自己讀）。
 // 從動態點進來時，等的這一下先用動態已經有的菜名與照片把頂端畫出來。
+// key：從一筆直接換到另一筆（點推播）時整頁重來，編輯到一半的內容與留言不會帶到另一筆。
 export function CookRoute() {
   const { id = '' } = useParams();
   const userId = useSession()?.user.id;
@@ -34,7 +35,7 @@ export function CookRoute() {
     );
   }
   if (cook.data && cook.data.user_id !== userId && cook.data.status === 'published' && !cook.data.deleted_at) {
-    return <FriendCookPage cook={cook.data} />;
+    return <FriendCookPage key={id} cook={cook.data} />;
   }
-  return <OwnCookPage />;
+  return <OwnCookPage key={id} />;
 }
