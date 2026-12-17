@@ -719,14 +719,14 @@ isOneToOne: false
                   ]
                 },"push_subscriptions": {
                   Row: {
-                    "auth_secret": string,"created_at": string,"endpoint": string,"failure_count": number,"id": string,"last_success_at": string | null,"p256dh": string,"platform": string,"user_id": string
+                    "auth_secret": string,"created_at": string,"endpoint": string,"failure_count": number,"id": string,"last_success_at": string | null,"p256dh": string,"platform": string,"session_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth_secret": string,"created_at"?: string,"endpoint": string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"platform": string,"user_id": string
+                    "auth_secret": string,"created_at"?: string,"endpoint": string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"platform": string,"session_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "auth_secret"?: string,"created_at"?: string,"endpoint"?: string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"platform"?: string,"user_id"?: string
+                    "auth_secret"?: string,"created_at"?: string,"endpoint"?: string,"failure_count"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"platform"?: string,"session_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

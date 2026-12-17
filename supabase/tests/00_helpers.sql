@@ -7,7 +7,7 @@ grant usage on schema tests to authenticated;
 drop function if exists tests.create_user(text, boolean);
 drop function if exists tests.kitchen_of(uuid);
 
--- 建立一個使用者並跑註冊流程，回傳 user_id
+-- 建立一個使用者並跑註冊流程、登入一次，回傳 user_id
 create or replace function tests.create_user(p_email text)
 returns uuid
 language plpgsql
@@ -18,6 +18,8 @@ begin
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email, '{}', '{}', now(), now());
   perform public.setup_new_user(v_id, split_part(p_email, '@', 1));
+  -- 一筆登入：推播只送給還有登入的人
+  insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), v_id, now(), now());
   return v_id;
 end;
 $$;
