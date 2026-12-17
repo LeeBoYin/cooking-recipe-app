@@ -168,6 +168,7 @@ export function SettingsPage() {
             <ListGroup>
               <button
                 type="button"
+                data-press="fill"
                 aria-expanded={suggestOpen}
                 aria-controls="suggest-options"
                 onClick={() => setSuggestOpen((v) => !v)}
@@ -212,6 +213,7 @@ export function SettingsPage() {
             <ListGroup>
               <button
                 type="button"
+                data-press="fill"
                 aria-expanded={notifyOpen}
                 aria-controls="notify-kinds"
                 onClick={() => setNotifyOpen((v) => !v)}

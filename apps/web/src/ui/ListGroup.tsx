@@ -35,7 +35,7 @@ export function ListRow({
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className={cls}>{body}</button>
+    <button type="button" data-press="fill" onClick={onClick} className={cls}>{body}</button>
   ) : (
     <div className={cls}>{body}</div>
   );
