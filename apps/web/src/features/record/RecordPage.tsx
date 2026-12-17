@@ -27,6 +27,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
 import { sourceInvalidMessage } from '../uses/errors.ts';
@@ -88,6 +89,8 @@ export function RecordPage() {
 
   const [ready, setReady] = useState(false);
   const [checked, setChecked] = useState(false);
+  // 草稿不是用查詢讀的：讀完就馬上放進畫面，拿那一刻當資料到的時間
+  useScreenReady('record', checked, Date.now());
   const [loadFailed, setLoadFailed] = useState(false);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');

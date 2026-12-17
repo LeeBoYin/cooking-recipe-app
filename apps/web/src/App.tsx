@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildren, matchRoutes } from 'react-router';
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
@@ -44,6 +44,7 @@ import { CARD_RATIO, readCardSize } from './features/card/cardSize.ts';
 import { loadCookCardPage, loadFootprintPage } from './features/card/cardPages.ts';
 import { TopBar } from './features/shell/SubPage.tsx';
 import { t } from './i18n/index.ts';
+import { markNow } from './perf/marks.ts';
 import { PhotoSync } from './photos/PhotoSync.tsx';
 import { OfflineBanner } from './pwa/OfflineBanner.tsx';
 import { PushHost } from './pwa/PushHost.tsx';
@@ -142,6 +143,10 @@ function isInnerPath(pathname: string): boolean {
 
 export function App() {
   const session = useSession();
+  // 停在登入頁：這次的「開 App 到動態可用」不算
+  useEffect(() => {
+    if (session === null) markNow('void');
+  }, [session]);
 
   return (
     <>

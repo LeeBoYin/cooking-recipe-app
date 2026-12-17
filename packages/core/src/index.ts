@@ -3,6 +3,7 @@
 export * from './dictionary/normalize.ts';
 export { newId } from './id.ts';
 export * from './track/events.ts';
+export * from './track/perf.ts';
 export * from './links/links.ts';
 export * from './body/body.ts';
 export * from './reactions/kinds.ts';

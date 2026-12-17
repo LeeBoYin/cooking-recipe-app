@@ -757,6 +757,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   notificationMergeMinutes: number;   // 留言通知的合併時間，預設 10
   reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 1（1–60）
   commonChangeMinUsers: number;       // 「大家常改的地方」至少幾個人，預設 3
+  perfSampleRate: number;             // 載入與操作速度收多少，0–1，預設 1（全收）
   aiEnabled: boolean;                 // AI 總開關；關閉時背景整理暫停排隊
   aiMonthlyBudgetUsd: number;         // 預設 18
   aiBudgetAlertRatio: number;         // 提醒門檻，預設 0.8
@@ -902,6 +903,36 @@ interface ProductEvent {              // 產品事件，事件清單見 14
   platform: 'ios' | 'android' | 'desktop';
   installed: boolean;
   at: Instant;
+}
+
+interface PerfSample {                // 載入與操作速度，一次量測一筆，見 14 第三節；保留 90 天。沒有任何使用者或分析的代號
+  id: string;                         // 手機產生；inp、cls 到離開才定案，用同一個 ID 更新成最後的值
+  metric: 'app_ready' | 'nav' | 'lcp' | 'inp' | 'cls' | 'fcp' | 'ttfb' | 'screen_inp' | 'screen_cls';
+  value: number;                      // 毫秒；cls、screen_cls 沒有單位
+  rating: 'good' | 'fair' | 'poor';   // 資料庫算，不信任手機送來的
+  screen: string;
+  source: 'cold' | 'nav' | 'foreground' | 'bfcache';
+  waitMs?: number;                    // 等資料；這三欄只有 app_ready、nav 有
+  paintMs?: number;                   // 畫畫面
+  cached?: boolean;                   // 按下時資料已經在手機上
+  appVersion: string;
+  buildId: string;                    // git commit；本機開發是空字串
+  platform: 'ios' | 'android' | 'desktop';
+  installed: boolean;
+  network?: 'slow-2g' | '2g' | '3g' | '4g';
+  createdAt: Instant;
+}
+
+interface PerfDaily {                 // 每天匯總（台灣日曆），長期保留；百分位數不能再平均，只拿來看趨勢
+  day: string;
+  buildId: string;
+  screen: string;
+  platform: string;
+  metric: string;
+  sampleCount: number;
+  p50: number;
+  p75: number;
+  p95: number;
 }
 
 interface AnalyticsIdentity {
@@ -1083,6 +1114,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 通知（鈴鐺的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
 | 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；PGroonga 全文索引，不能用時退回 `pg_trgm` |
 | 產品事件 | `product_events (at)`；量大時改成依月份分割資料表 |
+| 載入與操作速度 | `perf_samples (created_at)` |
 
 ## 衍生欄位
 

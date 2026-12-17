@@ -119,3 +119,14 @@ Deno.test('回饋收件匣：狀態、分頁與回覆長度', () => {
   assertEquals(parseRequest({ action: 'resolve_feedback', feedbackId: 'x' }).ok, false);
   assertEquals(mapDbError('feedback_handled'), { error: 'feedback_handled', status: 409 });
 });
+
+Deno.test('效能：天數、平台、有沒有裝到主畫面', () => {
+  assertEquals(parseRequest({ action: 'get_perf' }), { ok: true, value: { action: 'get_perf', days: 7, platform: null, installed: null } });
+  assertEquals(parseRequest({ action: 'get_perf', days: 30, platform: 'ios', installed: false }), {
+    ok: true,
+    value: { action: 'get_perf', days: 30, platform: 'ios', installed: false },
+  });
+  assertEquals(parseRequest({ action: 'get_perf', days: 90 }).ok, false);
+  assertEquals(parseRequest({ action: 'get_perf', platform: 'windows' }).ok, false);
+  assertEquals(parseRequest({ action: 'get_perf', installed: 'yes' }).ok, false);
+});

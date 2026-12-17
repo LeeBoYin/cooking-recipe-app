@@ -2,7 +2,10 @@
 // 離開畫面（visibilitychange 變 hidden）時再送一次，用 fetch 加 keepalive（sendBeacon 不能帶 Authorization）。
 // 屬性的型別由 packages/core 的白名單推導，送錯事件或值型別檢查就擋下。只記操作，不記內容。
 // 沒登入不送；送不出去就丟掉。
-import { newId, type TrackBatch, type TrackScreen, type TrackWireEvent } from '@zhusha/core';
+// 載入與操作速度（src/perf/）搭同一批送。
+import { newId, type PerfSample, type TrackBatch, type TrackScreen, type TrackWireEvent } from '@zhusha/core';
+import { markNow } from '../perf/marks.ts';
+import { importQuietly } from '../pwa/bootDiagnostics.ts';
 import { platformFromUserAgent } from './errors.ts';
 import { supabase } from './supabase.ts';
 import { createTracker, type TrackArgs } from './trackQueue.ts';
@@ -13,7 +16,7 @@ function isStandalone(): boolean {
   return (navigator as { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 }
 
-async function send(events: TrackWireEvent[]): Promise<void> {
+async function send(events: TrackWireEvent[], vitals: PerfSample[]): Promise<void> {
   const { data } = await supabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) return; // 沒登入：丟掉
@@ -22,6 +25,8 @@ async function send(events: TrackWireEvent[]): Promise<void> {
     platform: platformFromUserAgent(navigator.userAgent),
     installed: isStandalone(),
     events,
+    buildId: __BUILD_ID__,
+    vitals,
   };
   await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track`, {
     method: 'POST',
@@ -43,15 +48,28 @@ export type { TrackArgs };
 
 let started = false;
 
+// 量測的程式（web-vitals 與計算）等畫面空下來才下載，不算進啟動檔；下載失敗就不量
+function loadPerf(): void {
+  const load = () => void importQuietly(() => import('../perf/collect.ts')).then((m) => m?.startPerf(tracker.vital));
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(load, { timeout: 5000 });
+  else window.setTimeout(load, 2000);
+}
+
 // 登入後的畫面開始時呼叫一次；回傳停止用的函式
 export function startTracking(): () => void {
   if (started) return () => undefined;
   started = true;
   tracker.foreground();
+  loadPerf();
   const timer = window.setInterval(() => void tracker.flush(), FLUSH_EVERY_MS);
   const onVisibility = () => {
-    if (document.visibilityState === 'hidden') void tracker.flush();
-    else tracker.foreground();
+    if (document.visibilityState === 'hidden') {
+      markNow('hide');
+      void tracker.flush();
+    } else {
+      markNow('show');
+      tracker.foreground();
+    }
   };
   document.addEventListener('visibilitychange', onVisibility);
   // 登出：佇列裡的事件丟掉，下一位登入的人不會收到

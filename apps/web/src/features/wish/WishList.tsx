@@ -5,6 +5,7 @@ import { track } from '../../data/track.ts';
 import { useTextLimit, usePhotoUrls } from '../../data/hooks.ts';
 import { deleteWish, listWishes, markWishDone, restoreWish, unmarkWishDone, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -35,6 +36,8 @@ export function WishList({ collectionId, headed = false, doneOnly = false }: { c
   const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
   const items = useCollectionItems();
   const [adding, setAdding] = useState(false);
+  // 清單與「做過了」的頁面是別的畫面代碼，對不上就不會算進想做
+  useScreenReady('wishes', !!wishes.data && !collectionId && !doneOnly, wishes.dataUpdatedAt);
   if (wishes.isError || (collectionId && items.isError)) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
   if (!wishes.data || (collectionId && !items.data)) return <RowsSkeleton />;
   const base = collectionId ? wishesInCollection(wishes.data, items.data ?? [], collectionId) : wishes.data;

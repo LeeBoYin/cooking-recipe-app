@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatNumber, relativeTime, t, tOr } from './index.ts';
+import { zhTWAdmin } from './zh-TW.admin.ts';
 import { zhTW } from './zh-TW.ts';
 
 describe('t', () => {
@@ -15,7 +16,19 @@ describe('t', () => {
   });
 
   it('文字裡只有簡單的 {name}，沒有 ICU 的語法', () => {
-    for (const [key, text] of Object.entries(zhTW)) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
+    for (const [key, text] of Object.entries({ ...zhTW, ...zhTWAdmin })) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
+  });
+});
+
+describe('後台的文字', () => {
+  it('key 都是 admin. 開頭，和一般的文字不重複', () => {
+    expect(Object.keys(zhTWAdmin).filter((k) => !k.startsWith('admin.'))).toEqual([]);
+    expect(Object.keys(zhTW).filter((k) => k.startsWith('admin.'))).toEqual([]);
+  });
+
+  it('載入後台的文字之後才查得到', async () => {
+    await import('./admin.ts');
+    expect(t('admin.title')).toBe('管理後台');
   });
 });
 

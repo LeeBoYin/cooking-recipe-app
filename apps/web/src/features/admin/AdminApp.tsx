@@ -1,5 +1,6 @@
 // 管理後台 /admin（02 L、04 ADR-15）。程式碼分割成獨立的區塊，不放進 Service Worker 預先快取，一般使用者不會下載。
 // 進入前依序確認：是系統管理員（不是的人直接回首頁，看不到任何後台內容）→ 兩步驟驗證（aal2）。
+import '../../i18n/admin.ts'; // 要在最前面：後台的文字先補上
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router';
@@ -11,6 +12,7 @@ import { DictionaryPage } from './DictionaryPage.tsx';
 import { FeedbackPage } from './FeedbackPage.tsx';
 import { MetricsPage } from './MetricsPage.tsx';
 import { OverviewPage } from './OverviewPage.tsx';
+import { PerfPage } from './PerfPage.tsx';
 import { AiUsagePage } from './AiUsagePage.tsx';
 import { InvitesPage } from './InvitesPage.tsx';
 import { LogsPage } from './LogsPage.tsx';
@@ -50,6 +52,7 @@ const NAV = [
   { to: '/admin/invites', end: false, id: 'admin.nav.invites' },
   { to: '/admin/users', end: false, id: 'admin.nav.users' },
   { to: '/admin/metrics', end: false, id: 'admin.nav.metrics' },
+  { to: '/admin/perf', end: false, id: 'admin.nav.perf' },
   { to: '/admin/dictionary', end: false, id: 'admin.nav.dictionary' },
   { to: '/admin/ai', end: false, id: 'admin.nav.ai' },
   { to: '/admin/settings', end: false, id: 'admin.nav.settings' },
@@ -140,6 +143,7 @@ export function AdminApp() {
             <Route path="feedback" element={<FeedbackPage />} />
             <Route path="invites" element={<InvitesPage />} />
             <Route path="metrics" element={<MetricsPage />} />
+            <Route path="perf" element={<PerfPage />} />
             <Route path="dictionary" element={<DictionaryPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="ai" element={<AiUsagePage />} />

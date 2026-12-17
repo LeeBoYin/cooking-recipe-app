@@ -1,24 +1,33 @@
-// 介面文字與格式：文字都在 zh-TW.ts；key 打錯或漏了要代入的值，型別檢查會抓到。
+// 介面文字與格式：文字都在 zh-TW.ts，管理後台的在 zh-TW.admin.ts（打開後台才下載，見 admin.ts）；key 打錯或漏了要代入的值，型別檢查會抓到。
 import { fillTemplate } from '@zhusha/core';
+import type { zhTWAdmin } from './zh-TW.admin.ts';
 import { zhTW } from './zh-TW.ts';
 
 export const locale = 'zh-Hant-TW';
 
-export type TextKey = keyof typeof zhTW;
+type Texts = typeof zhTW & typeof zhTWAdmin;
+const texts = { ...zhTW } as Texts;
+
+/** 補上後來才下載的文字 */
+export function addTexts(more: Partial<Texts>): void {
+  Object.assign(texts, more);
+}
+
+export type TextKey = keyof Texts;
 type Params<S extends string> = S extends `${string}{${infer Name}}${infer Rest}` ? Name | Params<Rest> : never;
-type Values<K extends TextKey> = Record<Params<(typeof zhTW)[K]>, string | number>;
-type Args<K extends TextKey> = [Params<(typeof zhTW)[K]>] extends [never] ? [] : [values: Values<K>];
+type Values<K extends TextKey> = Record<Params<Texts[K]>, string | number>;
+type Args<K extends TextKey> = [Params<Texts[K]>] extends [never] ? [] : [values: Values<K>];
 /** 不用代入任何值的 key：存進變數、當參數傳時用這個型別 */
 export type PlainTextKey = { [K in TextKey]: Args<K> extends [] ? K : never }[TextKey];
 
 /** 代入的文字（名字、菜名）是英文或數字開頭、結尾時，和旁邊的中文之間補一個空格；數字的值照文字原本寫的（見 packages/core 的 fillTemplate） */
 export function t<K extends TextKey>(key: K, ...args: Args<K>): string {
-  return fillTemplate(zhTW[key], args[0] ?? {});
+  return fillTemplate(texts[key], args[0] ?? {});
 }
 
 /** key 由資料組成、不一定有對應文字時（例如後台的新代碼）：沒有就用 fallback */
 export function tOr(key: string, fallback: string): string {
-  return Object.hasOwn(zhTW, key) ? zhTW[key as TextKey] : fallback;
+  return Object.hasOwn(texts, key) ? texts[key as TextKey] : fallback;
 }
 
 export function formatDate(value: string | number | Date, options?: Intl.DateTimeFormatOptions): string {

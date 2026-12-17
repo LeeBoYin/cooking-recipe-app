@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { listSharedDishes, SHARED_PREVIEW } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { SeeAllLink } from '../../ui/SeeAllLink.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -9,9 +10,10 @@ import { SharedCards } from './SharedDishCard.tsx';
 import { SHARED_GROUPS } from './sharedGroups.ts';
 
 // 11c「我們之間」（02 I）：最多四組，一路往下捲，沒有切換或篩選；每組露最新 3 道，超過才有「看全部」。不顯示數字
-export function SharedDishes({ userId, name }: { userId: string; name: string }) {
+export function SharedDishes({ userId, name, personAt }: { userId: string; name: string; personAt: number }) {
   // 'published-cooks' 開頭：發紀錄、「我也想做」之後既有的 invalidate 會一起讓這份清單重讀
   const dishes = useQuery({ queryKey: ['published-cooks', 'shared-dishes', userId], queryFn: () => listSharedDishes(userId) });
+  useScreenReady('person', !!dishes.data, personAt, dishes.dataUpdatedAt);
   if (!dishes.data) {
     return dishes.isError ? <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p> : <RowsSkeleton />;
   }

@@ -7,6 +7,7 @@ import type { FeedCursor } from '../../data/feed.ts';
 import { useAvatar } from '../../data/hooks.ts';
 import { getPersonPage, listPersonDishes, loadPersonWishes, type PersonProfile } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 import { DishGridSkeleton, FEED_ITEM, FeedSkeleton, MeSkeleton } from '../../ui/Skeleton.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
@@ -48,10 +49,11 @@ function Person({ userId }: { userId: string }) {
       </section>
     );
   }
-  return <Profile userId={userId} person={person.data} />;
+  return <Profile userId={userId} person={person.data} personAt={person.dataUpdatedAt} />;
 }
 
-function Profile({ userId, person }: { userId: string; person: PersonProfile }) {
+// personAt：這個人的資料讀到的時間（效能量測用）
+function Profile({ userId, person, personAt }: { userId: string; person: PersonProfile; personAt: number }) {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab');
   const section: Section = tab === 'wishes' || tab === 'us' ? tab : 'cooks';
@@ -118,11 +120,11 @@ function Profile({ userId, person }: { userId: string; person: PersonProfile }) 
       <StatusBarCover ref={statusRef} />
       <div className="pt-2">
         {section === 'cooks' ? (
-          <Cooks userId={userId} name={name} />
+          <Cooks userId={userId} name={name} personAt={personAt} />
         ) : section === 'wishes' ? (
-          <Wishes userId={userId} name={name} />
+          <Wishes userId={userId} name={name} personAt={personAt} />
         ) : (
-          <SharedDishes userId={userId} name={name} />
+          <SharedDishes userId={userId} name={name} personAt={personAt} />
         )}
       </div>
       {menu && (
@@ -164,15 +166,18 @@ function useUnderTopBar(ref: RefObject<HTMLElement | null>, statusRef: RefObject
   return under;
 }
 
-function Cooks({ userId, name }: { userId: string; name: string }) {
+type SectionProps = { userId: string; name: string; personAt: number };
+
+function Cooks({ userId, name, personAt }: SectionProps) {
   const dishes = useQuery({ queryKey: ['person-dishes', userId], queryFn: () => listPersonDishes(userId) });
+  useScreenReady('person', !!dishes.data, personAt, dishes.dataUpdatedAt);
   if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p>;
   if (!dishes.data) return <DishGridSkeleton />;
   if (dishes.data.length === 0) return <EmptyState compact illustration={<PotIllustration />} body={t('person.empty.cooks', { name })} />;
   return <DishGrid dishes={dishes.data} />;
 }
 
-function Wishes({ userId, name }: { userId: string; name: string }) {
+function Wishes({ userId, name, personAt }: SectionProps) {
   // 'published-cooks' 開頭：「我也想做」之後既有的 invalidate 會一起讓這份清單重讀
   const wishes = useInfiniteQuery({
     queryKey: ['published-cooks', 'person-wishes', userId],
@@ -180,6 +185,7 @@ function Wishes({ userId, name }: { userId: string; name: string }) {
     queryFn: ({ pageParam }) => loadPersonWishes(userId, pageParam),
     getNextPageParam: (last) => last.next,
   });
+  useScreenReady('person', !!wishes.data, personAt, wishes.dataUpdatedAt);
   if (!wishes.data) {
     return wishes.isError ? <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p> : <FeedSkeleton />;
   }

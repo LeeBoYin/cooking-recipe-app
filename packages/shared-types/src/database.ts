@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -627,6 +627,34 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"perf_daily": {
+                  Row: {
+                    "build_id": string,"day": string,"metric": string,"p50": number,"p75": number,"p95": number,"platform": string,"sample_count": number,"screen": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "build_id": string,"day": string,"metric": string,"p50": number,"p75": number,"p95": number,"platform": string,"sample_count": number,"screen": string
+                  }
+                  Update: {
+                    "build_id"?: string,"day"?: string,"metric"?: string,"p50"?: number,"p75"?: number,"p95"?: number,"platform"?: string,"sample_count"?: number,"screen"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"perf_samples": {
+                  Row: {
+                    "app_version": string,"build_id": string,"cached": boolean | null,"created_at": string,"id": string,"installed": boolean,"metric": string,"network": string | null,"paint_ms": number | null,"platform": string,"rating": string,"screen": string,"source": string,"value": number,"wait_ms": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version": string,"build_id"?: string,"cached"?: boolean | null,"created_at"?: string,"id": string,"installed": boolean,"metric": string,"network"?: string | null,"paint_ms"?: number | null,"platform": string,"rating": string,"screen": string,"source": string,"value": number,"wait_ms"?: number | null
+                  }
+                  Update: {
+                    "app_version"?: string,"build_id"?: string,"cached"?: boolean | null,"created_at"?: string,"id"?: string,"installed"?: boolean,"metric"?: string,"network"?: string | null,"paint_ms"?: number | null,"platform"?: string,"rating"?: string,"screen"?: string,"source"?: string,"value"?: number,"wait_ms"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"photos": {
                   Row: {
                     "caption": string | null,"created_at": string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order": number,"storage_path": string,"taken_at": string | null,"thumb_path": string,"updated_at": string,"user_id": string,"width": number
@@ -997,6 +1025,9 @@ isOneToOne: false
                            },
 "admin_get_overview":
 { Args: { "p_admin": string }; Returns: Json
+                           },
+"admin_get_perf":
+{ Args: { "p_admin": string,"p_days"?: number,"p_installed"?: boolean,"p_platform"?: string }; Returns: Json
                            },
 "admin_get_product_metrics":
 { Args: { "p_admin": string }; Returns: Json
@@ -1640,6 +1671,9 @@ isOneToOne: false
                            },
 "track_events":
 { Args: { "p_app_version": string,"p_dropped"?: number,"p_events": Json,"p_installed": boolean,"p_platform": string,"p_user_id": string }; Returns: number
+                           },
+"track_perf":
+{ Args: { "p_app_version": string,"p_build_id": string,"p_installed": boolean,"p_platform": string,"p_samples": Json,"p_user_id": string }; Returns: number
                            },
 "unblock_user":
 { Args: { "p_user_id": string }; Returns: undefined

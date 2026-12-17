@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { cookExtrasQueryOptions, cookPhotosQueryOptions, cookQueryOptions } from '../../data/cookQueries.ts';
 import { getPhotoHint, hintToPhotos } from '../../data/photoHints.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { Carousel, CookLoading, OwnCookPage } from '../mine/CookPage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -18,6 +19,7 @@ export function CookRoute() {
   const cook = useQuery(cookQueryOptions(id));
   const photos = useQuery(cookPhotosQueryOptions(id));
   const extras = useQuery(cookExtrasQueryOptions(id));
+  useScreenReady('cook', !!cook.data && !photos.isPending && !extras.isPending, cook.dataUpdatedAt, photos.dataUpdatedAt, extras.dataUpdatedAt);
   if (cook.isPending || photos.isPending || extras.isPending) {
     const hint = getPhotoHint(id);
     if (!hint) return <CookLoading />;

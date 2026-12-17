@@ -1,5 +1,6 @@
 // 管理後台的資料存取（呼叫 `admin` Edge Function，見 16 第六節）與兩步驟驗證（Supabase Auth 的 TOTP）。
 // 後台只拿得到帳號資料與統計；回應與畫面都不把 token 寫進紀錄或網址。
+import type { PerfMetric, TrackPlatform } from '@zhusha/core';
 import { supabase } from './supabase.ts';
 
 export type AdminError =
@@ -175,6 +176,29 @@ export interface AdminGates {
   dishes_by_3: number;
   continue_cooks: number;
   second_gen_chains: number;
+}
+
+// 效能（14 第三節 3）：只有匯總；每個指標的 p75、筆數與評等
+export type PerfRating = 'good' | 'fair' | 'poor';
+export interface PerfCell {
+  p75: number;
+  count: number;
+  rating: PerfRating;
+  // 只有換頁與開 App：等資料、畫畫面的 p75，資料已在手機的筆數
+  wait_p75?: number;
+  paint_p75?: number;
+  cached_count?: number;
+}
+export type PerfCells = Partial<Record<PerfMetric, PerfCell>>;
+export interface AdminPerf {
+  summary: PerfCells;
+  versions: { build_id: string; first_at: string; count: number; metrics: PerfCells }[]; // 新的在前
+  screens: { screen: string; count: number; metrics: PerfCells }[];
+}
+export interface PerfFilter {
+  days: 7 | 30;
+  platform: TrackPlatform | null;
+  installed: boolean | null;
 }
 
 export type InviteState = 'pending' | 'accepted' | 'expired' | 'revoked';
@@ -380,6 +404,7 @@ export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
+  perf: (filter: PerfFilter) => adminCall<AdminPerf>({ action: 'get_perf', ...filter }),
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),
   feedback: (status: FeedbackStatus, limit: number, cursor?: { before: string; beforeId: string }) =>
     adminCall<AdminFeedback[]>({ action: 'list_feedback', status, limit, ...cursor }),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUEUE_LIMIT, SESSION_IDLE_MS, createTracker } from './trackQueue.ts';
-import type { TrackWireEvent } from '@zhusha/core';
+import type { PerfSample, TrackWireEvent } from '@zhusha/core';
 
 function setup(sendImpl?: (e: TrackWireEvent[]) => Promise<unknown>) {
   const state = { now: 1_000_000, id: 0, sent: [] as TrackWireEvent[][] };
@@ -41,6 +41,26 @@ describe('批次', () => {
     expect(tracker.pending()).toBe(0);
     await tracker.flush();
     expect(calls).toBe(1);
+  });
+
+  it('量測跟著同一批送；同一筆還沒送出就更新，只留最後的值', async () => {
+    const sent: [number, PerfSample[]][] = [];
+    const tracker = createTracker({
+      now: () => 0,
+      newId: () => 's',
+      send: (events, vitals) => (sent.push([events.length, vitals]), Promise.resolve()),
+    });
+    const inp = (id: string, value: number): PerfSample => ({ id, metric: 'inp', value, screen: 'home', source: 'cold' });
+    tracker.vital(inp('a', 100));
+    tracker.vital(inp('b', 50));
+    tracker.vital(inp('a', 200));
+    await tracker.flush();
+    expect(sent).toEqual([[0, [inp('b', 50), inp('a', 200)]]]); // 沒有事件也會送
+    for (let i = 0; i < 60; i++) tracker.vital(inp(`x${i}`, i));
+    await tracker.flush();
+    tracker.clear();
+    await tracker.flush();
+    expect(sent.map(([, v]) => v.length)).toEqual([2, 50]); // 一批最多 50，登出後丟掉
   });
 
   it('記憶體裡的佇列有上限，丟最舊的', () => {

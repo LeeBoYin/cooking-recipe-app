@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
+import { mark, pressedAt } from '../../perf/marks.ts';
 import { takeBackState } from './backState.ts';
 import { needsFeedBelow } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
+import { screenOf } from './ScreenTracker.tsx';
 import { createScrollMemory, restoreScroll, type RestoreEnv, type ScrollRestore } from './scrollMemory.ts';
 
 // 取代 <BrowserRouter>：react-router 8 只有 <RouterProvider>（資料路由）會用 View Transitions，
@@ -67,6 +69,8 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
   });
   const current = useRef({ location: history.location, idx: historyIdx() });
   const markedAt = useRef(0);
+  // 按下返回按鈕的那一刻（效能量測用）：畫面要等瀏覽器的 popstate 才換
+  const backPressedAt = useRef(0);
   // 跟著這個元件走：登出或換帳號會重新掛載（App.tsx），不沿用上一個人的位置
   const scrollMemory = useRef(createScrollMemory());
   const restoring = useRef<ScrollRestore>(null);
@@ -79,7 +83,10 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       push: history.push,
       replace: history.replace,
       go: (delta: number) => {
-        if (delta < 0) markedAt.current = Date.now();
+        if (delta < 0) {
+          markedAt.current = Date.now();
+          backPressedAt.current = pressedAt();
+        }
         history.go(delta);
       },
     }),
@@ -106,6 +113,16 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       const top = memory.target(action, prev.location, location);
       const marked = Date.now() - markedAt.current < MARK_MS;
       markedAt.current = 0;
+      if (!samePath) {
+        mark({
+          type: 'go',
+          at: marked && action === 'POP' ? backPressedAt.current : pressedAt(),
+          from: screenOf(prev.location.pathname),
+          to: screenOf(location.pathname),
+          // 程式自己的轉址：取代目前這一頁，而且不是使用者的操作觸發的
+          auto: action === 'REPLACE' && !/^(click|key|pointer|submit|change)/.test(window.event?.type ?? ''),
+        });
+      }
       current.current = { location, idx: nextIdx };
 
       const apply = () => {

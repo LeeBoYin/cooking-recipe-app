@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
+import { useScreenReady } from '../../perf/marks.ts';
 import { Button } from '../../ui/Button.tsx';
 import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
@@ -37,6 +38,7 @@ export function FeedPage() {
   const hasFriends = (friends.data?.length ?? 0) > 0;
   // 近況卡片與邀請朋友卡片不擋骨架：動態畫出來那一刻有回來的才放，晚到的不插進已經看得到的內容
   const feedReady = !!feed.data && !friends.isPending;
+  useScreenReady('home', feedReady, feed.dataUpdatedAt, friends.dataUpdatedAt);
   const cards = useFeedCards(feedReady, friends.data ?? []);
   const recap = cards.recap;
   const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} /> : null;
