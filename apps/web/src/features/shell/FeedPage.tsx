@@ -63,7 +63,7 @@ export function FeedPage() {
   const recap = cards.recap;
   const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} /> : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
-  const showAddFriend = !!friends.data && !hasFriends && !card;
+  const showAddFriend = !friends.isPending && !hasFriends && !card;
   const finished = !!feed.data && !stale && items.length > 0 && !feed.hasNextPage && hasFriends;
   useTrackEndReached(finished);
 
