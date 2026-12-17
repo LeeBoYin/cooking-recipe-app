@@ -1,7 +1,7 @@
 // 動態（02 G）：feed_page 一頁一頁取，依 kind 分開。權限與排序都在資料庫，這裡只負責呼叫與轉換。
 import { supabase } from './supabase.ts';
 import type { Ancestor } from './links.ts';
-import { toCompanionSummary, type CookMyWish, type WishCompanionSummary } from './wishes.ts';
+import { toCompanionSummary, toMyWish, type CookMyWish, type WishCompanionSummary } from './wishes.ts';
 import { toFriendsCooked, toMyCooked, type CookMyCooked, type FriendsCooked, type RawMyCooked } from './myCooked.ts';
 
 export const FEED_PAGE_SIZE = 20;
@@ -204,7 +204,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: c.my_wish ? { wishId: c.my_wish.wish_id, relation: c.my_wish.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: c.my_wish.added_at } : null, myCooked: toMyCooked(c.my_cooked), friendsCooked: toFriendsCooked(c.friends_cooked) });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: toMyWish(c.my_wish), myCooked: toMyCooked(c.my_cooked), friendsCooked: toFriendsCooked(c.friends_cooked) });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {

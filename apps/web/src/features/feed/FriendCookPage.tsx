@@ -85,8 +85,9 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
       {/* 菜名很長時在左邊換行，按鈕固定在右邊、對齊第一行（和自己的紀錄頁「又做了一次」同位置、同樣式） */}
       <div className="mt-3 flex items-start gap-3">
         <h2 className="m-0 min-w-0 flex-1 text-[22px] leading-tight font-bold break-words">{cook.title}</h2>
+        {/* 同名但來源不同的想做（same_name）：還可以再收這一個做法 */}
         {!myCooked &&
-          (myWish ? (
+          (myWish && myWish.relation !== 'same_name' ? (
             <Button variant="muted" className="-mt-0.5 shrink-0" onClick={() => void navigate('/wishes')}>
               {t('cook.friend.alreadyWish')}
             </Button>

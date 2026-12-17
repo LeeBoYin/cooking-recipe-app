@@ -11,7 +11,8 @@ export type Wish = Row<'wishes'>;
 // relation：from_this 是從這筆收進來的，same_dish 是同一道菜或同一個網址
 export interface CookMyWish {
   wishId: string;
-  relation: 'from_this' | 'same_dish';
+  // from_this：從這筆收進來的；same_dish：同一個來源；same_name：菜名對到、來源不同或沒有來源（還可以再收這一個做法）
+  relation: 'from_this' | 'same_dish' | 'same_name';
   addedAt: string;
 }
 // 想做卡片上引用的紀錄：做過了的那筆、從朋友收進來的那筆（看不到就是 null）
@@ -265,7 +266,7 @@ export interface RawMyWish {
 }
 
 export function toMyWish(r: RawMyWish | null | undefined): CookMyWish | null {
-  return r ? { wishId: r.wish_id, relation: r.relation === 'from_this' ? 'from_this' : 'same_dish', addedAt: r.added_at } : null;
+  return r ? { wishId: r.wish_id, relation: r.relation === 'from_this' || r.relation === 'same_name' ? r.relation : 'same_dish', addedAt: r.added_at } : null;
 }
 
 export async function loadWishCompanions(wishId: string): Promise<WishCompanion[]> {

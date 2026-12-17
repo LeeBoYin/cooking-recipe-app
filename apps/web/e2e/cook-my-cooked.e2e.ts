@@ -3,12 +3,14 @@ import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, giveDish, publishCook } from './db.ts';
 import { loginToApp } from './ui.ts';
 
+// 菜名一模一樣才算同一道（標點不算），所以用標點分辨是誰的
+
 test('自己做過同一道菜：動態與紀錄頁寫「你也做過這道」，紀錄頁沒有按鈕，點了進自己的那一筆', async ({ page }) => {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
   // 小安先做過，阿美後來才做同一道
-  const mine = publishCook(an, '我的蒜頭雞湯');
+  const mine = publishCook(an, '蒜頭雞湯！');
   giveDish(mine);
   const cook = publishCook(mei, '蒜頭雞湯');
   giveDish(cook);
@@ -31,9 +33,9 @@ test('做過好幾次：點了打開面板列出每一筆；做過優先於想�
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
-  const first = publishCook(an, '我的蒜頭雞湯');
+  const first = publishCook(an, '蒜頭雞湯！');
   const dishId = giveDish(first);
-  giveDish(publishCook(an, '我的蒜頭雞湯 2'));
+  giveDish(publishCook(an, '蒜頭雞湯。'));
   const cook = publishCook(mei, '蒜頭雞湯');
   giveDish(cook);
   // 還有一則同一道的想做：做過優先，不再提醒「你也想做」
@@ -43,6 +45,6 @@ test('做過好幾次：點了打開面板列出每一筆；做過優先於想�
   await expect(page.getByRole('link', { name: t('feed.cook.alsoWish') })).toBeHidden();
   await page.getByRole('button', { name: t('feed.cook.alsoCooked') }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText('我的蒜頭雞湯', { exact: true })).toBeVisible();
-  await expect(sheet.getByText('我的蒜頭雞湯 2', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('蒜頭雞湯！', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('蒜頭雞湯。', { exact: true })).toBeVisible();
 });

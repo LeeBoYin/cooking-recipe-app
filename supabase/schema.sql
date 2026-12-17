@@ -933,9 +933,8 @@ CREATE FUNCTION private.cook_friend_entries(p_viewer uuid, p_cook_ids uuid[]) RE
     select f.id from private.friend_ids(p_viewer) f(id) where not private.is_blocked(p_viewer, f.id)
   ),
   fc as (
-    select c.id, c.user_id, v.dish_id
+    select c.id, c.user_id
     from public.cooks c
-    left join public.versions v on v.id = c.version_id
     where c.id = any(p_cook_ids) and c.user_id is distinct from p_viewer
   ),
   -- 這張卡接著做的來源：那位作者已經寫在頭像列，不再列
@@ -946,19 +945,12 @@ CREATE FUNCTION private.cook_friend_entries(p_viewer uuid, p_cook_ids uuid[]) RE
     where s.cook_id = any(p_cook_ids) and s.kind = 'continue'
   ),
   cand as (
-    -- 同一道菜
-    select fc.id as card_id, c.id as entry_id, c.user_id as friend_id, c.cooked_on
-    from fc
-    join public.versions v on v.dish_id = fc.dish_id
-    join public.cooks c on c.version_id = v.id
-    where fc.dish_id is not null and v.user_id in (select fr.id from fr)
-    union
-    -- 同一個網址（祖先）
-    select fc.id, c.id, c.user_id, c.cooked_on
-    from fc
-    join public.cook_sources sc on sc.cook_id = fc.id and sc.ancestor_id is not null
-    join public.cook_sources sf on sf.ancestor_id = sc.ancestor_id
-    join public.cooks c on c.id = sf.cook_id
+    select p.cook_id as card_id, c.id as entry_id, c.user_id as friend_id, c.cooked_on
+    from private.match_pairs(
+      array(select m from private.match_items m join fc on fc.id = m.cook_id),
+      array(select fr.id from fr)
+    ) p
+    join public.cooks c on c.id = p.other_cook_id
     where c.user_id in (select fr.id from fr)
   )
   select cand.card_id, cand.friend_id, cand.entry_id, cand.cooked_on
@@ -1034,28 +1026,22 @@ CREATE FUNCTION private.cook_my_entries(p_viewer uuid, p_cook_ids uuid[]) RETURN
     SET search_path TO ''
     AS $$
   with fc as (
-    select c.id, v.dish_id
-    from public.cooks c
-    left join public.versions v on v.id = c.version_id
+    select c.id from public.cooks c
     where c.id = any(p_cook_ids) and c.user_id <> p_viewer
   ),
   my as (
-    select m.id, m.cooked_on, vm.dish_id
+    select m.id, m.cooked_on
     from public.cooks m
-    left join public.versions vm on vm.id = m.version_id
     where m.user_id = p_viewer and m.status = 'published' and m.deleted_at is null and m.purged_at is null
+  ),
+  pair as materialized (
+    select p.* from private.match_pairs(
+      array(select m from private.match_items m join fc on fc.id = m.cook_id), array[p_viewer]
+    ) p
   )
   -- 同一道菜
-  select fc.id, 'same_dish', 'cook', my.id, my.cooked_on
-  from fc join my on my.dish_id = fc.dish_id
-  where fc.dish_id is not null
-  union all
-  -- 同一個網址（祖先）
-  select fc.id, 'same_dish', 'cook', my.id, my.cooked_on
-  from fc
-  join public.cook_sources sc on sc.cook_id = fc.id and sc.ancestor_id is not null
-  join public.cook_sources sm on sm.ancestor_id = sc.ancestor_id
-  join my on my.id = sm.cook_id
+  select p.cook_id, 'same_dish', 'cook', my.id, my.cooked_on
+  from pair p join my on my.id = p.other_cook_id
   union all
   -- 我接著這筆做
   select fc.id, 'from_this', 'cook', my.id, my.cooked_on
@@ -1083,10 +1069,7 @@ CREATE FUNCTION private.cook_my_entries(p_viewer uuid, p_cook_ids uuid[]) RETURN
   where (ck.id is not null or w.done_at is not null)
     and (
       w.source_cook_id = fc.id
-      or (fc.dish_id is not null and w.dish_id = fc.dish_id)
-      or (w.ancestor_id is not null and exists (
-        select 1 from public.cook_sources s where s.cook_id = fc.id and s.ancestor_id = w.ancestor_id
-      ))
+      or exists (select 1 from pair p where p.cook_id = fc.id and p.other_wish_id = w.id)
     );
 $$;
 
@@ -1098,31 +1081,32 @@ CREATE FUNCTION private.cook_my_wish(p_viewer uuid, p_cook_ids uuid[]) RETURNS T
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-  select distinct on (c.id)
-    c.id,
+  with fc as (
+    select c.id from public.cooks c
+    where c.id = any(p_cook_ids) and c.user_id <> p_viewer
+  ),
+  pair as materialized (
+    select p.cook_id, p.other_wish_id as wish_id, p.by_source
+    from private.match_pairs(
+      array(select m from private.match_items m join fc on fc.id = m.cook_id), array[p_viewer]
+    ) p
+    where p.other_wish_id is not null
+  )
+  select distinct on (p.cook_id)
+    p.cook_id,
     w.id,
-    case when w.source_cook_id = c.id then 'from_this' else 'same_dish' end,
+    case when w.source_cook_id = p.cook_id then 'from_this' when p.by_source then 'same_dish' else 'same_name' end,
     w.created_at
-  from public.cooks c
-  left join public.versions v on v.id = c.version_id
-  join public.wishes w on w.user_id = p_viewer and w.deleted_at is null
-  where c.id = any(p_cook_ids)
-    and c.user_id <> p_viewer
-    -- 還沒做過：沒有標成做過了，寫出的紀錄也不在了（和「我們之間」的算法相同）
-    and w.done_at is null
+  from pair p
+  join public.wishes w on w.id = p.wish_id and w.user_id = p_viewer and w.deleted_at is null
+  -- 還沒做過：沒有標成做過了，寫出的紀錄也不在了（和「我們之間」的算法相同）
+  where w.done_at is null
     and not exists (
       select 1 from public.cooks ck
       where ck.id = w.cooked_cook_id
         and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
     )
-    and (
-      w.source_cook_id = c.id
-      or (v.dish_id is not null and w.dish_id = v.dish_id)
-      or (w.ancestor_id is not null and exists (
-        select 1 from public.cook_sources s where s.cook_id = c.id and s.ancestor_id = w.ancestor_id
-      ))
-    )
-  order by c.id, coalesce(w.source_cook_id = c.id, false) desc, w.created_at desc, w.id desc;
+  order by p.cook_id, coalesce(w.source_cook_id = p.cook_id, false) desc, p.by_source desc, w.created_at desc, w.id desc;
 $$;
 
 --
@@ -2136,6 +2120,33 @@ end;
 $$;
 
 --
+-- Name: match_children(uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_children(p_ids uuid[]) RETURNS SETOF uuid
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select v.id from public.versions v where v.branched_from_version_id = any (p_ids)
+  union
+  select c.version_id from public.cooks sc
+    join public.cook_sources s on s.source_cook_id = sc.id and s.kind in ('continue', 'adopt')
+    join public.cooks c on c.id = s.cook_id
+    where sc.version_id = any (p_ids) and c.status = 'published' and c.version_id is not null
+  union
+  select c.version_id from public.cooks c
+    where c.wish_id = any (p_ids) and c.status = 'published' and c.version_id is not null
+  union
+  select c.version_id from public.wishes w join public.cooks c on c.id = w.cooked_cook_id
+    where w.id = any (p_ids) and c.status = 'published' and c.version_id is not null
+  union
+  select w.id from public.cooks sc join public.wishes w on w.source_cook_id = sc.id
+    where sc.version_id = any (p_ids)
+  union
+  select w.id from public.wishes w where w.source_wish_id = any (p_ids);
+$$;
+
+--
 -- Name: match_dish(text); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2200,6 +2211,118 @@ end;
 $$;
 
 --
+-- Name: match_has_source(uuid[], uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_has_source(p_keys uuid[], p_user uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.ancestors a where a.id = any (p_keys))
+      or exists (select 1 from public.versions v where v.id = any (p_keys) and v.user_id is distinct from p_user)
+      or exists (select 1 from public.wishes w where w.id = any (p_keys) and w.user_id is distinct from p_user);
+$$;
+
+--
+-- Name: match_items; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.match_items (
+    cook_id uuid,
+    wish_id uuid,
+    user_id uuid,
+    title_key text,
+    title_dish text,
+    source_keys uuid[] NOT NULL,
+    has_source boolean NOT NULL,
+    CONSTRAINT match_items_check CHECK ((num_nonnulls(cook_id, wish_id) = 1))
+);
+
+--
+-- Name: match_pairs(private.match_items[], uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_pairs(p_items private.match_items[], p_users uuid[] DEFAULT NULL::uuid[]) RETURNS TABLE(cook_id uuid, wish_id uuid, other_cook_id uuid, other_wish_id uuid, by_source boolean)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  with x as materialized (
+    select i.* from unnest(p_items) i
+  ),
+  hit as (
+    select x.cook_id as xc, x.wish_id as xw, m.cook_id as mc, m.wish_id as mw, m.user_id, true as src
+    from x join private.match_items m on m.source_keys && x.source_keys
+    union all
+    select x.cook_id, x.wish_id, m.cook_id, m.wish_id, m.user_id, false
+    from x join private.match_items m on m.title_key = x.title_key
+    union all
+    select x.cook_id, x.wish_id, m.cook_id, m.wish_id, m.user_id, false
+    from x join private.match_items m on m.title_dish = x.title_dish
+    where not (x.has_source and m.has_source)
+  )
+  select h.xc, h.xw, h.mc, h.mw, bool_or(h.src)
+  from hit h
+  where (h.xc, h.xw) is distinct from (h.mc, h.mw)
+    and (p_users is null or h.user_id = any (p_users))
+  group by h.xc, h.xw, h.mc, h.mw;
+$$;
+
+--
+-- Name: match_parents(uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_parents(p_ids uuid[]) RETURNS SETOF uuid
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select v.branched_from_version_id from public.versions v
+    where v.id = any (p_ids) and v.branched_from_version_id is not null
+  union
+  select s.ancestor_id from public.cooks c join public.cook_sources s on s.cook_id = c.id
+    where c.version_id = any (p_ids) and c.status = 'published' and s.kind = 'ancestor'
+  union
+  select sc.version_id from public.cooks c
+    join public.cook_sources s on s.cook_id = c.id and s.kind in ('continue', 'adopt')
+    join public.cooks sc on sc.id = s.source_cook_id
+    where c.version_id = any (p_ids) and c.status = 'published' and sc.version_id is not null
+  union
+  -- 從想做寫出來的紀錄，跟著那則想做的來源
+  select c.wish_id from public.cooks c
+    where c.version_id = any (p_ids) and c.status = 'published' and c.wish_id is not null
+  union
+  select w.id from public.cooks c join public.wishes w on w.cooked_cook_id = c.id
+    where c.version_id = any (p_ids) and c.status = 'published'
+  union
+  select w.ancestor_id from public.wishes w where w.id = any (p_ids) and w.ancestor_id is not null
+  union
+  select w.source_wish_id from public.wishes w where w.id = any (p_ids) and w.source_wish_id is not null
+  union
+  select sc.version_id from public.wishes w join public.cooks sc on sc.id = w.source_cook_id
+    where w.id = any (p_ids) and sc.version_id is not null;
+$$;
+
+--
+-- Name: match_source_keys(uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_source_keys(p_ids uuid[]) RETURNS uuid[]
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+declare
+  v_all uuid[] := p_ids;
+  v_next uuid[] := p_ids;
+begin
+  loop
+    v_next := array(select p.id from private.match_parents(v_next) p(id) where p.id <> all (v_all));
+    exit when cardinality(v_next) = 0;
+    v_all := v_all || v_next;
+  end loop;
+  return v_all;
+end;
+$$;
+
+--
 -- Name: match_terms(text, text[]); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2212,6 +2335,28 @@ CREATE FUNCTION private.match_terms(p_name text, p_aliases text[]) RETURNS text[
     from unnest(array[p_name] || p_aliases) t
     order by 1
   );
+$$;
+
+--
+-- Name: match_title_dish(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_title_dish(p_title text) RETURNS text
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select coalesce(private.match_dish(p_title), private.match_dish(private.clean_dish_title(p_title)));
+$$;
+
+--
+-- Name: match_title_key(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_title_key(p_title text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select nullif(private.clean_dish_title(p_title), '');
 $$;
 
 --
@@ -2765,6 +2910,48 @@ CREATE FUNCTION private.purge_unclaimed_accounts() RETURNS void
 $$;
 
 --
+-- Name: refresh_match_items(uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.refresh_match_items(p_ids uuid[]) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_all uuid[] := array(select distinct i.id from unnest(p_ids) i(id) where i.id is not null);
+  v_next uuid[] := v_all;
+begin
+  while cardinality(v_next) > 0 loop
+    v_next := array(select c.id from private.match_children(v_next) c(id) where c.id <> all (v_all));
+    v_all := v_all || v_next;
+  end loop;
+
+  insert into private.match_items as old (cook_id, user_id, title_key, title_dish, source_keys, has_source)
+  select c.id, c.user_id, private.match_title_key(c.title), private.match_title_dish(c.title), k.keys,
+         private.match_has_source(k.keys, v.user_id)
+  from public.versions v
+  cross join lateral (select private.match_source_keys(array[v.id]) as keys) k
+  join public.cooks c on c.version_id = v.id and c.status = 'published'
+  where v.id = any (v_all)
+  order by c.id
+  on conflict (cook_id) do update set
+    user_id = excluded.user_id, title_key = excluded.title_key, title_dish = excluded.title_dish,
+    source_keys = excluded.source_keys, has_source = excluded.has_source;
+
+  insert into private.match_items as old (wish_id, user_id, title_key, title_dish, source_keys, has_source)
+  select w.id, w.user_id, private.match_title_key(w.title), private.match_title_dish(w.title), k.keys,
+         private.match_has_source(k.keys, w.user_id)
+  from public.wishes w
+  cross join lateral (select private.match_source_keys(array[w.id]) as keys) k
+  where w.id = any (v_all)
+  order by w.id
+  on conflict (wish_id) do update set
+    user_id = excluded.user_id, title_key = excluded.title_key, title_dish = excluded.title_dish,
+    source_keys = excluded.source_keys, has_source = excluded.has_source;
+end;
+$$;
+
+--
 -- Name: refresh_unmatched_dish_names(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2868,6 +3055,16 @@ begin
     from matched m
     where w.id = m.id and m.new_id is not null and m.new_id is distinct from m.old_id;
   get diagnostics v_n = row_count;
+
+  -- 同一道菜的比對：菜名完全等於哪一道菜，照新的字典重算
+  update private.match_items i set title_dish = n.title_dish
+    from (
+      select m.cook_id, m.wish_id, private.match_title_dish(coalesce(c.title, w.title)) as title_dish
+      from private.match_items m
+      left join public.cooks c on c.id = m.cook_id
+      left join public.wishes w on w.id = m.wish_id
+    ) n
+    where (i.cook_id = n.cook_id or i.wish_id = n.wish_id) and i.title_dish is distinct from n.title_dish;
   return v_count + v_n;
 end;
 $$;
@@ -3275,6 +3472,20 @@ end;
 $$;
 
 --
+-- Name: sync_cook_match(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.sync_cook_match() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.refresh_match_items(array[new.version_id, case when tg_op = 'UPDATE' then old.version_id end]);
+  return null;
+end;
+$$;
+
+--
 -- Name: sync_cook_post(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3311,6 +3522,26 @@ end;
 $$;
 
 --
+-- Name: sync_cook_source_match(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.sync_cook_source_match() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_row public.cook_sources := case when tg_op = 'DELETE' then old else new end;
+begin
+  if v_row.kind <> 'uses' then
+    perform private.refresh_match_items(array(
+      select c.version_id from public.cooks c where c.id = v_row.cook_id and c.status = 'published'
+    ));
+  end if;
+  return null;
+end;
+$$;
+
+--
 -- Name: sync_version_posts(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3341,6 +3572,22 @@ begin
     from public.cooks c
     where c.version_id = new.id and w.source_cook_id = c.id and w.dish_id is distinct from new.dish_id;
   return new;
+end;
+$$;
+
+--
+-- Name: sync_wish_match(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.sync_wish_match() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.refresh_match_items(array[new.id] || array(
+    select c.version_id from public.cooks c where tg_op = 'UPDATE' and c.id = old.cooked_cook_id
+  ));
+  return null;
 end;
 $$;
 
@@ -3574,7 +3821,11 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     SET search_path TO ''
     AS $$
   with x as (
-    select w.id, w.user_id, w.ancestor_id, w.dish_id, w.source_cook_id from public.wishes w where w.id = any (p_ids) and w.deleted_at is null
+    select w.id, w.user_id, w.source_cook_id from public.wishes w where w.id = any (p_ids) and w.deleted_at is null
+  ),
+  -- 同一道菜的想做與紀錄（規則見 match_pairs）
+  pair as materialized (
+    select p.* from private.match_pairs(array(select m from private.match_items m join x on x.id = m.wish_id)) p
   ),
   -- 從誰的紀錄收進來的：卡片上已經寫了那個人，不再列。看得到來源才算，和 wish_origin（卡片標題）的判斷相同
   src as materialized (
@@ -3591,36 +3842,26 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     select g.wish_id, m.user_id, m.created_at as at,
       (m.cooked_cook_id is not null or m.done_at is not null) as done,
       case when m.cooked_cook_id is not null and private.can_view_cook(p_viewer, m.cooked_cook_id) then m.cooked_cook_id end as cook_id
-    from private.wish_group_pairs_dish(p_ids) g
+    from pair g
     join x on x.id = g.wish_id
-    join public.wishes m on m.id = g.member_id
-    where m.shared_to_feed and m.user_id <> p_viewer and m.user_id <> x.user_id
+    join public.wishes m on m.id = g.other_wish_id
+    where m.deleted_at is null and m.shared_to_feed and m.user_id <> p_viewer and m.user_id <> x.user_id
       and m.user_id in (select fr.id from fr)
   ),
+  -- 每個人留最近一筆看得到的。好友直接比可見範圍；其他人要場地是我或我的好友，再交給 can_view_cook
   cooks as (
-    select x.id as wish_id, c.user_id, c.id as cook_id, coalesce(c.published_at, c.created_at) as at
-    from x
-    join public.cook_sources s on s.ancestor_id = x.ancestor_id and s.kind = 'ancestor'
-    join public.cooks c on c.id = s.cook_id
-    where x.ancestor_id is not null
-      and c.status = 'published' and c.deleted_at is null and c.purged_at is null
+    select distinct on (x.id, c.user_id) x.id as wish_id, c.user_id, c.id as cook_id, coalesce(c.published_at, c.created_at) as at
+    from pair g
+    join x on x.id = g.wish_id
+    join public.cooks c on c.id = g.other_cook_id
+    join public.versions v on v.id = c.version_id
+    where c.status = 'published' and c.deleted_at is null and c.purged_at is null
       and c.user_id is not null and c.user_id <> p_viewer and c.user_id <> x.user_id
-      and private.can_view_cook(p_viewer, c.id)
-    union all
-    -- 同一道菜：每個人留最近一筆看得到的。好友直接比可見範圍；其他人要場地是我或我的好友，再交給 can_view_cook
-    (
-      select distinct on (x.id, c.user_id) x.id, c.user_id, c.id, coalesce(c.published_at, c.created_at)
-      from x
-      join public.versions v on v.dish_id = x.dish_id and v.user_id <> p_viewer and v.user_id <> x.user_id
-      join public.cooks c on c.version_id = v.id
-      where x.dish_id is not null
-        and c.status = 'published' and c.deleted_at is null and c.purged_at is null and c.user_id is not null
-        and case
-          when v.user_id in (select fr.id from fr) then c.visibility = 'friends'
-          else (v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr)) and private.can_view_cook(p_viewer, c.id)
-        end
-      order by x.id, c.user_id, coalesce(c.published_at, c.created_at) desc
-    )
+      and case
+        when c.user_id in (select fr.id from fr) then c.visibility = 'friends'
+        else (v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr)) and private.can_view_cook(p_viewer, c.id)
+      end
+    order by x.id, c.user_id, coalesce(c.published_at, c.created_at) desc
   ),
   cooked as (
     select distinct on (a.wish_id, a.user_id) a.wish_id, a.user_id, a.cook_id, a.at
@@ -3691,46 +3932,6 @@ CREATE FUNCTION private.wish_done_moment(p_user uuid, p_wish_id uuid) RETURNS js
 $$;
 
 --
--- Name: wish_group_pairs(uuid[]); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.wish_group_pairs(p_ids uuid[]) RETURNS TABLE(wish_id uuid, member_id uuid)
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select x.id, m.id from public.wishes x
-    join public.wishes m on m.ancestor_id = x.ancestor_id and m.id <> x.id and m.deleted_at is null
-    where x.id = any (p_ids) and x.ancestor_id is not null
-  union
-  select x.id, m.id from public.wishes x
-    join public.wishes m on m.source_wish_id = x.id and m.deleted_at is null
-    where x.id = any (p_ids)
-  union
-  select x.id, m.id from public.wishes x
-    join public.wishes m on m.id = x.source_wish_id and m.deleted_at is null
-    where x.id = any (p_ids)
-  union
-  select x.id, m.id from public.wishes x
-    join public.wishes m on m.source_wish_id = x.source_wish_id and m.id <> x.id and m.deleted_at is null
-    where x.id = any (p_ids) and x.source_wish_id is not null;
-$$;
-
---
--- Name: wish_group_pairs_dish(uuid[]); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.wish_group_pairs_dish(p_ids uuid[]) RETURNS TABLE(wish_id uuid, member_id uuid)
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select g.wish_id, g.member_id from private.wish_group_pairs(p_ids) g
-  union
-  select x.id, m.id from public.wishes x
-    join public.wishes m on m.dish_id = x.dish_id and m.id <> x.id and m.deleted_at is null
-    where x.id = any (p_ids) and x.dish_id is not null;
-$$;
-
---
 -- Name: wish_origin(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3760,8 +3961,14 @@ CREATE FUNCTION private.wish_social(p_viewer uuid, p_ids uuid[]) RETURNS TABLE(w
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-  with ids as (
-    select w.id, w.dish_id, w.ancestor_id
+  with pair as materialized (
+    -- 我的想做與紀錄裡，和這幾則是同一道菜的
+    select p.* from private.match_pairs(
+      array(select m from private.match_items m where m.wish_id = any (p_ids)), array[p_viewer]
+    ) p
+  ),
+  ids as (
+    select w.id
     from public.wishes w
     where w.id = any (p_ids) and w.deleted_at is null and w.user_id <> p_viewer
       -- 從我的紀錄收進來的：卡片上已經寫了「你的」，不再加「你」（自己的紀錄一定看得到）
@@ -3769,25 +3976,17 @@ CREATE FUNCTION private.wish_social(p_viewer uuid, p_ids uuid[]) RETURNS TABLE(w
   ),
   my_w as (
     select g.wish_id, (m.cooked_cook_id is not null or m.done_at is not null) as done
-    from private.wish_group_pairs_dish(p_ids) g
+    from pair g
     join ids on ids.id = g.wish_id
-    join public.wishes m on m.id = g.member_id
-    where m.user_id = p_viewer
+    join public.wishes m on m.id = g.other_wish_id
+    where m.user_id = p_viewer and m.deleted_at is null
   ),
   my_c as (
-    select ids.id
-    from ids
-    join public.versions v on v.user_id = p_viewer and v.dish_id = ids.dish_id
-    join public.cooks c on c.version_id = v.id
-    where ids.dish_id is not null
-      and c.user_id = p_viewer and c.status = 'published' and c.deleted_at is null and c.purged_at is null
-    union
-    select ids.id
-    from ids
-    join public.cook_sources s on s.ancestor_id = ids.ancestor_id and s.kind = 'ancestor'
-    join public.cooks c on c.id = s.cook_id
-    where ids.ancestor_id is not null
-      and c.user_id = p_viewer and c.status = 'published' and c.deleted_at is null and c.purged_at is null
+    select distinct ids.id
+    from pair g
+    join ids on ids.id = g.wish_id
+    join public.cooks c on c.id = g.other_cook_id
+    where c.user_id = p_viewer and c.status = 'published' and c.deleted_at is null and c.purged_at is null
   ),
   you as (
     select ids.id,
@@ -3804,10 +4003,11 @@ CREATE FUNCTION private.wish_social(p_viewer uuid, p_ids uuid[]) RETURNS TABLE(w
     coalesce(s.cooked_count, 0),
     s.cooked_name,
     coalesce(s.cooked_user_ids, '{}'),
+    -- 「已在想做」只看來源：同名但來源不同的，仍可以再收
     exists (
-      select 1 from private.wish_group_pairs(p_ids) g
-      join public.wishes m on m.id = g.member_id
-      where g.wish_id = i.id and m.user_id = p_viewer
+      select 1 from pair g
+      join public.wishes m on m.id = g.other_wish_id
+      where g.wish_id = i.id and g.by_source and m.user_id = p_viewer and m.deleted_at is null
     ),
     coalesce(s.also_names, '{}'),
     coalesce(s.cooked_names, '{}'),
@@ -6886,10 +7086,10 @@ CREATE FUNCTION public.look_invite_suggestions(p_wish_id uuid DEFAULT NULL::uuid
 declare
   v_user uuid := private.require_active_user();
   v_cook public.cooks;
-  v_ver public.versions;
   v_wish public.wishes;
-  v_dish text;
-  v_ancestors uuid[] := '{}';
+  v_keys uuid[];
+  v_title text;
+  v_item private.match_items;
 begin
   if p_cook_id is not null then
     select * into v_cook from public.cooks c where c.id = p_cook_id and c.user_id = v_user and c.deleted_at is null;
@@ -6901,28 +7101,27 @@ begin
     return;
   end if;
 
-  if v_cook.id is not null then
-    -- 這篇的一道菜：和發佈時算 dish_id 的順序一樣（版本已有、另開的版本跟著原版、新的版本比菜名）
-    select * into v_ver from public.versions v where v.id = v_cook.version_id;
-    v_dish := v_ver.dish_id;
-    if v_dish is null and v_ver.branched_from_version_id is not null then
-      select b.dish_id into v_dish from public.versions b where b.id = v_ver.branched_from_version_id;
-    elsif v_dish is null then
-      v_dish := coalesce(private.match_dish(v_cook.title), private.match_dish_suffix(v_cook.title));
-    end if;
-    v_ancestors := array(
-      select s.ancestor_id from public.cook_sources s where s.cook_id = v_cook.id and s.ancestor_id is not null
-    );
-  end if;
-  if v_wish.id is not null then
-    v_dish := coalesce(v_dish, v_wish.dish_id);
-    if v_wish.ancestor_id is not null and not (v_wish.ancestor_id = any(v_ancestors)) then
-      v_ancestors := v_ancestors || v_wish.ancestor_id;
-    end if;
-  end if;
+  -- 草稿還沒有比對的資料，當場組一筆：菜名看這篇的（還沒寫就用想做的），來源看這篇、這個版本與掛著的想做
+  v_keys := private.match_source_keys(array_remove(array[v_cook.version_id, v_wish.id], null) || array(
+    select coalesce(s.ancestor_id, sc.version_id)
+    from public.cook_sources s
+    left join public.cooks sc on sc.id = s.source_cook_id
+    where s.cook_id = v_cook.id and s.kind <> 'uses' and coalesce(s.ancestor_id, sc.version_id) is not null
+  ));
+  v_title := coalesce(nullif(btrim(v_cook.title), ''), v_wish.title);
+  v_item.cook_id := v_cook.id;
+  v_item.wish_id := case when v_cook.id is null then v_wish.id end;
+  v_item.user_id := v_user;
+  v_item.title_key := private.match_title_key(v_title);
+  v_item.title_dish := private.match_title_dish(v_title);
+  v_item.source_keys := v_keys;
+  v_item.has_source := private.match_has_source(v_keys, v_user);
 
   return query
-  with source as (
+  with pair as materialized (
+    select p.* from private.match_pairs(array[v_item], array(select private.friend_ids(v_user))) p
+  ),
+  source as (
     select sw.user_id as id
     from public.wishes sw
     where v_wish.source_wish_id is not null and sw.id = v_wish.source_wish_id
@@ -6932,13 +7131,9 @@ begin
   -- 已經做過這道的朋友（以呼叫者看得到的紀錄為準）
   done as (
     select distinct ck.user_id as id
-    from public.cooks ck
-    join public.versions vv on vv.id = ck.version_id
+    from pair p
+    join public.cooks ck on ck.id = p.other_cook_id
     where ck.user_id <> v_user and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
-      and (
-        (v_dish is not null and vv.dish_id = v_dish)
-        or exists (select 1 from public.cook_sources s where s.cook_id = ck.id and s.ancestor_id = any(v_ancestors))
-      )
       and private.is_friend(v_user, ck.user_id) and private.can_view_cook(v_user, ck.id)
   ),
   also as (
@@ -6947,17 +7142,14 @@ begin
     from private.wish_companion_rows(v_user, array[v_wish.id]) r
     where v_wish.id is not null and r.kind = 'also' and r.user_id is not null and private.is_friend(v_user, r.user_id)
     union
-    -- 同一道菜或同一個網址、分享到動態、還沒做過的想做
+    -- 同一道菜、分享到動態、還沒做過的想做
     select w.user_id
-    from public.wishes w
+    from pair p
+    join public.wishes w on w.id = p.other_wish_id
     where w.user_id <> v_user and w.deleted_at is null and w.shared_to_feed and w.done_at is null
       and not exists (
         select 1 from public.cooks ck
         where ck.id = w.cooked_cook_id and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
-      )
-      and (
-        (v_dish is not null and w.dish_id = v_dish)
-        or (w.ancestor_id is not null and w.ancestor_id = any(v_ancestors))
       )
       and private.is_friend(v_user, w.user_id) and private.can_view_post(v_user, w.id)
   )
@@ -8986,20 +9178,19 @@ begin
   return query
   with item as materialized (
     -- 紀錄：已發佈、沒刪除；他的要我看得到
-    select c.user_id = v_user as mine, true as done, c.id as cook_id, null::uuid as wish_id,
-           v.dish_id, c.title, c.published_at as at,
+    select c.id as key, c.user_id = v_user as mine, true as done, c.id as cook_id, null::uuid as wish_id,
+           c.title, c.published_at as at,
            array(select s.ancestor_id from public.cook_sources s where s.cook_id = c.id and s.kind = 'ancestor') as ancestor_ids
     from public.cooks c
-    join public.versions v on v.id = c.version_id
     where c.user_id in (v_user, p_user_id)
       and c.status = 'published' and c.deleted_at is null and c.purged_at is null
       and (c.user_id = v_user or private.can_view_cook(v_user, c.id))
     union all
     -- 想做：我的全部（含沒分享的）；他的只有分享中的。
     -- 做過了＝寫出的紀錄還在，或標成做過了；寫出的紀錄我看得到時，這一筆就用那筆紀錄
-    select w.user_id = v_user, ck.id is not null or w.done_at is not null,
+    select w.id, w.user_id = v_user, ck.id is not null or w.done_at is not null,
            case when ck.id is not null and (w.user_id = v_user or private.can_view_cook(v_user, ck.id)) then ck.id end,
-           w.id, w.dish_id, w.title, w.created_at,
+           w.id, w.title, w.created_at,
            case when w.ancestor_id is null then '{}'::uuid[] else array[w.ancestor_id] end
     from public.wishes w
     left join public.cooks ck on ck.id = w.cooked_cook_id
@@ -9007,67 +9198,47 @@ begin
     where w.user_id in (v_user, p_user_id) and w.deleted_at is null
       and (w.user_id = v_user or (w.shared_to_feed and private.can_view_post(v_user, w.id)))
   ),
-  -- 哪個網址是哪一道菜（兩邊算得到的項目裡有一道菜的）
-  url_dish as (
-    select distinct a.ancestor_id, i.dish_id
-    from item i cross join lateral unnest(i.ancestor_ids) as a(ancestor_id)
-    where i.dish_id is not null
+  -- 他的一筆和我的一筆兩兩比（規則見 match_pairs）。不照一道菜分組：和中間那筆都像的兩筆，來源可能不同
+  pair as materialized (
+    select t.key as t_key, m.key as m_key,
+           case when t.done and m.done then 1 when m.done then 2 when t.done then 3 else 4 end as rank,
+           t.cook_id as t_cook, t.wish_id as t_wish, t.title as t_title, t.ancestor_ids as t_ancestors, t.at as t_at,
+           m.cook_id as m_cook, m.wish_id as m_wish, m.ancestor_ids as m_ancestors, m.at as m_at
+    from private.match_pairs(
+      array(
+        select mi from private.match_items mi
+        join item i on i.mine and i.key = coalesce(mi.wish_id, mi.cook_id)
+      ),
+      array[p_user_id]
+    ) p
+    join item m on m.mine and m.key = coalesce(p.wish_id, p.cook_id)
+    join item t on not t.mine and t.key = coalesce(p.other_wish_id, p.other_cook_id)
   ),
-  keyed as (
-    select 'dish:' || i.dish_id as gkey, i.* from item i where i.dish_id is not null
-    union all
-    select coalesce('dish:' || u.dish_id, 'url:' || a.ancestor_id::text), i.*
-    from item i
-    cross join lateral unnest(i.ancestor_ids) as a(ancestor_id)
-    left join url_dish u on u.ancestor_id = a.ancestor_id
-    where i.dish_id is null
+  -- 先挑誰：都做過 → 他想做、我做過 → 我想做、他做過 → 都想做；同一組裡有紀錄的優先，再挑最近的
+  ordered as materialized (
+    select p.*, row_number() over (
+      order by p.rank, (p.t_cook is null), (p.m_cook is null), greatest(p.t_at, p.m_at) desc, least(p.t_at, p.m_at) desc, p.t_key desc, p.m_key desc
+    ) as ord
+    from pair p
   ),
-  grp as (
-    select k.gkey,
-           coalesce(bool_or(k.done) filter (where not k.mine), false) as they_cooked,
-           coalesce(bool_or(not k.done) filter (where not k.mine), false) as they_want,
-           coalesce(bool_or(k.done) filter (where k.mine), false) as i_cooked,
-           coalesce(bool_or(not k.done) filter (where k.mine), false) as i_want,
-           max(k.at) as latest
-    from keyed k
-    group by k.gkey
+  -- 一道菜只出現一次：和這一對的任何一邊是同一道菜的，有排更前面的就讓它
+  t_best as (select o.t_key, min(o.ord) as ord, max(o.t_at) as t_at from ordered o group by o.t_key),
+  m_best as (select o.m_key, min(o.ord) as ord, max(o.m_at) as m_at from ordered o group by o.m_key),
+  near_m as (
+    select o.m_key, min(b.ord) as ord, max(b.t_at) as latest from ordered o join t_best b on b.t_key = o.t_key group by o.m_key
   ),
-  -- 一道菜只進一組：都做過 → 他想做、我做過 → 我想做、他做過 → 都想做
-  classified as (
-    select g.gkey, g.latest,
-           case
-             when g.they_cooked and g.i_cooked then 1
-             when g.they_want and g.i_cooked then 2
-             when g.they_cooked and g.i_want then 3
-             when g.they_want and g.i_want then 4
-           end as rank
-    from grp g
+  near_t as (
+    select o.t_key, min(b.ord) as ord, max(b.m_at) as latest from ordered o join m_best b on b.m_key = o.m_key group by o.t_key
   ),
-  -- 兩邊各挑一筆：照這一組的意思挑做過的或想做的；有紀錄的優先，再挑最近的
-  paired as (
-    select cl.gkey, cl.rank, cl.latest,
-           th.cook_id as t_cook, th.wish_id as t_wish, th.title as t_title, th.ancestor_ids as t_ancestors,
-           me.cook_id as m_cook, me.wish_id as m_wish, me.ancestor_ids as m_ancestors
-    from classified cl
-    cross join lateral (
-      select k.cook_id, k.wish_id, k.title, k.ancestor_ids from keyed k
-      where k.gkey = cl.gkey and not k.mine and k.done = (cl.rank in (1, 3))
-      order by (k.cook_id is null), k.at desc, coalesce(k.cook_id, k.wish_id) desc
-      limit 1
-    ) th
-    cross join lateral (
-      select k.cook_id, k.wish_id, k.ancestor_ids from keyed k
-      where k.gkey = cl.gkey and k.mine and k.done = (cl.rank in (1, 2))
-      order by (k.cook_id is null), k.at desc, coalesce(k.cook_id, k.wish_id) desc
-      limit 1
-    ) me
-    where cl.rank is not null
-  ),
-  -- 一筆紀錄參考了好幾個網址時，兩邊同樣的一對只列一次
   deduped as (
-    select distinct on (coalesce(p.t_cook, p.t_wish), coalesce(p.m_cook, p.m_wish)) p.*
-    from paired p
-    order by coalesce(p.t_cook, p.t_wish), coalesce(p.m_cook, p.m_wish), p.rank, p.gkey
+    -- 想做和它寫出的紀錄會給出同一對，只列一次
+    select distinct on (coalesce(o.t_cook, o.t_wish), coalesce(o.m_cook, o.m_wish))
+      o.*, greatest(nm.latest, nt.latest) as latest, o.t_key::text || ':' || o.m_key::text as gkey
+    from ordered o
+    join near_m nm on nm.m_key = o.m_key
+    join near_t nt on nt.t_key = o.t_key
+    where o.ord = least(nm.ord, nt.ord)
+    order by coalesce(o.t_cook, o.t_wish), coalesce(o.m_cook, o.m_wish), o.ord
   ),
   -- 游標之後的、要的那一組，每組各自從最新的數起
   ranked as (
@@ -9081,7 +9252,7 @@ begin
   select
     v_kinds[d.rank],
     d.gkey,
-    coalesce(ds.name, d.t_title),
+    d.t_title,
     d.t_cook,
     case when d.t_cook is null then d.t_wish end,
     tp.thumb_path,
@@ -9105,11 +9276,11 @@ begin
     mw.note,
     d.t_cook is null and d.rank in (1, 3),
     d.m_cook is null and d.rank in (1, 2),
-    -- 祖先：參考了好幾個網址時，先挑對上這道菜的那一個，再挑有縮圖的
+    -- 祖先：參考了好幾個網址時，先挑兩邊都有的那一個，再挑有縮圖的
     (select to_jsonb(a) from public.ancestors a where a.id = any (d.t_ancestors)
-      order by ('url:' || a.id::text) <> d.gkey, a.thumbnail_url is null, a.id limit 1),
+      order by a.id <> all (d.m_ancestors), a.thumbnail_url is null, a.id limit 1),
     (select to_jsonb(a) from public.ancestors a where a.id = any (d.m_ancestors)
-      order by ('url:' || a.id::text) <> d.gkey, a.thumbnail_url is null, a.id limit 1),
+      order by a.id <> all (d.t_ancestors), a.thumbnail_url is null, a.id limit 1),
     -- 想做的來源紀錄：看得到才給
     (select sc.id from public.cooks sc
       where sc.id = tw.source_cook_id and sc.status = 'published' and sc.deleted_at is null and sc.purged_at is null
@@ -9118,7 +9289,6 @@ begin
       where sc.id = mw.source_cook_id and sc.status = 'published' and sc.deleted_at is null and sc.purged_at is null
         and (sc.user_id = v_user or private.can_view_cook(v_user, sc.id)))
   from ranked d
-  left join public.dishes ds on 'dish:' || ds.id = d.gkey
   left join public.cooks tc on tc.id = d.t_cook
   left join public.cooks mc on mc.id = d.m_cook
   -- 想做只在那一邊沒有紀錄時才讀（和回傳的 wish_id 一致）
@@ -10843,6 +11013,20 @@ CREATE TABLE public.wish_collection_items (
 );
 
 --
+-- Name: match_items match_items_cook_id_key; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.match_items
+    ADD CONSTRAINT match_items_cook_id_key UNIQUE (cook_id);
+
+--
+-- Name: match_items match_items_wish_id_key; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.match_items
+    ADD CONSTRAINT match_items_wish_id_key UNIQUE (wish_id);
+
+--
 -- Name: version_suggested_names version_suggested_names_pkey; Type: CONSTRAINT; Schema: private; Owner: -
 --
 
@@ -11296,6 +11480,24 @@ ALTER TABLE ONLY public.wish_collections
 
 ALTER TABLE ONLY public.wishes
     ADD CONSTRAINT wishes_pkey PRIMARY KEY (id);
+
+--
+-- Name: match_items_source_keys; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX match_items_source_keys ON private.match_items USING gin (source_keys);
+
+--
+-- Name: match_items_title_dish; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX match_items_title_dish ON private.match_items USING btree (title_dish) WHERE (title_dish IS NOT NULL);
+
+--
+-- Name: match_items_title_key; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX match_items_title_key ON private.match_items USING btree (title_key) WHERE (title_key IS NOT NULL);
 
 --
 -- Name: admin_audit_logs_created; Type: INDEX; Schema: public; Owner: -
@@ -11868,6 +12070,18 @@ CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.invite_code_attempts FOR E
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.invites FOR EACH ROW EXECUTE FUNCTION private.set_updated_at();
 
 --
+-- Name: cooks sync_cook_match_insert; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_cook_match_insert AFTER INSERT ON public.cooks FOR EACH ROW WHEN ((new.status = 'published'::text)) EXECUTE FUNCTION private.sync_cook_match();
+
+--
+-- Name: cooks sync_cook_match_update; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_cook_match_update AFTER UPDATE ON public.cooks FOR EACH ROW WHEN (((new.status = 'published'::text) AND (((((old.status IS DISTINCT FROM new.status) OR (old.version_id IS DISTINCT FROM new.version_id)) OR (old.title IS DISTINCT FROM new.title)) OR (old.wish_id IS DISTINCT FROM new.wish_id)) OR (old.user_id IS DISTINCT FROM new.user_id)))) EXECUTE FUNCTION private.sync_cook_match();
+
+--
 -- Name: cooks sync_cook_post; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -11880,6 +12094,12 @@ CREATE TRIGGER sync_cook_post AFTER INSERT OR UPDATE OF status, visibility, dele
 CREATE TRIGGER sync_cook_post_delete AFTER DELETE ON public.cooks FOR EACH ROW EXECUTE FUNCTION private.sync_cook_post();
 
 --
+-- Name: cook_sources sync_cook_source_match; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_cook_source_match AFTER INSERT OR DELETE OR UPDATE ON public.cook_sources FOR EACH ROW EXECUTE FUNCTION private.sync_cook_source_match();
+
+--
 -- Name: versions sync_version_posts; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -11890,6 +12110,18 @@ CREATE TRIGGER sync_version_posts AFTER UPDATE OF venue_user_id, dish_id ON publ
 --
 
 CREATE TRIGGER sync_version_wishes AFTER UPDATE OF dish_id ON public.versions FOR EACH ROW WHEN (((new.dish_id IS NOT NULL) AND (new.dish_id IS DISTINCT FROM old.dish_id))) EXECUTE FUNCTION private.sync_version_wishes();
+
+--
+-- Name: wishes sync_wish_match_insert; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_wish_match_insert AFTER INSERT ON public.wishes FOR EACH ROW EXECUTE FUNCTION private.sync_wish_match();
+
+--
+-- Name: wishes sync_wish_match_update; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_wish_match_update AFTER UPDATE ON public.wishes FOR EACH ROW WHEN (((((((old.title IS DISTINCT FROM new.title) OR (old.user_id IS DISTINCT FROM new.user_id)) OR (old.ancestor_id IS DISTINCT FROM new.ancestor_id)) OR (old.source_cook_id IS DISTINCT FROM new.source_cook_id)) OR (old.source_wish_id IS DISTINCT FROM new.source_wish_id)) OR (old.cooked_cook_id IS DISTINCT FROM new.cooked_cook_id))) EXECUTE FUNCTION private.sync_wish_match();
 
 --
 -- Name: wishes sync_wish_post; Type: TRIGGER; Schema: public; Owner: -
@@ -11938,6 +12170,20 @@ CREATE TRIGGER wishes_before_write BEFORE INSERT OR UPDATE ON public.wishes FOR 
 --
 
 CREATE TRIGGER wishes_notify AFTER INSERT OR UPDATE OF shared_to_feed ON public.wishes FOR EACH ROW EXECUTE FUNCTION private.notify_wish_shared();
+
+--
+-- Name: match_items match_items_cook_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.match_items
+    ADD CONSTRAINT match_items_cook_id_fkey FOREIGN KEY (cook_id) REFERENCES public.cooks(id) ON DELETE CASCADE;
+
+--
+-- Name: match_items match_items_wish_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.match_items
+    ADD CONSTRAINT match_items_wish_id_fkey FOREIGN KEY (wish_id) REFERENCES public.wishes(id) ON DELETE CASCADE;
 
 --
 -- Name: version_suggested_names version_suggested_names_version_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
@@ -12498,6 +12744,12 @@ ALTER TABLE ONLY public.wishes
 
 ALTER TABLE ONLY public.wishes
     ADD CONSTRAINT wishes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: match_items; Type: ROW SECURITY; Schema: private; Owner: -
+--
+
+ALTER TABLE private.match_items ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: admin_audit_logs; Type: ROW SECURITY; Schema: public; Owner: -
@@ -13453,6 +13705,12 @@ REVOKE ALL ON FUNCTION private.log_dead_background_job() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.log_error(p_source text, p_kind text, p_location text, p_severity text, p_app_version text, p_platform text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION match_children(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_children(p_ids uuid[]) FROM PUBLIC;
+
+--
 -- Name: FUNCTION match_dish(p_title text); Type: ACL; Schema: private; Owner: -
 --
 
@@ -13463,6 +13721,42 @@ REVOKE ALL ON FUNCTION private.match_dish(p_title text) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.match_dish_suffix(p_title text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_has_source(p_keys uuid[], p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_has_source(p_keys uuid[], p_user uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_pairs(p_items private.match_items[], p_users uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_pairs(p_items private.match_items[], p_users uuid[]) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_parents(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_parents(p_ids uuid[]) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_source_keys(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_source_keys(p_ids uuid[]) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_title_dish(p_title text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_title_dish(p_title text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION match_title_key(p_title text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_title_key(p_title text) FROM PUBLIC;
 
 --
 -- Name: FUNCTION moment_cover(p_cook_id uuid); Type: ACL; Schema: private; Owner: -
@@ -13603,6 +13897,12 @@ REVOKE ALL ON FUNCTION private.purge_old_product_events() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.purge_unclaimed_accounts() FROM PUBLIC;
 
 --
+-- Name: FUNCTION refresh_match_items(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.refresh_match_items(p_ids uuid[]) FROM PUBLIC;
+
+--
 -- Name: FUNCTION refresh_unmatched_dish_names(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -13693,10 +13993,22 @@ REVOKE ALL ON FUNCTION private.send_look_invites(p_cook_id uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.send_push_request(p_notification_id uuid) FROM PUBLIC;
 
 --
+-- Name: FUNCTION sync_cook_match(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.sync_cook_match() FROM PUBLIC;
+
+--
 -- Name: FUNCTION sync_cook_post(); Type: ACL; Schema: private; Owner: -
 --
 
 REVOKE ALL ON FUNCTION private.sync_cook_post() FROM PUBLIC;
+
+--
+-- Name: FUNCTION sync_cook_source_match(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.sync_cook_source_match() FROM PUBLIC;
 
 --
 -- Name: FUNCTION sync_version_posts(); Type: ACL; Schema: private; Owner: -
@@ -13709,6 +14021,12 @@ REVOKE ALL ON FUNCTION private.sync_version_posts() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.sync_version_wishes() FROM PUBLIC;
+
+--
+-- Name: FUNCTION sync_wish_match(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.sync_wish_match() FROM PUBLIC;
 
 --
 -- Name: FUNCTION sync_wish_post(); Type: ACL; Schema: private; Owner: -
@@ -13769,18 +14087,6 @@ REVOKE ALL ON FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) 
 --
 
 REVOKE ALL ON FUNCTION private.wish_done_moment(p_user uuid, p_wish_id uuid) FROM PUBLIC;
-
---
--- Name: FUNCTION wish_group_pairs(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
---
-
-REVOKE ALL ON FUNCTION private.wish_group_pairs(p_ids uuid[]) FROM PUBLIC;
-
---
--- Name: FUNCTION wish_group_pairs_dish(p_ids uuid[]); Type: ACL; Schema: private; Owner: -
---
-
-REVOKE ALL ON FUNCTION private.wish_group_pairs_dish(p_ids uuid[]) FROM PUBLIC;
 
 --
 -- Name: FUNCTION wish_origin(p_user uuid, p_wish_id uuid); Type: ACL; Schema: private; Owner: -
