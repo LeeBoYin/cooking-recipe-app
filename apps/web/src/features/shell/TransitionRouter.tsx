@@ -5,6 +5,7 @@ import { takeBackState } from './backState.ts';
 import { needsFeedBelow } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
+import { createScrollMemory, restoreScroll, type RestoreEnv, type ScrollRestore } from './scrollMemory.ts';
 
 // 取代 <BrowserRouter>：react-router 8 只有 <RouterProvider>（資料路由）會用 View Transitions，
 // 而且瀏覽器上一頁（POP）它不播。這裡自己接 history，在換畫面的那一刻包一層 document.startViewTransition。
@@ -19,6 +20,30 @@ function isStandalone(): boolean {
 function historyIdx(): number {
   return (window.history.state as { idx?: number } | null)?.idx ?? 0;
 }
+
+const INPUT_EVENTS = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+
+const restoreEnv: RestoreEnv = {
+  y: () => window.scrollY,
+  scrollTo: (top) => {
+    window.scrollTo({ top, behavior: 'instant' });
+    // 還原位置不是使用者在捲：用還原後的位置重新起算，導覽才會照「換頁先顯示」
+    resetNav();
+  },
+  onResize: (cb) => {
+    const observer = new ResizeObserver(cb);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  },
+  onUserInput: (cb) => {
+    INPUT_EVENTS.forEach((e) => window.addEventListener(e, cb, { capture: true, passive: true }));
+    return () => INPUT_EVENTS.forEach((e) => window.removeEventListener(e, cb, { capture: true }));
+  },
+  after: (ms, cb) => {
+    const timer = setTimeout(cb, ms);
+    return () => clearTimeout(timer);
+  },
+};
 
 export function TransitionRouter({ isInner, children }: { isInner: (pathname: string) => boolean; children: ReactNode }) {
   const historyRef = useRef<ReturnType<typeof createBrowserHistory>>(null);
@@ -42,7 +67,9 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
   });
   const current = useRef({ location: history.location, idx: historyIdx() });
   const markedAt = useRef(0);
-  const scrollByKey = useRef(new Map<string, number>());
+  // 跟著這個元件走：登出或換帳號會重新掛載（App.tsx），不沿用上一個人的位置
+  const scrollMemory = useRef(createScrollMemory());
+  const restoring = useRef<ScrollRestore>(null);
 
   // App 內的 navigate(-1)（返回按鈕）會走到這裡，先做記號；手勢與瀏覽器的上一頁不會
   const nav = useMemo(
@@ -63,7 +90,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
     // 捲動位置自己記，才能在轉場的換畫面那一刻還原
     const prevRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
-    const scrollByKeyMap = scrollByKey.current;
+    const memory = scrollMemory.current;
     const unlisten = history.listen((update) => {
       const { action } = update;
       // 返回時帶回去的 state 只放在這一次的畫面上，不寫進瀏覽紀錄：之後再回到那一頁不會重來
@@ -71,19 +98,21 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       const location = action === 'POP' && back ? { ...update.location, state: back } : update.location;
       const prev = current.current;
       const nextIdx = historyIdx();
-      scrollByKeyMap.set(prev.location.key, window.scrollY);
+      // 同一頁換網址（切換分段）時，還原到一半的繼續做
+      const samePath = prev.location.pathname === location.pathname;
+      const pending = samePath ? null : restoring.current;
+      memory.save(prev.location, pending ? pending.leave() : window.scrollY);
+      if (pending) restoring.current = null;
+      const top = memory.target(action, prev.location, location);
       const marked = Date.now() - markedAt.current < MARK_MS;
       markedAt.current = 0;
-      const samePath = prev.location.pathname === location.pathname;
       current.current = { location, idx: nextIdx };
 
       const apply = () => {
         flushSync(() => setState({ action, location }));
-        if (!samePath && action !== 'REPLACE') {
-          window.scrollTo({ top: action === 'POP' ? (scrollByKeyMap.get(location.key) ?? 0) : 0, behavior: 'instant' });
-          // 還原位置不是使用者在捲：用還原後的位置重新起算，導覽才會照「換頁先顯示」
-          resetNav();
-        }
+        if (top === null) return;
+        restoring.current?.leave();
+        restoring.current = restoreScroll(top, restoreEnv);
       };
 
       const direction = decideTransition({
@@ -108,6 +137,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
     });
     return () => {
       unlisten();
+      restoring.current?.leave();
       window.history.scrollRestoration = prevRestoration;
     };
   }, [history, isInner]);
