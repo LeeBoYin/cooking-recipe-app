@@ -1,7 +1,7 @@
 -- 2-64 朋友也做過、也想做：feed_page 的 cook.friends_cooked、cook_also_cooked_list、想做的同一道菜與「你」
 -- alice 是看的人；bob 發卡片。carol、dave、erin、frank、ivy、jack 是 alice 的好友；gina 只是 bob 的好友；hank 被 alice 封鎖
 begin;
-select plan(35);
+select plan(47);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -182,6 +182,44 @@ select is((select array_agg(display_name order by display_name) from public.wish
 select is((select count(*)::int from public.wish_companions(:'w_bob') where display_name in ('dave', 'hank')), 0, '名單沒有私藏的 dave 與被封鎖的 hank');
 select is((select cook_id from public.wish_companions(:'w_bob') where display_name = 'jack'), :'c_j2', '做過的人點得進他那一筆紀錄');
 select tests.logout();
+
+-- 想做是從誰的紀錄收來的，那個人不列在「也想做」「做過」（卡片上已經寫了）
+select id as d4 from dd where n = 4 \gset
+select pg_temp.cook(:'alice', :'d4', 'A 的烘蛋') as s_alice \gset
+select pg_temp.cook(:'carol', :'d4', 'C 的烘蛋') as s_carol \gset
+select private.uuid_v7() as w_from_a \gset
+select private.uuid_v7() as w_from_c \gset
+select private.uuid_v7() as w_mine \gset
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed, source_cook_id) values
+  (:'w_from_a', :'bob', 'A 的烘蛋', :'d4', true, :'s_alice'),
+  (:'w_from_c', :'bob', 'C 的烘蛋', :'d4', true, :'s_carol'),
+  (:'w_mine', :'alice', 'C 的烘蛋', :'d4', false, :'s_carol');
+-- 來源作者自己也有同一道菜的想做：不會從「做過」掉到「也想做」
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values
+  (private.uuid_v7(), :'carol', '烘蛋', :'d4', true);
+
+select is((pg_temp.wf(:'alice', :'w_from_a') ->> 'you_cooked')::boolean, false, '想做我的菜：不寫「你也做過」');
+select is((pg_temp.wf(:'alice', :'w_from_a') ->> 'you_also')::boolean, false, '想做我的菜：我有同一道菜的想做，也不寫「你也想做」');
+select is(pg_temp.wf(:'alice', :'w_from_a') -> 'cooked_names', '["carol"]'::jsonb, '想做我的菜：別的朋友做過照樣列');
+select is((pg_temp.wf(:'alice', :'w_from_c') ->> 'cooked_count')::int, 0, '想做 carol 的菜：carol 不算「做過」');
+select is((pg_temp.wf(:'alice', :'w_from_c') ->> 'also_count')::int, 0, '想做 carol 的菜：carol 也不會掉到「也想做」');
+select is((pg_temp.wf(:'alice', :'w_from_c') ->> 'you_cooked')::boolean, true, '想做 carol 的菜：我做過照樣寫「你」');
+select is((pg_temp.wf(:'alice', :'w_bob') ->> 'you_cooked')::boolean, true, '沒有來源紀錄的想做不受影響');
+
+select tests.login_as(:'alice');
+select is((select count(*)::int from public.wish_companions(:'w_from_c') where display_name = 'carol'), 0, '名單面板同樣不列來源作者');
+select is((select cooked_count from public.wish_list_social(array[:'w_mine'::uuid])), 0, '想做頁的清單同樣不列來源作者');
+select tests.logout();
+
+-- 朋友的來源看不到或已刪除：卡片上沒有寫是誰的，照一般規則列
+select pg_temp.cook(:'carol', :'d4', 'C 的另一筆烘蛋') as s_carol2 \gset
+update public.cooks set visibility = 'private' where id = :'s_carol';
+select is(pg_temp.wf(:'alice', :'w_from_c') -> 'cooked_names', '["carol"]'::jsonb, '來源紀錄看不到：carol 照列');
+update public.cooks set visibility = 'friends', deleted_at = now() where id = :'s_carol';
+select is(pg_temp.wf(:'alice', :'w_from_c') -> 'cooked_names', '["carol"]'::jsonb, '來源紀錄已刪除：carol 照列');
+select pg_temp.cook(:'alice', :'d4', 'A 的另一筆烘蛋') as s_alice2 \gset
+update public.cooks set deleted_at = now() where id = :'s_alice';
+select is((pg_temp.wf(:'alice', :'w_from_a') ->> 'you_cooked')::boolean, false, '我的來源紀錄已刪除：標題還寫「你的」，一樣不寫「你也做過」');
 
 select * from finish();
 rollback;

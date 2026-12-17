@@ -3573,7 +3573,14 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     SET search_path TO ''
     AS $$
   with x as (
-    select w.id, w.user_id, w.ancestor_id, w.dish_id from public.wishes w where w.id = any (p_ids) and w.deleted_at is null
+    select w.id, w.user_id, w.ancestor_id, w.dish_id, w.source_cook_id from public.wishes w where w.id = any (p_ids) and w.deleted_at is null
+  ),
+  -- 從誰的紀錄收進來的：卡片上已經寫了那個人，不再列。看得到來源才算，和 wish_origin（卡片標題）的判斷相同
+  src as materialized (
+    select x.id as wish_id, sc.user_id
+    from x
+    join public.cooks sc on sc.id = x.source_cook_id
+    where private.can_view_cook(p_viewer, sc.id)
   ),
   -- 看得到的也想做：已分享、沒刪除，作者是直接好友（不含封鎖）；和 can_view_post 對想做的判斷相同，直接寫條件省掉逐筆呼叫
   fr as materialized (
@@ -3630,9 +3637,13 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     order by wr.wish_id, wr.user_id, wr.at desc
   ),
   allp as (
-    select 'also'::text as kind, a.* from also a
-    union all
-    select 'cooked'::text, c.* from cooked c
+    select u.*
+    from (
+      select 'also'::text as kind, a.* from also a
+      union all
+      select 'cooked'::text, c.* from cooked c
+    ) u
+    where not exists (select 1 from src where src.wish_id = u.wish_id and src.user_id = u.user_id)
   ),
   -- 身分等級每個人只算一次（一頁的名單裡同一位朋友會在很多則想做出現）
   lvl as materialized (
@@ -3752,6 +3763,8 @@ CREATE FUNCTION private.wish_social(p_viewer uuid, p_ids uuid[]) RETURNS TABLE(w
     select w.id, w.dish_id, w.ancestor_id
     from public.wishes w
     where w.id = any (p_ids) and w.deleted_at is null and w.user_id <> p_viewer
+      -- 從我的紀錄收進來的：卡片上已經寫了「你的」，不再加「你」（自己的紀錄一定看得到）
+      and not exists (select 1 from public.cooks sc where sc.id = w.source_cook_id and sc.user_id = p_viewer)
   ),
   my_w as (
     select g.wish_id, (m.cooked_cook_id is not null or m.done_at is not null) as done
