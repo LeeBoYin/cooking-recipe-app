@@ -111,6 +111,8 @@ export const TRACK_EVENTS = {
   // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
   'invite_card.shown': { first: b },
   'invite_card.closed': { action: e(['invite', 'dismiss']) },
+  'prompt_card.shown': { kind: e(['install', 'push']) },
+  'prompt_card.closed': { kind: e(['install', 'push']), action: e(['open', 'dismiss', 'expired']) },
   // 動態的近況卡片：出現、點照片進紀錄。不記內容
   'feed_recap.shown': {},
   'feed_recap.opened': {},
@@ -132,7 +134,7 @@ export const TRACK_EVENTS = {
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關
-  'push.ask': { reason: e(['cook_activity', 'wish_shared']), answer: e(['accepted', 'declined', 'needs_install']) },
+  'push.ask': { reason: e(['cook_activity', 'wish_shared', 'friend_activity']), answer: e(['accepted', 'declined', 'needs_install']) },
   'push.permission': { result: e(['granted', 'denied', 'dismissed']) },
   'push.toggled': { enabled: b },
   // 回報問題／給建議送出：類型與幾張截圖，不記文字

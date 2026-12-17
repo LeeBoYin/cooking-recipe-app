@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { getPushState } from './push.ts';
 
-export type PushAskReason = 'cook_activity' | 'wish_shared';
+export type PushAskReason = 'cook_activity' | 'wish_shared' | 'friend_activity';
 
 const ASKED_KEY = 'push-asked';
 let current: PushAskReason | null = null;
@@ -13,7 +13,8 @@ function emit() {
   for (const l of listeners) l();
 }
 
-function asked(): boolean {
+// 這支手機問過了沒（說明面板或動態的通知小卡）
+export function pushAsked(): boolean {
   try {
     return localStorage.getItem(ASKED_KEY) === '1';
   } catch {
@@ -31,7 +32,7 @@ export function markPushAsked(): void {
 
 // 該問才問：還沒問過、而且這支手機現在能開（還沒開、沒被擋；iPhone 還沒安裝時改成引導）
 export async function requestPushAsk(reason: PushAskReason): Promise<void> {
-  if (current || asked()) return;
+  if (current || pushAsked()) return;
   const state = await getPushState();
   if (state !== 'off' && state !== 'needs_install') return;
   current = reason;

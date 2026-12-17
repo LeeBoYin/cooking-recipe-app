@@ -6,8 +6,10 @@ const ShareIcon = () => (
   </svg>
 );
 
-// iPhone 的「加到主畫面」圖文教學三步驟：新手引導 ②、⑧ 與「我的」頁共用
-export function InstallGuide() {
+// 「加到主畫面」的圖文教學三步驟（iPhone 的 Safari；android＝Chrome 沒有系統安裝提示時的手動做法）。
+// 新手引導、「我」頁、動態的提醒小卡與推播說明面板共用
+export function InstallGuide({ android = false }: { android?: boolean }) {
+  const platform = android ? 'android' : 'ios';
   return (
     <ol className="m-0 flex list-none flex-col gap-4 rounded-card bg-surface p-4">
       {(['1', '2', '3'] as const).map((n) => (
@@ -15,10 +17,10 @@ export function InstallGuide() {
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-on-brand">{n}</span>
           <div className="flex flex-col gap-1">
             <b className="text-body">
-              {t(`onboarding.install.ios.${n}`)}
-              {n === '1' && <> <ShareIcon /></>}
+              {t(`onboarding.install.${platform}.${n}`)}
+              {n === '1' && !android && <> <ShareIcon /></>}
             </b>
-            <span className="text-caption leading-normal text-ink-muted">{t(`onboarding.install.ios.${n}.hint`)}</span>
+            <span className="text-caption leading-normal text-ink-muted">{t(`onboarding.install.${platform}.${n}.hint`)}</span>
           </div>
         </li>
       ))}

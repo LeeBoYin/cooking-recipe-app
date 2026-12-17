@@ -61,11 +61,12 @@ export function NotificationsPage() {
   const { connected } = useNotificationsLive(true);
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
-  // 12 第三節：第一次看到有人想做、做了自己的菜，問要不要開推播
+  // 12 第三節：第一次看到朋友的回應，問要不要開推播（系統給的通知不算）
+  const hasFriendActivity = items.some((n) => n.type !== 'feedback_reply' && n.type !== 'system_alert');
   const hasCookActivity = items.some((n) => n.type === 'wish_your_cook' || n.type === 'continued_your_cook' || n.type === 'adopted_your_cook');
   useEffect(() => {
-    if (hasCookActivity) void requestPushAsk('cook_activity');
-  }, [hasCookActivity]);
+    if (hasFriendActivity) void requestPushAsk(hasCookActivity ? 'cook_activity' : 'friend_activity');
+  }, [hasFriendActivity, hasCookActivity]);
 
   function open(n: NotificationItem) {
     track('notification.opened', { type: n.type });

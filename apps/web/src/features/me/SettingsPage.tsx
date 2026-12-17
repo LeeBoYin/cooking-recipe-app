@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { signOut, useSession } from '../../data/auth.ts';
 import type { Visibility } from '../../data/cooks.ts';
 import { useMySettings, useUpdateSettings } from '../../data/hooks.ts';
@@ -13,23 +13,13 @@ import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { isIos } from '../../pwa/install.ts';
 import { disablePush, enablePush, getPushState, type PushState } from '../../pwa/push.ts';
 import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
+import { NotifyKinds, notifyOffCount, type NotifyMap } from '../notifications/NotifyKinds.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
 // 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出。
 // 「參與使用統計」的開關朋友試用期間不放（14），欄位與後端的判斷留著，公開上線前加回來。
-// 通知開關：畫面上一列對應一或兩個通知類型（接著做與收下、留言與回覆合成一列）；沒設定的預設開啟
-const NOTIFY_ROWS = [
-  { label: 'settings.notify.wish', keys: ['wish_your_cook'] },
-  { label: 'settings.notify.continued', keys: ['continued_your_cook', 'adopted_your_cook'] },
-  { label: 'settings.notify.comment', keys: ['comment', 'comment_reply', 'comment_reaction'] },
-  { label: 'settings.notify.reaction', keys: ['reaction'] },
-  { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
-  { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
-  { label: 'settings.notify.lookInvite', keys: ['look_invite'] },
-] as const;
-
 // 這支手機的推播開關（02 K）：狀態每次進設定頁讀一次；被系統擋住或 iPhone 還沒安裝時，開關換成說明
 function PushRow() {
   const [state, setState] = useState<PushState | null>(null);
@@ -95,12 +85,14 @@ function PushRow() {
 
 export function SettingsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const settings = useMySettings();
   const update = useUpdateSettings();
   const session = useSession();
   const theme = useTheme();
   const [sheet, setSheet] = useState(false);
-  const [notifyOpen, setNotifyOpen] = useState(false);
+  // 從通知小卡的「之後在設定裡也能改」過來時，分類先展開
+  const [notifyOpen, setNotifyOpen] = useState(() => (location.state as { notifyOpen?: boolean } | null)?.notifyOpen === true);
   const [suggestOpen, setSuggestOpen] = useState(false);
 
   const s = settings.data;
@@ -109,8 +101,8 @@ export function SettingsPage() {
   const suggestMe = s?.suggest_me !== false;
   const showSuggestions = s?.show_suggestions !== false;
   const suggestOff = Number(!suggestMe) + Number(!showSuggestions);
-  const notify = (s?.notify ?? { schemaVersion: 1 }) as Record<string, boolean | number>;
-  const notifyOff = NOTIFY_ROWS.filter((row) => notify[row.keys[0]] === false).length;
+  const notify = (s?.notify ?? { schemaVersion: 1 }) as NotifyMap;
+  const notifyOff = notifyOffCount(notify);
 
   return (
     <SubPage title={t('settings.title')}>
@@ -227,17 +219,13 @@ export function SettingsPage() {
               </button>
               {notifyOpen && (
                 <div id="notify-kinds" className="flex flex-col px-3 py-1">
-                  {NOTIFY_ROWS.map((row) => (
-                    <Checkbox
-                      key={row.label}
-                      checked={notify[row.keys[0]] !== false}
-                      onChange={(v) => {
-                        update.mutate({ notify: { ...notify, schemaVersion: 1, ...Object.fromEntries(row.keys.map((k) => [k, v])) } });
-                        track('settings.changed', { key: 'notify' });
-                      }}
-                      label={t(row.label)}
-                    />
-                  ))}
+                  <NotifyKinds
+                    notify={notify}
+                    onChange={(next) => {
+                      update.mutate({ notify: next });
+                      track('settings.changed', { key: 'notify' });
+                    }}
+                  />
                   <p className="m-0 pb-2 pt-1 text-small text-ink-muted">{t('settings.notify.hint')}</p>
                 </div>
               )}

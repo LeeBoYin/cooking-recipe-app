@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { closePromptCard } from '../data/promptCard.ts';
 import { track } from '../data/track.ts';
 import { t } from '../i18n/index.ts';
+import { PushDone } from '../features/notifications/PushDone.tsx';
 import { Icon } from '../features/shell/Icon.tsx';
 import { Button } from '../ui/Button.tsx';
 import { IconButton } from '../ui/IconButton.tsx';
@@ -16,11 +18,20 @@ export function PushCard() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [install, setInstall] = useState(false);
+  // 在這張卡上開好了：換成分類清單，按「收起」才不見
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     void getPushState().then(setState);
   }, []);
 
+  if (done) {
+    return (
+      <section aria-label={t('push.done.title')} className="mb-3 rounded-card bg-surface p-3">
+        <PushDone onCollapse={() => setDone(false)} />
+      </section>
+    );
+  }
   const kind = pushCardKind(state, dismissed);
   if (!kind) return null;
 
@@ -29,8 +40,13 @@ export function PushCard() {
     setBusy(true);
     setFailed(false);
     try {
-      setState(await enablePush());
+      const next = await enablePush();
+      setState(next);
       track('push.toggled', { enabled: true });
+      if (next === 'on') {
+        setDone(true);
+        closePromptCard('push', true).catch(() => {});
+      }
     } catch {
       setFailed(true);
     } finally {
@@ -68,6 +84,8 @@ export function PushCard() {
         onClick={() => {
           dismissPushCard();
           setDismissed(true);
+          // 關掉也算提過一次（動態的提醒小卡 30 天後朋友回應時才再提）
+          if (kind !== 'blocked') closePromptCard(kind === 'needs_install' ? 'install' : 'push').catch(() => {});
         }}
       />
       {install && <InstallSheet onClose={() => setInstall(false)} />}
