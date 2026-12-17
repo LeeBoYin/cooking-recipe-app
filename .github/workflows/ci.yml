@@ -81,6 +81,18 @@ jobs:
           node scripts/dictionaries-sql.ts > supabase/seeds/dictionaries.sql
           supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor
       - run: pnpm e2e
+      # 效能測試（14 第三節 3）：和上面分開跑，免得互相干擾。超過預算只出 warning。
+      # 測試本身壞掉（走不完、拿不到數字）也不擋合併，但下一步會標出來
+      - name: 效能測試
+        id: perf
+        continue-on-error: true
+        timeout-minutes: 8
+        run: pnpm e2e:perf
+      - name: 效能測試沒跑完
+        if: steps.perf.outcome == 'failure'
+        run: |
+          echo "::warning title=效能測試壞了::這次沒有效能數字，看「效能測試」那一步的紀錄"
+          printf '## 效能測試\n\n⚠️ 沒跑完，這次沒有數字。看「效能測試」那一步的紀錄。\n' >> "$GITHUB_STEP_SUMMARY"
       # 測試資料全是假的；只在失敗時留下截圖與操作紀錄
       - if: failure()
         uses: actions/upload-artifact@v4

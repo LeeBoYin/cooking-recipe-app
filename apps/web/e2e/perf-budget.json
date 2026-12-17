@@ -1,0 +1,10 @@
+{
+  "app_ready_cold": 1200,
+  "app_ready_cached": 750,
+  "cook": 450,
+  "home": 450,
+  "mine": 750,
+  "wishes": 1000,
+  "me": 200,
+  "person": 750
+}
