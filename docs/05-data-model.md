@@ -961,6 +961,7 @@ interface PushSubscription {          // 推播訂閱，每台裝置一筆；手
   endpoint: string;
   keys: { p256dh: string; auth: string };
   platform: 'ios' | 'android' | 'desktop';
+  sessionId?: string;                 // 最後一次寫入訂閱時的登入；那次登入不在了就不送。沒有值（舊訂閱）：帳號有任何登入就送
   createdAt: Instant;
   lastSuccessAt?: Instant;
   failureCount: number;               // 端點失效（404、410）就刪除；其他失敗連續 5 次也刪除
