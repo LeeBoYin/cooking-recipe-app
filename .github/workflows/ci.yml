@@ -40,6 +40,14 @@ jobs:
           node-version-file: .node-version
       # 只啟動資料庫：套用 migration 與 seed
       - run: supabase db start
+      # 趁資料庫剛建好、還沒跑測試時比對
+      - name: 結構快照要和 migration 一致（改了結構就要跑 pnpm db:schema）
+        run: |
+          node scripts/schema-snapshot.ts "$RUNNER_TEMP/schema.sql"
+          if ! diff -u supabase/schema.sql "$RUNNER_TEMP/schema.sql"; then
+            echo "::error::supabase/schema.sql 過期了。在乾淨的本機資料庫跑 pnpm db:schema，把結果一起 commit（docs/16〈結構快照〉）。"
+            exit 1
+          fi
       - name: 字典檔能匯入資料庫
         run: |
           node scripts/dictionaries-sql.ts > "$RUNNER_TEMP/dictionaries.sql"

@@ -20,6 +20,24 @@
 | 輔助函式 | 權限規則用的判斷放在 `private` schema（不經 API 公開），用 `SECURITY DEFINER` 並固定 `search_path` |
 | 雲端的 `service_role` | 對資料表沒有預設的讀寫權限：Edge Function 要直接讀的表明確 `grant select`，寫入走 `SECURITY DEFINER` 函式；pgTAP 用「收回權限」模擬雲端 |
 | 權限測試 | pgTAP，放在 `supabase/tests/`；新增資料表時一起寫，CI 每次都跑 |
+| 結構快照 | `supabase/schema.sql`，改了結構就跑 `pnpm db:schema` 更新，過期時 CI 會擋（見下面〈結構快照〉） |
+
+### 結構快照
+
+函式每次都是用新的 migration 整支 `create or replace`，只看 migration 看不出改了哪幾行。`supabase/schema.sql` 是目前的完整結構，讓 PR 直接顯示差異。它只給人看，不會被執行。
+
+- **範圍**：`public` 與 `private` 的資料表、限制、索引、函式、觸發器、RLS 政策、授權；extension、`storage` 上我們建的政策、Realtime 的資料表。
+- **不含資料**：Storage 的 bucket 設定和 pg_cron 的排程是資料列，不在快照裡，要看 migration。
+- **產生**：`pnpm db:schema`（`scripts/schema-snapshot.ts`）。資料庫套用的 migration 要和 `supabase/migrations/` 完全一樣，不然指令會停下來。
+- **本機資料庫套著別的分支的 migration 時**：另起一個暫時的資料庫，做完關掉。
+
+```bash
+tmp=$(mktemp -d) && mkdir "$tmp/supabase" && cp -R supabase/migrations "$tmp/supabase/"
+printf 'project_id = "schema-snapshot"\n[db]\nport = 54422\nshadow_port = 54420\nmajor_version = 17\n[db.seed]\nenabled = false\n' > "$tmp/supabase/config.toml"
+supabase db start --workdir "$tmp"
+SCHEMA_DB_CONTAINER=supabase_db_schema-snapshot pnpm db:schema
+supabase stop --no-backup --workdir "$tmp"
+```
 
 ## 二、環境、擴充套件與金鑰
 
