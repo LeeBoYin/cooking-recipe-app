@@ -27,7 +27,8 @@ export function isFeedCardSocial(query: Query): boolean {
 
 // 一頁動態回來後，用一次 post_social 讀整頁的反應與留言預覽，放進每張卡片原本的快取。
 // 卡片掛上時快取已經有資料，不再各自發請求，也不會因為留言預覽晚到而變高。
-// 讀失敗不擋整頁：不放進去，卡片自己會讀（回 false）
+// 讀的期間剛按過反應、留過言的那則跳過：這一批可能是按之前的結果，那則自己會重讀。
+// 讀失敗不擋整頁：不放進去，卡片自己會讀（回 false）；手機上存的舊資料也請卡片重讀
 export async function primeSocial(
   queryClient: QueryClient,
   postIds: string[],
@@ -35,11 +36,19 @@ export async function primeSocial(
 ): Promise<boolean> {
   const ids = [...new Set(postIds)];
   if (ids.length === 0) return true;
+  const startedAt = Date.now();
   try {
     const all = fillSocial(ids, await load(ids));
-    for (const id of ids) queryClient.setQueryData<PostSocial>(socialKey(id), all[id]);
+    for (const id of ids) {
+      const now = queryClient.getQueryState(socialKey(id));
+      if (now && (now.dataUpdatedAt > startedAt || now.fetchStatus === 'fetching')) continue;
+      queryClient.setQueryData<PostSocial>(socialKey(id), all[id]);
+    }
     return true;
   } catch {
+    for (const id of ids) {
+      if (queryClient.getQueryState(socialKey(id))?.isInvalidated) void queryClient.invalidateQueries({ queryKey: socialKey(id) });
+    }
     return false;
   }
 }

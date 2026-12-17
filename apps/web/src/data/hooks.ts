@@ -1,4 +1,4 @@
-// TanStack Query 的讀取。資料一律即時向雲端讀取，不做離線快取（04 ADR-02）。
+// TanStack Query 的讀取。資料一律即時向雲端讀取，只有上次看過的幾種會暫存在手機（features/shell/lastScreen.ts，04 ADR-02）。
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { newId } from '@zhusha/core';
 import { currentUserId, getMyIdentity, getTextLimits, getMySettings, getRetentionDays, updateProfile, updateMySettings, type UserSettings, type UserSettingsPatch } from './account.ts';

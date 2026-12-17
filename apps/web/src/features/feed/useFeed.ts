@@ -6,10 +6,11 @@ import { primeAvatars } from '../../data/hooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
 import { primeSocial } from '../social/socialQueries.ts';
+import { joinPages, mergeLastFeed, needsNextPage } from './lastFeed.ts';
 import { RECAP_KEY } from './RecapCard.tsx';
 
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
-const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
+export const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
 const LATEST_POLL_MS = 60_000;
 // 開 App 先讀進快取的動態，這段時間內掛上畫面不再重讀一次（下拉重新整理與「有新的分享」照舊）
 export const BOOT_STALE_MS = 30_000;
@@ -60,13 +61,29 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   return page;
 }
 
+// 讀第一頁。畫面上是上次的動態時，放進那一份裡（lastFeed.ts），正在看的位置不會跳
+async function loadFirstPage(queryClient: QueryClient, userId: string | undefined): Promise<FeedPage> {
+  const shown = () => {
+    const page = queryClient.getQueryData<InfiniteData<FeedPage>>(feedKey(userId))?.pages[0];
+    return page?.last === 'shown' ? page : undefined;
+  };
+  const page = await loadFeedPageWithSocial(queryClient, null);
+  const before = shown();
+  let fresh = page;
+  if (before && needsNextPage(before, page)) {
+    fresh = await loadFeedPageWithSocial(queryClient, page.next).then((more) => joinPages(page, more), () => page);
+  }
+  const last = shown();
+  return last ? mergeLastFeed(last, fresh) : fresh;
+}
+
 // 動態的讀取設定：畫面與開 App 時的預先讀取（BootPrefetch）共用，快取才對得上
 export function feedQueryOptions(userId: string | undefined, queryClient: QueryClient) {
   return infiniteQueryOptions({
     queryKey: feedKey(userId),
     staleTime: BOOT_STALE_MS,
     initialPageParam: null as FeedPage['next'],
-    queryFn: ({ pageParam }) => loadFeedPageWithSocial(queryClient, pageParam),
+    queryFn: ({ pageParam }) => (pageParam ? loadFeedPageWithSocial(queryClient, pageParam) : loadFirstPage(queryClient, userId)),
     getNextPageParam: (last) => last.next,
   });
 }
@@ -79,7 +96,8 @@ export function useFeed() {
 }
 
 // 「有新的分享」：每分鐘（和回到 App 時）看一眼最新的一則；比目前載入的都新才提示，點了才載入（不在捲動時跳動）
-export function useFeedFresh(items: FeedItem[], loaded: boolean) {
+// held：重讀上次的動態時就知道有新的，還沒放進來
+export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) {
   const userId = useSession()?.user.id;
   const queryClient = useQueryClient();
   const latest = useQuery({
@@ -90,13 +108,14 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean) {
   });
   const top = latest.data?.items[0];
   const newest = items.reduce<string | null>((m, i) => (m === null || i.publishedAt > m ? i.publishedAt : m), null);
-  const hasNew = !!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest);
+  const hasNew = held || (!!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest));
   return {
     hasNew,
-    load: () => {
+    // keepRecap：近況卡片已經讀好、還沒放進畫面，這次就放那一份
+    load: (keepRecap: boolean) => {
       track('feed.new_loaded');
       void queryClient.resetQueries({ queryKey: feedKey(userId) });
-      void queryClient.invalidateQueries({ queryKey: RECAP_KEY });
+      if (!keepRecap) void queryClient.invalidateQueries({ queryKey: RECAP_KEY });
       void queryClient.invalidateQueries({ queryKey: ['published-cooks', 'feed-latest', userId] });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },

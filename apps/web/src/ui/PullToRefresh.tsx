@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { t } from '../i18n/index.ts';
+import { replaceLastFeed } from '../features/feed/lastFeed.ts';
 import { Icon } from '../features/shell/Icon.tsx';
 import { isFeedCardSocial } from '../features/social/socialQueries.ts';
 import { useToast } from '../features/shell/Toast.tsx';
@@ -35,7 +36,10 @@ function lockOverscroll() {
 // 動態卡片上的反應快取不各自重讀：動態重讀時 primeSocial 會整批更新（見 isFeedCardSocial）
 export function useRefetchActive() {
   const qc = useQueryClient();
-  return () => qc.refetchQueries({ type: 'active', predicate: (q) => !isFeedCardSocial(q) }, { throwOnError: true });
+  return () => {
+    replaceLastFeed(qc);
+    return qc.refetchQueries({ type: 'active', predicate: (q) => !isFeedCardSocial(q) }, { throwOnError: true });
+  };
 }
 
 const REFRESH_EVENT = 'zhusha:refresh';
