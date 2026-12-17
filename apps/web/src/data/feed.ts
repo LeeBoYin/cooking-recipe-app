@@ -86,6 +86,11 @@ export interface FeedPage {
   next: FeedCursor | null;
   // 這一頁卡片上的人的大頭貼路徑：user_id → 路徑（沒有大頭貼是 null）
   avatars: Record<string, string | null>;
+  // 打開 App 先畫上次的動態時才有（features/feed/lastFeed.ts）。shown：還是上次的；replace：同上，重讀後整份換掉；
+  // merged：重讀過、照上次的順序
+  last?: 'shown' | 'replace' | 'merged';
+  // 重讀時有新的分享，還沒放進來
+  held?: boolean;
 }
 
 interface CookPayload {

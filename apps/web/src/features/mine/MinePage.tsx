@@ -10,6 +10,7 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import { preloadCardPages } from '../card/cardPages.ts';
 import { startRecord } from '../record/startRecord.ts';
 import { TabHeader, TabHeaderButton } from '../shell/TabHeader.tsx';
+import { Updating } from '../shell/Updating.tsx';
 import { CookWall } from './CookWall.tsx';
 import { MyDishes } from './MyDishes.tsx';
 import { usePublishedCooks } from './PublishedCooks.tsx';
@@ -42,6 +43,8 @@ export function MinePage() {
         )}
         <TabHeaderButton label={t('add.record')} icon="plus" onClick={() => startRecord(navigate)} />
       </TabHeader>
+      {/* 比這次打開 App 還早讀到的，就是上次的內容 */}
+      <Updating on={!draftsPending && !!shown.data && shown.isFetching && shown.dataUpdatedAt < performance.timeOrigin} />
       {/* 有草稿時才出現的一列，右邊寫有幾篇，兩種切換都看得到；沒有就不出現 */}
       {!draftsPending && (drafts.data?.length ?? 0) > 0 && (
         <ListGroup>

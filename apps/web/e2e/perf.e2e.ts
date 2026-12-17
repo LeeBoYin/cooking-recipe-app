@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { PerfSample, TrackBatch } from '@zhusha/core';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, publishCook } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, onPhone, tab } from './ui.ts';
 
 // 走一圈 7 個主要畫面，看送出去的量測（14 第三節 3）。track 由測試接住，不需要開 Edge Functions
 test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', async ({ page }) => {
@@ -34,7 +34,8 @@ test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', a
     }));
 
   await loginToApp(page, an);
-  // 登入之後才出現的動態不算「開 App」：重新打開一次
+  // 登入之後才出現的動態不算「開 App」：重新打開一次。先畫出上次的動態就算可以用了（cached）
+  await expect.poll(() => onPhone(page)).toContain('番茄炒蛋');
   await page.goto('about:blank');
   await page.goto('/');
   const card = page.getByRole('article').filter({ hasText: '番茄炒蛋' });
@@ -72,7 +73,7 @@ test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', a
   const navScreens = () => [...new Set(samples().filter((v) => v.metric === 'nav').map((v) => v.screen))].sort();
   await expect.poll(navScreens, { timeout: 30_000 }).toEqual(['cook', 'home', 'me', 'mine', 'person', 'record', 'wishes']);
 
-  expect(samples().filter((v) => v.metric === 'app_ready')).toMatchObject([{ screen: 'home', source: 'cold', cached: false }]);
+  expect(samples().filter((v) => v.metric === 'app_ready')).toMatchObject([{ screen: 'home', source: 'cold', cached: true, waitMs: 0 }]);
   const nav = (screen: string) => samples().filter((v) => v.metric === 'nav' && v.screen === screen);
   expect(nav('home')).toMatchObject([{ source: 'nav', cached: true }]);
   for (const v of samples().filter((s) => s.metric === 'nav' || s.metric === 'app_ready')) {

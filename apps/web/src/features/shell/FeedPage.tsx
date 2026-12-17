@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
@@ -9,6 +10,7 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard } from '../feed/InviteCard.tsx';
 import { RecapCard } from '../feed/RecapCard.tsx';
+import { isStaleFeed } from '../feed/lastFeed.ts';
 import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
 import { useFeedCards } from '../feed/useFeedCards.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
@@ -21,7 +23,10 @@ import { Icon } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
+import { useKeepPosition } from '../../ui/useKeepPosition.ts';
 import { StatusBarCover } from './StatusBarCover.tsx';
+import { useToast } from './Toast.tsx';
+import { FloatingTop, Updating } from './Updating.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
 // 沒有朋友的內容時只有自己的紀錄；往下捲到快到底時自動載入下一頁（無限捲動，LoadMore），看完時顯示「你已經看完朋友最近的分享了」。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
@@ -34,17 +39,32 @@ export function FeedPage() {
   const friends = useQuery(friendsQueryOptions);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
-  const fresh = useFeedFresh(items, !!feed.data);
   const hasFriends = (friends.data?.length ?? 0) > 0;
   // 近況卡片與邀請朋友卡片不擋骨架：動態畫出來那一刻有回來的才放，晚到的不插進已經看得到的內容
-  const feedReady = !!feed.data && !friends.isPending;
+  // 上次的動態不等好友名單；畫出來之後也不會再退回骨架
+  const first = feed.data?.pages[0];
+  const stale = isStaleFeed(first);
+  const [drawn, setDrawn] = useState(false);
+  const feedReady = !!feed.data && (stale || drawn || !friends.isPending);
+  if (drawn !== feedReady) setDrawn(feedReady);
+  // 重讀上次的動態時，正在看的那張卡片不移動
+  const list = useRef<HTMLUListElement>(null);
+  useKeepPosition(list, stale);
   useScreenReady('home', feedReady, feed.dataUpdatedAt, friends.dataUpdatedAt);
-  const cards = useFeedCards(feedReady, friends.data ?? []);
+  const cards = useFeedCards(feedReady, friends.data ?? [], { fromLast: stale, upToDate: !!first && !stale && !first.held });
+  const fresh = useFeedFresh(items, !!feed.data && !stale, first?.held === true || cards.recapWaiting);
+  // 重讀上次的動態失敗：內容留著，用下拉重新整理失敗的同一個提示
+  const toast = useToast();
+  const rereadFailed = first?.last === 'shown' && feed.isError;
+  useEffect(() => {
+    if (rereadFailed) toast(t('refresh.error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rereadFailed]);
   const recap = cards.recap;
   const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} /> : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
-  const showAddFriend = !hasFriends && !card;
-  const finished = !!feed.data && items.length > 0 && !feed.hasNextPage && hasFriends;
+  const showAddFriend = !friends.isPending && !hasFriends && !card;
+  const finished = !!feed.data && !stale && items.length > 0 && !feed.hasNextPage && hasFriends;
   useTrackEndReached(finished);
 
   return (
@@ -81,22 +101,21 @@ export function FeedPage() {
         </div>
       </div>
       <StatusBarCover />
-      {fresh.hasNew && (
-        <div
-          className={`sticky-motion sticky z-10 flex justify-center ${hidden ? 'top-[calc(env(safe-area-inset-top)+8px)]' : 'top-[calc(env(safe-area-inset-top)+44px+8px)]'}`}
-        >
+      <Updating on={first?.last === 'shown' && feed.isFetching} />
+      {fresh.hasNew && !stale && (
+        <FloatingTop>
           <button
             type="button"
-            onClick={fresh.load}
-            className="rounded-full border border-solid border-line bg-surface px-4 py-2 text-caption font-bold text-ink shadow-sm"
+            onClick={() => fresh.load(cards.recapLate)}
+            className="pointer-events-auto rounded-full border border-solid border-line bg-surface px-4 py-2 text-caption font-bold text-ink shadow-sm"
           >
             {t('feed.new')}
           </button>
-        </div>
+        </FloatingTop>
       )}
-      {feed.isError ? (
+      {feed.isError && !stale ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
-      ) : !feed.data || friends.isPending ? (
+      ) : !feedReady ? (
         <FeedSkeleton />
       ) : items.length === 0 ? (
         <>
@@ -118,9 +137,9 @@ export function FeedPage() {
           {recap && <RecapCard recap={recap} />}
           {card}
           {/* 一則一段：全寬細線隔開，線的上下各留 20px（17 畫面 1） */}
-          <ul className="m-0 flex list-none flex-col p-0">
+          <ul ref={list} className="m-0 flex list-none flex-col p-0">
             {items.map((item) => (
-              <li key={item.postId} className={FEED_ITEM}>
+              <li key={item.postId} data-keep={item.postId} className={FEED_ITEM}>
                 <FeedCard item={item} urls={urls.data} />
               </li>
             ))}

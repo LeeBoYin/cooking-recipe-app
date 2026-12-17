@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { isModuleLoadError, reportRenderError } from '../data/errors.ts';
+import { clearLastScreen } from '../features/shell/lastScreen.ts';
 import { recoverFromLoadFailure } from '../pwa/bootDiagnostics.ts';
 import { t } from '../i18n/index.ts';
 
@@ -14,6 +15,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(error: unknown, _info: ErrorInfo) {
     reportRenderError(error);
+    // 畫面可能是被手機上存的那一份弄壞的：清掉，重新載入才打得開
+    clearLastScreen();
     // 程式檔載入失敗：清快取、自動重新載入一次（同一段時間內只做一次）
     if (isModuleLoadError(error)) recoverFromLoadFailure();
   }

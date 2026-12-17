@@ -47,6 +47,20 @@ describe('primeSocial', () => {
     await primeSocial(queryClient, ['a'], vi.fn().mockResolvedValue({ a: social(5) }));
     expect(queryClient.getQueryData<PostSocial>(socialKey('a'))?.commentCount).toBe(5);
   });
+  it('讀的期間剛按過反應的那則跳過，不蓋回按之前的；其他照樣更新', async () => {
+    vi.useFakeTimers();
+    const queryClient = new QueryClient();
+    for (const id of ['a', 'b']) queryClient.setQueryData(socialKey(id), social(1));
+    const load = vi.fn(async () => {
+      vi.advanceTimersByTime(50);
+      queryClient.setQueryData(socialKey('a'), social(2));
+      return { a: social(1), b: social(7) };
+    });
+    await primeSocial(queryClient, ['a', 'b'], load);
+    expect(queryClient.getQueryData<PostSocial>(socialKey('a'))?.commentCount).toBe(2);
+    expect(queryClient.getQueryData<PostSocial>(socialKey('b'))?.commentCount).toBe(7);
+    vi.useRealTimers();
+  });
 });
 
 // 放進一筆已經過了 30 秒的快取，掛上一個觀察者，再模擬回到 App；回傳單張讀取被叫了幾次

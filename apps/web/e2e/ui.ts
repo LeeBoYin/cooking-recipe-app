@@ -33,3 +33,20 @@ export async function pickPhoto(page: Page, open: () => Promise<void>) {
   await open();
   await (await chooser).setFiles(PHOTO);
 }
+
+/** 手機上存的上次的畫面（整個資料庫的內容轉成文字）；沒有是空字串 */
+export const onPhone = (page: Page) =>
+  page.evaluate(async () => {
+    if (!(await indexedDB.databases()).some((d) => d.name === 'zhusha-last-screen')) return '';
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('zhusha-last-screen');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const rows = await new Promise<unknown[]>((resolve) => {
+      const all = db.transaction('last').objectStore('last').getAll();
+      all.onsuccess = () => resolve(all.result);
+    });
+    db.close();
+    return rows.length ? JSON.stringify(rows) : '';
+  });
