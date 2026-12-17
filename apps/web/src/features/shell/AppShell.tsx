@@ -33,8 +33,9 @@ function SideTab({
     e.preventDefault();
     backToTop({ refresh: to === '/' });
   };
+  // 分頁之間用 replace：不留瀏覽紀錄，返回鍵與左滑不會跨分頁；各分頁的捲動位置在 TransitionRouter 記
   return (
-    <NavLink data-press="icon" to={to} end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
+    <NavLink data-press="icon" to={to} replace end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
         <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-muted'}`}>
           {avatar ?? <Icon name={icon} />}

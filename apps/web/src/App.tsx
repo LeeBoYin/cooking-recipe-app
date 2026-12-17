@@ -148,7 +148,8 @@ export function App() {
       {/* 還在還原登入狀態時顯示動態的骨架，避免登入頁閃一下 */}
       {session === undefined ? <AppLoadingScreen /> : session ? (
         <GoogleGate userId={session.user.id}>
-        <TransitionRouter isInner={isInnerPath}>
+        {/* key：換帳號時重新掛載，記住的捲動位置不沿用 */}
+        <TransitionRouter key={session.user.id} isInner={isInnerPath}>
           <BootPrefetch userId={session.user.id} />
           <PhotoSync />
           <PushHost />
