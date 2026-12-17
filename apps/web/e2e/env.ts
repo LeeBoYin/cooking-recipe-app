@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const workdir = path.resolve(process.env.E2E_SUPABASE_WORKDIR ?? path.join(import.meta.dirname, '../../..'));
 
-type Backend = { url: string; publishableKey: string; dbContainer: string };
+type Backend = { url: string; publishableKey: string; secretKey: string; dbContainer: string };
 let cached: Backend | undefined;
 
 export function backend(): Backend {
@@ -23,11 +23,12 @@ export function backend(): Backend {
   );
   const url = env.get('API_URL');
   const publishableKey = env.get('PUBLISHABLE_KEY');
+  const secretKey = env.get('SECRET_KEY') ?? '';
   if (!url || !publishableKey) throw new Error('讀不到本機的 Supabase：先跑 pnpm db:start');
   if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) {
     throw new Error('端對端測試只能對本機的 Supabase 跑');
   }
   const projectId = /^project_id = "([^"]+)"/m.exec(readFileSync(path.join(workdir, 'supabase/config.toml'), 'utf8'))?.[1];
-  cached = { url, publishableKey, dbContainer: `supabase_db_${projectId}` };
+  cached = { url, publishableKey, secretKey, dbContainer: `supabase_db_${projectId}` };
   return cached;
 }

@@ -1,13 +1,13 @@
 // 效能的基本檢查：打開 App 一定要下載的程式與樣式（index.html 直接引用的），gzip 後不能超過上限。
 // 超過時先看是不是把只有某一頁用得到的東西打包進啟動檔案（改用 lazy 載入）；確定需要才調高上限。
-// 要先 `pnpm build`。
+// 要先 `pnpm build`。可以帶另一個建置輸出的資料夾當參數。
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
 const LIMIT_KB = { js: 285, css: 16 };
 
-const dist = path.join(import.meta.dirname, '../apps/web/dist');
+const dist = process.argv[2] ?? path.join(import.meta.dirname, '../apps/web/dist');
 const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
 const files = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
 

@@ -19,3 +19,4 @@ supabase/.branches/
 
 # 本機由 pnpm db:dict 產生
 supabase/seeds/dictionaries.sql
+test-results-perf/
