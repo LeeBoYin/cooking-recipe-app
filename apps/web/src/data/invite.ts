@@ -145,11 +145,10 @@ export function takeGoogleReturnError(): 'other' | null {
 // 已經有資料就什麼也不做；沒有資料、也沒有 token（或 token 不能用）就是 no_invite。
 export type GoogleCompleteResult = 'ready' | 'no_invite' | 'network';
 
-export async function completeGoogleSignupIfNeeded(userId: string): Promise<GoogleCompleteResult> {
+// hasAccount 由呼叫的人給：和 App 的個人設定共用同一次讀取；讀失敗時丟出錯誤
+export async function completeGoogleSignupIfNeeded(hasAccount: () => Promise<boolean>): Promise<GoogleCompleteResult> {
   try {
-    const { data, error } = await supabase().from('user_settings').select('user_id').eq('user_id', userId).maybeSingle();
-    if (error) return 'network';
-    if (data) {
+    if (await hasAccount()) {
       // 已經有帳號的人在未登入的瀏覽器點了朋友的邀請連結：直接成為好友，不消耗名額
       const token = pendingInviteToken();
       if (token) {

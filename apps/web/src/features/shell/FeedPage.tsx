@@ -28,8 +28,8 @@ export function FeedPage() {
   const navigate = useNavigate();
   const hidden = useNavHidden();
   const feed = useFeed();
-  const unread = useUnreadDot();
-  useNotificationsLive();
+  const { ready } = useNotificationsLive();
+  const unread = useUnreadDot(ready);
   const friends = useQuery(friendsQueryOptions);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));

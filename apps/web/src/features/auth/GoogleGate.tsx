@@ -1,5 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { getMySettings, settingsExist } from '../../data/account.ts';
 import { signOut } from '../../data/auth.ts';
+import { queryKeys } from '../../data/hooks.ts';
 import { completeGoogleSignupIfNeeded, type GoogleCompleteResult } from '../../data/invite.ts';
 import { t } from '../../i18n/index.ts';
 import { AppLoadingScreen } from '../../ui/Skeleton.tsx';
@@ -32,16 +35,26 @@ export function gateState(result: GoogleCompleteResult | null, confirmed: boolea
 }
 
 // 登入後確認註冊資料存在。Google 第一次登入還沒有，這裡呼叫 complete_google_signup 認領邀請並建立；
-// 密碼登入的人一定已經有，只多一次讀取。
+// 密碼登入的人一定已經有。確認用的就是個人設定那一次讀取（和 BootPrefetch 同一個查詢），不另外讀。
 // 這台手機確認過的帳號直接放行、確認在背景做，背景確認失敗（no_invite）時才擋下；第一次要等確認，等的時候顯示動態的骨架（17 第七節）。
 export function GoogleGate({ userId, children }: { userId: string; children: ReactNode }) {
   const [result, setResult] = useState<GoogleCompleteResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     let live = true;
     setResult(null);
-    void completeGoogleSignupIfNeeded(userId).then((r) => {
+    const hasAccount = async () => {
+      // staleTime 0：每次打開都問伺服器；BootPrefetch 正在讀時就共用那一次
+      const exists = await settingsExist(() =>
+        queryClient.fetchQuery({ queryKey: queryKeys.settings, queryFn: getMySettings, staleTime: 0, retry: false }),
+      );
+      // 讀不到列的錯誤不留在快取，建好帳號後重新讀
+      if (!exists) queryClient.removeQueries({ queryKey: queryKeys.settings, exact: true });
+      return exists;
+    };
+    void completeGoogleSignupIfNeeded(hasAccount).then((r) => {
       if (r === 'ready') setConfirmed(userId, true);
       else if (r === 'no_invite') setConfirmed(userId, false);
       if (live) setResult(r);
@@ -49,7 +62,7 @@ export function GoogleGate({ userId, children }: { userId: string; children: Rea
     return () => {
       live = false;
     };
-  }, [userId, attempt]);
+  }, [userId, attempt, queryClient]);
 
   const state = gateState(result, wasConfirmed(userId));
   if (state === 'pass') return <>{children}</>;
