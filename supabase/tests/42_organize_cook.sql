@@ -1,6 +1,6 @@
 -- 1-13 背景整理：排隊點、organize_cook_context、complete_organize_cook（16 第三、五節；03〈整理一筆紀錄〉）
 begin;
-select plan(51);
+select plan(60);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -179,6 +179,46 @@ select is((public.organize_cook_context(:'job1') ->> 'empty')::boolean, true, '�
 select is(public.complete_organize_cook(:'job1', null), 'skipped', '沒有東西要寫：skipped');
 reset role;
 select is((select status from public.background_jobs where id = :'job1'), 'done', '任務完成');
+
+---------------------------------------------------------------------------
+-- 認不出來時的通用菜名：只給後台統計，App 讀不到
+---------------------------------------------------------------------------
+select private.uuid_v7() as c_sug \gset
+select private.uuid_v7() as v_sug \gset
+insert into public.versions (id, user_id) values (:'v_sug', :'alice');
+insert into public.cooks (id, user_id, version_id, title, cooked_on, status, published_at)
+  values (:'c_sug', :'alice', :'v_sug', '阿嬤的神秘料理', '2026-11-01', 'published', now());
+
+create function tests.run_organize(p_cook uuid, p_extra jsonb) returns text language plpgsql as $$
+declare
+  v_job uuid;
+begin
+  delete from public.background_jobs where dedupe_key = p_cook::text;
+  insert into public.background_jobs (kind, dedupe_key, payload, status, attempts, locked_at)
+    values ('organize_cook', p_cook::text, jsonb_build_object('cook_id', p_cook), 'running', 1, now())
+    returning id into v_job;
+  return public.complete_organize_cook(v_job, jsonb_build_object(
+    'text_hash', public.organize_cook_context(v_job) ->> 'text_hash', 'compared_to_cook_ids', '[]'::jsonb,
+    'changes', '[]'::jsonb, 'ai_distance', null, 'model', 'claude-sonnet-5-5') || p_extra);
+end;
+$$;
+
+select is(tests.run_organize(:'c_sug', '{"dish_id": null, "suggested_name": "神秘燉菜"}'), 'done', '認不出來、帶通用菜名：寫得進去');
+select is((select name from private.version_suggested_names where version_id = :'v_sug'), '神秘燉菜', '記下通用菜名');
+select tests.run_organize(:'c_sug', '{"dish_id": null, "suggested_name": "神秘湯品"}');
+select is((select name from private.version_suggested_names where version_id = :'v_sug'), '神秘湯品', '再整理一次：換成新的');
+select is(tests.run_organize(:'c_sug', '{"dish_id": null}'), 'done', '沒有這個欄位的舊格式照樣接受');
+select is((select count(*)::int from private.version_suggested_names where version_id = :'v_sug'), 0, '這次沒有通用菜名：舊的拿掉');
+select tests.run_organize(:'c_sug', '{"dish_id": "lu-rou-fan", "suggested_name": "不該記"}');
+select is((select count(*)::int from private.version_suggested_names where version_id = :'v_sug'), 0, '版本有一道菜時不寫');
+select throws_ok(format($$select tests.run_organize(%L, '{"suggested_name": "一二三四五六七八九十多"}')$$, :'c_sug'), '22023', null, '超過 10 字資料庫擋下');
+
+select tests.login_as(:'alice');
+select throws_ok($$select * from private.version_suggested_names$$, '42501', null, '作者自己也讀不到通用菜名');
+select tests.logout();
+select tests.login_as(:'bob');
+select throws_ok($$select * from private.version_suggested_names$$, '42501', null, '別人讀不到通用菜名');
+select tests.logout();
 
 select * from finish();
 rollback;

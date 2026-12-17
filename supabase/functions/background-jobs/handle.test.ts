@@ -81,6 +81,19 @@ Deno.test('AI 憑空多出的改動被程式丟掉，結果記成 rewritten', as
   assertEquals(s.calls.find((c) => c.fn === 'ai_record_outcome')!.args.p_outcome, 'rewritten');
 });
 
+Deno.test('認不出來：通用菜名一起寫回', async () => {
+  const s = setup({
+    claude: () => Promise.resolve({
+      stopReason: 'end_turn', model: 'claude-sonnet-5-5', usage: USAGE,
+      text: JSON.stringify({ dish: { dishId: null, suggestedName: '清冰箱烘蛋' }, changes: [], distance: null }),
+    }),
+    context: { ...CTX, has_dish: false },
+  });
+  await runOrganizeJobs(s.deps);
+  const p = s.calls.find((c) => c.fn === 'complete_organize_cook')!.args.p_result as { dish_id: unknown; suggested_name: unknown };
+  assertEquals([p.dish_id, p.suggested_name], [null, '清冰箱烘蛋']);
+});
+
 Deno.test('紀錄已刪除或變回草稿：任務直接完成，不叫 AI', async () => {
   const s = setup({ context: { empty: true } });
   const r = await runOrganizeJobs(s.deps);

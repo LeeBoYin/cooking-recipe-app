@@ -131,6 +131,26 @@ Deno.test('提示詞：菜名裡有好幾道菜時，主體通常是最後面那
   assert(buildOrganizePrompt(CTX).stable.includes('主體通常是最後面的那一道'));
 });
 
+Deno.test('通用菜名：認不出來才留，去空白、10 字以內、只有文字與數字、不含網址', () => {
+  const name = (suggestedName: string | null, dishId: string | null = null, ctx = CTX) =>
+    checkOrganizeOutput(ctx, out({ dish: { dishId, suggestedName } }));
+  assertEquals(name(' 清冰箱 烘蛋 ').suggestedName, '清冰箱烘蛋');
+  for (const bad of [null, '', '   ', '一二三四五六七八九十多', '烘蛋（番茄）', 'www.a.tw', 'https://x.io']) {
+    const r = name(bad);
+    assertEquals([r.suggestedName, r.dropped], [null, 0], String(bad));
+  }
+  assertEquals(name('滷肉飯', 'lu-rou-fan').suggestedName, null);
+  assertEquals(name('滷肉飯', null, { ...CTX, has_dish: true, dishes: [] }).suggestedName, null);
+  // 選了候選以外的 ID：丟掉那個 ID，通用菜名照留
+  assertEquals(name('清冰箱烘蛋', 'made-up').suggestedName, '清冰箱烘蛋');
+});
+
+Deno.test('提示詞：一道菜的候選是空的也要認，才拿得到通用菜名', () => {
+  const p = buildOrganizePrompt({ ...CTX, dishes: [] });
+  assert(p.volatile!.includes('這一筆需要認出是哪一道菜'));
+  assert(p.volatile!.includes('一道菜的候選（dish 用）：\n（沒有）'));
+});
+
 Deno.test('提示詞：版本已經有 dish_id 就不送一道菜的候選；沒有來源時不送來源', () => {
   const p = buildOrganizePrompt({ ...CTX, has_dish: true, dishes: [], compare: [], compare_ids: [], ancestors: [] });
   assert(!p.volatile!.includes('一道菜的候選'));

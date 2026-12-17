@@ -108,7 +108,7 @@ const STABLE = `你在背後幫一個記錄家常菜的 App 整理資料。使�
 
 ## 認出一道菜（dish）
 
-- 只有在提示中出現「一道菜的候選」時才需要輸出 dish；沒有候選時 dish 輸出 null。
+- 只有在提示中出現「一道菜的候選」時才需要輸出 dish；沒有出現時 dish 輸出 null。候選寫「（沒有）」時 dishId 填 null，suggestedName 照樣要填。
 - dishId 只能填候選清單裡的 ID，原樣照抄。菜名明顯就是候選裡的某一道（含別名、寫法不同、前面加了形容詞，例如「媽媽的滷肉飯」就是「滷肉飯」）才填；不確定、或都不像，dishId 填 null。寧可填 null，也不要硬猜。
 - 菜名裡有好幾道菜的名字時，主體通常是最後面的那一道，前面的是口味、做法或配料（例如「照燒雞肉炒麵」的主體是「炒麵」）。
 - dishId 為 null 時，suggestedName 填你覺得這道菜通用的名稱（台灣常見的說法，10 字以內）；dishId 有值時 suggestedName 填 null。
@@ -145,12 +145,13 @@ function list(items: { id: string; name: string }[]): string {
 
 export function buildOrganizePrompt(ctx: OrganizeContext): PromptParts {
   const candidates: string[] = [];
-  if (!ctx.has_dish && ctx.dishes.length > 0) candidates.push(`一道菜的候選（dish 用）：\n${list(ctx.dishes)}`);
+  // 候選是空的也要認：字典沒有的菜，靠這裡拿到通用菜名給字典審查
+  if (!ctx.has_dish) candidates.push(`一道菜的候選（dish 用）：\n${ctx.dishes.length > 0 ? list(ctx.dishes) : '（沒有）'}`);
   if (ctx.ingredients.length > 0) candidates.push(`食材的候選：\n${list(ctx.ingredients)}`);
   if (ctx.techniques.length > 0) candidates.push(`手法的候選：\n${list(ctx.techniques)}`);
   if (ctx.equipment.length > 0) candidates.push(`廚具的候選：\n${list(ctx.equipment)}`);
   const volatile = [
-    ctx.has_dish || ctx.dishes.length === 0 ? '這一筆不需要認菜：dish 輸出 null。' : '這一筆需要認出是哪一道菜。',
+    ctx.has_dish ? '這一筆不需要認菜：dish 輸出 null。' : '這一筆需要認出是哪一道菜。',
     ctx.compare.length === 0 ? '這一筆沒有來源可以比較：distance 輸出 null。' : `這一筆有 ${ctx.compare.length} 個來源可以比較。`,
     ...candidates,
   ].join('\n\n');
@@ -203,6 +204,8 @@ export const organizeCookTask: TaskDefinition<OrganizeContext> = {
 export interface CheckedOutput {
   // null：沒有可寫的一道菜（版本已經有、AI 認不出來、或 ID 不在候選裡）
   dishId: string | null;
+  // AI 認不出來時它覺得的通用菜名（只給後台的字典審查）；沒有或不合格是 null
+  suggestedName: string | null;
   changes: Change[];
   distance: Distance | null;
   // 被丟掉的項目數（改動被丟掉、或一道菜的 ID 不在候選裡）；大於 0 記成 rewritten
@@ -215,6 +218,13 @@ export function labelOk(label: string): boolean {
   if (t === '' || [...t].length > MAX_LABEL_LENGTH) return false;
   if (/https?:|www\.|:\/\/|\.(com|net|org|tw)\b/i.test(t)) return false;
   return /^[\p{L}\p{N} ]+$/u.test(t);
+}
+
+// 通用菜名：去掉空白後和標籤同一套規則（10 字以內、只有文字與數字、不含網址）；不合格就當成沒有
+function checkSuggestedName(name: unknown): string | null {
+  if (typeof name !== 'string') return null;
+  const t = name.replace(/\s+/g, '');
+  return labelOk(t) ? t : null;
 }
 
 function idFields(c: Change): { key: 'ingredientId' | 'replacesIngredientId' | 'techniqueId' | 'equipmentTypeId'; id: string }[] {
@@ -230,7 +240,7 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v !==
 
 // output 已經通過 OUTPUT_SCHEMA 的驗證
 export function checkOrganizeOutput(ctx: OrganizeContext, output: unknown): CheckedOutput {
-  const o = output as { dish: { dishId: string | null } | null; changes: Record<string, unknown>[]; distance: Distance | null };
+  const o = output as { dish: { dishId: string | null; suggestedName: string | null } | null; changes: Record<string, unknown>[]; distance: Distance | null };
   let dropped = 0;
 
   const pools = {
@@ -287,7 +297,9 @@ export function checkOrganizeOutput(ctx: OrganizeContext, output: unknown): Chec
     else dropped++;
   }
 
+  const suggestedName = !ctx.has_dish && !dishId ? checkSuggestedName(o.dish?.suggestedName) : null;
+
   // 沒有比較對象就沒有「改多少」
   const distance = ctx.compare.length === 0 ? null : (DISTANCES.includes(o.distance as Distance) ? (o.distance as Distance) : null);
-  return { dishId, changes, distance, dropped };
+  return { dishId, suggestedName, changes, distance, dropped };
 }

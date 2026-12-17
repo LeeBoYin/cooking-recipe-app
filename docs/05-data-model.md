@@ -805,8 +805,15 @@ interface BackgroundJob {             // 背景任務佇列
   updatedAt: Instant;
 }
 
+interface VersionSuggestedName {      // AI 認不出一道菜時給的通用菜名；一個版本一筆，只在後端
+  versionId: string;
+  name: string;                       // 10 字以內
+}
+// 只給字典審查分組用，使用者（包含本人）讀不到，也不拿來比對。
+// 版本還沒有一道菜時，背景整理每次寫入最新的一個，這次沒有就刪掉；版本之後有了一道菜，匯總不再看它
+
 interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不到字典的菜名
-  nameNormalized: string;             // 去空白、全半形統一後的菜名；唯一
+  nameNormalized: string;             // 通用菜名，沒有就用原本的菜名；去空白、全半形統一後；唯一
   userCount: number;                  // 幾個不同的人寫過
   suggestedDishId?: string;           // AI 覺得最接近的一道菜
   status: 'open' | 'added' | 'ignored';

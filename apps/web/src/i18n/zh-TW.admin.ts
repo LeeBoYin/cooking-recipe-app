@@ -44,7 +44,7 @@ export const zhTWAdmin = {
   "admin.dict.action.new": "改回新的",
   "admin.dict.counts": "{users} 人寫過、{cooks} 筆",
   "admin.dict.unmatched.title": "字典裡沒有的菜名",
-  "admin.dict.unmatched.hint": "AI 也對不到字典的菜名，依幾個人寫過排序，只列兩個人以上寫過的。值得收的，到程式碼庫加進字典、經過審查後隨版本發佈；這裡只標記。",
+  "admin.dict.unmatched.hint": "AI 也對不到字典的菜名（用 AI 認的通用菜名分組，沒有就用原本的菜名），依幾個人寫過排序，只列兩個人以上寫過的。值得收的，到程式碼庫加進字典、經過審查後隨版本發佈；這裡只標記。",
   "admin.dict.unmatched.empty": "沒有符合的菜名。",
   "admin.dict.ai.title": "AI 對應的抽查",
   "admin.dict.ai.hint": "同一個菜名被 AI 對到哪一道菜，兩個人以上寫過的才列出。看起來對不上的，加進字典的別名就會改由字典比對。",
