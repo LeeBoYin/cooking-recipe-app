@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { getMySettings } from '../../data/account.ts';
 import { queryKeys, SETTINGS_STALE_MS } from '../../data/hooks.ts';
-import { inviteCardQueryOptions } from '../feed/InviteCard.tsx';
+import { prefetchInviteCard } from '../feed/InviteCard.tsx';
 import { feedRecapQueryOptions } from '../feed/RecapCard.tsx';
 import { feedQueryOptions } from '../feed/useFeed.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
@@ -19,7 +19,7 @@ export function BootPrefetch({ userId }: { userId: string }) {
       void queryClient.prefetchQuery(friendsQueryOptions);
       // 近況卡片與邀請朋友卡片和動態同時開始讀：動態不等它們，要趕在動態畫出來之前回來才放得進去
       void queryClient.prefetchQuery(feedRecapQueryOptions(userId));
-      void queryClient.prefetchQuery(inviteCardQueryOptions(userId));
+      void prefetchInviteCard(queryClient, userId);
     }
   }, [queryClient, userId]);
   return null;

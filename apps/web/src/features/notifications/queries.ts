@@ -14,8 +14,14 @@ import {
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const UNREAD_KEY = ['notifications-unread'] as const;
 
-export function useUnreadDot() {
-  return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications, staleTime: 0 });
+// Realtime 這麼久還沒回應就先讀紅點，不讓它跟著等
+const LIVE_WAIT_MS = 2000;
+// 補讀時，這麼短時間內讀過的好友名單不用再讀
+const JUST_READ_MS = 10_000;
+
+// ready 給 useNotificationsLive 的結果：等訂閱有回應才讀，讀一次就不會漏掉讀取和訂閱之間的通知
+export function useUnreadDot(ready: boolean) {
+  return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications, staleTime: 0, enabled: ready });
 }
 
 // 進通知頁就呼叫一次：圓點消失
@@ -51,12 +57,14 @@ export function useMarkRead() {
   });
 }
 
-// Realtime：有變動就重讀圓點與清單。回傳是不是連著；斷線只顯示提示，不做離線
+// Realtime：有變動就重讀圓點與清單。回傳是不是連著（斷線只顯示提示，不做離線），和是不是可以讀紅點了
 // viewing 為 true（在通知頁）時，收到新通知也算看過，圓點不會又亮起來
-export function useNotificationsLive(viewing = false): { connected: boolean } {
+export function useNotificationsLive(viewing = false): { connected: boolean; ready: boolean } {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(true);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    const fallback = setTimeout(() => setReady(true), LIVE_WAIT_MS);
     let off: (() => void) | undefined;
     let cancelled = false;
     void currentUserId()
@@ -64,10 +72,13 @@ export function useNotificationsLive(viewing = false): { connected: boolean } {
         if (cancelled) return;
         off = subscribeNotifications(
           userId,
-          () => {
+          (catchUp) => {
             void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-            // 好友接受邀請等也會發通知：好友名單跟著重讀
-            void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
+            // 好友接受邀請等也會發通知：好友名單跟著重讀。剛連上的補讀，略過正在讀或剛讀好的
+            void queryClient.invalidateQueries({
+              queryKey: FRIENDS_KEY,
+              predicate: (q) => !catchUp || (q.state.fetchStatus !== 'fetching' && Date.now() - q.state.dataUpdatedAt > JUST_READ_MS),
+            });
             if (viewing) {
               void markNotificationsSeen()
                 .catch(() => undefined)
@@ -76,14 +87,21 @@ export function useNotificationsLive(viewing = false): { connected: boolean } {
               void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
             }
           },
-          setConnected,
+          (on) => {
+            setConnected(on);
+            setReady(true);
+          },
         );
       })
-      .catch(() => setConnected(false));
+      .catch(() => {
+        setConnected(false);
+        setReady(true);
+      });
     return () => {
       cancelled = true;
+      clearTimeout(fallback);
       off?.();
     };
   }, [queryClient, viewing]);
-  return { connected };
+  return { connected, ready };
 }

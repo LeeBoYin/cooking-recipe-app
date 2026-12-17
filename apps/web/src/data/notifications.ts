@@ -96,20 +96,21 @@ export async function markNotificationsRead(ids?: string[]): Promise<void> {
   if (error) throw error;
 }
 
-// 訂閱自己的通知表：有新增、合併更新、刪除就呼叫 onChange；status 變化給畫面顯示斷線提示
+// 訂閱自己的通知表：有新增、合併更新、刪除就呼叫 onChange；status 變化給畫面顯示斷線提示。
+// 剛連上時呼叫 onChange(true)：是「補讀」，不是真的有變動
 export function subscribeNotifications(
   userId: string,
-  onChange: () => void,
+  onChange: (catchUp: boolean) => void,
   onStatus: (connected: boolean) => void,
 ): () => void {
   const client = supabase();
   const channel = client
     .channel(`notifications:${userId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => onChange(false))
     .subscribe((status) => {
       onStatus(status === 'SUBSCRIBED');
       // 重新連上時補讀一次，漏掉的變動才不會不見
-      if (status === 'SUBSCRIBED') onChange();
+      if (status === 'SUBSCRIBED') onChange(true);
     });
   return () => void client.removeChannel(channel);
 }

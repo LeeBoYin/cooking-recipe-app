@@ -26,6 +26,17 @@ export async function getMySettings(): Promise<UserSettings> {
   return data;
 }
 
+// 有沒有註冊資料：read 是讀個人設定（getMySettings，或它的快取查詢），沒有那一列時 .single() 回 PGRST116
+export async function settingsExist(read: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await read();
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'PGRST116') return false;
+    throw e;
+  }
+}
+
 export async function updateMySettings(patch: UserSettingsPatch): Promise<UserSettings> {
   const userId = await currentUserId();
   const { data, error } = await supabase()
