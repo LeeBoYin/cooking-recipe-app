@@ -8,7 +8,7 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { ErrorLine, linkButton, primaryButton } from './AuthLayout.tsx';
 import { PrivacyLink } from '../privacy/PrivacyPage.tsx';
 import { InAppBrowserNotice } from './InAppBrowserNotice.tsx';
-import { passwordLoginEnabled } from './loginMethods.ts';
+import { isInAppBrowser, passwordLoginEnabled } from './loginMethods.ts';
 
 // Google 登入被擋下後會帶著錯誤回到網址；只在 App 開啟時讀一次
 const googleReturnError = takeGoogleReturnError();
@@ -65,12 +65,18 @@ export function SignInPage() {
       </p>
 
       <div className="mt-6 flex w-full flex-col gap-3">
-        <InAppBrowserNotice />
-        <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
-          {t('signIn.google')}
-        </button>
-        <p className="m-0 text-center text-small text-ink-muted">{t('signIn.googleHint')}</p>
-        {googleError && <ErrorLine id={googleError} />}
+        {/* App 內建的瀏覽器裡 Google 一定擋下，不放按鈕，只說明怎麼換瀏覽器 */}
+        {isInAppBrowser(navigator.userAgent) ? (
+          <InAppBrowserNotice />
+        ) : (
+          <>
+            <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
+              {t('signIn.google')}
+            </button>
+            <p className="m-0 text-center text-small text-ink-muted">{t('signIn.googleHint')}</p>
+            {googleError && <ErrorLine id={googleError} />}
+          </>
+        )}
       </div>
 
       {showPassword && (

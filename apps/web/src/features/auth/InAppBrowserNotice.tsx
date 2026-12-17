@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { inviteUrl, pendingInviteToken } from '../../data/invite.ts';
+import { publicOrigin } from '../../data/publicOrigin.ts';
 import { t } from '../../i18n/index.ts';
 import { isInAppBrowser } from './loginMethods.ts';
 import { secondaryButton } from './AuthLayout.tsx';
@@ -9,7 +11,9 @@ export function InAppBrowserNotice() {
   if (!isInAppBrowser(navigator.userAgent)) return null;
   async function copy() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      // 點過邀請連結的人，不管現在在哪一頁，都複製邀請連結：換瀏覽器後邀請才不會丟
+      const token = pendingInviteToken();
+      await navigator.clipboard.writeText(token ? inviteUrl(publicOrigin(), token) : window.location.href);
       setCopied(true);
     } catch {
       // 複製失敗時，說明文字還在，使用者可以自己用「⋯」選單開外部瀏覽器
