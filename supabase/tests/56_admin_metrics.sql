@@ -1,6 +1,6 @@
 -- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
 begin;
-select plan(25);
+select plan(30);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -40,6 +40,25 @@ select is((select count(*)::int from public.admin_audit_logs where action = 'dis
 -- 每日重算保留審查狀態
 select private.refresh_unmatched_dish_names();
 select is((select review_status from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 'seen', '重新匯總不洗掉審查狀態');
+
+-- 有通用菜名的用它分組：兩個人寫不同的長菜名，合成一筆；只有一個人的不列
+select private.uuid_v7() as v5 \gset
+select private.uuid_v7() as v6 \gset
+select private.uuid_v7() as v7 \gset
+insert into public.versions (id, user_id) values (:'v5', :'a'), (:'v6', :'b'), (:'v7', :'c');
+insert into public.cooks (id, user_id, version_id, title, cooked_on, status, published_at) values
+  (private.uuid_v7(), :'a', :'v5', '櫛瓜番茄怪怪鍋', '2026-11-04', 'published', now()),
+  (private.uuid_v7(), :'b', :'v6', '週末清冰箱鍋', '2026-11-05', 'published', now()),
+  (private.uuid_v7(), :'c', :'v7', '阿丙的獨門菜', '2026-11-06', 'published', now());
+insert into private.version_suggested_names (version_id, name) values (:'v5', '清冰箱鍋'), (:'v6', '清冰箱鍋'), (:'v7', '獨門燉菜');
+select private.refresh_unmatched_dish_names();
+select is((select user_count from public.unmatched_dish_names where name_key = '清冰箱鍋'), 2, '通用菜名一樣的算同一筆、兩個人');
+select is((select count(*)::int from public.unmatched_dish_names where name_key in ('櫛瓜番茄怪怪鍋', '週末清冰箱鍋')), 0, '原本的菜名不另外算');
+set local role service_role;
+select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "清冰箱鍋", "user_count": 2}]', '後台看到通用菜名');
+select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|獨門', '不列原本的長菜名，也不列只有一個人的');
+select lives_ok(format($$select public.admin_review_dish_name(%L, '清冰箱鍋', 'seen')$$, :'admin'), '通用菜名可以審查');
+reset role;
 
 -- 一般使用者、匿名都呼叫不到 admin_*
 select tests.login_as(:'a');

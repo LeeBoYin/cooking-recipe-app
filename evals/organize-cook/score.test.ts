@@ -8,7 +8,7 @@ const BASE: EvalCase = {
   ancestors: [], hasDish: false,
   expected: { dishId: 'lu-rou-fan', changes: [{ op: 'less', ingredientId: 'sugar' }, { op: 'add', ingredientId: 'egg' }], distance: 'tweak' },
 };
-const checked = (over: Partial<CheckedOutput>): CheckedOutput => ({ dishId: 'lu-rou-fan', changes: [], distance: 'tweak', dropped: 0, ...over });
+const checked = (over: Partial<CheckedOutput>): CheckedOutput => ({ dishId: 'lu-rou-fan', suggestedName: null, changes: [], distance: 'tweak', dropped: 0, ...over });
 
 Deno.test('示範評估集的格式正確、案例的 ID 都在字典裡', async () => {
   const raw = JSON.parse(await Deno.readTextFile(new URL('./cases.example.json', import.meta.url)));

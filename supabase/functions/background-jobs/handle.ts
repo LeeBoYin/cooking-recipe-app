@@ -108,6 +108,7 @@ export async function runOrganizeJobs(deps: JobsDeps): Promise<JobsSummary> {
         ai_distance: checked.distance,
         model: result.model,
         dish_id: checked.dishId,
+        ...(checked.suggestedName ? { suggested_name: checked.suggestedName } : {}),
       },
     });
     // 檢查結果的代號：全部通過、部分項目被丟掉（記成 rewritten）、整份沒過（下面的 invalid_output，記成 blocked）

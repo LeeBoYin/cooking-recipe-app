@@ -1,7 +1,7 @@
 -- 2-41 菜名更容易對到一道菜：結尾比對（private.match_dish_suffix）、publish_cook 與 add_wish、想做跟著來源版本、
 -- 字典更新後重新比對、organize_cook_context 的候選、complete_organize_cook 改掉 suffix（16 第三、五節；03〈程式再檢查一次〉）
 begin;
-select plan(46);
+select plan(49);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -20,6 +20,9 @@ select is(private.match_dish_suffix('香菇肉粥'), null, '兩個字的別名�
 select is(private.match_dish('肉粥'), 'century-egg-congee', '整個菜名就是兩個字的別名：完全相同照樣算');
 select is(private.match_dish_suffix('提拉米蘇口味'), null, '只看結尾，出現在前面不算');
 select is(private.match_dish_suffix('我家的怪菜'), null, '對不到回 null');
+select is(private.match_dish_suffix('櫛瓜番茄蘆筍烘蛋'), 'frittata', '通稱接得住：櫛瓜番茄蘆筍烘蛋是烘蛋');
+select is(private.match_dish('番茄炒蛋'), 'tomato-egg', '較具體的菜照舊：番茄炒蛋');
+select is(private.match_dish_suffix('阿嬤的番茄炒蛋'), 'tomato-egg', '結尾取最長的，不被「炒蛋」搶走');
 select is(private.match_dish_suffix('🍰！'), null, '只有表情符號回 null');
 
 insert into public.dishes (id, origin, name, aliases, match_terms, deprecated, replaced_by) values

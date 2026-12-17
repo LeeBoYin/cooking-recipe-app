@@ -2774,13 +2774,14 @@ CREATE FUNCTION private.refresh_unmatched_dish_names() RETURNS void
     AS $$
 begin
   with agg as (
-    select lower(btrim(c.title)) as name_key,
-           (array_agg(btrim(c.title) order by c.published_at desc))[1] as name,
+    select lower(btrim(coalesce(s.name, c.title))) as name_key,
+           (array_agg(btrim(coalesce(s.name, c.title)) order by c.published_at desc))[1] as name,
            count(distinct c.user_id)::integer as user_count,
            count(*)::integer as cook_count,
            max(c.published_at) as last_seen_at
     from public.cooks c
     join public.versions v on v.id = c.version_id
+    left join private.version_suggested_names s on s.version_id = v.id
     where v.dish_id is null and c.status = 'published' and c.deleted_at is null and c.purged_at is null
       and c.user_id is not null and btrim(c.title) <> ''
     group by 1
@@ -5494,6 +5495,7 @@ declare
   v_dish text;
   v_ids uuid[];
   v_change jsonb;
+  v_current_dish text;
 begin
   select * into v_job from public.background_jobs j
     where j.id = p_job and j.kind = 'organize_cook' and j.status = 'running' for update;
@@ -5510,7 +5512,8 @@ begin
         "changes": { "type": "array", "maxItems": 8 },
         "ai_distance": { "enum": ["same", "tweak", "major", "remix", null] },
         "model": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "dish_id": { "type": ["string", "null"] }
+        "dish_id": { "type": ["string", "null"] },
+        "suggested_name": { "type": "string", "minLength": 1, "maxLength": 10 }
       }
     }', p_result);
   end if;
@@ -5566,6 +5569,16 @@ begin
         where (v.dish_id is null or v.dish_matched_by = 'suffix')
           and (v.id = v_root or v.branched_from_version_id = v_root);
     end if;
+  end if;
+
+  -- 通用菜名只在版本還沒有一道菜時留著；這次沒給（認出來了、或程式檢查沒過）就拿掉上次的
+  select v.dish_id into v_current_dish from public.versions v where v.id = v_cook.version_id;
+  if v_current_dish is null and p_result ? 'suggested_name' then
+    insert into private.version_suggested_names as s (version_id, name)
+      values (v_cook.version_id, p_result ->> 'suggested_name')
+      on conflict (version_id) do update set name = excluded.name;
+  else
+    delete from private.version_suggested_names s where s.version_id = v_cook.version_id;
   end if;
 
   update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
@@ -9847,6 +9860,16 @@ end;
 $$;
 
 --
+-- Name: version_suggested_names; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.version_suggested_names (
+    version_id uuid NOT NULL,
+    name text NOT NULL,
+    CONSTRAINT version_suggested_names_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 10)))
+);
+
+--
 -- Name: admin_audit_logs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10818,6 +10841,13 @@ CREATE TABLE public.wish_collection_items (
     user_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+--
+-- Name: version_suggested_names version_suggested_names_pkey; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.version_suggested_names
+    ADD CONSTRAINT version_suggested_names_pkey PRIMARY KEY (version_id);
 
 --
 -- Name: admin_audit_logs admin_audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -11908,6 +11938,13 @@ CREATE TRIGGER wishes_before_write BEFORE INSERT OR UPDATE ON public.wishes FOR 
 --
 
 CREATE TRIGGER wishes_notify AFTER INSERT OR UPDATE OF shared_to_feed ON public.wishes FOR EACH ROW EXECUTE FUNCTION private.notify_wish_shared();
+
+--
+-- Name: version_suggested_names version_suggested_names_version_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.version_suggested_names
+    ADD CONSTRAINT version_suggested_names_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.versions(id) ON DELETE CASCADE;
 
 --
 -- Name: ai_rate_counters ai_rate_counters_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

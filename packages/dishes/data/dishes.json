@@ -14,7 +14,8 @@
     "relativeIds": [
       "tomato-egg-noodles",
       "egg-drop-soup",
-      "tomato-egg-rice"
+      "tomato-egg-rice",
+      "scrambled-egg"
     ],
     "seasonMonths": []
   },
@@ -611,7 +612,8 @@
       "tatsuta-age",
       "korean-fried-chicken",
       "fried-chicken-western",
-      "chicken-nanban"
+      "chicken-nanban",
+      "fried-chicken"
     ],
     "seasonMonths": []
   },
@@ -653,7 +655,8 @@
       "spinach-curry",
       "vegetable-curry",
       "seafood-curry",
-      "hayashi-rice"
+      "hayashi-rice",
+      "curry"
     ],
     "seasonMonths": []
   },
@@ -731,7 +734,8 @@
     ],
     "relativeIds": [
       "salmon-don",
-      "kaisen-don"
+      "kaisen-don",
+      "sushi"
     ],
     "seasonMonths": []
   },
@@ -791,7 +795,9 @@
     "id": "scrambled-eggs",
     "name": "美式炒蛋",
     "aliases": [],
-    "relativeIds": [],
+    "relativeIds": [
+      "scrambled-egg"
+    ],
     "seasonMonths": []
   },
   {
@@ -880,7 +886,8 @@
       "凯萨鸡肉沙拉"
     ],
     "relativeIds": [
-      "chicken-breast-salad"
+      "chicken-breast-salad",
+      "salad"
     ],
     "seasonMonths": []
   },
@@ -950,7 +957,9 @@
       "南瓜浓汤",
       "南瓜汤"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "thick-soup"
+    ],
     "seasonMonths": []
   },
   {
@@ -1920,9 +1929,9 @@
   },
   {
     "id": "steamed-fish-soy",
-    "name": "清蒸魚",
+    "name": "蒸魚",
     "aliases": [
-      "蒸魚",
+      "清蒸魚",
       "清蒸鱸魚",
       "清蒸鱼",
       "蒸鱼",
@@ -3700,9 +3709,9 @@
   },
   {
     "id": "cold-noodles-sesame",
-    "name": "麻醬涼麵",
+    "name": "涼麵",
     "aliases": [
-      "涼麵",
+      "麻醬涼麵",
       "麻酱凉面",
       "凉面"
     ],
@@ -4525,7 +4534,8 @@
     ],
     "relativeIds": [
       "yaki-onigiri",
-      "rice-ball-tuna"
+      "rice-ball-tuna",
+      "rice-ball"
     ],
     "seasonMonths": []
   },
@@ -4713,7 +4723,8 @@
       "kitsune-udon",
       "niku-udon",
       "curry-udon",
-      "udon-hot-pot"
+      "udon-hot-pot",
+      "udon"
     ],
     "seasonMonths": []
   },
@@ -4733,7 +4744,8 @@
       "yaki-udon",
       "niku-udon",
       "curry-udon",
-      "udon-hot-pot"
+      "udon-hot-pot",
+      "udon"
     ],
     "seasonMonths": []
   },
@@ -5278,12 +5290,14 @@
   },
   {
     "id": "doria",
-    "name": "焗烤飯",
+    "name": "焗飯",
     "aliases": [
+      "焗烤飯",
       "ドリア",
       "奶油焗飯",
       "焗烤饭",
-      "奶油焗饭"
+      "奶油焗饭",
+      "焗饭"
     ],
     "relativeIds": [
       "gratin-jp"
@@ -5341,7 +5355,8 @@
       "培根蛋意面"
     ],
     "relativeIds": [
-      "alfredo-pasta"
+      "alfredo-pasta",
+      "pasta"
     ],
     "seasonMonths": []
   },
@@ -5377,7 +5392,8 @@
     ],
     "relativeIds": [
       "aglio-olio",
-      "pesto-sauce"
+      "pesto-sauce",
+      "pasta"
     ],
     "seasonMonths": []
   },
@@ -5396,7 +5412,8 @@
       "油蒜意面"
     ],
     "relativeIds": [
-      "pesto-pasta"
+      "pesto-pasta",
+      "pasta"
     ],
     "seasonMonths": []
   },
@@ -5432,7 +5449,8 @@
     "relativeIds": [
       "arrabbiata",
       "spaghetti-meat-sauce",
-      "tomato-red-sauce"
+      "tomato-red-sauce",
+      "pasta"
     ],
     "seasonMonths": []
   },
@@ -5629,9 +5647,9 @@
   },
   {
     "id": "risotto",
-    "name": "義式燉飯",
+    "name": "燉飯",
     "aliases": [
-      "燉飯",
+      "義式燉飯",
       "risotto",
       "义式炖饭",
       "炖饭"
@@ -5861,7 +5879,8 @@
       "tuna-sandwich",
       "blt-sandwich",
       "chicken-sandwich",
-      "sandwich-taiwan"
+      "sandwich-taiwan",
+      "sandwich"
     ],
     "seasonMonths": []
   },
@@ -5995,7 +6014,8 @@
     "relativeIds": [
       "taco",
       "chicken-quesadilla",
-      "fajita"
+      "fajita",
+      "wrap"
     ],
     "seasonMonths": []
   },
@@ -6103,7 +6123,9 @@
       "蔬菜沙拉",
       "田园沙拉"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "salad"
+    ],
     "seasonMonths": []
   },
   {
@@ -6228,10 +6250,10 @@
   },
   {
     "id": "beef-steak",
-    "name": "煎牛排",
+    "name": "牛排",
     "aliases": [
+      "煎牛排",
       "香煎牛排",
-      "牛排",
       "蒜香奶油牛排",
       "奶油蒜香牛肉"
     ],
@@ -6252,13 +6274,15 @@
   },
   {
     "id": "pork-chop-steak",
-    "name": "煎豬排",
+    "name": "豬排",
     "aliases": [
+      "煎豬排",
       "香煎豬排",
       "西式豬排",
       "煎猪排",
       "香煎猪排",
-      "西式猪排"
+      "西式猪排",
+      "猪排"
     ],
     "relativeIds": [
       "beef-steak"
@@ -6410,7 +6434,8 @@
       "美式炸鸡"
     ],
     "relativeIds": [
-      "karaage"
+      "karaage",
+      "fried-chicken"
     ],
     "seasonMonths": []
   },
@@ -6439,9 +6464,9 @@
   },
   {
     "id": "roast-chicken",
-    "name": "烤全雞",
+    "name": "烤雞",
     "aliases": [
-      "烤雞",
+      "烤全雞",
       "roast chicken",
       "檸檬烤雞",
       "檸檬香草烤雞",
@@ -6643,7 +6668,9 @@
       "corn soup",
       "玉米浓汤"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "thick-soup"
+    ],
     "seasonMonths": []
   },
   {
@@ -6819,8 +6846,9 @@
   },
   {
     "id": "frittata",
-    "name": "義式烘蛋",
+    "name": "烘蛋",
     "aliases": [
+      "義式烘蛋",
       "frittata",
       "义式烘蛋"
     ],
@@ -7226,7 +7254,8 @@
       "potato-pancake-kr",
       "coconut-pancake",
       "banh-xeo",
-      "roti-prata"
+      "roti-prata",
+      "savory-pancake"
     ],
     "seasonMonths": []
   },
@@ -7242,7 +7271,8 @@
       "potato-pancake-kr",
       "coconut-pancake",
       "banh-xeo",
-      "roti-prata"
+      "roti-prata",
+      "savory-pancake"
     ],
     "seasonMonths": []
   },
@@ -7289,7 +7319,8 @@
       "韩式甜辣鸡"
     ],
     "relativeIds": [
-      "karaage"
+      "karaage",
+      "fried-chicken"
     ],
     "seasonMonths": []
   },
@@ -7881,7 +7912,8 @@
     "relativeIds": [
       "red-curry",
       "yellow-curry",
-      "massaman-curry"
+      "massaman-curry",
+      "curry"
     ],
     "seasonMonths": []
   },
@@ -8872,7 +8904,9 @@
       "麻酱面",
       "麻酱干面"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "dry-noodles"
+    ],
     "seasonMonths": []
   },
   {
@@ -8922,7 +8956,8 @@
       "葱油干面"
     ],
     "relativeIds": [
-      "scallion-pancake"
+      "scallion-pancake",
+      "tossed-noodles"
     ],
     "seasonMonths": []
   },
@@ -8934,7 +8969,9 @@
       "油葱拌面",
       "猪油拌面"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "tossed-noodles"
+    ],
     "seasonMonths": []
   },
   {
@@ -8947,7 +8984,9 @@
       "清汤面",
       "阳春汤面"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "soup-noodles"
+    ],
     "seasonMonths": []
   },
   {
@@ -9421,7 +9460,9 @@
       "传统饭团",
       "油条饭团"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "rice-ball"
+    ],
     "seasonMonths": []
   },
   {
@@ -9578,7 +9619,8 @@
       "山东馒头"
     ],
     "relativeIds": [
-      "brown-sugar-mantou"
+      "brown-sugar-mantou",
+      "baozi"
     ],
     "seasonMonths": []
   },
@@ -9707,7 +9749,8 @@
       "tuna-sandwich",
       "club-sandwich",
       "blt-sandwich",
-      "chicken-sandwich"
+      "chicken-sandwich",
+      "sandwich"
     ],
     "seasonMonths": []
   },
@@ -10381,11 +10424,13 @@
   },
   {
     "id": "grilled-fish-whole",
-    "name": "烤全魚",
+    "name": "烤魚",
     "aliases": [
+      "烤全魚",
       "鹽烤魚",
       "烤全鱼",
-      "盐烤鱼"
+      "盐烤鱼",
+      "烤鱼"
     ],
     "relativeIds": [],
     "seasonMonths": []
@@ -10559,7 +10604,9 @@
     "id": "fruit-smoothie",
     "name": "水果冰沙",
     "aliases": [],
-    "relativeIds": [],
+    "relativeIds": [
+      "smoothie"
+    ],
     "seasonMonths": []
   },
   {
@@ -10753,7 +10800,8 @@
       "戚风"
     ],
     "relativeIds": [
-      "sponge-cake"
+      "sponge-cake",
+      "cake"
     ],
     "seasonMonths": []
   },
@@ -10824,8 +10872,9 @@
   },
   {
     "id": "panna-cotta",
-    "name": "義式奶酪",
+    "name": "奶酪",
     "aliases": [
+      "義式奶酪",
       "panna cotta",
       "义式奶酪"
     ],
@@ -11649,7 +11698,8 @@
       "食パン"
     ],
     "relativeIds": [
-      "tangzhong-bread"
+      "tangzhong-bread",
+      "bread"
     ],
     "seasonMonths": []
   },
@@ -11718,7 +11768,9 @@
       "欧包",
       "欧式面包"
     ],
-    "relativeIds": [],
+    "relativeIds": [
+      "bread"
+    ],
     "seasonMonths": []
   },
   {
@@ -11796,7 +11848,8 @@
       "chiffon-cake",
       "roll-cake",
       "taiwanese-castella",
-      "shortcake"
+      "shortcake",
+      "cake"
     ],
     "seasonMonths": []
   },
@@ -12182,6 +12235,281 @@
     "relativeIds": [
       "beef-soup",
       "clear-beef-noodle-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "scrambled-egg",
+    "name": "炒蛋",
+    "aliases": [],
+    "relativeIds": [
+      "scrambled-eggs",
+      "tomato-egg"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "pasta",
+    "name": "義大利麵",
+    "aliases": [
+      "義大利面",
+      "意大利麵",
+      "意大利面",
+      "pasta"
+    ],
+    "relativeIds": [
+      "tomato-pasta",
+      "aglio-olio",
+      "carbonara",
+      "pesto-pasta"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sandwich",
+    "name": "三明治",
+    "aliases": [
+      "sandwich"
+    ],
+    "relativeIds": [
+      "sandwich-taiwan",
+      "club-sandwich"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "salad",
+    "name": "沙拉",
+    "aliases": [
+      "salad",
+      "色拉"
+    ],
+    "relativeIds": [
+      "garden-salad",
+      "caesar-chicken-salad"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "thick-soup",
+    "name": "濃湯",
+    "aliases": [
+      "浓汤"
+    ],
+    "relativeIds": [
+      "corn-chowder",
+      "pumpkin-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "tossed-noodles",
+    "name": "拌麵",
+    "aliases": [
+      "拌面"
+    ],
+    "relativeIds": [
+      "scallion-oil-noodles",
+      "oil-noodles"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "dry-noodles",
+    "name": "乾麵",
+    "aliases": [
+      "干面"
+    ],
+    "relativeIds": [
+      "dry-noodles-sesame"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "soup-noodles",
+    "name": "湯麵",
+    "aliases": [
+      "汤面"
+    ],
+    "relativeIds": [
+      "plain-noodle-soup"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "ramen",
+    "name": "拉麵",
+    "aliases": [
+      "ラーメン",
+      "ramen",
+      "拉面"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "udon",
+    "name": "烏龍麵",
+    "aliases": [
+      "烏龍面",
+      "乌龙面",
+      "烏冬麵",
+      "烏冬",
+      "うどん",
+      "udon"
+    ],
+    "relativeIds": [
+      "kake-udon",
+      "yaki-udon"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "curry",
+    "name": "咖哩",
+    "aliases": [
+      "咖喱",
+      "curry"
+    ],
+    "relativeIds": [
+      "japanese-curry-rice",
+      "green-curry"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "rice-ball",
+    "name": "飯糰",
+    "aliases": [
+      "饭团",
+      "飯團"
+    ],
+    "relativeIds": [
+      "onigiri",
+      "taiwanese-rice-ball"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "sushi",
+    "name": "壽司",
+    "aliases": [
+      "寿司",
+      "すし",
+      "sushi"
+    ],
+    "relativeIds": [
+      "chirashizushi"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "wrap",
+    "name": "捲餅",
+    "aliases": [
+      "卷饼",
+      "卷餅"
+    ],
+    "relativeIds": [
+      "burrito"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "fried-chicken",
+    "name": "炸雞",
+    "aliases": [
+      "炸鸡"
+    ],
+    "relativeIds": [
+      "karaage",
+      "fried-chicken-western",
+      "korean-fried-chicken"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "savory-pancake",
+    "name": "煎餅",
+    "aliases": [
+      "煎饼"
+    ],
+    "relativeIds": [
+      "korean-pancake",
+      "kimchi-pancake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "baozi",
+    "name": "包子",
+    "aliases": [],
+    "relativeIds": [
+      "steamed-bun"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "cake",
+    "name": "蛋糕",
+    "aliases": [
+      "cake"
+    ],
+    "relativeIds": [
+      "sponge-cake",
+      "chiffon-cake"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "bread",
+    "name": "麵包",
+    "aliases": [
+      "面包",
+      "bread"
+    ],
+    "relativeIds": [
+      "european-bread",
+      "white-bread"
+    ],
+    "seasonMonths": []
+  },
+  {
+    "id": "jam",
+    "name": "果醬",
+    "aliases": [
+      "果酱",
+      "jam"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "jelly",
+    "name": "果凍",
+    "aliases": [
+      "果冻"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "ice-cream",
+    "name": "冰淇淋",
+    "aliases": [
+      "ice cream"
+    ],
+    "relativeIds": [],
+    "seasonMonths": []
+  },
+  {
+    "id": "smoothie",
+    "name": "冰沙",
+    "aliases": [
+      "smoothie"
+    ],
+    "relativeIds": [
+      "fruit-smoothie"
     ],
     "seasonMonths": []
   }
