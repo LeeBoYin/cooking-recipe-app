@@ -1,7 +1,7 @@
 -- 2-58 紀錄知道你有沒有想做同一道菜：feed_page 的 cook.my_wish 與 cook_my_wish
 -- alice 是看的人；bob、carol 是她的好友（bob 發紀錄，carol 也有自己的想做）
 begin;
-select plan(21);
+select plan(22);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -23,6 +23,7 @@ insert into public.ancestors (id, key, url, kind, domain, fetch_status, thumbnai
   (:'ua', 'web:t.example/a', 'https://t.example/a', 'article', 't.example', 'ok', null),
   (:'ub', 'web:t.example/b', 'https://t.example/b', 'article', 't.example', 'ok', null);
 
+-- 有給一道菜時，菜名就用字典的名稱（同一道菜看菜名，不看版本的 dish_id）
 create function pg_temp.cook(p_user uuid, p_dish text, p_title text, p_visibility text default 'friends') returns uuid language plpgsql as $$
 declare
   v_ver uuid := private.uuid_v7();
@@ -31,7 +32,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
     values (v_ver, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-    values (v_cook, p_user, v_ver, p_title, current_date, p_visibility, 'published', now());
+    values (v_cook, p_user, v_ver, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), current_date, p_visibility, 'published', now());
   return v_cook;
 end;
 $$;
@@ -42,7 +43,7 @@ create function pg_temp.wish(
 declare v uuid := private.uuid_v7();
 begin
   insert into public.wishes (id, user_id, title, dish_id, ancestor_id, source_cook_id, created_at)
-    values (v, p_user, p_title, p_dish, p_ancestor, p_source, p_at);
+    values (v, p_user, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), p_dish, p_ancestor, p_source, p_at);
   return v;
 end;
 $$;
@@ -79,12 +80,13 @@ select pg_temp.cook(:'alice', :'d1', '我自己的') as c_mine \gset
 -- 同一道菜：alice 早就想做（比 bob 的紀錄早）
 select pg_temp.wish(:'alice', '蒜頭雞湯', :'d1', null, null, now() - interval '5 days') as w_dish \gset
 select is(pg_temp.mine(:'alice', :'c_dish') ->> 'wish_id', :'w_dish', '同一道菜對得到');
-select is(pg_temp.mine(:'alice', :'c_dish') ->> 'relation', 'same_dish', '同一道菜是 same_dish');
+select is(pg_temp.mine(:'alice', :'c_dish') ->> 'relation', 'same_name', '菜名對到是 same_name');
 select is(pg_temp.mine(:'alice', :'c_other'), 'null'::jsonb, '不同的菜沒有');
 select is(pg_temp.mine(:'alice', :'c_mine'), 'null'::jsonb, '自己的紀錄沒有');
 
 -- 同一個網址（想做和紀錄都沒有一道菜）
 select pg_temp.wish(:'alice', '網址的菜', null, :'ua') as w_url \gset
+select is(pg_temp.mine(:'alice', :'c_url') ->> 'relation', 'same_dish', '同一個來源是 same_dish');
 select is(pg_temp.mine(:'alice', :'c_url') ->> 'wish_id', :'w_url', '同一個網址對得到');
 select pg_temp.wish(:'alice', '別的網址', null, :'ub');
 select is(pg_temp.mine(:'alice', :'c_other'), 'null'::jsonb, '網址不同沒有');
@@ -98,7 +100,7 @@ select is(pg_temp.mine(:'alice', :'c_dish') ->> 'relation', 'from_this', '是 fr
 update public.wishes set deleted_at = now() where id = :'w_from';
 select pg_temp.wish(:'alice', '蒜頭雞湯 2', :'d1', null, null, now() - interval '1 day') as w_newer \gset
 select is(pg_temp.mine(:'alice', :'c_dish') ->> 'wish_id', :'w_newer', '沒有 from_this 取最近收進來的');
-select is(pg_temp.mine(:'alice', :'c_dish') ->> 'relation', 'same_dish', '刪掉的 from_this 不算');
+select is(pg_temp.mine(:'alice', :'c_dish') ->> 'relation', 'same_name', '刪掉的 from_this 不算');
 
 -- 做過了的不算：標成做過了、寫出的紀錄還在
 update public.wishes set done_at = now() where id in (:'w_dish', :'w_newer');
@@ -120,7 +122,7 @@ select is(pg_temp.mine(:'carol', :'c_dish') ->> 'wish_id', :'w_carol', 'carol �
 -- cook_my_wish：一筆紀錄頁
 update public.wishes set deleted_at = null where id = :'w_dish';
 update public.wishes set cooked_cook_id = null where id = :'w_dish';
-select is(pg_temp.rpc(:'alice', :'c_dish'), jsonb_build_array(jsonb_build_object('wish_id', :'w_dish'::uuid, 'relation', 'same_dish')), 'cook_my_wish 對得到');
+select is(pg_temp.rpc(:'alice', :'c_dish'), jsonb_build_array(jsonb_build_object('wish_id', :'w_dish'::uuid, 'relation', 'same_name')), 'cook_my_wish 對得到');
 select is(pg_temp.rpc(:'alice', :'c_mine'), '[]'::jsonb, 'cook_my_wish：自己的紀錄回零列');
 select pg_temp.wish(:'alice', '只有自己', :'d2') as w_priv \gset
 select is(pg_temp.rpc(:'alice', :'c_private'), '[]'::jsonb, 'cook_my_wish：看不到的紀錄回零列');

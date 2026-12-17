@@ -188,7 +188,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
           <MyCookedHint cookId={item.postId} cooked={item.myCooked} text={t('feed.cook.alsoCooked')} className="-my-1.5 h-11" />
         )
       )}
-      {!item.myCooked && item.myWish?.relation === 'same_dish' && (
+      {!item.myCooked && item.myWish && item.myWish.relation !== 'from_this' && (
         <Link to="/wishes" className="-my-1.5 flex h-11 items-center gap-1.5 text-small text-ink-muted no-underline">
           <Icon name="bulb" size={16} className="shrink-0" />
           {t('feed.cook.alsoWish')}

@@ -33,6 +33,7 @@ select private.uuid_v7() as ua \gset
 insert into public.ancestors (id, key, url, kind, domain, fetch_status) values
   (:'ua', 'web:t.example/a', 'https://t.example/a', 'article', 't.example', 'ok');
 
+-- 有給一道菜時，菜名就用字典的名稱（同一道菜看菜名，不看版本的 dish_id）
 create function pg_temp.cook(
   p_user uuid, p_dish text, p_title text, p_visibility text default 'friends',
   p_on date default current_date, p_status text default 'published'
@@ -44,7 +45,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
     values (v_ver, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-    values (v_cook, p_user, v_ver, p_title, p_on, p_visibility, p_status, case when p_status = 'published' then now() end);
+    values (v_cook, p_user, v_ver, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), p_on, p_visibility, p_status, case when p_status = 'published' then now() end);
   return v_cook;
 end;
 $$;
@@ -144,9 +145,9 @@ select private.uuid_v7() as w_carol \gset
 select private.uuid_v7() as w_dave \gset
 select private.uuid_v7() as w_alice \gset
 insert into public.wishes (id, user_id, title, dish_id, shared_to_feed, created_at) values
-  (:'w_bob', :'bob', '薑母鴨', :'d2', true, now() - interval '5 hours'),
-  (:'w_carol', :'carol', '薑母鴨', :'d2', true, now() - interval '4 hours'),
-  (:'w_dave', :'dave', '薑母鴨', :'d2', false, now() - interval '3 hours');
+  (:'w_bob', :'bob', (select name from public.dishes where id = :'d2'), :'d2', true, now() - interval '5 hours'),
+  (:'w_carol', :'carol', (select name from public.dishes where id = :'d2'), :'d2', true, now() - interval '4 hours'),
+  (:'w_dave', :'dave', (select name from public.dishes where id = :'d2'), :'d2', false, now() - interval '3 hours');
 create function pg_temp.wf(p_viewer uuid, p_wish uuid) returns jsonb language plpgsql as $$
 declare v jsonb;
 begin
@@ -160,7 +161,7 @@ select is((pg_temp.wf(:'alice', :'w_bob') ->> 'also_count')::int, 1, '同一道�
 select is(pg_temp.wf(:'alice', :'w_bob') -> 'also_names', '["carol"]'::jsonb, '回名字，沒有私藏的 dave');
 select is((pg_temp.wf(:'alice', :'w_bob') ->> 'you_also')::boolean, false, '我還沒有：沒有「你」');
 
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (:'w_alice', :'alice', '我也想', :'d2', false);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (:'w_alice', :'alice', (select name from public.dishes where id = :'d2'), :'d2', false);
 select is((pg_temp.wf(:'alice', :'w_bob') ->> 'you_also')::boolean, true, '我有同一道菜的想做（私藏也算自己的）：你也想做');
 select is((pg_temp.wf(:'alice', :'w_bob') ->> 'already_mine')::boolean, false, '「我也想做」按鈕的判斷不變：同一道菜網址不同仍可收');
 
@@ -175,7 +176,7 @@ select is(
 select is((pg_temp.wf(:'bob', :'w_bob') ->> 'you_also')::boolean, false, '作者看自己的想做卡：沒有「你」');
 
 -- 名單面板和卡片上的人一致；被封鎖的人、私藏的想做不會出現
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'hank', '薑母鴨', :'d2', true);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'hank', (select name from public.dishes where id = :'d2'), :'d2', true);
 select tests.login_as(:'alice');
 select is((select array_agg(display_name order by display_name) from public.wish_companions(:'w_bob') where kind = 'also'), array['carol']::text[],
   '名單：「也想做」只有 carol（jack 做過、dave 私藏、hank 被封鎖）');
@@ -191,12 +192,12 @@ select private.uuid_v7() as w_from_a \gset
 select private.uuid_v7() as w_from_c \gset
 select private.uuid_v7() as w_mine \gset
 insert into public.wishes (id, user_id, title, dish_id, shared_to_feed, source_cook_id) values
-  (:'w_from_a', :'bob', 'A 的烘蛋', :'d4', true, :'s_alice'),
-  (:'w_from_c', :'bob', 'C 的烘蛋', :'d4', true, :'s_carol'),
-  (:'w_mine', :'alice', 'C 的烘蛋', :'d4', false, :'s_carol');
+  (:'w_from_a', :'bob', (select name from public.dishes where id = :'d4'), :'d4', true, :'s_alice'),
+  (:'w_from_c', :'bob', (select name from public.dishes where id = :'d4'), :'d4', true, :'s_carol'),
+  (:'w_mine', :'alice', (select name from public.dishes where id = :'d4'), :'d4', false, :'s_carol');
 -- 來源作者自己也有同一道菜的想做：不會從「做過」掉到「也想做」
 insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values
-  (private.uuid_v7(), :'carol', '烘蛋', :'d4', true);
+  (private.uuid_v7(), :'carol', (select name from public.dishes where id = :'d4'), :'d4', true);
 
 select is((pg_temp.wf(:'alice', :'w_from_a') ->> 'you_cooked')::boolean, false, '想做我的菜：不寫「你也做過」');
 select is((pg_temp.wf(:'alice', :'w_from_a') ->> 'you_also')::boolean, false, '想做我的菜：我有同一道菜的想做，也不寫「你也想做」');

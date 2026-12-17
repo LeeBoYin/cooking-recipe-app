@@ -26,6 +26,7 @@ insert into public.ancestors (id, key, url, kind, domain, fetch_status, thumbnai
   (:'ua', 'web:t.example/a', 'https://t.example/a', 'article', 't.example', 'ok', null),
   (:'ub', 'web:t.example/b', 'https://t.example/b', 'article', 't.example', 'ok', null);
 
+-- 有給一道菜時，菜名就用字典的名稱（同一道菜看菜名，不看版本的 dish_id）
 create function pg_temp.cook(
   p_user uuid, p_dish text, p_title text, p_visibility text default 'friends',
   p_on date default current_date, p_status text default 'published'
@@ -37,7 +38,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
     values (v_ver, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-    values (v_cook, p_user, v_ver, p_title, p_on, p_visibility, p_status, case when p_status = 'published' then now() end);
+    values (v_cook, p_user, v_ver, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), p_on, p_visibility, p_status, case when p_status = 'published' then now() end);
   return v_cook;
 end;
 $$;
@@ -125,11 +126,11 @@ select is(pg_temp.mine(:'alice', :'c_cont') ->> 'relation', 'from_mine', '這筆
 
 -- 只標成做過了的想做（沒有紀錄）
 select private.uuid_v7() as w1 \gset
-insert into public.wishes (id, user_id, title, dish_id, done_at) values (:'w1', :'alice', '標成做過的菜', :'d4', now() - interval '2 days');
+insert into public.wishes (id, user_id, title, dish_id, done_at) values (:'w1', :'alice', (select name from public.dishes where id = :'d4'), :'d4', now() - interval '2 days');
 select is(pg_temp.mine(:'alice', :'c_marked') ->> 'last_kind', 'wish', '只標成做過了的想做算，種類是 wish');
 select is(pg_temp.mine(:'alice', :'c_marked') ->> 'last_id', :'w1', '最近的是那則想做');
 select private.uuid_v7() as w2 \gset
-insert into public.wishes (id, user_id, title, dish_id) values (:'w2', :'alice', '還沒做', :'d3');
+insert into public.wishes (id, user_id, title, dish_id) values (:'w2', :'alice', (select name from public.dishes where id = :'d3'), :'d3');
 select pg_temp.cook(:'bob', :'d3', '同一道但只想做') as c_pend \gset
 select is(pg_temp.mine(:'alice', :'c_pend'), 'null'::jsonb, '還沒做過的想做不算');
 

@@ -20,15 +20,15 @@ update public.user_profiles set status = 'suspended' where user_id = :'e';
 -- 十道字典的菜
 create temp table dd as select row_number() over (order by id) as n, id, name from (select id, name from public.dishes order by id limit 10) x;
 select id as d1, name as n1 from dd where n = 1 \gset
-select id as d2 from dd where n = 2 \gset
+select id as d2, name as n2 from dd where n = 2 \gset
 select id as d3, name as n3 from dd where n = 3 \gset
-select id as d4 from dd where n = 4 \gset
-select id as d5 from dd where n = 5 \gset
-select id as d6 from dd where n = 6 \gset
+select id as d4, name as n4 from dd where n = 4 \gset
+select id as d5, name as n5 from dd where n = 5 \gset
+select id as d6, name as n6 from dd where n = 6 \gset
 select id as d7, name as n7 from dd where n = 7 \gset
 select id as d8, name as n8 from dd where n = 8 \gset
 select id as d9, name as n9 from dd where n = 9 \gset
-select id as d10 from dd where n = 10 \gset
+select id as d10, name as n10 from dd where n = 10 \gset
 
 select private.uuid_v7() as ux \gset
 select private.uuid_v7() as uy \gset
@@ -41,6 +41,7 @@ insert into public.ancestors (id, key, url, kind, domain, fetch_status, thumbnai
   (:'uw', 'web:t.example/w', 'https://t.example/w', 'article', 't.example', 'ok', null);
 
 -- 一筆紀錄一個版本
+-- 有給一道菜時，菜名就用字典的名稱（同一道菜看菜名，不看版本的 dish_id）
 create function pg_temp.cook(
   p_user uuid, p_dish text, p_title text,
   p_visibility text default 'friends', p_status text default 'published', p_deleted boolean default false
@@ -52,7 +53,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
   values (v_version, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, status, visibility, published_at, deleted_at)
-  values (v_cook, p_user, v_version, p_title, '2026-11-01', p_status, p_visibility,
+  values (v_cook, p_user, v_version, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), '2026-11-01', p_status, p_visibility,
           case when p_status = 'published' then now() end, case when p_deleted then now() end);
   return v_cook;
 end;
@@ -66,7 +67,7 @@ declare
   v_wish uuid := private.uuid_v7();
 begin
   insert into public.wishes (id, user_id, title, dish_id, ancestor_id, shared_to_feed, done_at, cooked_cook_id)
-  values (v_wish, p_user, p_title, p_dish, p_ancestor, p_shared, case when p_done then now() end, p_cooked);
+  values (v_wish, p_user, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), p_dish, p_ancestor, p_shared, case when p_done then now() end, p_cooked);
   if p_deleted then
     update public.wishes set deleted_at = now() where id = v_wish;
   end if;
@@ -114,7 +115,7 @@ select pg_temp.wish(:'a', null, 'A想做Z', false, :'uz') as az \gset
 select pg_temp.cook(:'a', :'d7', 'A的七') as a7 \gset
 insert into public.cook_sources (cook_id, kind, ancestor_id) values (:'a7', 'ancestor', :'uw');
 select pg_temp.wish(:'b', null, 'B的W食譜', true, :'uw') as bw \gset
--- 菜名一樣但沒有一道菜、沒有網址：不比
+-- 菜名一樣，字典沒有、也沒有網址：同一道
 select pg_temp.wish(:'b', null, '同名菜', true);
 select pg_temp.wish(:'a', null, '同名菜', true);
 -- d8 他標成做過了的想做，寫出的紀錄只有自己
@@ -156,82 +157,83 @@ select bag_eq(
   format(
     $$values ('both_cooked', %L),
              ('i_cooked_they_want', 'B的X食譜'),
-             ('i_cooked_they_want', %L),
+             ('i_cooked_they_want', 'B的W食譜'),
              ('they_cooked_i_want', %L),
              ('they_cooked_i_want', 'B做過Z'),
              ('they_cooked_i_want', %L),
              ('both_want', 'B的Y食譜'),
+             ('both_want', '同名菜'),
              ('both_want', %L)$$,
-    :'n1', :'n7', :'n3', :'n8', :'n9'
+    :'n1', :'n3', :'n8', :'n9'
   ),
   '四組：只列算得到的菜，同一道菜只出現一次'
 );
 select results_eq(
   $$select kind from public.shared_dishes((select user_id from public.user_identities where display_name = 'b'))$$,
   $$values ('both_cooked'), ('i_cooked_they_want'), ('i_cooked_they_want'), ('they_cooked_i_want'),
-           ('they_cooked_i_want'), ('they_cooked_i_want'), ('both_want'), ('both_want')$$,
+           ('they_cooked_i_want'), ('they_cooked_i_want'), ('both_want'), ('both_want'), ('both_want')$$,
   '照組的順序回'
 );
 
 select results_eq(
-  format('select their_cook_id, my_cook_id, their_wish_id, my_wish_id from r where dish_key = %L', 'dish:' || :'d1'),
+  format('select their_cook_id, my_cook_id, their_wish_id, my_wish_id from r where dish_name = %L', :'n1'),
   format('values (%L::uuid, %L::uuid, null::uuid, null::uuid)', :'b1', :'a1'),
   '都做過：兩邊給紀錄，我只有自己的也算'
 );
 select results_eq(
-  format('select their_thumb_path, my_thumb_path from r where dish_key = %L', 'dish:' || :'d1'),
+  format('select their_thumb_path, my_thumb_path from r where dish_name = %L', :'n1'),
   format('values (%L::text, %L::text)', :'b1_thumb', :'a1_thumb'),
   '縮圖是第一張照片'
 );
 select results_eq(
-  format('select their_cook_id, my_wish_id, my_cook_id from r where dish_key = %L', 'dish:' || :'d3'),
+  format('select their_cook_id, my_wish_id, my_cook_id from r where dish_name = %L', :'n3'),
   format('values (%L::uuid, %L::uuid, null::uuid)', :'b3', :'a3'),
   '他做過、我沒分享的想做也算'
 );
 select results_eq(
-  format('select kind, their_wish_id, my_cook_id, their_thumb_url from r where dish_key = %L', 'url:' || :'ux'),
+  format('select kind, their_wish_id, my_cook_id, their_thumb_url from r where dish_name = %L', 'B的X食譜'),
   format('values (%L, %L::uuid, %L::uuid, %L)', 'i_cooked_they_want', :'bx', :'ax', 'https://t.example/x.jpg'),
   '沒有一道菜：用網址對上，想做的縮圖是祖先的'
 );
-select is((select my_thumb_url from r where dish_key = 'url:' || :'ux'), 'https://t.example/x.jpg', '紀錄沒有照片時也退回祖先縮圖');
+select is((select my_thumb_url from r where dish_name = 'B的X食譜'), 'https://t.example/x.jpg', '紀錄沒有照片時也退回祖先縮圖');
 select results_eq(
-  format('select kind, their_wish_id, my_wish_id, their_thumb_url from r where dish_key = %L', 'url:' || :'uy'),
+  format('select kind, their_wish_id, my_wish_id, their_thumb_url from r where dish_name = %L', 'B的Y食譜'),
   format('values (%L, %L::uuid, %L::uuid, %L)', 'both_want', :'by_', :'ay', 'https://t.example/y.jpg'),
   '用 ancestor_id 對上的兩則想做'
 );
 select results_eq(
-  format('select kind, their_wish_id, my_wish_id, their_thumb_url from r where dish_key = %L', 'url:' || :'uz'),
+  format('select kind, their_wish_id, my_wish_id, their_thumb_url from r where dish_name = %L', 'B做過Z'),
   format('values (%L, %L::uuid, %L::uuid, null::text)', 'they_cooked_i_want', :'bz', :'az'),
   '標成做過了的想做算做過；沒有縮圖回空'
 );
 select results_eq(
-  format('select kind, their_wish_id, my_cook_id from r where dish_key = %L', 'dish:' || :'d7'),
+  format('select kind, their_wish_id, my_cook_id from r where dish_name = %L', 'B的W食譜'),
   format('values (%L, %L::uuid, %L::uuid)', 'i_cooked_they_want', :'bw', :'a7'),
   '沒有一道菜的想做，和同一個網址的那道菜算同一道'
 );
 select results_eq(
-  format('select kind, their_wish_id, their_cook_id, their_thumb_path from r where dish_key = %L', 'dish:' || :'d8'),
+  format('select kind, their_wish_id, their_cook_id, their_thumb_path from r where dish_name = %L', :'n8'),
   format('values (%L, %L::uuid, null::uuid, null::text)', 'they_cooked_i_want', :'bw8'),
   '他寫出的紀錄只有自己：算做過，但不給那筆紀錄和照片'
 );
 select results_eq(
-  format('select kind, their_wish_id from r where dish_key = %L', 'dish:' || :'d9'),
+  format('select kind, their_wish_id from r where dish_name = %L', :'n9'),
   format('values (%L, %L::uuid)', 'both_want', :'bw9'),
   '寫出的紀錄刪掉了：回到想做'
 );
-select is((select count(*)::int from r where dish_key = 'dish:' || :'d2'), 0, '他只有自己的紀錄不算');
-select is((select count(*)::int from r where dish_key = 'dish:' || :'d4'), 0, '他沒分享的想做不算');
-select is((select count(*)::int from r where dish_key = 'dish:' || :'d5'), 0, '他刪掉的紀錄與想做不算');
-select is((select count(*)::int from r where dish_key = 'dish:' || :'d6'), 0, '我的草稿不算');
-select is((select count(*)::int from r where dish_key = 'dish:' || :'d10'), 0, '我刪掉的紀錄與想做不算');
-select is((select count(*)::int from r where dish_name = '同名菜'), 0, '不用菜名比');
+select is((select count(*)::int from r where dish_name = :'n2'), 0, '他只有自己的紀錄不算');
+select is((select count(*)::int from r where dish_name = :'n4'), 0, '他沒分享的想做不算');
+select is((select count(*)::int from r where dish_name = :'n5'), 0, '他刪掉的紀錄與想做不算');
+select is((select count(*)::int from r where dish_name = :'n6'), 0, '我的草稿不算');
+select is((select count(*)::int from r where dish_name = :'n10'), 0, '我刪掉的紀錄與想做不算');
+select is((select count(*)::int from r where dish_name = '同名菜'), 1, '菜名一模一樣算同一道，字典沒有也算');
 
 -- 寫出的紀錄我看得到：用那筆紀錄
 reset role;
 update public.cooks set visibility = 'friends' where id = :'b8';
 select tests.login_as(:'a');
 select results_eq(
-  format('select their_cook_id, their_wish_id from public.shared_dishes(%L) where dish_key = %L', :'b', 'dish:' || :'d8'),
+  format('select their_cook_id, their_wish_id from public.shared_dishes(%L) where dish_name = %L', :'b', :'n8'),
   format('values (%L::uuid, null::uuid)', :'b8'),
   '寫出的紀錄看得到：給紀錄'
 );

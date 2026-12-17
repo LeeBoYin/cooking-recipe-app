@@ -9,7 +9,7 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
   befriend(mei, an);
   // 小安先把這道菜放進想做，阿美後來才做
   const dishId = giveDish(publishCook(mei, '蒜頭雞湯'));
-  const cook = publishCook(mei, '蒜頭雞湯 2');
+  const cook = publishCook(mei, '蒜頭雞湯！');
   giveDish(cook);
   addWish(an, '蒜頭雞湯', { dishId });
 
@@ -19,9 +19,9 @@ test('你早就想做：朋友後來做了，動態與紀錄頁都看得到，�
 
   await page.goto(`/cook/${cook}`);
   await expect(page.getByText(t('cook.friend.alsoWish', { date: '' }).split('・')[0] ?? '')).toBeVisible();
-  // 已經有了：「我也想做」換成「已在想做」
-  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeHidden();
-  await expect(page.getByRole('button', { name: t('cook.friend.alreadyWish') })).toBeVisible();
+  // 只是同名、不是同一個來源：還可以把阿美這一個做法收進來
+  await expect(page.getByRole('button', { name: t('cook.friend.wish'), exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: t('cook.friend.alreadyWish') })).toBeHidden();
 
   // 從想做按「我做了」寫：一併帶那則想做：發佈後標成做過了，播「想做做到了」
   await page.goto('/wishes');

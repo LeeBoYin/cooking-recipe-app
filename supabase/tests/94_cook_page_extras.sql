@@ -30,7 +30,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
     values (v_ver, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-    values (v_cook, p_user, v_ver, p_title, p_on, p_visibility, 'published', now());
+    values (v_cook, p_user, v_ver, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), p_on, p_visibility, 'published', now());
   return v_cook;
 end;
 $$;
@@ -68,7 +68,7 @@ select pg_temp.cook(:'bob', '只有自己', 'private') as priv \gset
 
 -- 接著做、收下的來源
 select is(pg_temp.extras(:'alice', :'cont_bob') -> 'origin' ->> 'visible', 'true', '接著 bob 自己的紀錄：看得到來源');
-select is(pg_temp.extras(:'alice', :'cont_bob') -> 'origin' ->> 'title', '蔥油餅', '帶來源的菜名');
+select is(pg_temp.extras(:'alice', :'cont_bob') -> 'origin' ->> 'title', (select name from public.dishes where id = :'d1'), '帶來源的菜名');
 select is(
   pg_temp.extras(:'alice', :'cont_bob') -> 'origin' ->> 'author_name',
   (select display_name from public.user_identities where user_id = :'bob'),
@@ -130,8 +130,8 @@ select is(
   'null'::jsonb, '用了的那一列 ancestors 是 null');
 
 -- 我也想做、我做過同一道菜
-insert into public.wishes (id, user_id, title, dish_id) values (private.uuid_v7(), :'alice', '想做同一道', :'d2');
-select is(pg_temp.extras(:'alice', :'plain') -> 'my_wish' ->> 'relation', 'same_dish', '我有對得到的想做');
+insert into public.wishes (id, user_id, title, dish_id) values (private.uuid_v7(), :'alice', (select name from public.dishes where id = :'d2'), :'d2');
+select is(pg_temp.extras(:'alice', :'plain') -> 'my_wish' ->> 'relation', 'same_name', '我有對得到的想做');
 select pg_temp.cook(:'alice', '我的蔥油餅', 'friends', :'d1', current_date - 20) as a_d1 \gset
 select is(pg_temp.extras(:'alice', :'src_bob') -> 'my_cooked' ->> 'last_id', :'a_d1', '我做過同一道菜');
 select is(pg_temp.extras(:'alice', :'src_bob') -> 'my_wish', 'null'::jsonb, '沒有對得到的想做是 null');

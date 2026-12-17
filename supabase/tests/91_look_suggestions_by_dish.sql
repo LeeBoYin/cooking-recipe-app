@@ -1,7 +1,7 @@
 -- 2-59 請朋友來看：面板最上面列出也想做這道菜的朋友（02 K、16 look_invite_suggestions）
 -- a 是作者；b、c、d、g 是好友（g 已經做過這道）；e 不是好友；f 是好友但被 a 封鎖
 begin;
-select plan(16);
+select plan(17);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -18,7 +18,6 @@ insert into public.blocks (user_id, blocked_user_id) values (:'a', :'f');
 
 create temp table dd as select row_number() over (order by id) as n, id, name from (select id, name from public.dishes order by id limit 3) x;
 select id as d1, name as n1 from dd where n = 1 \gset
-select id as d2 from dd where n = 2 \gset
 select private.uuid_v7() as ua \gset
 insert into public.ancestors (id, key, url, kind, domain, fetch_status, thumbnail_url)
   values (:'ua', 'web:t.example/a', 'https://t.example/a', 'article', 't.example', 'ok', null);
@@ -54,13 +53,13 @@ create function pg_temp.exp(p_tokens text[]) returns text language sql as
 $$ select coalesce(string_agg(x, ',' order by x), '') from unnest(p_tokens) x $$;
 
 -- b：同一道菜、分享的想做；c：同一個網址（沒有一道菜）；d：同一道菜但沒分享
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'b', 'b 的想做', :'d1', true);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'b', :'n1', :'d1', true);
 insert into public.wishes (id, user_id, title, ancestor_id, shared_to_feed) values (private.uuid_v7(), :'c', 'c 的想做', :'ua', true);
 select private.uuid_v7() as wd \gset
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (:'wd', :'d', 'd 的想做', :'d1', false);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (:'wd', :'d', :'n1', :'d1', false);
 -- e 不是好友、f 被封鎖：同一道菜、分享
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'e', 'e 的想做', :'d1', true);
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'f', 'f 的想做', :'d1', true);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'e', :'n1', :'d1', true);
+insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'f', :'n1', :'d1', true);
 
 select is(pg_temp.sug(:'a', :'ca'), :'b' || ':also', '同一道菜、分享的想做：不用掛想做也列');
 select is(pg_temp.sug(:'a', :'co'), '', '菜名對不到字典、沒有網址就沒有');
@@ -88,7 +87,7 @@ select private.uuid_v7() as vb2 \gset
 select private.uuid_v7() as cb2 \gset
 insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id) values (:'vb2', :'b', :'d1', 'dictionary', :'b');
 insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-  values (:'cb2', :'b', :'vb2', 'b 做了', current_date, 'friends', 'published', now());
+  values (:'cb2', :'b', :'vb2', :'n1', current_date, 'friends', 'published', now());
 select is(pg_temp.sug(:'a', :'ca'), '', 'b 已經發佈過這道，不列');
 update public.cooks set visibility = 'private' where id = :'cb2';
 select is(pg_temp.sug(:'a', :'ca'), :'b' || ':also', 'b 的紀錄 a 看不到，照樣列');
@@ -106,10 +105,14 @@ insert into public.cook_sources (cook_id, kind, ancestor_id) values (:'cg', 'anc
 insert into public.cook_sources (cook_id, kind, ancestor_id) values (:'co', 'ancestor', :'ua');
 select is(pg_temp.sug(:'a', :'co'), :'c' || ':also', 'g 做過同一個網址，不列；c 還是列');
 
--- 草稿接在已有一道菜的版本上
-update public.versions set dish_id = :'d2', dish_matched_by = 'dictionary' where id = :'vo';
-insert into public.wishes (id, user_id, title, dish_id, shared_to_feed) values (private.uuid_v7(), :'d', 'd 想做第二道', :'d2', true);
-select is(pg_temp.sug(:'a', :'co'), pg_temp.exp(array[:'c' || ':also', :'d' || ':also']), '版本已經有一道菜就用它');
+-- 草稿自己沒附網址，但同一個版本發佈過的紀錄參考過：跟著版本的來源
+delete from public.cook_sources where cook_id = :'co';
+select is(pg_temp.sug(:'a', :'co'), '', '拿掉網址就沒有');
+select private.uuid_v7() as co0 \gset
+insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
+  values (:'co0', :'a', :'vo', '第一次做', current_date, 'friends', 'published', now());
+insert into public.cook_sources (cook_id, kind, ancestor_id) values (:'co0', 'ancestor', :'ua');
+select is(pg_temp.sug(:'a', :'co'), :'c' || ':also', '版本以前參考過的網址也算');
 
 -- 別人的草稿、不存在的草稿
 select is(pg_temp.sug(:'a', :'cb'), '', '別人的草稿什麼都不回');

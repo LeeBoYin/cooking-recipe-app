@@ -60,6 +60,8 @@ describe('toCookExtras', () => {
       }),
     );
     expect(x?.myWish).toEqual({ wishId: 'w1', relation: 'from_this', addedAt: '2026-12-01T00:00:00Z' });
+    // 同名、來源不同：紀錄頁還可以再收
+    expect(toCookExtras(raw({ my_wish: { wish_id: 'w1', relation: 'same_name', added_at: 'x' } }))?.myWish?.relation).toBe('same_name');
     expect(x?.myCooked).toEqual({ relation: 'from_mine', lastKind: 'wish', lastId: 'l1', lastOn: '2026-12-02', multiple: true });
   });
 });

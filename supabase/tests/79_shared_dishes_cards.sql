@@ -11,9 +11,11 @@ insert into public.friendships (user_low_id, user_high_id, status, requested_by,
 select least(x, y), greatest(x, y), 'accepted', x, 'invite', now()
 from (values (:'a'::uuid, :'b'::uuid), (:'b'::uuid, :'c'::uuid)) v(x, y);
 
-create temp table dd as select row_number() over (order by id) as n, id from (select id from public.dishes order by id limit 20) x;
+create temp table dd as select row_number() over (order by id) as n, id, name from (select id, name from public.dishes order by id limit 20) x;
 grant select on dd to authenticated;
 create function pg_temp.dish(p_n int) returns text language sql as $$ select id from dd where n = p_n $$;
+create function pg_temp.name(p_n int) returns text language sql as $$ select name from dd where n = p_n $$;
+-- 有給一道菜時，菜名就用字典的名稱（同一道菜看菜名，不看版本的 dish_id）
 
 create function pg_temp.cook(
   p_user uuid, p_dish text, p_at timestamptz, p_body text default null, p_visibility text default 'friends'
@@ -25,7 +27,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
   values (v_version, p_user, p_dish, case when p_dish is not null then 'dictionary' end, p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, status, visibility, published_at, body)
-  values (v_cook, p_user, v_version, '一道菜', '2026-11-01', 'published', p_visibility, p_at, p_body);
+  values (v_cook, p_user, v_version, (select d.name from public.dishes d where d.id = p_dish), '2026-11-01', 'published', p_visibility, p_at, p_body);
   return v_cook;
 end;
 $$;
@@ -42,7 +44,7 @@ declare
   v_wish uuid := private.uuid_v7();
 begin
   insert into public.wishes (id, user_id, title, dish_id, shared_to_feed, note, share_text, ancestor_id, done_at, source_cook_id, created_at)
-  values (v_wish, p_user, '想做', p_dish, p_shared, p_note, p_share_text, p_ancestor, case when p_done then p_at end, p_source, p_at);
+  values (v_wish, p_user, (select d.name from public.dishes d where d.id = p_dish), p_dish, p_shared, p_note, p_share_text, p_ancestor, case when p_done then p_at end, p_source, p_at);
   return v_wish;
 end;
 $$;
@@ -80,41 +82,41 @@ create temp table r as select * from public.shared_dishes(:'b');
 ---------------------------------------------------------------------------
 select is((select count(*)::int from r where r::text like '%秘密%'), 0, '絕不回他的備註');
 select is(
-  (select their_excerpt from r where dish_key = 'dish:' || pg_temp.dish(10)),
+  (select their_excerpt from r where dish_name = pg_temp.name(10)),
   left('先爆香蔥薑 加米酒 收汁 1.5 杯水 ' || repeat('好', 150), 120),
   '做法和心得的開頭：拿掉列點與編號、併成一行、最多 120 字'
 );
 select results_eq(
-  format('select my_excerpt, my_note, their_marked_only, my_marked_only from r where dish_key = %L', 'dish:' || pg_temp.dish(10)),
+  format('select my_excerpt, my_note, their_marked_only, my_marked_only from r where dish_name = %L', pg_temp.name(10)),
   $$values (null::text, '我的備註', false, false)$$,
   '我的想做給我的備註；沒寫內文是空的'
 );
 select results_eq(
-  format('select their_at, my_at, latest_at from r where dish_key = %L', 'dish:' || pg_temp.dish(10)),
+  format('select their_at, my_at, latest_at from r where dish_name = %L', pg_temp.name(10)),
   $$values ('2026-12-01 08:00'::timestamptz, '2026-11-15 09:00'::timestamptz, '2026-12-01 08:00'::timestamptz)$$,
   '紀錄給發佈時間、想做給收進來的時間'
 );
-select is((select my_source_cook_id from r where dish_key = 'dish:' || pg_temp.dish(10)), null, '來源紀錄我看不到：不給');
+select is((select my_source_cook_id from r where dish_name = pg_temp.name(10)), null, '來源紀錄我看不到：不給');
 select results_eq(
-  format('select their_marked_only, their_cook_id, their_wish_id, their_share_text, my_marked_only from r where dish_key = %L', 'dish:' || pg_temp.dish(11)),
+  format('select their_marked_only, their_cook_id, their_wish_id, their_share_text, my_marked_only from r where dish_name = %L', pg_temp.name(11)),
   format('values (true, null::uuid, %L::uuid, %L, false)', :'b11', '做過了喔'),
   '只標成做過了'
 );
 select results_eq(
   format($$select their_ancestor ->> 'url', their_ancestor ->> 'title', their_ancestor ->> 'site_name', their_ancestor ->> 'kind',
            their_ancestor ->> 'thumbnail_url', their_ancestor ->> 'embeddable', their_ancestor ->> 'key', their_ancestor ->> 'domain'
-         from r where dish_key = %L$$, 'dish:' || pg_temp.dish(12)),
+         from r where dish_name = %L$$, pg_temp.name(12)),
   $$values ('https://t.example/x', 'X 的食譜', '某某廚房', 'article', 'https://t.example/x.jpg', 'false', 'web:t.example/x', 't.example')$$,
   '祖先的資料'
 );
 select is(
-  (select their_ancestor ->> 'id' from r where dish_key = 'dish:' || pg_temp.dish(12)),
-  (select my_ancestor ->> 'id' from r where dish_key = 'dish:' || pg_temp.dish(12)),
+  (select their_ancestor ->> 'id' from r where dish_name = pg_temp.name(12)),
+  (select my_ancestor ->> 'id' from r where dish_name = pg_temp.name(12)),
   '兩邊同一個網址：同一個祖先'
 );
-select is((select their_source_cook_id from r where dish_key = 'dish:' || pg_temp.dish(12)), :'b10'::uuid, '看得到的來源紀錄');
+select is((select their_source_cook_id from r where dish_name = pg_temp.name(12)), :'b10'::uuid, '看得到的來源紀錄');
 select results_eq(
-  format('select their_share_text, my_excerpt, my_at from r where dish_key = %L', 'dish:' || pg_temp.dish(6)),
+  format('select their_share_text, my_excerpt, my_at from r where dish_name = %L', pg_temp.name(6)),
   $$values ('想試試6', null::text, '2026-09-01'::timestamptz)$$,
   '他的想做給動態的話'
 );
@@ -148,8 +150,8 @@ select results_eq(
   'p_limit 每組各算'
 );
 select results_eq(
-  format($$select dish_key from public.shared_dishes(%L, p_limit => 2) where kind = 'i_cooked_they_want'$$, :'b'),
-  format('values (%L), (%L)', 'dish:' || pg_temp.dish(9), 'dish:' || pg_temp.dish(8)),
+  format($$select dish_name from public.shared_dishes(%L, p_limit => 2) where kind = 'i_cooked_they_want'$$, :'b'),
+  format('values (%L), (%L)', pg_temp.name(9), pg_temp.name(8)),
   '每組給最新的幾道'
 );
 

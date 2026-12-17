@@ -110,7 +110,7 @@ begin
   insert into public.versions (id, user_id, dish_id, dish_matched_by, venue_user_id)
     values (v_ver, p_user, p_dish, 'dictionary', p_user);
   insert into public.cooks (id, user_id, version_id, title, cooked_on, visibility, status, published_at)
-    values (v_cook, p_user, v_ver, p_title, current_date, 'friends', 'published', now());
+    values (v_cook, p_user, v_ver, coalesce((select d.name from public.dishes d where d.id = p_dish), p_title), current_date, 'friends', 'published', now());
   return v_cook;
 end;
 $$;
