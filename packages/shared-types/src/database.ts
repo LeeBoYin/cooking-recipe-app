@@ -1714,6 +1714,24 @@ isOneToOne: false
 "unsubscribe_push":
 { Args: { "p_endpoint": string }; Returns: undefined
                            },
+"update_comment":
+{ Args: { "p_id": string,"p_text": string }; Returns: {
+              "created_at": string,
+"deleted_at": string | null,
+"deleted_by": string | null,
+"id": string,
+"parent_comment_id": string | null,
+"post_id": string,
+"text": string,
+"updated_at": string,
+"user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "comments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "update_cook":
 { Args: { "p_expected_updated_at": string,"p_fields"?: Json,"p_id": string,"p_photos"?: Json,"p_sources"?: Json }; Returns: {
               "body": string | null,

@@ -39,7 +39,7 @@ export interface CommentRow {
 
 export class SocialError extends Error {
   constructor(
-    public code: 'post_not_found' | 'comment_not_found' | 'comment_reply_invalid' | 'text_too_long' | 'unknown',
+    public code: 'post_not_found' | 'comment_not_found' | 'comment_reply_invalid' | 'comment_forbidden' | 'text_too_long' | 'unknown',
   ) {
     super(code);
   }
@@ -48,6 +48,7 @@ export class SocialError extends Error {
 function toError(e: { code?: string; message?: string }): SocialError {
   if (e.code === 'P0002') return new SocialError(e.message === 'comment_not_found' ? 'comment_not_found' : 'post_not_found');
   if (e.code === '23514' && e.message === 'comment_reply_invalid') return new SocialError('comment_reply_invalid');
+  if (e.code === '42501' && e.message === 'comment_forbidden') return new SocialError('comment_forbidden');
   if (e.code === '22001') return new SocialError('text_too_long');
   return new SocialError('unknown');
 }
@@ -130,6 +131,13 @@ export async function addComment(input: { id: string; postId: string; text: stri
     p_parent_id: input.parentId ?? undefined,
   });
   if (error) throw toError(error);
+}
+
+// 改自己的留言或回覆（不重發通知、不顯示已編輯）；回傳存好的內容
+export async function updateComment(id: string, text: string): Promise<string> {
+  const { data, error } = await supabase().rpc('update_comment', { p_id: id, p_text: text });
+  if (error) throw toError(error);
+  return data.text;
 }
 
 export async function deleteComment(id: string): Promise<void> {
