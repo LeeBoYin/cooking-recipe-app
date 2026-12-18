@@ -2,6 +2,7 @@
 import { Icon, type IconName } from '../features/shell/Icon.tsx';
 import { backToTop } from './PullToRefresh.tsx';
 
+// icon：選取中的那段換成實心版
 type Item<T extends string> = { id: T; label: string; icon?: IconName };
 
 export function Tabs<T extends string>({
@@ -52,7 +53,7 @@ export function Tabs<T extends string>({
           >
             {item.icon ? (
               <span className="inline-flex items-center justify-center gap-1.5">
-                <Icon name={item.icon} size={small ? 16 : 18} />
+                <Icon name={item.icon} size={small ? 16 : 18} solid={on} />
                 {item.label}
               </span>
             ) : (

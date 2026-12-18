@@ -144,7 +144,8 @@
 }
 
 /* 按下的樣子（ui/press.ts 加上 data-pressed）：一般變淡；
-   data-press="fill"＝有底色的一列或卡片、圖示按鈕，整塊換 surface-2；data-press="icon"＝分頁列，圖示底下的圓 */
+   data-press="fill"＝有底色的一列或卡片、圖示按鈕，整塊換 surface-2；data-press="icon"＝分頁列，圖示底下的圓；
+   選取中的分頁圓底不變、只有圖示變淡，換成 surface-2 會像取消選取 */
 [data-pressed] {
   opacity: 0.6;
   transition-duration: 0s;
@@ -153,8 +154,14 @@
   opacity: 1;
   background-color: var(--color-surface-2);
 }
-[data-press='icon'][data-pressed] > span {
+[data-press='icon'][data-pressed]:not([aria-current='page']) > span {
   background-color: var(--color-surface-2);
+}
+[data-press='icon'][aria-current='page'][data-pressed] {
+  opacity: 1;
+}
+[data-press='icon'][aria-current='page'][data-pressed] > span > * {
+  opacity: 0.6;
 }
 
 /* 下層頁轉場（View Transitions，TransitionRouter 在 <html> 設 data-vt）：
