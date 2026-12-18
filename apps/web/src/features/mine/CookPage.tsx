@@ -20,6 +20,7 @@ import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
+import { scrollToPhoto } from '../../ui/photoDots.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -264,6 +265,7 @@ export function CookLoading() {
 export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   const urls = usePhotoUrls(photos.flatMap((p) => [p.feed_path, p.thumb_path]));
   const [index, setIndex] = useState(0);
+  const scroller = useRef<HTMLDivElement>(null);
   const first = photos[0];
   if (!first) return null;
   const natural = first.width && first.height ? first.width / first.height : photoRatio(first.feed_path) ?? 1;
@@ -271,6 +273,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   return (
     <div className="-mx-4">
       <div
+        ref={scroller}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         // overflowAnchor：照片順序換了（編輯存好後）也停在第一張，不讓瀏覽器為了留住原本那張而往旁邊捲
         style={{ aspectRatio: ratio, touchAction: 'pan-x pan-y', overflowAnchor: 'none' }}
@@ -286,7 +289,7 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
           />
         ))}
       </div>
-      <PhotoDots count={photos.length} index={index} className="mt-2" />
+      <PhotoDots count={photos.length} index={index} onSelect={(i) => scrollToPhoto(scroller.current, i)} />
     </div>
   );
 }

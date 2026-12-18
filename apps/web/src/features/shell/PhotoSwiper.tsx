@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { photoFrameRatio, photoRatio, rememberPhotoRatio } from '../../data/photoHints.ts';
 import { t } from '../../i18n/index.ts';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
+import { scrollToPhoto } from '../../ui/photoDots.ts';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { markImageSeen, seenImageAttrs } from '../../ui/seenImage.ts';
 
@@ -17,6 +18,7 @@ export function PhotoSwiper({
   urls: Record<string, string> | undefined;
 }) {
   const [index, setIndex] = useState(0);
+  const scroller = useRef<HTMLSpanElement>(null);
   const moved = useRef(false);
   const down = useRef<{ x: number; y: number } | null>(null);
   const paths = photos.map((p) => p.feed_path);
@@ -28,6 +30,7 @@ export function PhotoSwiper({
     <span className="relative block">
       <span className="-mx-4 block overflow-hidden bg-surface" style={{ aspectRatio: photoFrameRatio(natural) }}>
         <span
+          ref={scroller}
           onScroll={(e) => {
             const el = e.currentTarget;
             if (el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
@@ -67,7 +70,7 @@ export function PhotoSwiper({
         </span>
       </span>
       {many && <span className="sr-only">{t('cook.photoOf', { index: current + 1, total: paths.length })}</span>}
-      <PhotoDots count={paths.length} index={current} className="mt-2" />
+      <PhotoDots count={paths.length} index={current} onSelect={(i) => scrollToPhoto(scroller.current, i)} />
     </span>
   );
 }
