@@ -6,7 +6,7 @@ import { vibrate } from './vibrate.ts';
 // 給 onSelect 時圓點條可以操作（17〈照片圓點〉）：整條 44px 高的觸控範圍。
 // 為了不在滑頁面時誤觸，按住圓點條要停留 HOLD_MS 才進入「切換模式」（目前的點放大＋震動一下），
 // 之後左右拖，x 位置對應第幾張；停留前手指移動超過 MOVE_SLOP 就放棄，交給頁面捲動。
-// 單點圓點不會切換照片。圓點條上的點擊不會傳給外面的連結（動態卡不會因此進紀錄頁）。
+// 單點圓點不會切換照片，點擊照常傳給外面的連結（動態卡進紀錄頁）；只有長按切換過的那一次放開不算點擊。
 const HOLD_MS = 250;
 const MOVE_SLOP = 8;
 
@@ -28,6 +28,7 @@ export function PhotoDots({
   const down = useRef<{ x: number; y: number; id: number } | null>(null);
   const activeRef = useRef(false);
   const lastX = useRef(0);
+  const scrubbed = useRef(false); // 這一次按下有進過切換模式：放開後的 click 要擋掉
   const [active, setActive] = useState(false);
 
   const clearTimer = () => {
@@ -94,6 +95,7 @@ export function PhotoDots({
       style={{ touchAction: 'pan-y' }}
       onPointerDown={(e) => {
         if (down.current) return;
+        scrubbed.current = false;
         const target = e.currentTarget;
         down.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
         last.current = index;
@@ -102,6 +104,7 @@ export function PhotoDots({
           timer.current = undefined;
           if (!down.current) return;
           activeRef.current = true;
+          scrubbed.current = true;
           setActive(true);
           try {
             target.setPointerCapture(down.current.id);
@@ -129,6 +132,9 @@ export function PhotoDots({
       }}
       onPointerCancel={reset}
       onClick={(e) => {
+        // 長按切換過：放開不算點擊，不要進紀錄頁；沒進切換模式的點擊照常傳給外面（動態卡照原本進紀錄頁）
+        if (!scrubbed.current) return;
+        scrubbed.current = false;
         e.preventDefault();
         e.stopPropagation();
       }}
