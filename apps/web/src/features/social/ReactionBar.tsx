@@ -80,7 +80,6 @@ export function ReactionBar({
   const toggle = useMutation({
     mutationFn: (kind: ReactionKind) => toggleReaction(postId, kind),
     onMutate: async (kind) => {
-      vibrate(10);
       await queryClient.cancelQueries({ queryKey: socialKey(postId) });
       const prev = queryClient.getQueryData<PostSocial>(socialKey(postId));
       if (prev) {
@@ -90,16 +89,16 @@ export function ReactionBar({
             ? prev.reactions.flatMap((r) => (r.kind !== kind ? [r] : r.count > 1 ? [{ ...r, count: r.count - 1, mine: false }] : []))
             : prev.reactions.map((r) => (r.kind === kind ? { ...r, count: r.count + 1, mine: true } : r))
           : [...prev.reactions, { kind, count: 1, mine: true }];
-        queryClient.setQueryData<PostSocial>(socialKey(postId), { ...prev, reactions });
+        // 「N 人按了」算的是按過任何反應的人：自己第一個反應加上去 +1、最後一個拿掉 −1
+        const hadAny = prev.reactions.some((r) => r.mine);
+        const hasAny = reactions.some((r) => r.mine);
+        const reactorCount = Math.max(0, prev.reactorCount + (hasAny === hadAny ? 0 : hasAny ? 1 : -1));
+        queryClient.setQueryData<PostSocial>(socialKey(postId), { ...prev, reactions, reactorCount });
       }
       return { prev };
     },
     onSuccess: (added, kind) => {
       track('social.reaction', { target, kind, added });
-      if (added) {
-        setPopped(kind);
-        floatBurst(chipRefs.current.get(kind) ?? barRef.current, REACTION_EMOJI[kind]);
-      }
     },
     onError: (_e, _k, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(socialKey(postId), ctx.prev);
@@ -111,6 +110,12 @@ export function ReactionBar({
   const chips = visibleReactions(social.data, pinnedReaction(postKind), order);
   const react = (kind: ReactionKind) => {
     setOrder(chips.map((c) => c.kind));
+    // 動畫與震動在按下的當下就放，不等伺服器回應；失敗時 onError 把數字改回來
+    vibrate(10);
+    if (!chips.find((c) => c.kind === kind)?.mine) {
+      setPopped(kind);
+      floatBurst(chipRefs.current.get(kind) ?? barRef.current, REACTION_EMOJI[kind]);
+    }
     toggle.mutate(kind);
   };
   const count = social.data?.commentCount ?? 0;
