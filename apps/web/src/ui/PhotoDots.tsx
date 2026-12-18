@@ -4,9 +4,9 @@ import { vibrate } from './vibrate.ts';
 
 // 照片輪播下面的小圓點（動態的紀錄卡與一筆紀錄頁共用，17 畫面 1、2）：一張照片一個點，目前這張是 ink。只有一張時不顯示。
 // 給 onSelect 時圓點條可以操作（17〈照片圓點〉）：整條 44px 高的觸控範圍。
-// 為了不在滑頁面時誤觸，按住圓點條要停留 HOLD_MS 才進入「切換模式」（淡底色膠囊＋目前的點放大＋震動一下），
+// 為了不在滑頁面時誤觸，按住圓點條要停留 HOLD_MS 才進入「切換模式」（目前的點放大＋震動一下），
 // 之後左右拖，x 位置對應第幾張；停留前手指移動超過 MOVE_SLOP 就放棄，交給頁面捲動。
-// 停留前就放開（沒移動）算單點，跳到被點的那個圓點。圓點條上的點擊不會傳給外面的連結（動態卡不會因此進紀錄頁）。
+// 單點圓點不會切換照片。圓點條上的點擊不會傳給外面的連結（動態卡不會因此進紀錄頁）。
 const HOLD_MS = 250;
 const MOVE_SLOP = 8;
 
@@ -66,15 +66,9 @@ export function PhotoDots({
   };
 
   const dots = (
-    <span ref={row} className="relative flex">
-      {onSelect && (
-        // 切換模式的淡底色膠囊：絕對定位往四周多出一圈，不影響版面
-        <span
-          className={`pointer-events-none absolute -inset-x-2 -inset-y-1.5 rounded-full bg-ink/10 transition-opacity duration-150 ${active ? 'opacity-100' : 'opacity-0'}`}
-        />
-      )}
+    <span ref={row} className="flex">
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="relative flex h-1.5 w-3 justify-center">
+        <span key={i} className="flex h-1.5 w-3 justify-center">
           <span
             className={`size-1.5 rounded-full transition-transform ${i === index ? 'bg-ink' : 'bg-line'} ${active && i === index ? 'scale-150' : ''}`}
           />
@@ -131,8 +125,6 @@ export function PhotoDots({
       onPointerUp={(e) => {
         const d = down.current;
         if (!d || e.pointerId !== d.id) return;
-        // 沒停留夠久、也沒移動：單點，跳到被點的圓點
-        if (!activeRef.current) pick(e.clientX);
         reset();
       }}
       onPointerCancel={reset}
