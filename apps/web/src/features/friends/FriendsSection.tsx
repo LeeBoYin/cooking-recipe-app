@@ -20,11 +20,11 @@ import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY }
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
-// 「我」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、好友清單（頭像、暱稱、最近做的一道菜）。
+// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、好友清單（頭像、暱稱、最近做的一道菜）。
 // 不顯示好友人數、下廚頻率。
 export function FriendsSection() {
   const navigate = useNavigate();
-  // 紀錄、想做都會讓摘要變：每次打開「我」頁都重讀（先用快取畫出來），下拉重新整理也會重讀
+  // 紀錄、想做都會讓摘要變：每次打開「我和朋友」頁都重讀（先用快取畫出來），下拉重新整理也會重讀
   const friends = useQuery({ ...friendCardsQueryOptions, staleTime: 0 });
   const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
   const sent = useQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests });

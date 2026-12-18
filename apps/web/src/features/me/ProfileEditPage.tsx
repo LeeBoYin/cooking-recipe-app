@@ -17,7 +17,7 @@ const NAME_MAX = 20;
 const BIO_MAX = 100;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
-// 編輯個人資料（內頁）：大頭貼、暱稱、一句自我介紹。「我」頁與新手引導 ⑤ 共用這一頁。
+// 編輯個人資料（內頁）：大頭貼、暱稱、一句自我介紹。「我和朋友」頁與新手引導 ⑤ 共用這一頁。
 // 大頭貼點了選照片、進全螢幕的裁切畫面，回來還在這一頁。
 export function ProfileEditPage() {
   const navigate = useNavigate();

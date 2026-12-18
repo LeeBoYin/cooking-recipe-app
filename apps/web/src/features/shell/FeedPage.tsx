@@ -88,6 +88,14 @@ export function FeedPage() {
         <div className="flex items-center">
           <button
             type="button"
+            aria-label={t('feed.settings')}
+            onClick={() => void navigate('/settings')}
+            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="gear" />
+          </button>
+          <button
+            type="button"
             aria-label={t('notifications.bell')}
             onClick={() => void navigate('/notifications')}
             className="relative grid size-11 place-items-center border-0 bg-transparent text-ink"

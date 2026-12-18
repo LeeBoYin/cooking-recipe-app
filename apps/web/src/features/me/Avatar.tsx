@@ -3,7 +3,7 @@ import type { AvatarPhoto } from '../../data/photos.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 圓形大頭貼；還沒有照片時顯示暱稱的第一個字
-// size 給 'fill' 時撐滿外層（外層決定大小，例：「我」頁頭像列縮放時用寬高的動畫，不用 scale）
+// size 給 'fill' 時撐滿外層（外層決定大小，例：「我和朋友」頁頭像列縮放時用寬高的動畫，不用 scale）
 export function Avatar({ photo, name, size = 72 }: { photo?: AvatarPhoto | null; name: string; size?: number | 'fill' }) {
   const urls = usePhotoUrls(photo ? [photo.thumb_path] : []);
   const url = photo ? urls.data?.[photo.thumb_path] : undefined;

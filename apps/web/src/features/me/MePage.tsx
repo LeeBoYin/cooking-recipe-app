@@ -17,7 +17,7 @@ import { StickyBar, useCompactAfterHide } from '../shell/StickyBar.tsx';
 import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 
-// 「我」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、右上角設定入口、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
+// 「我和朋友」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
 export function MePage() {
   const identity = useMyIdentity();
   useScreenReady('me', !!identity.data, identity.dataUpdatedAt);
@@ -103,14 +103,6 @@ export function MePage() {
             className="grid size-11 place-items-center border-0 bg-transparent text-ink"
           >
             <Icon name="edit" size={20} />
-          </button>
-          <button
-            type="button"
-            aria-label={t('me.settings')}
-            onClick={() => void navigate('/settings')}
-            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-          >
-            <Icon name="gear" size={22} />
           </button>
         </div>
       </StickyBar>
