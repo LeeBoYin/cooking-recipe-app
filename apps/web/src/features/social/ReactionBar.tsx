@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { REACTION_EMOJI, REACTION_KINDS, pinnedReaction, type ReactionKind } from '@zhusha/core';
 import { toggleReaction, type PostSocial } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
@@ -9,6 +9,7 @@ import { ReactorsSheet } from './ReactorsSheet.tsx';
 import { feedSocialQueryOptions, socialKey, socialQueryOptions } from './socialQueries.ts';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { floatBurst } from '../../ui/floatBurst.ts';
 import { vibrate } from '../../ui/vibrate.ts';
 
 export type PostKind = 'cook' | 'wish' | 'member_joined';
@@ -71,6 +72,9 @@ export function ReactionBar({
   const [popped, setPopped] = useState<ReactionKind | null>(null);
   // 自己按過之後，這張卡片還在畫面上時順序不變；下次打開才照人數重排
   const [order, setOrder] = useState<ReactionKind[] | null>(null);
+  // 每個圖案的按鈕：加上去時從那顆往上冒；從「＋」選的，按鈕可能還沒列出來，就從整列的位置冒
+  const chipRefs = useRef(new Map<ReactionKind, HTMLElement>());
+  const barRef = useRef<HTMLDivElement>(null);
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
 
   const toggle = useMutation({
@@ -92,7 +96,10 @@ export function ReactionBar({
     },
     onSuccess: (added, kind) => {
       track('social.reaction', { target, kind, added });
-      if (added) setPopped(kind);
+      if (added) {
+        setPopped(kind);
+        floatBurst(chipRefs.current.get(kind) ?? barRef.current, REACTION_EMOJI[kind]);
+      }
     },
     onError: (_e, _k, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(socialKey(postId), ctx.prev);
@@ -109,7 +116,7 @@ export function ReactionBar({
   const count = social.data?.commentCount ?? 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5">
+    <div ref={barRef} className="flex flex-wrap items-center gap-x-1.5">
       {chips.map(({ kind, mine, count: n }) => (
         <button
           key={kind}
@@ -120,6 +127,10 @@ export function ReactionBar({
           className="group grid h-11 min-w-8 place-items-center border-0 bg-transparent px-0.5"
         >
           <span
+            ref={(el) => {
+              if (el) chipRefs.current.set(kind, el);
+              else chipRefs.current.delete(kind);
+            }}
             onAnimationEnd={() => setPopped(null)}
             className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full border border-solid px-2 ${
               mine ? 'border-brand bg-brand-soft' : 'border-line bg-transparent'
