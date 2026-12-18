@@ -12,7 +12,8 @@ import { useNavHidden } from './navVisibility.ts';
 
 const SIDE_TAB = 'flex size-11 items-center justify-center justify-self-center rounded-full border-0 bg-transparent p-0 no-underline';
 
-// 分頁只有圖示，名稱放在 aria-label；選取中是 40px 的 surface-2 圓形底
+// 分頁只有圖示，名稱放在 aria-label；選取中是 40px 的 line 圓形底加實心圖示；
+// 大頭貼沒有實心版，選取中改成外面一圈 2px 的 ink 環（和照片隔 2px）
 function SideTab({
   to,
   icon,
@@ -37,8 +38,12 @@ function SideTab({
   return (
     <NavLink data-press="icon" to={to} replace end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
-        <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-muted'}`}>
-          {avatar ?? <Icon name={icon} />}
+        <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-line text-ink' : 'text-ink-muted'}`}>
+          {avatar ? (
+            <span className={`rounded-full ${isActive ? 'shadow-[0_0_0_2px_var(--color-line),0_0_0_4px_var(--color-ink)]' : ''}`}>{avatar}</span>
+          ) : (
+            <Icon name={icon} solid={isActive} />
+          )}
         </span>
       )}
     </NavLink>

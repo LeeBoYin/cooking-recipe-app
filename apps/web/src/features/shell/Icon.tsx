@@ -61,15 +61,27 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+// 選取中的實心版（Icon 的 solid）：外輪廓和線條版相同，切換時圖示不會跳動。
+// 鏤空的地方（門、食譜的兩條線）是反方向畫的內框，比看到的大 1px，因為線條會往內吃掉 1px
+const SOLID: Partial<Record<IconName, string>> = {
+  home: 'M4 11l8-7 8 7M6 9.5L12 4.25 18 9.5V20h-3.5v-5h-5v5H6z',
+  recipes: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM7.5 7v4h9V7zM7.5 11v4h9v-4z',
+  bulb: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5zM9 18h6M10 22h4',
+  me: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20a7.5 7.5 0 0115 0z',
+  people: 'M9 11.5a3 3 0 100-6 3 3 0 000 6zM3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8zM16.5 12a2.4 2.4 0 100-4.8 2.4 2.4 0 000 4.8zM16.5 14.2c2.2 0 3.7 1.5 4.1 4.3H17z',
+};
+
 const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled']);
 
-export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {
+// solid：選取中的分頁用實心版；沒有實心版的圖示照樣畫線條
+export function Icon({ name, size = 24, solid = false, className }: { name: IconName; size?: number; solid?: boolean; className?: string }) {
+  const solidPath = solid ? SOLID[name] : undefined;
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={FILLED.has(name) ? 'currentColor' : 'none'}
+      fill={solidPath || FILLED.has(name) ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={FILLED.has(name) ? 1.5 : 2}
       strokeLinecap="round"
@@ -77,7 +89,7 @@ export function Icon({ name, size = 24, className }: { name: IconName; size?: nu
       aria-hidden="true"
       className={className}
     >
-      <path d={PATHS[name]} />
+      <path d={solidPath ?? PATHS[name]} />
     </svg>
   );
 }
