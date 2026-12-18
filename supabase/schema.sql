@@ -9741,6 +9741,34 @@ end;
 $$;
 
 --
+-- Name: update_comment(uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.update_comment(p_id uuid, p_text text) RETURNS public.comments
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_row public.comments;
+begin
+  select * into v_row from public.comments c where c.id = p_id for update;
+  if not found
+     or v_row.deleted_at is not null
+     or not private.can_view_post(v_user, v_row.post_id) then
+    raise exception 'comment_not_found' using errcode = 'P0002';
+  end if;
+  -- 動態的作者也不能改別人的留言
+  if v_row.user_id is distinct from v_user then
+    raise exception 'comment_forbidden' using errcode = '42501';
+  end if;
+  update public.comments c set text = btrim(p_text) where c.id = p_id
+  returning * into v_row;
+  return v_row;
+end;
+$$;
+
+--
 -- Name: update_cook(uuid, timestamp with time zone, jsonb, jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -15149,6 +15177,13 @@ GRANT ALL ON FUNCTION public.unmark_wish_done(p_id uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.unsubscribe_push(p_endpoint text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.unsubscribe_push(p_endpoint text) TO authenticated;
+
+--
+-- Name: FUNCTION update_comment(p_id uuid, p_text text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.update_comment(p_id uuid, p_text text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.update_comment(p_id uuid, p_text text) TO authenticated;
 
 --
 -- Name: FUNCTION update_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_fields jsonb, p_sources jsonb, p_photos jsonb); Type: ACL; Schema: public; Owner: -

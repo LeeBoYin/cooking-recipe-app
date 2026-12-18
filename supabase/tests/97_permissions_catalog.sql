@@ -113,6 +113,7 @@ select set_eq(
     'unblock_user(uuid)',
     'unmark_wish_done(uuid)',
     'unsubscribe_push(text)',
+    'update_comment(uuid,text)',
     'update_cook(uuid,timestamp with time zone,jsonb,jsonb,jsonb)',
     'update_wish_collection_items(uuid,uuid[],uuid[])',
     'version_history(uuid)',

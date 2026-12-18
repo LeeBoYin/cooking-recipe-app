@@ -11,12 +11,14 @@ import {
   listComments,
   loadCommentHearts,
   toggleCommentHeart,
+  updateComment,
   type CommentHeart,
   type CommentRow,
 } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
+import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
@@ -84,6 +86,7 @@ function CommentItem({
   row,
   canDelete,
   onReply,
+  onEdit,
   onDelete,
   nested,
   heart,
@@ -93,6 +96,8 @@ function CommentItem({
   row: CommentRow;
   canDelete: boolean;
   onReply?: () => void;
+  // 只有留言的人本人有
+  onEdit?: () => void;
   onDelete: () => void;
   nested?: boolean;
   heart: CommentHeart;
@@ -123,6 +128,11 @@ function CommentItem({
           {onReply && (
             <button type="button" onClick={onReply} className="relative z-10 min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
               {t('social.reply')}
+            </button>
+          )}
+          {onEdit && (
+            <button type="button" onClick={onEdit} className="relative z-10 min-h-11 border-0 bg-transparent pr-3 text-small text-ink-muted">
+              {t('social.edit')}
             </button>
           )}
           {canDelete && (
@@ -335,6 +345,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
   const toast = useToast();
   const queryClient = useQueryClient();
   const [deleting, setDeleting] = useState<CommentRow | null>(null);
+  const [editing, setEditing] = useState<CommentRow | null>(null);
   const [hearters, setHearters] = useState<string | null>(null);
   const hearts = useQuery({ queryKey: heartsKey(postId), queryFn: () => loadCommentHearts(postId) });
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
@@ -396,6 +407,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 row={th.parent}
                 canDelete={canDelete(th.parent)}
                 onReply={() => th.parent && composer.setReplyTo(th.parent)}
+                onEdit={th.parent.userId === me ? () => setEditing(th.parent) : undefined}
                 onDelete={() => setDeleting(th.parent)}
                 heart={heartOf(th.parent)}
                 onHeart={() => th.parent && heart.mutate(th.parent)}
@@ -415,6 +427,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 row={r}
                 nested
                 canDelete={canDelete(r)}
+                onEdit={r.userId === me ? () => setEditing(r) : undefined}
                 onDelete={() => setDeleting(r)}
                 heart={heartOf(r)}
                 onHeart={() => heart.mutate(r)}
@@ -430,9 +443,52 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       {hearters && (
         <CommentReactorsSheet commentId={hearters} count={hearts.data?.[hearters]?.count ?? 0} onClose={() => setHearters(null)} />
       )}
+      {editing && <EditCommentSheet postId={postId} row={editing} onClose={() => setEditing(null)} />}
       {/* discard：存好了但回應沒收到的那一則，刪掉後不能又以「沒送出」冒出來 */}
       {deleting && <DeleteCommentDialog row={deleting} onDone={() => { composer.discard(deleting.id); refresh(); }} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
+  );
+}
+
+// 編輯自己的留言或回覆：多行輸入、預填原文，存好就關。失敗留在面板裡，內容不會丟
+function EditCommentSheet({ postId, row, onClose }: { postId: string; row: CommentRow; onClose: () => void }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const max = useTextLimit('comment');
+  const [text, setText] = useState(row.text);
+  const save = useMutation({
+    mutationFn: () => updateComment(row.id, text.trim()),
+    onSuccess: (saved) => {
+      // 先換掉列表上的字再重讀，中間不會跳回舊的
+      queryClient.setQueryData<CommentRow[]>(commentsKey(postId), (rows) => rows?.map((r) => (r.id === row.id ? { ...r, text: saved } : r)));
+      refreshComments(queryClient, postId);
+    },
+    onError: (e) => {
+      if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, text.trim().length - max) }));
+      else if (e instanceof SocialError && (e.code === 'comment_not_found' || e.code === 'post_not_found')) {
+        toast(t('social.commentGone'));
+        refreshComments(queryClient, postId);
+        onClose();
+      } else toast(t('social.editFailed'));
+    },
+  });
+  const empty = text.trim() === '';
+  return (
+    <Sheet
+      label={t('social.editTitle')}
+      onClose={onClose}
+      locked={save.isPending}
+      footer={(close) => (
+        <Button className="w-full" disabled={empty || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: close })}>
+          {t('social.editSave')}
+        </Button>
+      )}
+    >
+      <div className="flex flex-col gap-3">
+        <h2 className="m-0 text-card-title font-bold">{t('social.editTitle')}</h2>
+        <MultilineInput value={text} onChange={setText} maxLength={max} placeholder={t('social.commentPlaceholder')} ariaLabel={t('social.editTitle')} />
+      </div>
+    </Sheet>
   );
 }
 

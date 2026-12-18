@@ -81,3 +81,43 @@ test('沒送出的留言可以刪掉', async ({ page }) => {
   await page.getByRole('button', { name: '刪除留言' }).click();
   await expect(page.getByText('打錯了', { exact: true })).toBeHidden();
 });
+
+test('編輯自己的留言與回覆；別人的留言沒有編輯', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, DISH);
+  await loginToApp(page, an);
+  await page.goto(`/cook/${cook}`);
+
+  const input = page.getByPlaceholder('留言⋯⋯');
+  await input.fill('看起來好香');
+  await page.getByRole('button', { name: '送出', exact: true }).click();
+  await expect(page.getByText('看起來好香', { exact: true })).toBeVisible();
+
+  // 編輯：預填原文，改完儲存，列表上換成新的、不會有舊的
+  await page.getByRole('button', { name: '編輯留言' }).click();
+  const box = page.getByRole('dialog').getByRole('textbox');
+  await expect(box).toHaveValue('看起來好香');
+  await box.fill('看起來好香，下次也想做');
+  await page.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(page.getByText('看起來好香，下次也想做', { exact: true })).toBeVisible();
+  await expect(page.getByText('看起來好香', { exact: true })).toBeHidden();
+  await page.reload();
+  await expect(page.getByText('看起來好香，下次也想做', { exact: true })).toBeVisible();
+
+  // 回覆也能改
+  await page.getByRole('button', { name: '回覆', exact: true }).click();
+  await page.getByPlaceholder('留言⋯⋯').fill('我補一句');
+  await page.getByRole('button', { name: '送出', exact: true }).click();
+  await expect(page.getByText('我補一句', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '編輯留言' }).nth(1).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('我補兩句');
+  await page.getByRole('button', { name: '儲存', exact: true }).click();
+  await expect(page.getByText('我補兩句', { exact: true })).toBeVisible();
+
+  // 空白不能儲存
+  await page.getByRole('button', { name: '編輯留言' }).first().click();
+  await page.getByRole('dialog').getByRole('textbox').fill('   ');
+  await expect(page.getByRole('button', { name: '儲存', exact: true })).toBeDisabled();
+});
