@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import type { SharedDish, SharedItem } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
-import { SeenImg } from '../../ui/SeenImg.tsx';
 import { useWishSourceRef } from '../feed/FeedCards.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
+import { DishThumb } from '../shell/DishThumb.tsx';
 import { Icon, type IconName } from '../shell/Icon.tsx';
 import { SourceCookCard } from '../wish/SourceCookCard.tsx';
 import { dateText } from '../wish/WishList.tsx';
@@ -62,31 +62,6 @@ function DishName({ dish }: { dish: SharedDish }) {
 const TITLE = 'text-tab font-bold text-ink';
 const MUTED = 'text-tab break-words text-ink-muted';
 
-// 照片或祖先的縮圖；都沒有（或載入失敗）是 surface-2 底加圖示
-function Thumb({
-  item,
-  urls,
-  icon,
-  className,
-}: {
-  item: SharedItem;
-  urls: Record<string, string> | undefined;
-  icon: IconName;
-  className: string;
-}) {
-  const [broken, setBroken] = useState(false);
-  const src = item.thumbPath ? urls?.[item.thumbPath] : (item.thumbUrl ?? undefined);
-  return (
-    <span className={`grid shrink-0 place-items-center overflow-hidden bg-surface-2 text-ink-muted ${className}`}>
-      {src && !broken ? (
-        <SeenImg src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="col-start-1 row-start-1 size-full min-h-0 object-cover" />
-      ) : item.thumbPath && !broken ? null : ( // 照片還在簽網址：先空著，不閃一下圖示
-        <Icon name={icon} size={20} />
-      )}
-    </span>
-  );
-}
-
 // 40px 方形、粗體一行、小字一行
 function SideRow({ item, thumb, title, line }: { item: SharedItem; thumb?: ReactNode; title: string; line?: string | null }) {
   return (
@@ -114,7 +89,7 @@ function BothCooked({ dish, name, urls }: CardProps) {
       <div className="grid grid-cols-2 items-start gap-2">
         {sides.map(({ item, marked, by }, i) => (
           <Link key={i} to={itemPath(item)} className="flex min-w-0 flex-col gap-1 no-underline">
-            <Thumb item={item} urls={urls} icon={doneIcon(item)} className="aspect-square w-full rounded-card" />
+            <DishThumb item={item} urls={urls} icon={doneIcon(item)} className="aspect-square w-full rounded-card" />
             <b className={TITLE}>{item.markedOnly ? marked : by}</b>
             {item.excerpt && <span className={`line-clamp-2 ${MUTED}`}>{item.excerpt}</span>}
           </Link>
@@ -146,7 +121,7 @@ function ICooked({ dish, name, urls }: CardProps) {
         ) : (
           <SideRow
             item={mine}
-            thumb={<Thumb item={mine} urls={urls} icon="pot" className="size-10 rounded-thumb" />}
+            thumb={<DishThumb item={mine} urls={urls} icon="pot" className="size-10 rounded-thumb" />}
             title={t('person.us.iCookedOn', { date: day(mine) })}
             line={mine.excerpt}
           />
@@ -168,7 +143,7 @@ function TheyCooked({ dish, name, urls }: CardProps) {
     <>
       <div className="flex items-start gap-3">
         <Link to={itemPath(theirs)} aria-label={t('person.us.theirs', { name, dish: dish.name })} className="block shrink-0 no-underline">
-          <Thumb item={theirs} urls={urls} icon={doneIcon(theirs)} className="size-28 rounded-card" />
+          <DishThumb item={theirs} urls={urls} icon={doneIcon(theirs)} className="size-28 rounded-card" />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <DishName dish={dish} />
@@ -183,7 +158,7 @@ function TheyCooked({ dish, name, urls }: CardProps) {
       <div className={DIVIDED}>
         <SideRow
           item={mine}
-          thumb={<Thumb item={mine} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
+          thumb={<DishThumb item={mine} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
           title={t('person.us.iWantOn', { date: day(mine) })}
           line={mine.wishText}
         />
@@ -210,7 +185,7 @@ function BothWant({ dish, name, urls }: CardProps) {
   const row = (item: SharedItem, title: string) => (
     <SideRow
       item={item}
-      thumb={<Thumb item={item} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
+      thumb={<DishThumb item={item} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
       title={title}
       line={item.ancestor ? (item.ancestor.site_name ?? item.ancestor.domain) : item.wishText}
     />

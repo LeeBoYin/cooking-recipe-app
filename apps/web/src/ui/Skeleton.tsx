@@ -75,6 +75,32 @@ export function PeopleSkeleton({ count }: { count: number }) {
   );
 }
 
+// 「我」頁的朋友卡片：上面頭像一列、下面一行摘要，讀好後不跳動
+export function FriendCardsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <Busy className="flex flex-col gap-3">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-card bg-surface p-3">
+          <div className="flex items-center gap-3">
+            <Block className="size-11 shrink-0 rounded-full" />
+            <span className="flex flex-1 flex-col gap-2">
+              <Block className="h-4 w-1/3 rounded-tag" />
+              <Block className="h-3.5 w-2/3 rounded-tag" />
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Block className="size-12 shrink-0 rounded-thumb" />
+            <span className="flex flex-1 flex-col gap-2">
+              <Block className="h-4 w-1/2 rounded-tag" />
+              <Block className="h-3.5 w-1/3 rounded-tag" />
+            </span>
+          </div>
+        </div>
+      ))}
+    </Busy>
+  );
+}
+
 // 一列一筆的列表（想做、草稿、垃圾桶）；thumb 有值時左邊多一塊縮圖，short 是較矮的一列
 export function RowsSkeleton({ count = 4, thumb = false, short = false }: { count?: number; thumb?: boolean; short?: boolean }) {
   return (
