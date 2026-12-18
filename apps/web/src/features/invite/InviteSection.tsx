@@ -115,7 +115,7 @@ function Number({ n }: { n: number }) {
   );
 }
 
-// 已經有人用的格子：頭像、暱稱、「已加入・12月3日」；沒有封鎖時點了開個人小卡
+// 已經有人用的格子：頭像、暱稱、「已加入・12 月 3 日」；沒有封鎖時點了開個人小卡
 function AcceptedRow({ index, slot }: { index: number; slot: Extract<InviteSlot, { status: 'accepted' }> }) {
   const avatar = useAvatar(slot.userId ?? undefined);
   const name = slot.displayName ?? t('inviteFriends.joined.unknown');

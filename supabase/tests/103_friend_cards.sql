@@ -1,7 +1,7 @@
 -- 2-99「我」頁的朋友卡片（02 I〈朋友卡片〉）：my_friend_cards 的摘要、排序、可見範圍，以及和 shared_dishes 一致
 -- a 是看的人；每一段用自己的一組朋友，名字就是信箱開頭
 begin;
-select plan(44);
+select plan(45);
 
 select tests.create_user('a@zhusha.test') as a \gset
 
@@ -252,7 +252,7 @@ declare
   v text;
 begin
   perform tests.login_as((select id from auth.users where email = 'a@zhusha.test'));
-  select string_agg(c.display_name, ' ' order by c.o) into v from (select * from public.my_friend_cards() with ordinality t(friend_id, display_name, bio, avatar_path, muted, look_muted, lines, o)) c;
+  select string_agg(c.display_name, ' ' order by c.o) into v from (select * from public.my_friend_cards() with ordinality t(friend_id, display_name, bio, avatar_path, muted, look_muted, lines, joined_at, o)) c;
   perform tests.logout();
   return v;
 end;
@@ -271,6 +271,13 @@ select results_eq(
   format('select display_name, bio, avatar_path from public.my_friend_cards() where friend_id = %L', :'s1'),
   $$values ('s1', '愛做菜', null::text)$$, '暱稱、自我介紹、頭像'
 );
+select tests.logout();
+-- 建立時間由資料庫設定，這個交易裡先關掉
+alter table public.user_identities disable trigger set_timestamps;
+update public.user_identities set created_at = '2025-11-20' where user_id = :'s1';
+alter table public.user_identities enable trigger set_timestamps;
+select tests.login_as(:'a');
+select is((select joined_at from public.my_friend_cards() where friend_id = :'s1'), '2025-11-20'::timestamptz, '加入煮啥的時間');
 select tests.logout();
 -- 我的動作改變摘要內容，不改變排序
 select pg_temp.cook(:'a', '排序二', '2026-06-01') as s2m \gset

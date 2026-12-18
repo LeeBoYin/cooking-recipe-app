@@ -15,12 +15,12 @@ import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
-import { lineMeta, linePath, lineThumbs } from './friendCardLines.ts';
+import { joinedText, lineMeta, linePath, lineThumb } from './friendCardLines.ts';
 import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY } from './queries.ts';
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
-// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、好友清單（頭像、暱稱、最近做的一道菜）。
+// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、朋友卡片。
 // 不顯示好友人數、下廚頻率。
 export function FriendsSection() {
   const navigate = useNavigate();
@@ -86,7 +86,7 @@ export function FriendsSection() {
 
 function FriendCards({ cards, onMore }: { cards: FriendCard[]; onMore: (f: FriendCard) => void }) {
   const urls = usePhotoUrls(
-    cards.flatMap((c) => c.lines.flatMap((l) => lineThumbs(l).map((x) => x.item.thumbPath))).filter((p): p is string => p !== null),
+    cards.flatMap((c) => c.lines.map((l) => lineThumb(l).item.thumbPath)).filter((p): p is string => p !== null),
   );
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -99,17 +99,18 @@ function FriendCards({ cards, onMore }: { cards: FriendCard[]; onMore: (f: Frien
   );
 }
 
-// 一位好友一張：上面頭像、暱稱、一句自我介紹；下面 0～2 行摘要（你們之間、他的近況）
+// 一位好友一張：上面頭像、暱稱、一句自我介紹（沒寫時是加入煮啥的時間）；一條分隔線；下面 0～2 行摘要（你們之間、他的近況）
 function FriendCardView({ card, urls, onMore }: { card: FriendCard; urls: Record<string, string> | undefined; onMore: () => void }) {
   const avatar = useAvatar(card.friendId);
+  const intro = card.bio ?? (card.joinedAt ? joinedText(card.joinedAt) : null);
   return (
     <div className="flex flex-col rounded-card bg-surface">
-      <div className="flex min-h-[64px] items-center gap-1 pl-3">
-        <Link to={`/people/${card.friendId}`} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-ink no-underline">
-          <Avatar photo={avatar.data} name={card.displayName} size={44} />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
-            <b className="truncate text-list">{card.displayName}</b>
-            {card.bio && <span className="line-clamp-2 break-words text-small text-ink-muted">{card.bio}</span>}
+      <div className="flex items-center gap-1 pl-3 pr-2">
+        <Link to={`/people/${card.friendId}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-ink no-underline">
+          <Avatar photo={avatar.data} name={card.displayName} size={56} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <b className="truncate text-body">{card.displayName}</b>
+            {intro && <span className="line-clamp-2 break-words text-small text-ink-muted">{intro}</span>}
             {card.muted && <span className="text-small text-ink-muted">{t('friends.mutedTag')}</span>}
           </span>
         </Link>
@@ -123,10 +124,10 @@ function FriendCardView({ card, urls, onMore }: { card: FriendCard; urls: Record
         </button>
       </div>
       {card.lines.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-1 px-3 pb-3 pt-0">
+        <ul className="mx-3 my-0 flex list-none flex-col border-0 border-t border-solid border-divider px-0 py-1.5">
           {card.lines.map((line, i) => (
             <li key={i}>
-              <CardLine friendId={card.friendId} name={card.displayName} line={line} urls={urls} />
+              <CardLine name={card.displayName} line={line} urls={urls} />
             </li>
           ))}
         </ul>
@@ -135,23 +136,21 @@ function FriendCardView({ card, urls, onMore }: { card: FriendCard; urls: Record
   );
 }
 
-function CardLine({ friendId, name, line, urls }: { friendId: string; name: string; line: FriendCardLine; urls: Record<string, string> | undefined }) {
+// 第一行小字是關係與日期，第二行是菜名。
+// 40px 照片左右各空 8px，和 56px 的頭像同寬：照片對齊頭像的中心，文字切齊上面的名字
+function CardLine({ name, line, urls }: { name: string; line: FriendCardLine; urls: Record<string, string> | undefined }) {
   const meta = lineMeta(line);
-  const thumbs = lineThumbs(line);
+  const thumb = lineThumb(line);
   return (
     <Link
-      to={linePath(friendId, line)}
-      aria-label={t('friends.card.lineLabel', { name, dish: line.dishName, relation: meta.text })}
-      className="flex min-h-12 items-center gap-3 text-ink no-underline"
+      to={linePath(line)}
+      aria-label={t('friends.card.lineLabel', { name, relation: meta, dish: line.dishName })}
+      className="flex min-h-12 items-center gap-3 py-2 text-ink no-underline"
     >
-      <span className="flex shrink-0 gap-1">
-        {thumbs.map((x, i) => (
-          <DishThumb key={i} item={x.item} urls={urls} icon={x.icon} className="size-12 rounded-thumb" />
-        ))}
-      </span>
+      <DishThumb item={thumb.item} urls={urls} icon={thumb.icon} className="mx-2 size-10 rounded-thumb" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-small text-ink-muted">{meta}</span>
         <b className="truncate text-list">{line.dishName}</b>
-        <span className="truncate text-small text-ink-muted">{meta.text}</span>
       </span>
     </Link>
   );

@@ -30,8 +30,10 @@ export function tOr(key: string, fallback: string): string {
   return Object.hasOwn(texts, key) ? texts[key as TextKey] : fallback;
 }
 
+/** 系統的日期格式數字和中文連在一起（「12 月 3 日」），這裡補上空格（「12 月 3 日」） */
 export function formatDate(value: string | number | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(locale, options).format(new Date(value));
+  const text = new Intl.DateTimeFormat(locale, options).format(new Date(value));
+  return text.replace(/(\d)(?=\p{Script=Han})/gu, '$1 ').replace(/(\p{Script=Han})(?=\d)/gu, '$1 ');
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
@@ -47,7 +49,7 @@ export function calendarDaysBetween(value: Date, now: Date): number {
   return Math.round((day(now) - day(value)) / (24 * HOUR));
 }
 
-/** 發生某件事的時間點：剛剛、5 分鐘前、3 小時前、昨天、3 天前、12月3日、2025年12月3日 */
+/** 發生某件事的時間點：剛剛、5 分鐘前、3 小時前、昨天、3 天前、12 月 3 日、2025 年 12 月 3 日 */
 export function relativeTime(value: string | number | Date, now: Date = new Date()): string {
   const date = new Date(value);
   const diff = now.getTime() - date.getTime();

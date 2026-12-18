@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, relativeTime, t, tOr } from './index.ts';
+import { formatDate, formatNumber, relativeTime, t, tOr } from './index.ts';
 import { zhTWAdmin } from './zh-TW.admin.ts';
 import { zhTW } from './zh-TW.ts';
 
@@ -64,13 +64,23 @@ describe('relativeTime', () => {
   it('7 天內是幾天前，剛好 7 天顯示日期', () => {
     expect(relativeTime(new Date(2026, 11, 1, 9, 0), now)).toBe('3 天前');
     expect(relativeTime(new Date(2026, 10, 28, 9, 0), now)).toBe('6 天前');
-    expect(relativeTime(new Date(2026, 10, 27, 9, 0), now)).toBe('11月27日');
+    expect(relativeTime(new Date(2026, 10, 27, 9, 0), now)).toBe('11 月 27 日');
   });
   it('跨年顯示年份', () => {
     const jan = new Date(2026, 0, 10, 12, 0);
-    expect(relativeTime(new Date(2025, 11, 3, 9, 0), jan)).toBe('2025年12月3日');
-    expect(relativeTime(new Date(2025, 11, 31, 9, 0), jan)).toBe('2025年12月31日');
-    expect(relativeTime(new Date(2026, 0, 2, 9, 0), jan)).toBe('1月2日');
+    expect(relativeTime(new Date(2025, 11, 3, 9, 0), jan)).toBe('2025 年 12 月 3 日');
+    expect(relativeTime(new Date(2025, 11, 31, 9, 0), jan)).toBe('2025 年 12 月 31 日');
+    expect(relativeTime(new Date(2026, 0, 2, 9, 0), jan)).toBe('1 月 2 日');
   });
   it('跨年的昨天', () => expect(relativeTime(new Date(2025, 11, 31, 20, 0), new Date(2026, 0, 1, 9, 0))).toBe('昨天'));
+});
+
+describe('formatDate', () => {
+  it('數字和中文之間補空格；沒有中文的日期不動', () => {
+    const date = new Date(2025, 11, 3, 15, 20);
+    expect(formatDate(date, { month: 'long', day: 'numeric' })).toBe('12 月 3 日');
+    expect(formatDate(date, { dateStyle: 'medium' })).toBe('2025 年 12 月 3 日');
+    expect(formatDate(date, { month: 'numeric', day: 'numeric' })).toBe('12/3');
+    expect(formatDate(date, { dateStyle: 'medium', timeStyle: 'short' })).toBe('2025 年 12 月 3 日 下午 3:20');
+  });
 });

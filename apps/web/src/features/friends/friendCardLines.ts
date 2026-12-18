@@ -2,43 +2,36 @@ import type { FriendCardItem, FriendCardLine } from '../../data/friends.ts';
 import { calendarDaysBetween, relativeTime, t } from '../../i18n/index.ts';
 import type { IconName } from '../shell/Icon.tsx';
 
-// 朋友卡片摘要的小字（02 I〈朋友卡片〉）：關係，30 天內再接上日期（「做了你想做的・昨天」），超過 30 天不寫日期
+// 朋友卡片的文字、縮圖與去處（02 I〈朋友卡片〉）
 export const FRIEND_CARD_DATE_DAYS = 30;
 
-export function lineMeta(line: FriendCardLine, now: Date = new Date()): { relation: string; text: string } {
+// 關係，30 天內接上日期（「做了你想做的・昨天」）；超過 30 天不寫日期
+export function lineMeta(line: FriendCardLine, now: Date = new Date()): string {
   const relation = t(`friends.card.${line.kind}`);
   const at = new Date(line.at);
   const recent = !Number.isNaN(at.getTime()) && calendarDaysBetween(at, now) <= FRIEND_CARD_DATE_DAYS;
-  return { relation, text: recent ? t('friends.card.meta', { relation, when: relativeTime(at, now) }) : relation };
+  return recent ? t('friends.card.meta', { relation, when: relativeTime(at, now) }) : relation;
 }
 
-const hasThumb = (item: FriendCardItem | null): item is FriendCardItem => !!item && (!!item.thumbPath || !!item.thumbUrl);
-
-export interface LineThumb {
-  item: FriendCardItem;
-  icon: IconName;
+// 沒寫自我介紹時的那一行：「12 月加入煮啥」，往年的加上年份
+export function joinedText(joinedAt: string, now: Date = new Date()): string | null {
+  const date = new Date(joinedAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  return year === now.getFullYear() ? t('friends.card.joined', { month }) : t('friends.card.joinedYear', { year, month });
 }
 
-const iconOf = (item: FriendCardItem): IconName => (item.cookId ? 'pot' : 'bulb');
+const hasThumb = (item: FriendCardItem): boolean => !!item.thumbPath || !!item.thumbUrl;
 
-// 要放的縮圖：都做過放兩張（他的在左、我的在右）；其他放做過的那一邊；都沒做過放他的；沒有照片再放我的
-export function lineThumbs(line: FriendCardLine): LineThumb[] {
-  const { theirs, mine } = line;
-  if (line.kind === 'both_cooked' && mine) {
-    return [
-      { item: theirs, icon: iconOf(theirs) },
-      { item: mine, icon: iconOf(mine) },
-    ];
-  }
-  const cookedSide = line.kind === 'i_cooked_they_want' ? mine : line.kind === 'they_cooked_i_want' || line.kind === 'cooked' ? theirs : null;
-  const first = cookedSide ?? (hasThumb(theirs) ? theirs : hasThumb(mine) ? mine : theirs);
-  return [{ item: first, icon: iconOf(first) }];
+// 縮圖和點進去的是同一筆：放他的。他沒有縮圖才放我的；都做過時不放我的，免得看起來像他做的
+export function lineThumb(line: FriendCardLine): { item: FriendCardItem; icon: IconName } {
+  const { theirs, mine, kind } = line;
+  const item = !hasThumb(theirs) && mine && hasThumb(mine) && kind !== 'both_cooked' ? mine : theirs;
+  return { item, icon: item.cookId ? 'pot' : 'bulb' };
 }
 
-// 近況那行進他的那一筆；你們之間進「我們之間」
-export function linePath(friendId: string, line: FriendCardLine): string {
-  if (line.kind === 'cooked' || line.kind === 'wants') {
-    return line.theirs.cookId ? `/cook/${line.theirs.cookId}` : `/post/${line.theirs.wishId}`;
-  }
-  return `/people/${friendId}?tab=us`;
+// 每一行都進他的那一筆：做過的進紀錄，想做的進那則動態；只標成做過了、沒有紀錄的也進那則想做
+export function linePath({ theirs }: FriendCardLine): string {
+  return theirs.cookId ? `/cook/${theirs.cookId}` : `/post/${theirs.wishId}`;
 }
