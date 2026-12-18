@@ -18,8 +18,8 @@ import {
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
-import { Button } from '../../ui/Button.tsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { InputDialog } from '../../ui/InputDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
@@ -447,27 +447,27 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       {hearters && (
         <CommentReactorsSheet commentId={hearters} count={hearts.data?.[hearters]?.count ?? 0} onClose={() => setHearters(null)} />
       )}
-      {editing && <EditCommentSheet postId={postId} row={editing} onClose={() => setEditing(null)} />}
+      {editing && <EditCommentDialog postId={postId} row={editing} onClose={() => setEditing(null)} />}
       {/* discard：存好了但回應沒收到的那一則，刪掉後不能又以「沒送出」冒出來 */}
       {deleting && <DeleteCommentDialog row={deleting} onDone={() => { composer.discard(deleting.id); refresh(); }} onClose={() => setDeleting(null)} byAuthor={deleting.userId !== me} />}
     </div>
   );
 }
 
-// 編輯自己的留言或回覆：多行輸入、預填原文，存好就關。失敗留在面板裡，內容不會丟
-function EditCommentSheet({ postId, row, onClose }: { postId: string; row: CommentRow; onClose: () => void }) {
+// 編輯自己的留言或回覆：輸入對話框（多行）、預填原文，存好就關。
+// 留言常在動態卡片的底部面板裡，用對話框才不會疊兩層面板。失敗留在對話框裡，內容不會丟
+function EditCommentDialog({ postId, row, onClose }: { postId: string; row: CommentRow; onClose: () => void }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const max = useTextLimit('comment');
-  const [text, setText] = useState(row.text);
   const save = useMutation({
-    mutationFn: () => updateComment(row.id, text.trim()),
+    mutationFn: (text: string) => updateComment(row.id, text.trim()),
     onSuccess: (saved) => {
       // 先換掉列表上的字再重讀，中間不會跳回舊的
       queryClient.setQueryData<CommentRow[]>(commentsKey(postId), (rows) => rows?.map((r) => (r.id === row.id ? { ...r, text: saved } : r)));
       refreshComments(queryClient, postId);
     },
-    onError: (e) => {
+    onError: (e, text) => {
       if (e instanceof SocialError && e.code === 'text_too_long') toast(t('social.commentTooLong', { over: Math.max(1, text.trim().length - max) }));
       else if (e instanceof SocialError && (e.code === 'comment_not_found' || e.code === 'post_not_found')) {
         toast(t('social.commentGone'));
@@ -476,23 +476,19 @@ function EditCommentSheet({ postId, row, onClose }: { postId: string; row: Comme
       } else toast(t('social.editFailed'));
     },
   });
-  const empty = text.trim() === '';
   return (
-    <Sheet
+    <InputDialog
+      multiline
+      title={t('social.editTitle')}
       label={t('social.editTitle')}
+      initialValue={row.text}
+      placeholder={t('social.commentPlaceholder')}
+      maxLength={max}
+      submitLabel={t('social.editSave')}
+      busy={save.isPending}
+      onSubmit={(value, close) => save.mutate(value, { onSuccess: close })}
       onClose={onClose}
-      locked={save.isPending}
-      footer={(close) => (
-        <Button className="w-full" disabled={empty || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: close })}>
-          {t('social.editSave')}
-        </Button>
-      )}
-    >
-      <div className="flex flex-col gap-3">
-        <h2 className="m-0 text-card-title font-bold">{t('social.editTitle')}</h2>
-        <MultilineInput value={text} onChange={setText} maxLength={max} placeholder={t('social.commentPlaceholder')} ariaLabel={t('social.editTitle')} />
-      </div>
-    </Sheet>
+    />
   );
 }
 

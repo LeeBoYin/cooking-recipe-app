@@ -49,6 +49,10 @@ export function MultilineInput(props: {
   trailing?: ReactNode;
   // 最小高度（預設 96px；留言用單行的高度）
   minHeight?: number;
+  // 最大高度（預設 480px）；超過就在框裡捲動
+  maxHeight?: number;
+  // 掛載時直接聚焦（游標在最後面）；iPhone 要在點擊當下聚焦才會出鍵盤
+  autoFocus?: boolean;
   // 發紀錄、編輯紀錄用：圓角和卡片一樣（10px），其他地方維持 24px
   cardRadius?: boolean;
 }) {
@@ -56,6 +60,12 @@ export function MultilineInput(props: {
   const id = props.id ?? autoId;
   const ref = useRef<HTMLTextAreaElement>(null);
   const pendingCaret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (props.autoFocus && el) el.setSelectionRange(el.value.length, el.value.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 程式改了內容後把游標放回該去的位置
   useLayoutEffect(() => {
@@ -77,7 +87,7 @@ export function MultilineInput(props: {
     el.style.height = 'auto';
     // scrollHeight 不含邊框，border-box 要補上
     const border = el.offsetHeight - el.clientHeight;
-    const next = `${fitHeight(el.scrollHeight + border, props.minHeight ?? MIN_HEIGHT, MAX_HEIGHT)}px`;
+    const next = `${fitHeight(el.scrollHeight + border, props.minHeight ?? MIN_HEIGHT, props.maxHeight ?? MAX_HEIGHT)}px`;
     el.style.height = next === prev ? prev : next;
     if (scroller) scroller.scrollTop = top;
     else window.scrollTo(window.scrollX, top);
@@ -87,7 +97,7 @@ export function MultilineInput(props: {
     if (!panel || el !== document.activeElement || el.selectionStart !== el.value.length) return;
     const over = el.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
     if (over > 0) panel.scrollTop += over + 4;
-  }, [props.value, props.minHeight]);
+  }, [props.value, props.minHeight, props.maxHeight]);
 
   // 換行、刪行、貼上、剪下之後把編號排好。排在這一次輸入結束後做（execCommand 不能在另一個 execCommand 裡面跑）；
   // 是另一步復原，復原時（history…）不重排
@@ -129,6 +139,7 @@ export function MultilineInput(props: {
         value={props.value}
         rows={props.minHeight ? 1 : undefined}
         maxLength={props.maxLength}
+        autoFocus={props.autoFocus}
         placeholder={props.placeholder}
         aria-label={props.label ? undefined : props.ariaLabel}
         onChange={(e) => {
