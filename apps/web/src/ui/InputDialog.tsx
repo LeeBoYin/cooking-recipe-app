@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { useUnsavedEdits } from '../pwa/unsaved.ts';
 import { Button } from './Button.tsx';
+import { MultilineInput } from './MultilineInput.tsx';
 import { TextField } from './TextField.tsx';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 
@@ -10,7 +11,8 @@ import { useContainTouchScroll } from './useContainTouchScroll.ts';
 // - 放在畫面上方（鍵盤的上方），輸入框一開始就看得到，iOS 不會為了顯示它把整頁往上平移，也不需要追鍵盤。
 // - 掛載時直接 autoFocus：從點擊的那一下渲染出來，iOS 才會彈出鍵盤；不要延遲聚焦（脫離點擊事件就不會出鍵盤）。
 // - 欄位標題只給讀屏軟體（畫面上有標題了）；不放 placeholder，除非呼叫端傳。
-// 選單、清單、選擇、多行輸入用 Sheet。
+// multiline：改成多行輸入框（可列點、貼連結），最高約 40% 的畫面，超過在框裡捲動；Enter 是換行，只能按按鈕送出。
+// 選單、清單、選擇用 Sheet；多行輸入通常也用 Sheet，只有從別的 Sheet 裡打開時才用這個，免得疊兩層底部面板。
 // 關閉（取消、遮罩、Escape）先淡出再呼叫 onClose；busy 時不能關。submit 成功後呼叫 onSubmit 拿到的 close。
 // 換頁（網址改變）時直接關掉。prefers-reduced-motion：不放動畫。
 const ANIM_MS = 150;
@@ -28,6 +30,7 @@ export function InputDialog({
   submitLabel,
   busy = false,
   allowEmpty = false,
+  multiline = false,
   onChange,
   onSubmit,
   onClose,
@@ -43,6 +46,7 @@ export function InputDialog({
   busy?: boolean;
   // 預設空白不能送出；改名這類「留空有意義」的才開
   allowEmpty?: boolean;
+  multiline?: boolean;
   onChange?: (value: string) => void;
   onSubmit: (value: string, close: () => void) => void;
   onClose: () => void;
@@ -116,6 +120,8 @@ export function InputDialog({
     closeRef.current();
   }, [locationKey]);
 
+  // 多行輸入框最高 40% 的畫面（打開當下量，鍵盤還沒出來）
+  const [maxHeight] = useState(() => Math.round((window.visualViewport?.height ?? window.innerHeight) * 0.4));
   const canSubmit = !busy && (allowEmpty || value.trim() !== '');
 
   return createPortal(
@@ -130,6 +136,20 @@ export function InputDialog({
           }}
         >
           <h2 className="m-0 text-card-title font-bold">{title}</h2>
+          {multiline ? (
+            <MultilineInput
+              ariaLabel={label}
+              value={value}
+              placeholder={placeholder ?? ''}
+              maxLength={maxLength ?? 10_000}
+              maxHeight={maxHeight}
+              autoFocus
+              onChange={(v) => {
+                setValue(v);
+                onChange?.(v);
+              }}
+            />
+          ) : (
           <TextField
             label={label}
             hideLabel
@@ -148,6 +168,7 @@ export function InputDialog({
               onChange?.(e.target.value);
             }}
           />
+          )}
           {hint && <p className="m-0 text-small text-ink-muted">{hint}</p>}
           {error && <p role="alert" className="m-0 text-small text-error">{error}</p>}
           <Button type="submit" disabled={!canSubmit}>{submitLabel}</Button>
