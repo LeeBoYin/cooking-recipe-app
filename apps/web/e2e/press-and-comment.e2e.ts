@@ -101,6 +101,8 @@ test('編輯自己的留言與回覆；別人的留言沒有編輯', async ({ pa
   await expect(box).toHaveValue('看起來好香');
   await box.fill('看起來好香，下次也想做');
   await page.getByRole('button', { name: '儲存', exact: true }).click();
+  // 對話框收完才檢查：收到一半時，輸入框裡還有同一句話
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('看起來好香，下次也想做', { exact: true })).toBeVisible();
   await expect(page.getByText('看起來好香', { exact: true })).toBeHidden();
   await page.reload();
@@ -114,6 +116,8 @@ test('編輯自己的留言與回覆；別人的留言沒有編輯', async ({ pa
   await page.getByRole('button', { name: '編輯', exact: true }).nth(1).click();
   await page.getByRole('dialog').getByRole('textbox').fill('我補兩句');
   await page.getByRole('button', { name: '儲存', exact: true }).click();
+  // 對話框收完才檢查：收到一半時，輸入框裡還有同一句話
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('我補兩句', { exact: true })).toBeVisible();
 
   // 空白不能儲存
