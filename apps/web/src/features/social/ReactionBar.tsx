@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { REACTION_EMOJI, REACTION_KINDS, pinnedReaction, type ReactionKind } from '@zhusha/core';
 import { toggleReaction, type PostSocial } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
@@ -72,9 +72,10 @@ export function ReactionBar({
   const [popped, setPopped] = useState<ReactionKind | null>(null);
   // 自己按過之後，這張卡片還在畫面上時順序不變；下次打開才照人數重排
   const [order, setOrder] = useState<ReactionKind[] | null>(null);
-  // 每個圖案的按鈕：加上去時從那顆往上冒；從「＋」選的，按鈕可能還沒列出來，就從整列的位置冒
+  // 每個圖案的按鈕：加上去時從那顆往上冒
   const chipRefs = useRef(new Map<ReactionKind, HTMLElement>());
-  const barRef = useRef<HTMLDivElement>(null);
+  // 從「＋」選的新反應，按鈕要等樂觀更新後下一次繪製才會出現；先記著，按鈕出現（量得到位置）再放動畫
+  const pendingBurst = useRef<{ kind: ReactionKind; at: number } | null>(null);
   const target = postKind === 'member_joined' ? 'welcome' : postKind;
 
   const toggle = useMutation({
@@ -114,14 +115,24 @@ export function ReactionBar({
     vibrate(10);
     if (!chips.find((c) => c.kind === kind)?.mine) {
       setPopped(kind);
-      floatBurst(chipRefs.current.get(kind) ?? barRef.current, REACTION_EMOJI[kind]);
+      const chip = chipRefs.current.get(kind);
+      if (chip) floatBurst(chip, REACTION_EMOJI[kind]);
+      else pendingBurst.current = { kind, at: Date.now() };
     }
     toggle.mutate(kind);
   };
+  // 每次繪製後檢查：等的那顆按鈕出現了就從它冒出來；超過 2 秒還沒出現（例如更新失敗）就放棄，不從別處亂冒
+  useLayoutEffect(() => {
+    const pending = pendingBurst.current;
+    if (!pending) return;
+    const chip = chipRefs.current.get(pending.kind);
+    if (chip) floatBurst(chip, REACTION_EMOJI[pending.kind]);
+    if (chip || Date.now() - pending.at > 2000) pendingBurst.current = null;
+  });
   const count = social.data?.commentCount ?? 0;
 
   return (
-    <div ref={barRef} className="flex flex-wrap items-center gap-x-1.5">
+    <div className="flex flex-wrap items-center gap-x-1.5">
       {chips.map(({ kind, mine, count: n }) => (
         <button
           key={kind}
