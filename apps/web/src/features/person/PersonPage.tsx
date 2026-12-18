@@ -29,7 +29,7 @@ type Section = 'cooks' | 'wishes' | 'us';
 
 export const personKey = (userId: string) => ['person', userId] as const;
 
-// 11c 朋友的頁面 /people/:id（02 I）。點到自己到「我」分頁
+// 11c 朋友的頁面 /people/:id（02 I）。點到自己到「我和朋友」分頁
 export function PersonPage() {
   const { id = '' } = useParams();
   const me = useSession()?.user.id;

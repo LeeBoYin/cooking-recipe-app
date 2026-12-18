@@ -7,7 +7,7 @@ const ShareIcon = () => (
 );
 
 // 「加到主畫面」的圖文教學三步驟（iPhone 的 Safari；android＝Chrome 沒有系統安裝提示時的手動做法）。
-// 新手引導、「我」頁、動態的提醒小卡與推播說明面板共用
+// 新手引導、「我和朋友」頁、動態的提醒小卡與推播說明面板共用
 export function InstallGuide({ android = false }: { android?: boolean }) {
   const platform = android ? 'android' : 'ios';
   return (

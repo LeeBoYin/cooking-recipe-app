@@ -17,7 +17,7 @@ export const friendsQueryOptions = {
   queryFn: ({ client }: { client: QueryClient }) => listFriendsWithAvatars(client),
   staleTime: FRIENDS_STALE_MS,
 } as const;
-// 「我」頁的朋友卡片。放在 FRIENDS_KEY 底下：好友名單重讀時一起重讀
+// 「我和朋友」頁的朋友卡片。放在 FRIENDS_KEY 底下：好友名單重讀時一起重讀
 export const FRIEND_CARDS_KEY = ['friends', 'cards'] as const;
 export const friendCardsQueryOptions = {
   queryKey: FRIEND_CARDS_KEY,

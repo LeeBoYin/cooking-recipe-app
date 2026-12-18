@@ -21,7 +21,7 @@ const TABS: { id: 'feed' | 'mine' | 'add' | 'wish' | 'me'; icon: IconName }[] = 
   { id: 'mine', icon: 'recipes' },
   { id: 'add', icon: 'plus' },
   { id: 'wish', icon: 'bulb' },
-  { id: 'me', icon: 'me' },
+  { id: 'me', icon: 'people' },
 ];
 
 // ⑤ 收尾（12 ⑤）：先謝謝使用者，再用一頁讓人知道底部分頁各做什麼；還沒安裝的再提醒一次。

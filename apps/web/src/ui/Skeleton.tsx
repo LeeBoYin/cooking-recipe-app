@@ -75,7 +75,7 @@ export function PeopleSkeleton({ count }: { count: number }) {
   );
 }
 
-// 「我」頁的朋友卡片：上面頭像一列、下面一行摘要，讀好後不跳動
+// 「我和朋友」頁的朋友卡片：上面頭像一列、下面一行摘要，讀好後不跳動
 export function FriendCardsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Busy className="flex flex-col gap-3">
@@ -122,7 +122,7 @@ export function RowsSkeleton({ count = 4, thumb = false, short = false }: { coun
   );
 }
 
-// 「我」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友代號一行、好友區塊的標題與列表。
+// 「我和朋友」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友代號一行、好友區塊的標題與列表。
 // 外框尺寸和 MePage 的頂端列一致，資料回來時版面不跳動
 export function MeSkeleton() {
   return (

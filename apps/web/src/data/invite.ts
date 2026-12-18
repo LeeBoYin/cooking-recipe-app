@@ -176,7 +176,7 @@ export async function completeGoogleSignupIfNeeded(hasAccount: () => Promise<boo
 }
 
 // 註冊完成後請後端把 Google 的大頭貼下載一次存成自己的（02 M）。不帶任何參數（網址由後端從 Auth 讀）；
-// 失敗、慢都不影響註冊，就先沒有大頭貼，之後在「我」頁換。
+// 失敗、慢都不影響註冊，就先沒有大頭貼，之後在「我和朋友」頁換。
 async function importGoogleAvatar(): Promise<void> {
   try {
     await supabase().functions.invoke('google-avatar');

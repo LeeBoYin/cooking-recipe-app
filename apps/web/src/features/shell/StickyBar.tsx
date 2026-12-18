@@ -20,7 +20,7 @@ export function StickyBar({ className = '', children }: { className?: string; ch
   );
 }
 
-// 「我」頁頭像列要不要用縮小版（17 畫面 8）。
+// 「我和朋友」頁頭像列要不要用縮小版（17 畫面 8）。
 // 縮小只在列收起、看不到的時候換：收起動畫（200ms）做完才換成縮小版，所以往下捲時整條列照原本大小往上收，
 // 兩個動畫不會同時跑（iOS 的 WebKit 會把縮放中的頭像留在原處）。回到離頂端 NEAR_TOP 以內時放大。
 export function useCompactAfterHide(): boolean {

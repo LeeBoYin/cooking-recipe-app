@@ -1,10 +1,7 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { useSession } from '../../data/auth.ts';
-import { useAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
-import { Avatar } from '../me/Avatar.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { useBottomUi } from './bottomUi.ts';
 import { Icon, type IconName } from './Icon.tsx';
@@ -12,20 +9,17 @@ import { useNavHidden } from './navVisibility.ts';
 
 const SIDE_TAB = 'flex size-11 items-center justify-center justify-self-center rounded-full border-0 bg-transparent p-0 no-underline';
 
-// 分頁只有圖示，名稱放在 aria-label；選取中是 40px 的 line 圓形底加實心圖示；
-// 大頭貼沒有實心版，選取中改成外面一圈 2px 的 ink 環（和照片隔 2px）
+// 分頁只有圖示，名稱放在 aria-label；選取中是 40px 的 line 圓形底加實心圖示
 function SideTab({
   to,
   icon,
   label,
   end,
-  avatar,
 }: {
   to: string;
   icon: IconName;
   label: string;
   end?: boolean;
-  avatar?: ReactNode;
 }) {
   const { pathname } = useLocation();
   // 已經在這個分頁的首頁：不導頁，捲回最上面；動態已經在最上面時重新整理
@@ -39,11 +33,7 @@ function SideTab({
     <NavLink data-press="icon" to={to} replace end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
         <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-line text-ink' : 'text-ink-muted'}`}>
-          {avatar ? (
-            <span className={`rounded-full ${isActive ? 'shadow-[0_0_0_2px_var(--color-line),0_0_0_4px_var(--color-ink)]' : ''}`}>{avatar}</span>
-          ) : (
-            <Icon name={icon} solid={isActive} />
-          )}
+          <Icon name={icon} solid={isActive} />
         </span>
       )}
     </NavLink>
@@ -51,12 +41,10 @@ function SideTab({
 }
 
 // 登入後的外殼：內容在上、底部分頁列在下（17 第四節）。分頁沒有標題列。
-// 底部分頁列：浮在內容上面的膠囊，「動態」「我的菜」「＋」「想做」「我」五格等寬、只有圖示；
-// 「＋」和其他分頁同樣式，點了開面板、不會變成選取中；「我」顯示自己的大頭貼（沒有就用預設圖示）。
+// 底部分頁列：浮在內容上面的膠囊，「動態」「我的菜」「＋」「想做」「我和朋友」五格等寬、只有圖示；
+// 「＋」和其他分頁同樣式，點了開面板、不會變成選取中；「我和朋友」用朋友（people）圖示。
 export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
-  const userId = useSession()?.user.id;
-  const avatar = useAvatar(userId);
   const navRef = useRef<HTMLElement>(null);
   const hidden = useNavHidden();
   useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0
@@ -86,12 +74,7 @@ export function AppShell() {
           </span>
         </button>
         <SideTab to="/wishes" icon="bulb" label={t('tab.wish')} />
-        <SideTab
-          to="/me"
-          icon="me"
-          label={t('tab.me')}
-          avatar={avatar.data ? <Avatar photo={avatar.data} name="" size={24} /> : undefined}
-        />
+        <SideTab to="/me" icon="people" label={t('tab.me')} />
       </nav>
       {addOpen && <AddSheet onClose={() => setAddOpen(false)} />}
     </div>

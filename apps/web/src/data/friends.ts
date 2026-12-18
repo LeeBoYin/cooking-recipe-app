@@ -101,7 +101,7 @@ export async function listFriends(): Promise<Friend[]> {
   }));
 }
 
-// 「我」頁的朋友卡片，已經排好順序
+// 「我和朋友」頁的朋友卡片，已經排好順序
 export async function listFriendCards(): Promise<FriendCard[]> {
   const { data, error } = await supabase().rpc('my_friend_cards');
   if (error) throw error;

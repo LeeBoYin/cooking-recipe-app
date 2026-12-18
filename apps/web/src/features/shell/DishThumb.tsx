@@ -3,7 +3,7 @@ import { SeenImg } from '../../ui/SeenImg.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 
 // 一道菜的縮圖：照片（路徑要簽名）或祖先的縮圖網址；都沒有（或載入失敗）是 surface-2 底加圖示。
-// 「我們之間」的卡片與「我」頁的朋友卡片共用。
+// 「我們之間」的卡片與「我和朋友」頁的朋友卡片共用。
 export function DishThumb({
   item,
   urls,
