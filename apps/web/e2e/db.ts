@@ -101,6 +101,11 @@ insert into public.photos (id, user_id, owner_type, owner_id, storage_path, feed
 values (${q(id)}, ${q(user.id)}, 'avatar', ${q(user.id)}, ${q(path)}, ${q(path)}, ${q(path)}, 400, 400);`);
 }
 
+/** 替 user 寫一句自我介紹 */
+export function setBio(user: User, bio: string) {
+  sql(`update public.user_identities set bio = ${q(bio)} where user_id = ${q(user.id)};`);
+}
+
 /** cook 是接著 source 做的（和接著做發佈後的結果一樣：來源那一列 kind 是 continue） */
 export function continueFrom(cook: string, source: string) {
   sql(`insert into public.cook_sources (cook_id, kind, source_cook_id) values (${q(cook)}, 'continue', ${q(source)});`);
