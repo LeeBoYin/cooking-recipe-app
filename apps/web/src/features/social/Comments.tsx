@@ -31,6 +31,7 @@ import { pendingKey, pendingTime, withPending, type PendingComment } from './pen
 import { socialKey } from './socialQueries.ts';
 import { CommentReactorsSheet } from './ReactorsSheet.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { floatBurst } from '../../ui/floatBurst.ts';
 import { vibrate } from '../../ui/vibrate.ts';
 
 const commentsKey = (postId: string) => ['comments', postId] as const;
@@ -180,8 +181,11 @@ function HeartButton({ heart, onHeart, onOpenHearters }: { heart: CommentHeart; 
         type="button"
         aria-pressed={heart.mine}
         aria-label={t(heart.mine ? 'social.unheart' : 'social.heart')}
-        onClick={() => {
+        onClick={(e) => {
           setTapped(true);
+          if (!heart.mine) {
+            floatBurst(e.currentTarget.querySelector('svg') ?? e.currentTarget, '♥', 'var(--color-brand)');
+          }
           onHeart();
         }}
         // -ml-3.5：點擊範圍往左突出，愛心的左緣才會對齊內文

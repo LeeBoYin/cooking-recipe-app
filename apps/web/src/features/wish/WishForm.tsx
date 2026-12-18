@@ -7,7 +7,7 @@ import { dishNameInText } from '../../data/dishes.ts';
 import { LINK_I18N_KEY, LinkError, type Ancestor } from '../../data/links.ts';
 import { useResolveLink, useTextLimit } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
-import { addWish, deleteWish } from '../../data/wishes.ts';
+import { addWish } from '../../data/wishes.ts';
 import { requestPushAsk } from '../../pwa/pushAsk.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
@@ -149,7 +149,7 @@ export function WishForm({
     try {
       const linked = await settleLink();
       if (linked === undefined) return;
-      const wish = await addWish({
+      await addWish({
         id: wishId.current,
         title: title.trim(),
         note: note.trim() || null,
@@ -178,20 +178,7 @@ export function WishForm({
       }
       if (shared) void requestPushAsk('wish_shared');
       onSaved();
-      toast(t(adding ? 'wish.add.saved' : 'wish.saved'), {
-        action: {
-          label: t('wish.undo'),
-          onClick: () => {
-            void deleteWish(wish.id)
-              .then(() => {
-                refreshFeedAfterOwnPost(queryClient);
-                refreshCollections(queryClient);
-                return queryClient.invalidateQueries({ queryKey: ['wishes'] });
-              })
-              .catch(() => toast(t('wish.error.generic')));
-          },
-        },
-      });
+      toast(t(adding ? 'wish.add.saved' : 'wish.saved'));
     } catch (e) {
       toast(e instanceof CookError && e.code === 'text_too_long' ? t('wish.error.tooLong') : t('wish.error.generic'));
     } finally {
