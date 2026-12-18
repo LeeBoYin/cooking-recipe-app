@@ -1355,6 +1355,11 @@ isOneToOne: false
               "created_at": string,"kind": string,"message": string,"reply": string
             }[]
                            },
+"my_friend_cards":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_path": string,"bio": string,"display_name": string,"friend_id": string,"lines": Json,"look_muted": boolean,"muted": boolean
+            }[]
+                           },
 "my_friend_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

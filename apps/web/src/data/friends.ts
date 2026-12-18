@@ -1,4 +1,5 @@
 // 好友與封鎖（02 I、16 第五節〈社群〉）。權限由資料庫的函式與 RLS 判斷，這裡只負責呼叫與轉換。
+import type { SharedKind } from './person.ts';
 import { supabase } from './supabase.ts';
 
 export interface Friend {
@@ -12,6 +13,66 @@ export interface Friend {
   latestCookTitle: string | null;
   // 好友的大頭貼縮圖路徑（跟著清單一起來）；沒有大頭貼是 null
   avatarPath: string | null;
+}
+
+// 朋友卡片的一行：前四種是你們之間（比對規則和朋友的頁面「我們之間」相同），後兩種是他的近況
+export type FriendCardKind = SharedKind | 'cooked' | 'wants';
+
+// 一邊的那一筆：紀錄或想做擇一
+export interface FriendCardItem {
+  cookId: string | null;
+  wishId: string | null;
+  // 照片的路徑（要簽名）；沒有照片時 thumbUrl 是祖先的縮圖網址
+  thumbPath: string | null;
+  thumbUrl: string | null;
+}
+
+export interface FriendCardLine {
+  kind: FriendCardKind;
+  dishName: string;
+  theirs: FriendCardItem;
+  // 他的近況沒有我這一邊
+  mine: FriendCardItem | null;
+  // 你們之間是兩邊較新的那個時間；近況是他的時間
+  at: string;
+}
+
+export interface FriendCard {
+  friendId: string;
+  displayName: string;
+  bio: string | null;
+  avatarPath: string | null;
+  muted: boolean;
+  lookMuted: boolean;
+  // 0～2 行，照順序放；不看動態的朋友沒有摘要
+  lines: FriendCardLine[];
+}
+
+export interface RawFriendCardLine {
+  kind: FriendCardKind;
+  dish_name: string;
+  their_cook_id: string | null;
+  their_wish_id: string | null;
+  their_thumb_path: string | null;
+  their_thumb_url: string | null;
+  my_cook_id: string | null;
+  my_wish_id: string | null;
+  my_thumb_path: string | null;
+  my_thumb_url: string | null;
+  at: string;
+}
+
+export function toFriendCardLine(r: RawFriendCardLine): FriendCardLine {
+  return {
+    kind: r.kind,
+    dishName: r.dish_name,
+    theirs: { cookId: r.their_cook_id, wishId: r.their_wish_id, thumbPath: r.their_thumb_path, thumbUrl: r.their_thumb_url },
+    mine:
+      r.my_cook_id || r.my_wish_id
+        ? { cookId: r.my_cook_id, wishId: r.my_wish_id, thumbPath: r.my_thumb_path, thumbUrl: r.my_thumb_url }
+        : null,
+    at: r.at,
+  };
 }
 
 export interface FriendRequest {
@@ -37,6 +98,21 @@ export async function listFriends(): Promise<Friend[]> {
     lookMuted: r.look_muted,
     latestCookTitle: r.latest_cook_title,
     avatarPath: r.avatar_path ?? null,
+  }));
+}
+
+// 「我」頁的朋友卡片，已經排好順序
+export async function listFriendCards(): Promise<FriendCard[]> {
+  const { data, error } = await supabase().rpc('my_friend_cards');
+  if (error) throw error;
+  return data.map((r) => ({
+    friendId: r.friend_id,
+    displayName: r.display_name,
+    bio: r.bio ?? null,
+    avatarPath: r.avatar_path ?? null,
+    muted: r.muted,
+    lookMuted: r.look_muted,
+    lines: (r.lines as unknown as RawFriendCardLine[]).map(toFriendCardLine),
   }));
 }
 

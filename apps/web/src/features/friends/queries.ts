@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { primeAvatars } from '../../data/hooks.ts';
-import { listFriends } from '../../data/friends.ts';
+import { listFriendCards, listFriends } from '../../data/friends.ts';
 
 // 好友相關的查詢 key：改了好友、邀請、封鎖就一起重讀
 export const FRIENDS_KEY = ['friends'] as const;
@@ -16,6 +16,16 @@ export const friendsQueryOptions = {
   queryKey: FRIENDS_KEY,
   queryFn: ({ client }: { client: QueryClient }) => listFriendsWithAvatars(client),
   staleTime: FRIENDS_STALE_MS,
+} as const;
+// 「我」頁的朋友卡片。放在 FRIENDS_KEY 底下：好友名單重讀時一起重讀
+export const FRIEND_CARDS_KEY = ['friends', 'cards'] as const;
+export const friendCardsQueryOptions = {
+  queryKey: FRIEND_CARDS_KEY,
+  queryFn: async ({ client }: { client: QueryClient }) => {
+    const cards = await listFriendCards();
+    primeAvatars(client, Object.fromEntries(cards.map((c) => [c.friendId, c.avatarPath])));
+    return cards;
+  },
 } as const;
 export const REQUESTS_KEY = ['friend-requests'] as const;
 // 放在 REQUESTS_KEY 底下：重讀收到的邀請時一起重讀
