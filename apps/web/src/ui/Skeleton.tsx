@@ -139,7 +139,7 @@ export function MeSkeleton() {
         <Block className="h-6 w-16 rounded-tag" />
         <Block className="h-9 w-24 rounded-card" />
       </div>
-      <RowsSkeleton thumb count={3} />
+      <FriendCardsSkeleton />
     </Busy>
   );
 }
