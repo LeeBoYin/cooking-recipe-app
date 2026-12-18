@@ -71,6 +71,7 @@ select set_eq(
     'my_blocks()',
     'my_dishes()',
     'my_feedback(uuid)',
+    'my_friend_cards()',
     'my_friend_code()',
     'my_friend_requests()',
     'my_friends()',
