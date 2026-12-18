@@ -7439,7 +7439,7 @@ $$;
 -- Name: my_friend_cards(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_friend_cards() RETURNS TABLE(friend_id uuid, display_name text, bio text, avatar_path text, muted boolean, look_muted boolean, lines jsonb)
+CREATE FUNCTION public.my_friend_cards() RETURNS TABLE(friend_id uuid, display_name text, bio text, avatar_path text, muted boolean, look_muted boolean, lines jsonb, joined_at timestamp with time zone)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7581,7 +7581,8 @@ begin
     av.m ->> f.id::text,
     coalesce(pr.mute_feed, false),
     coalesce(pr.mute_look_invites, false),
-    coalesce(card.lines, '[]'::jsonb)
+    coalesce(card.lines, '[]'::jsonb),
+    i.created_at
   from unnest(v_friends) f(id)
   cross join av
   join public.user_identities i on i.user_id = f.id

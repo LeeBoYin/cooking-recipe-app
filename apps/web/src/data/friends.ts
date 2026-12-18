@@ -44,6 +44,8 @@ export interface FriendCard {
   avatarPath: string | null;
   muted: boolean;
   lookMuted: boolean;
+  // 加入煮啥的時間；資料庫還沒更新時沒有這一欄
+  joinedAt: string | null;
   // 0～2 行，照順序放；不看動態的朋友沒有摘要
   lines: FriendCardLine[];
 }
@@ -112,6 +114,7 @@ export async function listFriendCards(): Promise<FriendCard[]> {
     avatarPath: r.avatar_path ?? null,
     muted: r.muted,
     lookMuted: r.look_muted,
+    joinedAt: r.joined_at ?? null,
     lines: (r.lines as unknown as RawFriendCardLine[]).map(toFriendCardLine),
   }));
 }

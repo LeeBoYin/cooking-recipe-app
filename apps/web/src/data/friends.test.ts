@@ -38,11 +38,12 @@ describe('toFriendCardLine', () => {
 
 describe('listFriendCards', () => {
   it('照資料庫的順序；沒有摘要是空陣列', async () => {
-    const row = { display_name: '阿美', bio: null, avatar_path: null, muted: false, look_muted: true };
+    const row = { display_name: '阿美', bio: null, avatar_path: null, muted: false, look_muted: true, joined_at: '2026-12-01T00:00:00+00:00' };
     rpc.mockResolvedValue({ data: [{ ...row, friend_id: 'f2', lines: [raw()] }, { ...row, friend_id: 'f1', lines: [] }], error: null });
     const cards = await listFriendCards();
     expect(rpc).toHaveBeenCalledWith('my_friend_cards');
     expect(cards.map((c) => [c.friendId, c.lookMuted, c.lines.length])).toEqual([['f2', true, 1], ['f1', true, 0]]);
+    expect(cards[0]?.joinedAt).toBe('2026-12-01T00:00:00+00:00');
   });
 
   it('讀不到就丟出錯誤', async () => {
