@@ -99,7 +99,7 @@ function FriendCards({ cards, onMore }: { cards: FriendCard[]; onMore: (f: Frien
   );
 }
 
-// 一位好友一張：上面頭像、暱稱、一句自我介紹（沒寫時是加入煮啥的時間）；一條分隔線；下面 0～2 行摘要（你們之間、他的近況）
+// 一位好友一張：上面頭像、暱稱、一句自我介紹（沒寫時是加入煮啥的時間）；一條分隔線；下面 0～2 行摘要（他最近的兩件事）
 function FriendCardView({ card, urls, onMore }: { card: FriendCard; urls: Record<string, string> | undefined; onMore: () => void }) {
   const avatar = useAvatar(card.friendId);
   const intro = card.bio ?? (card.joinedAt ? joinedText(card.joinedAt) : null);
