@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
+import { CLOSE_VELOCITY } from './swipeDismiss.ts';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
@@ -21,7 +22,6 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // 這兩種面板的滑動都不傳到整個網頁。tall 約 85%；half 約 60%：後面的頁面看得到，遮罩淡一點、點了不關。
 // onClosing：確定要關、動畫開始時就叫（正在做的事要在這時取消）。
 const CLOSE_RATIO = 0.25;
-const CLOSE_VELOCITY = 0.5; // px/ms
 const PULL_MAX = 56; // 到底再往上拉，抽屜最多被拉起幾 px
 const SLOP = 6; // 手指移動超過這個距離才判斷是拖還是捲
 const ANIM_MS = 220; // 和下層頁轉場同一組：約 220ms、ease-out

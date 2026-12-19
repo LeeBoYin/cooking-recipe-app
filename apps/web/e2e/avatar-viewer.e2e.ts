@@ -60,3 +60,57 @@ test('大頭貼：點照片放大，點相機才換照片；沒有照片時朋�
   await expect(page.getByText(jie.name).first()).toBeVisible();
   await expect(page.getByRole('button', { name: t('person.avatar.view', { name: jie.name }) })).toHaveCount(0);
 });
+
+test('大頭貼放大：往下滑關閉；滑一點、橫滑、往上、兩指都不關；關掉後頁面停在原處', async ({ page }) => {
+  const an = createUser('小安');
+  for (let i = 0; i < 6; i++) befriend(createUser(`朋友${i}`), an);
+  await loginToApp(page, an);
+  await addAvatar(page);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.evaluate(() => window.scrollTo(0, 200));
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await expect.poll(scrollY).toBeGreaterThan(0);
+  const before = await scrollY();
+
+  const viewer = page.getByRole('dialog');
+  const open = async () => {
+    // 頁面捲下去後頂端列是收起來的，直接送點擊事件
+    await page.locator(`button[aria-label="${t('me.avatar.view')}"]`).dispatchEvent('click');
+    await expect(viewer.getByRole('img')).toBeVisible();
+    await page.waitForTimeout(200); // 淡入
+  };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: [number, number][]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  // 慢慢滑（不算甩），放開前手指還按著
+  const drag = async (dx: number, dy: number) => {
+    await touch('touchStart', [[195, 120]]);
+    for (let i = 1; i <= 8; i++) {
+      await page.waitForTimeout(40);
+      await touch('touchMove', [[195 + (dx * i) / 8, 120 + (dy * i) / 8]]);
+    }
+    await page.waitForTimeout(100);
+    await touch('touchEnd', []);
+    await page.waitForTimeout(300);
+  };
+
+  await open();
+  for (const [dx, dy] of [[0, 60], [150, 20], [0, -110]] as const) {
+    await drag(dx, dy);
+    await expect(viewer).toBeVisible();
+    await expect(viewer.locator('img').locator('..')).not.toHaveAttribute('style', /translate/);
+  }
+  // 拖到一半放上第二指：照片歸位，之後往下滑也不關
+  await touch('touchStart', [[150, 250]]);
+  await touch('touchMove', [[150, 300]]);
+  await touch('touchStart', [[150, 300], [250, 250]]);
+  await expect(viewer.locator('img').locator('..')).not.toHaveAttribute('style', /translate/);
+  await touch('touchMove', [[150, 450], [250, 400]]);
+  await touch('touchEnd', []);
+  await page.waitForTimeout(400);
+  await expect(viewer).toBeVisible();
+
+  await drag(0, 200);
+  await expect(viewer).toHaveCount(0);
+  expect(await scrollY()).toBe(before);
+});
