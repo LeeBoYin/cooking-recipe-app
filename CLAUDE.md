@@ -49,6 +49,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 - 雲端的 `service_role` 對資料表沒有預設的讀寫權限（本機比較寬鬆）：Edge Function 要直接讀的表明確 `grant select`，寫入走 `SECURITY DEFINER` 函式；pgTAP 用「收回權限」模擬雲端（見 `spikes/README.md` 04）。
 - 新增或改函式、表的權限後，`supabase/tests/97_permissions_catalog.sql` 會擋：App 要呼叫的 public 函式加進它的白名單，不給呼叫的 `revoke execute … from public, anon, authenticated`；函式一律 `set search_path = ''`；App 能直接改的欄位也列在那裡。
 - 衍生欄位由資料庫函式計算，不信任手機送來的值。
+- 新增或改讀取的函式時，留意成本會不會跟著好友數或歷史資料長大（比較重的查詢與優化的門檻見 16〈資料庫的複雜度與查詢效能〉）。
 - ID 由手機產生（UUID v7）；`created_at`、`updated_at` 由資料庫設定。
 - 列舉用 `text`＋`CHECK`，不用 Postgres 的 `ENUM`；`jsonb` 欄位用 `pg_jsonschema` 檢查格式，並帶 `schemaVersion`。
 - 改了結構就跑 `pnpm db:schema`，和 migration 一起 commit；`supabase/schema.sql` 過期時 CI 會擋。
