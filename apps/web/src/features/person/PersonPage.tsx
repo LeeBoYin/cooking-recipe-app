@@ -15,6 +15,7 @@ import { PersonWishCard } from '../feed/FeedCards.tsx';
 import { PersonCard } from '../friends/PersonCard.tsx';
 import { PersonSheet } from '../friends/PersonSheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
+import { useAvatarViewer } from '../me/useAvatarViewer.tsx';
 import { DishGrid } from '../mine/MyDishes.tsx';
 import { useBottomUi } from '../shell/bottomUi.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -59,14 +60,15 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
   const section: Section = tab === 'wishes' || tab === 'us' ? tab : 'cooks';
   // 選哪一段記在網址（取代目前這一筆歷史），從內頁返回才會回到原本那一段
   const setSection = (s: Section) => setParams(s === 'cooks' ? {} : { tab: s }, { replace: true });
+  const name = person.displayName;
   const avatar = useAvatar(userId);
+  const viewer = useAvatarViewer(avatar.data, t('person.avatar.label', { name }));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const hidden = useNavHidden();
   const tabsRef = useRef<HTMLDivElement>(null);
   useBottomUi(tabsRef, hidden ? 0 : 60 + 16); // 切換列高 60＋離底 16，提示放在它上面；收起時登記 0
   const [menu, setMenu] = useState(false);
-  const name = person.displayName;
   const nameRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const nameGone = useUnderTopBar(nameRef, statusRef);
@@ -89,7 +91,19 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
         }
       />
       <div className="flex items-center gap-3.5 pb-2">
-        <Avatar photo={avatar.data} name={name} />
+        {avatar.data ? (
+          <button
+            type="button"
+            aria-label={t('person.avatar.view', { name })}
+            onClick={viewer.open}
+            className="shrink-0 rounded-full border-0 bg-transparent p-0"
+          >
+            <Avatar photo={avatar.data} name={name} />
+          </button>
+        ) : (
+          <Avatar photo={avatar.data} name={name} />
+        )}
+        {viewer.viewer}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b ref={nameRef} className="truncate text-bar">
             {name}

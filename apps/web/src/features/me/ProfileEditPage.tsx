@@ -8,17 +8,16 @@ import { Button } from '../../ui/Button.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { ProfileEditSkeleton } from '../../ui/Skeleton.tsx';
 import { TextField } from '../../ui/TextField.tsx';
-import { Icon } from '../shell/Icon.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
-import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
+import { OwnAvatar } from './OwnAvatar.tsx';
 
 const NAME_MAX = 20;
 const BIO_MAX = 100;
 const nameLength = (s: string) => Array.from(s.trim()).length;
 
 // 編輯個人資料（內頁）：大頭貼、暱稱、一句自我介紹。「我和朋友」頁與新手引導 ⑤ 共用這一頁。
-// 大頭貼點了選照片、進全螢幕的裁切畫面，回來還在這一頁。
+// 換大頭貼時進全螢幕的裁切畫面，回來還在這一頁。
 export function ProfileEditPage() {
   const navigate = useNavigate();
   const identity = useMyIdentity();
@@ -62,18 +61,13 @@ export function ProfileEditPage() {
   return (
     <SubPage title={t('me.edit.title')}>
       <form onSubmit={submit} className="flex flex-col gap-3.5">
-        <button
-          type="button"
-          aria-label={t('me.avatar.change')}
-          disabled={setAvatar.isPending}
-          onClick={() => input.current?.click()}
-          className="relative mx-auto size-[72px] shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60"
-        >
-          <Avatar photo={avatar.data} name={name} />
-          <span className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand">
-            <Icon name="camera" size={16} />
-          </span>
-        </button>
+        <OwnAvatar
+          photo={avatar.data}
+          name={name}
+          busy={setAvatar.isPending}
+          onChange={() => input.current?.click()}
+          className="mx-auto size-[72px]"
+        />
         <input
           ref={input}
           type="file"

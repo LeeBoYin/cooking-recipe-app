@@ -4,7 +4,7 @@ import { backdropOpacity, pinchTransform, transformCss, type Box, type Pt } from
 
 const RETURN_MS = 250;
 
-type Active = { box: Box; fit: string };
+type Active = { box: Box; fit: string; radius: string };
 
 // 照片兩指放大（類似 Instagram）：兩指捏下去時，照片的複本用 portal 浮到最上層（不被卡片的 overflow 切掉），
 // 跟著兩指的中心與距離放大、移動，背景漸暗；放開後約 250ms ease-out 縮回原位（減少動態時直接回去）。
@@ -85,7 +85,8 @@ export function PinchZoomImage(props: ImgHTMLAttributes<HTMLImageElement>) {
             boxRef.current = { left: r.left, top: r.top, width: r.width, height: r.height };
             startPts.current = [a, b];
             imgRef.current.style.visibility = 'hidden';
-            setActive({ box: boxRef.current, fit: getComputedStyle(imgRef.current).objectFit });
+            const style = getComputedStyle(imgRef.current);
+            setActive({ box: boxRef.current, fit: style.objectFit, radius: style.borderRadius });
           }
         }}
         onPointerMove={(e) => {
@@ -121,6 +122,7 @@ export function PinchZoomImage(props: ImgHTMLAttributes<HTMLImageElement>) {
                 width: active.box.width,
                 height: active.box.height,
                 objectFit: active.fit as 'cover' | 'contain',
+                borderRadius: active.radius,
                 willChange: 'transform',
               }}
             />
