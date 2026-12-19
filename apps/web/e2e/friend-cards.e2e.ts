@@ -30,6 +30,8 @@ test('朋友卡片：內容、點擊的去向、沒有摘要的朋友只有上�
   const recent = meiCard.getByRole('link', { name: new RegExp(`${mei.name}，${t('friends.card.cooked')}.*：蛋炒飯`) });
   await expect(between).toBeVisible();
   await expect(recent).toBeVisible();
+  // 照他的時間排，和我有關的不會排到前面
+  await expect(meiCard.getByRole('listitem').first().getByRole('link')).toHaveAccessibleName(/蛋炒飯/);
   for (const link of [between, recent]) expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
   // 沒有任何摘要的朋友：只有上面一列；沒寫自我介紹時寫加入煮啥的時間

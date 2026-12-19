@@ -15,7 +15,7 @@ export interface Friend {
   avatarPath: string | null;
 }
 
-// 朋友卡片的一行：前四種是你們之間（比對規則和朋友的頁面「我們之間」相同），後兩種是他的近況
+// 朋友卡片的一行，是他最近的一件事。前四種是這一筆和我有關（比對規則和朋友的頁面「我們之間」相同），後兩種是和我無關
 export type FriendCardKind = SharedKind | 'cooked' | 'wants';
 
 // 一邊的那一筆：紀錄或想做擇一
@@ -31,9 +31,9 @@ export interface FriendCardLine {
   kind: FriendCardKind;
   dishName: string;
   theirs: FriendCardItem;
-  // 他的近況沒有我這一邊
+  // 和我無關時沒有我這一邊
   mine: FriendCardItem | null;
-  // 你們之間是兩邊較新的那個時間；近況是他的時間
+  // 他那一筆的時間
   at: string;
 }
 

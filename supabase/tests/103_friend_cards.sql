@@ -1,7 +1,7 @@
--- 2-99「我」頁的朋友卡片（02 I〈朋友卡片〉）：my_friend_cards 的摘要、排序、可見範圍，以及和 shared_dishes 一致
+-- 朋友卡片（02 I〈朋友卡片〉）：my_friend_cards 的兩行摘要、關係、排序、可見範圍，以及配對和 shared_dishes 一致
 -- a 是看的人；每一段用自己的一組朋友，名字就是信箱開頭
 begin;
-select plan(45);
+select plan(51);
 
 select tests.create_user('a@zhusha.test') as a \gset
 
@@ -80,6 +80,11 @@ begin
 end;
 $$;
 
+-- 兩行的日期，例「06-30 / 06-27」
+create function pg_temp.dates(p_friend uuid) returns text language sql as $$
+  select concat_ws(' / ', to_char((pg_temp.line(p_friend, 1) ->> 'at')::timestamptz, 'MM-DD'), to_char((pg_temp.line(p_friend, 2) ->> 'at')::timestamptz, 'MM-DD'))
+$$;
+
 select private.uuid_v7() as ux \gset
 select private.uuid_v7() as uy \gset
 select private.uuid_v7() as uz \gset
@@ -89,27 +94,50 @@ insert into public.ancestors (id, key, url, kind, domain, fetch_status, thumbnai
   (:'uz', 'web:t.example/z', 'https://t.example/z', 'article', 't.example', 'ok', 'https://t.example/z.jpg');
 
 ---------------------------------------------------------------------------
--- 四種關係與各自的時間
+-- 例子：兩行是他自己最近的兩件事
+---------------------------------------------------------------------------
+select pg_temp.friend('jay') as j \gset
+select pg_temp.cook(:'a', '紅燒肉', now()) as ja \gset
+select pg_temp.cook(:'a', '薑母鴨', now() - interval '60 days') as jb \gset
+select pg_temp.cook(:'j', '蛤蜊湯', now() - interval '1 day') as j1 \gset
+select pg_temp.wish(:'j', '薑母鴨', now() - interval '3 days') as j2 \gset
+select pg_temp.cook(:'j', '紅燒肉', now() - interval '21 days') as j3 \gset
+select is(pg_temp.card(:'j'), 'cooked 蛤蜊湯 / i_cooked_they_want 薑母鴨', '他最近的兩件事；我今天做的不會把他 3 週前的排上來');
+select results_eq(
+  format($$select (pg_temp.line(%1$L, 1) ->> 'at')::timestamptz, (pg_temp.line(%1$L, 2) ->> 'at')::timestamptz$$, :'j'),
+  $$values (now() - interval '1 day', now() - interval '3 days')$$,
+  '日期只看他那一邊'
+);
+select results_eq(
+  format($$select l ->> 'their_wish_id', l ->> 'their_cook_id', l ->> 'my_cook_id', l ->> 'my_wish_id' from pg_temp.line(%L, 2) l$$, :'j'),
+  format($$values (%L, null::text, %L, null::text)$$, :'j2', :'jb'),
+  '有關係的那一行回兩邊的那一筆'
+);
+-- 我的動作只改小字，不改兩行的內容順序與日期
+select pg_temp.cook(:'a', '蛤蜊湯', now()) as jc \gset
+select pg_temp.cook(:'a', '紅燒肉', now()) as jd \gset
+select is(pg_temp.card(:'j'), 'both_cooked 蛤蜊湯 / i_cooked_they_want 薑母鴨', '我做了：只有關係變了');
+select is((pg_temp.line(:'j', 1) ->> 'at')::timestamptz, now() - interval '1 day', '日期不變');
+
+---------------------------------------------------------------------------
+-- 六種小字與各自的時間
 ---------------------------------------------------------------------------
 select pg_temp.friend('rel') as f \gset
 select is(pg_temp.card(:'f'), '', '什麼都沒有：有卡片、沒有摘要');
 
-select pg_temp.wish(:'a', '都想做的菜', '2026-03-01', false) as m1 \gset
+select pg_temp.wish(:'a', '都想做的菜', '2026-03-09', false) as m1 \gset
 select pg_temp.wish(:'f', '都想做的菜', '2026-02-01') as t1 \gset
-select is(pg_temp.card(:'f'), 'both_want 都想做的菜', '都想做；近況是同一道，只放一行');
+select is(pg_temp.card(:'f'), 'both_want 都想做的菜', '都想做；只有一件事就只有一行');
 select results_eq(
   format($$select l ->> 'their_wish_id', l ->> 'my_wish_id', l ->> 'their_cook_id', l ->> 'my_cook_id', (l ->> 'at')::timestamptz from pg_temp.line(%L, 1) l$$, :'f'),
-  format($$values (%L, %L, null::text, null::text, '2026-03-01'::timestamptz)$$, :'t1', :'m1'),
-  '兩邊較新的時間：我沒分享的想做用收進來的時間'
+  format($$values (%L, %L, null::text, null::text, '2026-02-01'::timestamptz)$$, :'t1', :'m1'),
+  '時間是他分享到動態的時間，不是收進來的時間，也不是我那一邊的'
 );
-update public.wishes set shared_to_feed = true where id = :'m1';
-update public.posts set published_at = '2026-03-05' where id = :'m1';
-select is((pg_temp.line(:'f', 1) ->> 'at')::timestamptz, '2026-03-05'::timestamptz, '我分享的想做用分享到動態的時間');
 
 select pg_temp.wish(:'f', '他想我做過', '2026-04-02') as t2 \gset
-select pg_temp.cook(:'a', '他想我做過', '2026-04-01') as m2 \gset
-select is(pg_temp.card(:'f'), 'i_cooked_they_want 他想我做過 / both_want 都想做的菜', '他想做、我做過；第 2 行遞補下一件關係');
-select is((pg_temp.line(:'f', 1) ->> 'at')::timestamptz, '2026-04-02'::timestamptz, '他的想做用分享到動態的時間，不是收進來的時間');
+select pg_temp.cook(:'a', '他想我做過', '2026-07-01') as m2 \gset
+select is(pg_temp.card(:'f'), 'i_cooked_they_want 他想我做過 / both_want 都想做的菜', '他想做、我做過');
+select is(pg_temp.dates(:'f'), '04-02 / 02-01', '我比較晚做也不改日期');
 
 select pg_temp.cook(:'f', '他做過我想', '2026-05-01') as t3 \gset
 select pg_temp.wish(:'a', '他做過我想', '2026-05-02', false) as m3 \gset
@@ -117,82 +145,92 @@ select is(pg_temp.card(:'f'), 'they_cooked_i_want 他做過我想 / i_cooked_the
 
 select pg_temp.cook(:'f', '都做過的菜', '2026-06-01') as t4 \gset
 select pg_temp.cook(:'a', '都做過的菜', '2026-06-02', null, 'private') as m4 \gset
-select is(pg_temp.card(:'f'), 'both_cooked 都做過的菜 / they_cooked_i_want 他做過我想', '都做過：我只有自己的紀錄也算');
+select is(pg_temp.card(:'f'), 'both_cooked 都做過的菜 / they_cooked_i_want 他做過我想', '都做過：我只有自己看的紀錄也算');
 select results_eq(
   format($$select l ->> 'their_cook_id', l ->> 'my_cook_id', (l ->> 'at')::timestamptz from pg_temp.line(%L, 1) l$$, :'f'),
-  format($$values (%L, %L, '2026-06-02'::timestamptz)$$, :'t4', :'m4'),
-  '紀錄用發佈時間'
+  format($$values (%L, %L, '2026-06-01'::timestamptz)$$, :'t4', :'m4'),
+  '紀錄用他發佈的時間'
 );
--- 標成做過了：用標記的時間
+
+-- 標成做過了：算做過，用標記的時間
 select pg_temp.wish(:'f', '標成做過的菜', '2026-06-03', true, null, '2026-07-01') as t5 \gset
 select pg_temp.wish(:'a', '標成做過的菜', '2026-06-04', false) as m5 \gset
-select is(pg_temp.card(:'f'), 'they_cooked_i_want 標成做過的菜 / both_cooked 都做過的菜', '標成做過了算做過');
-select is((pg_temp.line(:'f', 1) ->> 'at')::timestamptz, '2026-07-01'::timestamptz, '標成做過了用標記的時間');
--- 近況是另一道菜
-select pg_temp.wish(:'f', '只有他想做', '2026-06-20') as t6 \gset
-select is(pg_temp.card(:'f'), 'they_cooked_i_want 標成做過的菜 / both_cooked 都做過的菜', '近況取最新的：標記的時間比新的想做晚');
-select pg_temp.wish(:'f', '只有他想做二', '2026-07-02') as t7 \gset
-select is(pg_temp.card(:'f'), 'they_cooked_i_want 標成做過的菜 / wants 只有他想做二', '近況是別道菜：第 2 行放近況');
+select is(pg_temp.card(:'f'), 'they_cooked_i_want 標成做過的菜 / both_cooked 都做過的菜', '他標成做過了算做過');
+select is(pg_temp.dates(:'f'), '07-01 / 06-01', '標成做過了用標記的時間');
+
+select pg_temp.cook(:'f', '只有他做', '2026-07-02') as t6 \gset
+select pg_temp.wish(:'f', '只有他想', '2026-07-03') as t7 \gset
+select is(pg_temp.card(:'f'), 'wants 只有他想 / cooked 只有他做', '和我無關：wants、cooked');
 select is(
   (select bool_and(l::text not like '%秘密%') from pg_temp.line(:'f', 1) l), true, '不回備註'
 );
 
--- 和 shared_dishes 一致：每位朋友的每一道菜、分組、兩邊的那一筆都一樣（換成 private 的配對來比）
-create temp table sd as select * from private.friend_dish_pairs(:'a', array[:'f'::uuid]);
-select tests.login_as(:'a');
-create temp table sr as select * from public.shared_dishes(:'f');
-select tests.logout();
-select bag_eq(
-  $$select (array['both_cooked', 'i_cooked_they_want', 'they_cooked_i_want', 'both_want'])[rank], t_title, gkey, latest from sd$$,
-  'select kind, dish_name, dish_key, latest_at from sr',
-  '配對、分組和 shared_dishes 一致'
+---------------------------------------------------------------------------
+-- 我同時做過和想做：算做過
+---------------------------------------------------------------------------
+select pg_temp.friend('mix') as x \gset
+select pg_temp.cook(:'a', '又做又想', '2026-01-01') as xa \gset
+select pg_temp.wish(:'a', '又做又想', '2026-01-05', false) as xb \gset
+select pg_temp.wish(:'x', '又做又想', '2026-02-01') as x1 \gset
+select is(pg_temp.card(:'x'), 'i_cooked_they_want 又做又想', '他想做、我做過也想做');
+select results_eq(
+  format($$select l ->> 'my_cook_id', l ->> 'my_wish_id' from pg_temp.line(%L, 1) l$$, :'x'),
+  format($$values (%L, null::text)$$, :'xa'),
+  '我這邊回做過的那一筆，即使想做比較新'
 );
-select is(
-  (select count(*)::int from sr where kind || ' ' || dish_name in ('they_cooked_i_want 標成做過的菜')), 1, '卡片第 1 行的分組和 shared_dishes 相同'
+select pg_temp.cook(:'a', '又做又想', '2026-01-03') as xc \gset
+select is(pg_temp.line(:'x', 1) ->> 'my_cook_id', :'xc', '做過好幾次回最近的');
+select pg_temp.cook(:'x', '又做又想', '2026-03-01') as x2 \gset
+select is(pg_temp.card(:'x'), 'both_cooked 又做又想', '他後來做了同一道：只留新的');
+
+---------------------------------------------------------------------------
+-- 兩行不是同一道菜
+---------------------------------------------------------------------------
+select pg_temp.friend('many') as h \gset
+select pg_temp.cook(:'h', '更早的另一道', '2026-01-01') as h0 \gset
+select pg_temp.cook(:'h', '一直做的菜', '2026-05-01') as h1 \gset
+select pg_temp.cook(:'h', '一直做的菜', '2026-05-02') as h2 \gset
+select pg_temp.cook(:'h', '一直做的菜', '2026-05-03') as h3 \gset
+select pg_temp.wish(:'h', '一直做的菜', '2026-05-04') as h4 \gset
+select is(pg_temp.card(:'h'), 'wants 一直做的菜 / cooked 更早的另一道', '同一道連續好幾筆：第 2 行找得到更早的另一道');
+select results_eq(
+  format($$select l ->> 'their_wish_id', (l ->> 'at')::timestamptz from pg_temp.line(%L, 1) l$$, :'h'),
+  format($$values (%L, '2026-05-04'::timestamptz)$$, :'h4'),
+  '同一道只留最新的那一筆'
 );
 
----------------------------------------------------------------------------
--- 時間相同：他做過我想做 → 他想做我做過 → 都做過 → 都想做
----------------------------------------------------------------------------
-select pg_temp.friend('tie') as g \gset
-select pg_temp.wish(:'g', '同分都想', '2026-05-05'), pg_temp.wish(:'a', '同分都想', '2026-05-05', false) as tie4 \gset
-select pg_temp.cook(:'g', '同分都做', '2026-05-05'), pg_temp.cook(:'a', '同分都做', '2026-05-05') as tie3 \gset
-select is(pg_temp.card(:'g'), 'both_cooked 同分都做 / both_want 同分都想', '同分：都做過在都想做前面');
-select pg_temp.wish(:'g', '同分他想', '2026-05-05'), pg_temp.cook(:'a', '同分他想', '2026-05-05') as tie2 \gset
-select is(split_part(pg_temp.card(:'g'), ' / ', 1), 'i_cooked_they_want 同分他想', '同分：他想做我做過在都做過前面');
-select pg_temp.cook(:'g', '同分我想', '2026-05-05'), pg_temp.wish(:'a', '同分我想', '2026-05-05', false) as tie1 \gset
-select is(split_part(pg_temp.card(:'g'), ' / ', 1), 'they_cooked_i_want 同分我想', '同分：他做過我想做最前面');
+-- 用比對規則，不是只比菜名
+select pg_temp.friend('same') as s \gset
+select pg_temp.cook(:'s', '蒸蛋甲', '2026-05-02', :'ux'), pg_temp.cook(:'a', '蒸蛋甲', '2026-05-03') as y1 \gset
+select pg_temp.wish(:'s', '換個名字的蛋', '2026-05-01', true, :'ux') as y2 \gset
+select is(pg_temp.card(:'s'), 'both_cooked 蒸蛋甲', '來源相同就是同一道，沒有別的就只放一行');
+select pg_temp.wish(:'s', '舊的另一道', '2026-01-01') as y3 \gset
+select is(pg_temp.card(:'s'), 'both_cooked 蒸蛋甲 / wants 舊的另一道', '往後找下一件');
+
+-- 關係看這一筆，不拿他同一道菜的另一筆來寫：他的兩筆同名，一筆有來源、一筆沒有
+select pg_temp.friend('per') as p1 \gset
+select pg_temp.cook(:'a', '網路上的蛋', '2026-01-01', :'uy') as z0 \gset
+select pg_temp.cook(:'p1', '他的布丁', '2026-04-01', :'uy') as z1 \gset
+select pg_temp.cook(:'p1', '他的布丁', '2026-04-02', :'uz') as z2 \gset
+select is(pg_temp.card(:'p1'), 'cooked 他的布丁', '最新那一筆和我的來源不同：不拿舊的那筆寫「都做過」');
+
+select pg_temp.friend('once') as o \gset
+select pg_temp.wish(:'o', '先想後做', '2026-04-01') as o1 \gset
+select pg_temp.cook(:'o', '先想後做', '2026-04-09') as o2 \gset
+select is(pg_temp.card(:'o'), 'cooked 先想後做', '他想做、後來做了：只留新的');
 
 ---------------------------------------------------------------------------
--- 同一道菜用比對規則，不是只比 id
----------------------------------------------------------------------------
-select pg_temp.friend('same') as h \gset
--- 第 1 行是他做的那筆；近況是另一則同一個網址、菜名不同的想做
-select pg_temp.cook(:'h', '蒸蛋甲', '2026-05-01', :'ux'), pg_temp.cook(:'a', '蒸蛋甲', '2026-05-03') as x1 \gset
-select is(pg_temp.card(:'h'), 'both_cooked 蒸蛋甲', '前提');
-select pg_temp.wish(:'h', '換個名字的蛋', '2026-05-02', true, :'ux') as x2 \gset
-select is(pg_temp.card(:'h'), 'both_cooked 蒸蛋甲', '近況和第 1 行的來源相同：同一道，沒有別的關係就只放一行');
-select pg_temp.wish(:'h', '舊的關係', '2026-01-01'), pg_temp.wish(:'a', '舊的關係', '2026-01-02', false) as x3 \gset
-select is(pg_temp.card(:'h'), 'both_cooked 蒸蛋甲 / both_want 舊的關係', '遞補下一件關係');
-
--- 他有兩筆同名、來源不同的，各自對到我的一筆：shared_dishes 是兩列，卡片不放兩行同一道菜
-select pg_temp.friend('twin') as w \gset
-select pg_temp.cook(:'w', '他的蛋', '2026-05-02', :'ux'), pg_temp.cook(:'a', '我的蛋甲', '2026-05-02', :'ux') as w1 \gset
-select pg_temp.wish(:'w', '他的蛋', '2026-05-01', true, :'uy'), pg_temp.cook(:'a', '我的蛋乙', '2026-05-01', :'uy') as w2 \gset
-select is(pg_temp.card(:'w'), 'both_cooked 他的蛋', '遞補的那一件也不能和第 1 行同一道');
-
----------------------------------------------------------------------------
--- 近況
+-- 看得到的才算
 ---------------------------------------------------------------------------
 select pg_temp.friend('news') as n \gset
 select pg_temp.cook(:'n', '他的菜', '2026-05-01') as n1 \gset
-select is(pg_temp.card(:'n'), 'cooked 他的菜', '沒有關係：只有近況');
+select is(pg_temp.card(:'n'), 'cooked 他的菜', '只有一件事');
 select pg_temp.wish(:'n', '他的想做', '2026-05-02', true, :'uz') as n2 \gset
-select is(pg_temp.card(:'n'), 'wants 他的想做', '紀錄和想做取較新的');
+select is(pg_temp.card(:'n'), 'wants 他的想做 / cooked 他的菜', '紀錄和想做照時間排');
 select results_eq(
   format($$select l ->> 'their_wish_id', l ->> 'their_thumb_path', l ->> 'their_thumb_url', l ->> 'my_cook_id', l ->> 'my_wish_id', (l ->> 'at')::timestamptz from pg_temp.line(%L, 1) l$$, :'n'),
   format($$values (%L, null::text, 'https://t.example/z.jpg', null::text, null::text, '2026-05-02'::timestamptz)$$, :'n2'),
-  '近況只有他那一邊；沒有照片用祖先的縮圖'
+  '和我無關就沒有我這一邊；沒有照片用祖先的縮圖'
 );
 -- 看不到的都不算：沒分享的想做、只有自己的紀錄、草稿、刪掉的
 select pg_temp.wish(:'n', '沒分享的', '2026-05-10', false) as n3 \gset
@@ -203,7 +241,7 @@ update public.cooks set deleted_at = now() where id = :'n6';
 select pg_temp.wish(:'n', '刪掉的想做', '2026-05-10') as n7 \gset
 update public.wishes set deleted_at = now() where id = :'n7';
 select pg_temp.cook(:'a', t, '2026-05-11') from unnest(array['沒分享的', '只有自己的', '草稿', '刪掉的', '刪掉的想做']) t;
-select is(pg_temp.card(:'n'), 'wants 他的想做', '看不到的紀錄與沒分享的想做，不出現在近況，也不算你們之間');
+select is(pg_temp.card(:'n'), 'wants 他的想做 / cooked 他的菜', '他看不到的紀錄與沒分享的想做不出現，也不影響結果');
 -- 想做寫出的紀錄：看得到就是那筆紀錄；只有自己看得到時只說做過，不給紀錄
 select pg_temp.wish(:'n', '寫出私人紀錄', '2026-05-20', true, null, null, :'n4') as n8 \gset
 select results_eq(
@@ -215,10 +253,12 @@ insert into storage.objects (bucket_id, name) select 'photos', format('users/%s/
 insert into public.photos (id, user_id, owner_type, owner_id, sort_order, storage_path, feed_path, thumb_path, width, height)
 values (:'n1', :'n', 'cook', :'n1', 0, format('users/%s/%s.webp', :'n', :'n1'), format('users/%s/%s_feed.webp', :'n', :'n1'), format('users/%s/%s_thumb.webp', :'n', :'n1'), 100, 100);
 select pg_temp.wish(:'a', '他的菜', '2026-06-01', false) as n9 \gset
+update public.wishes set deleted_at = now() where id in (:'n8', :'n2');
 select is(pg_temp.line(:'n', 1) ->> 'their_thumb_path', format('users/%s/%s_thumb.webp', :'n', :'n1'), '紀錄的縮圖是照片路徑');
+select is(pg_temp.line(:'n', 2), null::jsonb, '只剩一件事');
 
 ---------------------------------------------------------------------------
--- 兩位朋友互不影響：我的同一筆同時對到兩位
+-- 兩位朋友互不影響：我的同一筆同時對到兩位；配對和 shared_dishes 一致
 ---------------------------------------------------------------------------
 select pg_temp.friend('p') as p \gset
 select pg_temp.friend('q') as q \gset
@@ -231,6 +271,16 @@ select bag_eq(
   format('select friend_id, rank, gkey, latest from private.friend_dish_pairs(%L, array[%L, %L, %L, %L]::uuid[])', :'a', :'p', :'q', :'f', :'h'),
   format('select x.* from unnest(array[%L, %L, %L, %L]::uuid[]) u(id) cross join lateral (select friend_id, rank, gkey, latest from private.friend_dish_pairs(%L, array[u.id])) x', :'p', :'q', :'f', :'h', :'a'),
   '一次算好幾位和一位一位算的結果一樣'
+);
+select tests.login_as(:'a');
+create temp table sr as select * from public.shared_dishes(:'j');
+create temp table fc as select l ->> 'kind' as kind, l ->> 'dish_name' as name
+  from public.my_friend_cards() c cross join lateral jsonb_array_elements(c.lines) l where c.friend_id = :'j';
+select tests.logout();
+select is((select count(*)::int from fc where kind not in ('cooked', 'wants')), 2, '前提');
+select is_empty(
+  $$select kind, name from fc where kind not in ('cooked', 'wants') except select kind, dish_name from sr$$,
+  '有關係的那幾行，分組和 shared_dishes 相同'
 );
 
 ---------------------------------------------------------------------------
@@ -279,16 +329,14 @@ alter table public.user_identities enable trigger set_timestamps;
 select tests.login_as(:'a');
 select is((select joined_at from public.my_friend_cards() where friend_id = :'s1'), '2025-11-20'::timestamptz, '加入煮啥的時間');
 select tests.logout();
--- 我的動作改變摘要內容，不改變排序
+-- 我的動作改變小字，不改變排序
 select pg_temp.cook(:'a', '排序二', '2026-06-01') as s2m \gset
-select is(pg_temp.card(:'s2'), 'both_cooked 排序二', '我做了：摘要變成都做過');
+select is(pg_temp.card(:'s2'), 'both_cooked 排序二', '我做了：變成都做過');
 select is(pg_temp.names(), 's1 s2 s4 s3 s5', '但卡片不會往上排');
--- 近況因為和第 1 行同一道而沒有顯示，之後我又有別的動作，也不往上排
 select pg_temp.wish(:'s2', '排序二', '2026-05-09 12:00') as s2w \gset
 select pg_temp.cook(:'s2', '排序二之二', '2026-05-01') as s2d \gset
-select is(pg_temp.names(), 's1 s2 s4 s3 s5', '前提');
 select pg_temp.wish(:'a', '排序二之二', '2026-06-02', false) as s2n \gset
-select is(pg_temp.card(:'s2'), 'they_cooked_i_want 排序二之二 / wants 排序二', '我想做別道：近況又出現');
+select is(pg_temp.card(:'s2'), 'i_cooked_they_want 排序二 / they_cooked_i_want 排序二之二', '兩行各自寫關係');
 select is(pg_temp.names(), 's1 s2 s4 s3 s5', '排序還是一樣');
 select pg_temp.cook(:'s2', '新的菜', '2026-05-11') as s2e \gset
 select is(pg_temp.names(), 's2 s1 s4 s3 s5', '他有新動作才往上排');

@@ -7541,7 +7541,6 @@ CREATE FUNCTION public.my_friend_cards() RETURNS TABLE(friend_id uuid, display_n
     AS $$
 declare
   v_user uuid := private.require_active_user();
-  v_kinds constant text[] := array['both_cooked', 'i_cooked_they_want', 'they_cooked_i_want', 'both_want'];
   v_friends uuid[];  -- 打得開的好友
   v_shown uuid[];    -- 其中要給摘要的（沒有設不看動態）
 begin
@@ -7555,119 +7554,129 @@ begin
 
   return query
   with
-  -- 卡片上的時間依序看：紀錄的發佈、標成做過了的標記、分享到動態（現在分享中才算）、收進來的時間
-  pair as materialized (
-    select d.*, greatest(
-             coalesce(tc.published_at, tw.done_at, tp.published_at, tw.created_at),
-             coalesce(mc.published_at, mw.done_at, mp.published_at, mw.created_at)
-           ) as at
-    from private.friend_dish_pairs(v_user, v_shown) d
-    left join public.cooks tc on tc.id = d.t_cook
-    left join public.cooks mc on mc.id = d.m_cook
-    left join public.wishes tw on tw.id = d.t_wish
-    left join public.wishes mw on mw.id = d.m_wish
-    left join public.posts tp on tp.id = tw.id and tw.shared_to_feed
-    left join public.posts mp on mp.id = mw.id and mw.shared_to_feed
+  -- 他那一邊的每一件事：看得到的已發佈紀錄，和分享中的想做。
+  -- v_shown 都是打得開的好友，看得到的條件直接寫（和 can_view_cook、can_view_post 對好友的判斷相同）
+  theirs as materialized (
+    select c.user_id as friend_id, c.id as key, c.id as cook_id, null::uuid as wish_id,
+           c.title, true as done, c.published_at as at
+    from public.cooks c
+    where c.user_id = any (v_shown)
+      and c.status = 'published' and c.deleted_at is null and c.purged_at is null and c.visibility = 'friends'
+    union all
+    -- 標成做過了、或寫出的紀錄還在的想做算做過；寫出的紀錄看得到時，那筆紀錄自己就在上面
+    select w.user_id, w.id, null, w.id, w.title, w.done_at is not null or ck.id is not null,
+           coalesce(w.done_at, wp.published_at, w.created_at)
+    from public.wishes w
+    left join public.posts wp on wp.id = w.id
+    left join public.cooks ck on ck.id = w.cooked_cook_id
+      and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
+    where w.user_id = any (v_shown) and w.deleted_at is null and w.shared_to_feed
+      and (ck.id is null or ck.visibility <> 'friends')
   ),
-  relation as materialized (
-    select p.*, row_number() over (
-      partition by p.friend_id
-      order by p.at desc, array_position(array[3, 2, 1, 4], p.rank), p.gkey
-    ) as rn
-    from pair p
+  first_item as materialized (
+    select distinct on (t.friend_id) t.*
+    from theirs t
+    order by t.friend_id, t.at desc, t.done desc, t.cook_id nulls last, t.key desc
   ),
-  -- 他的近況：最近發佈的紀錄，或最近分享的想做；標成做過了的想做算做過。
-  -- v_shown 都是打得開的好友，看得到的條件直接寫（同 friend_dish_pairs）
-  news as materialized (
-    select f.id as friend_id, n.*
-    from unnest(v_shown) f(id)
-    cross join lateral (
-      (select c.id as cook_id, null::uuid as wish_id, c.title, true as done, c.published_at as at,
-              array(select s.ancestor_id from public.cook_sources s where s.cook_id = c.id and s.kind = 'ancestor') as ancestors
-       from public.cooks c
-       where c.user_id = f.id and c.status = 'published' and c.deleted_at is null and c.purged_at is null
-         and c.visibility = 'friends'
-       order by c.published_at desc, c.id desc limit 1)
-      union all
-      (select null, w.id, w.title, w.done_at is not null or ck.id is not null,
-              coalesce(w.done_at, wp.published_at, w.created_at) as at,
-              case when w.ancestor_id is null then '{}'::uuid[] else array[w.ancestor_id] end
-       from public.wishes w
-       left join public.posts wp on wp.id = w.id
-       left join public.cooks ck on ck.id = w.cooked_cook_id
-         and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
-       where w.user_id = f.id and w.deleted_at is null and w.shared_to_feed
-         -- 寫出的紀錄看得到時，那筆紀錄自己就在上面
-         and (ck.id is null or ck.visibility <> 'friends')
-       order by 5 desc, w.id desc limit 1)
-      order by at desc, done desc, cook_id nulls last limit 1
-    ) n
-  ),
-  -- 和第 1 行同一道菜的每一筆：第 1 行兩邊的那兩筆，加上和它們對得到的
-  top_item as materialized (
-    select r.friend_id, i.id
-    from relation r
-    cross join lateral unnest(array[r.t_cook, r.t_wish, r.m_cook, r.m_wish]) i(id)
-    where r.rn = 1 and i.id is not null
-  ),
+  -- 他的事裡和第 1 行同一道菜的。只拿第 1 行那一筆去比，不把他全部的事兩兩比
   same_dish as materialized (
-    select ti.friend_id, ti.id from top_item ti
-    union
-    select ti.friend_id, coalesce(p.other_cook_id, p.other_wish_id)
+    select f.friend_id, coalesce(p.other_cook_id, p.other_wish_id) as key
     from private.match_pairs(
       array(
-        select mi from private.match_items mi where mi.cook_id in (select ti.id from top_item ti)
+        select mi from private.match_items mi where mi.cook_id in (select f.key from first_item f)
         union all
-        select mi from private.match_items mi where mi.wish_id in (select ti.id from top_item ti)
+        select mi from private.match_items mi where mi.wish_id in (select f.key from first_item f)
       ),
-      v_user || v_shown
+      v_shown
     ) p
-    join top_item ti on ti.id = coalesce(p.cook_id, p.wish_id)
+    join first_item f on f.key = coalesce(p.cook_id, p.wish_id)
   ),
-  news_line as (
-    select n.* from news n
-    where not exists (
-      select 1 from same_dish s where s.friend_id = n.friend_id and s.id in (n.cook_id, n.wish_id)
-    )
+  second_item as materialized (
+    select distinct on (t.friend_id) t.*
+    from theirs t
+    join first_item f on f.friend_id = t.friend_id and f.key <> t.key
+    where not exists (select 1 from same_dish s where s.friend_id = t.friend_id and s.key = t.key)
+    order by t.friend_id, t.at desc, t.done desc, t.cook_id nulls last, t.key desc
   ),
-  next_relation as (
-    select distinct on (r.friend_id) r.*
-    from relation r
-    where r.rn > 1
-      and not exists (select 1 from news_line n where n.friend_id = r.friend_id)
-      and not exists (
-        select 1 from same_dish s where s.friend_id = r.friend_id and s.id in (r.t_cook, r.t_wish)
-      )
-    order by r.friend_id, r.rn
-  ),
-  line as (
-    select r.friend_id, 1 as pos, v_kinds[r.rank] as kind, r.t_title as title, r.t_cook, r.t_wish, r.t_ancestors, r.m_cook, r.m_wish, r.m_ancestors, r.at
-    from relation r where r.rn = 1
+  item as materialized (
+    select 1 as pos, f.* from first_item f
     union all
-    select r.friend_id, 2, v_kinds[r.rank], r.t_title, r.t_cook, r.t_wish, r.t_ancestors, r.m_cook, r.m_wish, r.m_ancestors, r.at
-    from next_relation r
+    select 2, s.* from second_item s
+  ),
+  -- 這兩行各自對到我的哪些（我自己全部的：含只有自己看的紀錄、沒分享的想做）。
+  -- 一行一行比，關係才不會拿他同一道菜的另一筆來寫
+  hit as materialized (
+    select coalesce(p.cook_id, p.wish_id) as their_key, coalesce(p.other_cook_id, p.other_wish_id) as my_key
+    from private.match_pairs(
+      array(
+        select mi from private.match_items mi where mi.cook_id in (select i.key from item i)
+        union all
+        select mi from private.match_items mi where mi.wish_id in (select i.key from item i)
+      ),
+      array[v_user]
+    ) p
+  ),
+  mine as (
+    select h.their_key, c.id as key, c.id as cook_id, null::uuid as wish_id, true as done, c.published_at as at
+    from hit h
+    join public.cooks c on c.id = h.my_key
+    where c.user_id = v_user and c.status = 'published' and c.deleted_at is null and c.purged_at is null
     union all
-    select n.friend_id, 2, case when n.done then 'cooked' else 'wants' end, n.title, n.cook_id, n.wish_id, n.ancestors, null, null, null, n.at
-    from news_line n
+    select h.their_key, w.id, ck.id, w.id, w.done_at is not null or ck.id is not null,
+           coalesce(ck.published_at, w.done_at, wp.published_at, w.created_at)
+    from hit h
+    join public.wishes w on w.id = h.my_key
+    left join public.posts wp on wp.id = w.id and w.shared_to_feed
+    left join public.cooks ck on ck.id = w.cooked_cook_id
+      and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
+    where w.user_id = v_user and w.deleted_at is null
+  ),
+  -- 做過的優先（做過也想做算做過），再挑最近的
+  my_best as (
+    select distinct on (m.their_key) m.*
+    from mine m
+    order by m.their_key, m.done desc, m.at desc, m.cook_id nulls last, m.key desc
   ),
   card as (
-    select l.friend_id, jsonb_agg(jsonb_build_object(
-      'kind', l.kind,
-      'dish_name', l.title,
-      'their_cook_id', l.t_cook,
-      'their_wish_id', case when l.t_cook is null then l.t_wish end,
+    select i.friend_id, jsonb_agg(jsonb_build_object(
+      'kind', case
+        when m.key is null then case when i.done then 'cooked' else 'wants' end
+        when i.done and m.done then 'both_cooked'
+        when i.done then 'they_cooked_i_want'
+        when m.done then 'i_cooked_they_want'
+        else 'both_want'
+      end,
+      'dish_name', i.title,
+      'their_cook_id', i.cook_id,
+      'their_wish_id', i.wish_id,
       'their_thumb_path', tt.path,
       'their_thumb_url', tt.url,
-      'my_cook_id', l.m_cook,
-      'my_wish_id', case when l.m_cook is null then l.m_wish end,
+      'my_cook_id', m.cook_id,
+      'my_wish_id', case when m.cook_id is null then m.wish_id end,
       'my_thumb_path', mt.path,
       'my_thumb_url', mt.url,
-      'at', l.at
-    ) order by l.pos) as lines
-    from line l
-    cross join lateral private.card_item_thumb(l.t_cook, l.t_ancestors) tt
-    cross join lateral private.card_item_thumb(l.m_cook, l.m_ancestors) mt
-    group by l.friend_id
+      'at', i.at
+    ) order by i.pos) as lines
+    from item i
+    left join my_best m on m.their_key = i.key
+    -- 祖先只查挑出來的這幾筆
+    cross join lateral private.card_item_thumb(
+      i.cook_id,
+      case
+        when i.cook_id is not null then
+          array(select s.ancestor_id from public.cook_sources s where s.cook_id = i.cook_id and s.kind = 'ancestor')
+        else array(select w.ancestor_id from public.wishes w where w.id = i.wish_id and w.ancestor_id is not null)
+      end
+    ) tt
+    cross join lateral private.card_item_thumb(
+      m.cook_id,
+      case
+        when m.cook_id is not null then
+          array(select s.ancestor_id from public.cook_sources s where s.cook_id = m.cook_id and s.kind = 'ancestor')
+        else array(select w.ancestor_id from public.wishes w where w.id = m.wish_id and w.ancestor_id is not null)
+      end
+    ) mt
+    group by i.friend_id
   ),
   av as materialized (select private.avatar_map(v_friends) as m)
   select
@@ -7685,9 +7694,9 @@ begin
   join public.friendships fr on fr.user_low_id = least(v_user, f.id) and fr.user_high_id = greatest(v_user, f.id)
   left join public.friend_preferences pr on pr.user_id = v_user and pr.friend_id = f.id
   left join card on card.friend_id = f.id
-  left join news on news.friend_id = f.id
+  left join first_item latest on latest.friend_id = f.id
   -- 照他最新的一件事排，只看他那一邊：我做了什麼不會讓卡片往上跑
-  order by coalesce(pr.mute_feed, false), news.at desc nulls last, fr.accepted_at desc, f.id;
+  order by coalesce(pr.mute_feed, false), latest.at desc nulls last, fr.accepted_at desc, f.id;
 end;
 $$;
 

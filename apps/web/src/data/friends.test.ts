@@ -21,7 +21,7 @@ const raw = (over: Partial<RawFriendCardLine> = {}): RawFriendCardLine => ({
 });
 
 describe('toFriendCardLine', () => {
-  it('你們之間：兩邊各一筆', () => {
+  it('和我有關：兩邊各一筆', () => {
     expect(toFriendCardLine(raw())).toEqual({
       kind: 'both_cooked',
       dishName: '水餃',
@@ -31,7 +31,7 @@ describe('toFriendCardLine', () => {
     });
   });
 
-  it('他的近況：沒有我這一邊', () => {
+  it('和我無關：沒有我這一邊', () => {
     expect(toFriendCardLine(raw({ kind: 'cooked', my_wish_id: null, my_thumb_url: null })).mine).toBeNull();
   });
 });
