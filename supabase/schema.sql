@@ -1491,6 +1491,49 @@ end;
 $$;
 
 --
+-- Name: feed_candidates(uuid, timestamp with time zone, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.feed_candidates(p_user uuid, p_before_published_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid) RETURNS TABLE(id uuid, kind text, author_id uuid, published_at timestamp with time zone, dish_id text)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  with unmuted as materialized (
+    select f.friend_id
+    from private.friend_ids(p_user) f(friend_id)
+    where not exists (
+      select 1 from public.friend_preferences fp
+      where fp.user_id = p_user and fp.friend_id = f.friend_id and fp.mute_feed
+    )
+  ),
+  muted as materialized (
+    select fp.friend_id from public.friend_preferences fp where fp.user_id = p_user and fp.mute_feed
+  )
+  select p.id, p.kind, p.author_id, p.published_at, p.dish_id
+  from public.posts p
+  where p.deleted_at is null
+    and (p_before_published_at is null or (p.published_at, p.id) < (p_before_published_at, p_before_id))
+    and (
+      (p.author_id = p_user and (p.kind = 'cook' or p.visibility = 'friends'))
+      or (
+        p.visibility = 'friends'
+        and p.author_id is distinct from p_user
+        and not exists (select 1 from muted m where m.friend_id = p.author_id)
+        -- 歡迎卡片：按過「不認識」的人，他的歡迎卡片不出現在我的動態
+        and not (p.kind = 'member_joined' and exists (
+          select 1 from public.friend_suggestion_dismissals d
+          where d.user_id = p_user and d.dismissed_user_id = p.author_id
+        ))
+        and (
+          p.author_id in (select friend_id from unmuted)
+          or p.venue_user_id in (select friend_id from unmuted)
+          or p.venue_user_id = p_user
+        )
+      )
+    )
+$$;
+
+--
 -- Name: feed_recap_data(uuid, timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -6442,42 +6485,12 @@ begin
   end if;
 
   return query
-  with unmuted as materialized (
-    select f.friend_id
-    from private.friend_ids(v_user) f(friend_id)
-    where not exists (
-      select 1 from public.friend_preferences fp
-      where fp.user_id = v_user and fp.friend_id = f.friend_id and fp.mute_feed
-    )
-  ),
-  muted as materialized (
-    select fp.friend_id from public.friend_preferences fp where fp.user_id = v_user and fp.mute_feed
-  ),
-  -- 候選：自己的動態（紀錄含只有自己看的；想做只有分享出去的）、不看動態以外的朋友作為作者或場地的動態
-  cand as materialized (
-    select p.id, p.kind, p.author_id, p.published_at, p.dish_id
-    from public.posts p
-    where p.deleted_at is null
-      and (p_before_published_at is null or (p.published_at, p.id) < (p_before_published_at, p_before_id))
-      and (
-        (p.author_id = v_user and (p.kind = 'cook' or p.visibility = 'friends'))
-        or (
-          p.visibility = 'friends'
-          and p.author_id is distinct from v_user
-          and not exists (select 1 from muted m where m.friend_id = p.author_id)
-          -- 歡迎卡片：按過「不認識」的人，他的歡迎卡片不出現在我的動態
-          and not (p.kind = 'member_joined' and exists (
-            select 1 from public.friend_suggestion_dismissals d
-            where d.user_id = v_user and d.dismissed_user_id = p.author_id
-          ))
-          and (
-            p.author_id in (select friend_id from unmuted)
-            or p.venue_user_id in (select friend_id from unmuted)
-            or p.venue_user_id = v_user
-          )
-        )
-      )
-    order by p.published_at desc, p.id desc
+  -- 候選條件和紅點（feed_status）共用 private.feed_candidates。排序留在這一層：
+  -- 下面的 visible 才知道候選已經排好，湊滿一頁就停
+  with cand as materialized (
+    select c.id, c.kind, c.author_id, c.published_at, c.dish_id
+    from private.feed_candidates(v_user, p_before_published_at, p_before_id) c
+    order by c.published_at desc, c.id desc
   ),
   visible as materialized (
     select c.*
@@ -6786,6 +6799,50 @@ begin
     v_user,
     (select s.feed_recap_seen_at from public.user_settings s where s.user_id = v_user)
   );
+end;
+$$;
+
+--
+-- Name: feed_status(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.feed_status() RETURNS TABLE(latest_post_id uuid, latest_published_at timestamp with time zone, has_new boolean, seen_published_at timestamp with time zone, seen_post_id uuid)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_at timestamptz;
+  v_id uuid;
+begin
+  select s.feed_seen_at, s.feed_seen_post_id into v_at, v_id from public.user_settings s where s.user_id = v_user;
+
+  return query
+  with cand as materialized (
+    select c.id, c.author_id, c.published_at
+    from private.feed_candidates(v_user) c
+    order by c.published_at desc, c.id desc
+  ),
+  latest as (
+    select c.id, c.published_at
+    from cand c
+    where private.can_view_post(v_user, c.id)
+    order by c.published_at desc, c.id desc
+    limit 1
+  )
+  select
+    l.id,
+    l.published_at,
+    v_at is not null and exists (
+      select 1 from cand c
+      where (c.published_at, c.id) > (v_at, v_id)
+        and c.author_id is distinct from v_user
+        and private.can_view_post(v_user, c.id)
+    ),
+    v_at,
+    v_id
+  from (select 1) one
+  left join latest l on true;
 end;
 $$;
 
@@ -7276,6 +7333,45 @@ declare
 begin
   insert into public.user_settings (user_id, feed_recap_seen_at) values (v_user, now())
     on conflict (user_id) do update set feed_recap_seen_at = excluded.feed_recap_seen_at;
+end;
+$$;
+
+--
+-- Name: mark_feed_seen(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.mark_feed_seen(p_post_id uuid DEFAULT NULL::uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_at timestamptz;
+  v_id uuid;
+begin
+  insert into public.user_settings (user_id) values (v_user) on conflict (user_id) do nothing;
+  select s.feed_seen_at, s.feed_seen_post_id into v_at, v_id
+  from public.user_settings s where s.user_id = v_user for update;
+
+  if v_at is null then
+    update public.user_settings s
+    set feed_seen_at = now(), feed_seen_post_id = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+    where s.user_id = v_user;
+    return;
+  end if;
+
+  if p_post_id is null then
+    return;
+  end if;
+
+  update public.user_settings s
+  set feed_seen_at = c.published_at, feed_seen_post_id = c.id
+  from private.feed_candidates(v_user) c
+  where s.user_id = v_user
+    and c.id = p_post_id
+    and c.author_id is distinct from v_user
+    and (c.published_at, c.id) > (v_at, v_id)
+    and private.can_view_post(v_user, c.id);
 end;
 $$;
 
@@ -11169,6 +11265,8 @@ CREATE TABLE public.user_settings (
     invite_card jsonb DEFAULT '{"appearances": 0, "schemaVersion": 1}'::jsonb NOT NULL,
     feed_recap_seen_at timestamp with time zone,
     prompt_cards jsonb DEFAULT '{"schemaVersion": 1}'::jsonb NOT NULL,
+    feed_seen_at timestamp with time zone,
+    feed_seen_post_id uuid,
     CONSTRAINT user_settings_default_visibility_check CHECK ((default_visibility = ANY (ARRAY['friends'::text, 'private'::text]))),
     CONSTRAINT user_settings_feed_order_check CHECK ((feed_order = ANY (ARRAY['related'::text, 'time'::text]))),
     CONSTRAINT user_settings_invite_card_check CHECK (extensions.jsonb_matches_schema('{
@@ -13809,6 +13907,12 @@ REVOKE ALL ON FUNCTION private.drop_version_if_empty(p_version_id uuid) FROM PUB
 REVOKE ALL ON FUNCTION private.enqueue_organize_cook(p_cook_id uuid, p_delay interval) FROM PUBLIC;
 
 --
+-- Name: FUNCTION feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid) FROM PUBLIC;
+
+--
 -- Name: FUNCTION feed_recap_data(p_user uuid, p_seen timestamp with time zone); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14831,6 +14935,13 @@ REVOKE ALL ON FUNCTION public.feed_recap_peek() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.feed_recap_peek() TO authenticated;
 
 --
+-- Name: FUNCTION feed_status(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.feed_status() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.feed_status() TO authenticated;
+
+--
 -- Name: TABLE ancestors; Type: ACL; Schema: public; Owner: -
 --
 
@@ -14935,6 +15046,13 @@ GRANT ALL ON FUNCTION public.look_invite_suggestions(p_wish_id uuid, p_cook_id u
 
 REVOKE ALL ON FUNCTION public.mark_feed_recap_seen() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.mark_feed_recap_seen() TO authenticated;
+
+--
+-- Name: FUNCTION mark_feed_seen(p_post_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.mark_feed_seen(p_post_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.mark_feed_seen(p_post_id uuid) TO authenticated;
 
 --
 -- Name: FUNCTION mark_feedback_screenshots_deleted(); Type: ACL; Schema: public; Owner: -

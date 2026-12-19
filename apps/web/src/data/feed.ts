@@ -91,6 +91,8 @@ export interface FeedPage {
   last?: 'shown' | 'replace' | 'merged';
   // 重讀時有新的分享，還沒放進來
   held?: boolean;
+  // 使用者自己要重新整理：下一次重讀整份換掉
+  replace?: true;
 }
 
 interface CookPayload {
@@ -221,6 +223,33 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     next = { publishedAt: oldest.published_at, id: oldest.post_id };
   }
   return { items, next, avatars };
+}
+
+export interface FeedStatus {
+  // 動態最新的一則（含自己的）：「有新的分享」用
+  latest: { postId: string; publishedAt: string } | null;
+  // 有沒看到的朋友動態：底部列的紅點
+  hasNew: boolean;
+  // 看到哪裡；還沒記過是 null
+  seen: FeedCursor | null;
+}
+
+// 很輕的讀取：每分鐘與回到 App 時查一次
+export async function loadFeedStatus(): Promise<FeedStatus> {
+  const { data, error } = await supabase().rpc('feed_status');
+  if (error) throw error;
+  const r = data[0];
+  return {
+    latest: r?.latest_post_id ? { postId: r.latest_post_id, publishedAt: r.latest_published_at } : null,
+    hasNew: r?.has_new === true,
+    seen: r?.seen_published_at ? { publishedAt: r.seen_published_at, id: r.seen_post_id } : null,
+  };
+}
+
+// 不帶 ID：第一次畫出動態時記起點。帶 ID：那一則朋友動態看到了（只會往前）
+export async function markFeedSeen(postId?: string): Promise<void> {
+  const { error } = await supabase().rpc('mark_feed_seen', { p_post_id: postId });
+  if (error) throw error;
 }
 
 // 近況卡片（02 G）：沒看過的朋友紀錄夠多時的作者與照片

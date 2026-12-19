@@ -5,9 +5,10 @@ export const socialKey = (postId: string) => ['post-social', postId] as const;
 
 export const SOCIAL_STALE_MS = 30_000;
 
-// 一則動態的反應與留言預覽的讀取設定：單張讀取（usePostSocial）與批次放進快取共用同一個 key 與新鮮度
+// 一則動態的反應與留言預覽的讀取設定：單張讀取（usePostSocial）與批次放進快取共用同一個 key 與新鮮度。
+// 和動態一樣留著：切分頁回來時卡片的高度不變
 export function socialQueryOptions(postId: string) {
-  return { queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: SOCIAL_STALE_MS };
+  return { queryKey: socialKey(postId), queryFn: () => loadOnePostSocial(postId), staleTime: SOCIAL_STALE_MS, gcTime: Infinity };
 }
 
 // 動態卡片上的讀取設定：快取由動態每讀一頁時的 primeSocial 更新（回到 App、切回動態時動態自己會重讀並整批放進來），

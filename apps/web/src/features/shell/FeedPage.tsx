@@ -12,7 +12,7 @@ import { InviteCard } from '../feed/InviteCard.tsx';
 import { PromptCard } from '../feed/PromptCard.tsx';
 import { RecapCard } from '../feed/RecapCard.tsx';
 import { isStaleFeed } from '../feed/lastFeed.ts';
-import { useFeed, useFeedFresh, useTrackEndReached } from '../feed/useFeed.ts';
+import { useFeed, useFeedFresh, useMarkFeedSeen, useTrackEndReached } from '../feed/useFeed.ts';
 import { useFeedCards } from '../feed/useFeedCards.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
@@ -54,6 +54,7 @@ export function FeedPage() {
   useScreenReady('home', feedReady, feed.dataUpdatedAt, friends.dataUpdatedAt);
   const cards = useFeedCards(feedReady, friends.data ?? [], { fromLast: stale, upToDate: !!first && !stale && !first.held });
   const fresh = useFeedFresh(items, !!feed.data && !stale, first?.held === true || cards.recapWaiting);
+  useMarkFeedSeen(list, items, feedReady);
   // 重讀上次的動態失敗：內容留著，用下拉重新整理失敗的同一個提示
   const toast = useToast();
   const rereadFailed = first?.last === 'shown' && feed.isError;

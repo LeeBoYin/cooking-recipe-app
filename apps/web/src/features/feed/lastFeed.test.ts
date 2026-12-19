@@ -1,4 +1,4 @@
-import { QueryClient, type InfiniteData } from '@tanstack/react-query';
+import { QueryClient, QueryObserver, type InfiniteData } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import type { FeedItem, FeedPage } from '../../data/feed.ts';
 import { isStaleFeed, joinPages, mergeLastFeed, needsNextPage, replaceLastFeed } from './lastFeed.ts';
@@ -59,16 +59,22 @@ describe('needsNextPage', () => {
 });
 
 describe('replaceLastFeed', () => {
-  it('還沒重讀的標成整份換掉；重讀過的不動', () => {
+  it('下一次重讀整份換掉；還是上次畫面的標成 replace', () => {
     const qc = new QueryClient();
     const a = ['published-cooks', 'feed', 'a'];
     const b = ['published-cooks', 'feed', 'b'];
     qc.setQueryData(a, { pages: [last(1)], pageParams: [null] });
     qc.setQueryData(b, { pages: [page([1])], pageParams: [null] });
+    // 畫面上正在用的
+    for (const queryKey of [a, b]) new QueryObserver(qc, { queryKey, staleTime: Infinity, queryFn: () => qc.getQueryData(queryKey) }).subscribe(() => undefined);
+    const hidden = ['published-cooks', 'feed', 'hidden'];
+    qc.setQueryData(hidden, { pages: [page([1])], pageParams: [null] });
     replaceLastFeed(qc);
     const first = (key: string[]) => qc.getQueryData<InfiniteData<FeedPage>>(key)?.pages[0];
     expect(first(a)?.last).toBe('replace');
     expect(isStaleFeed(first(a))).toBe(true);
     expect(isStaleFeed(first(b))).toBe(false);
+    expect(first(b)?.replace).toBe(true);
+    expect(first(hidden)?.replace).toBeUndefined();
   });
 });

@@ -821,14 +821,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"prompt_cards": NonNullable<Json>,"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"feed_seen_at": string | null,"feed_seen_post_id": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"prompt_cards": NonNullable<Json>,"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1233,6 +1233,11 @@ isOneToOne: false
 "feed_recap_peek":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"feed_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "has_new": boolean,"latest_post_id": string,"latest_published_at": string,"seen_post_id": string,"seen_published_at": string
+            }[]
+                           },
 "find_ancestor":
 { Args: { "p_key": string }; Returns: {
               "created_at": string,
@@ -1301,6 +1306,9 @@ isOneToOne: false
                            },
 "mark_feed_recap_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_feed_seen":
+{ Args: { "p_post_id"?: string }; Returns: undefined
                            },
 "mark_feedback_screenshots_deleted":
 { Args: Record<PropertyKey, never>; Returns: number

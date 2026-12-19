@@ -212,3 +212,8 @@ export function installCardState(user: User): string {
   return sql(`select coalesce(prompt_cards->'install'->>'appearances', '0') || ':' || (coalesce(prompt_cards->'install' ? 'shownAt', false))::text
     from public.user_settings where user_id = ${q(user.id)};`);
 }
+
+/** user 的紅點「看到哪裡」：看過的那一則的 ID（還沒記過是空字串） */
+export function feedSeenPost(user: User): string {
+  return sql(`select coalesce(feed_seen_post_id::text, '') from public.user_settings where user_id = ${q(user.id)};`);
+}

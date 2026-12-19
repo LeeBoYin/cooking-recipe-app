@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, publishCook } from './db.ts';
+import { addWish, befriend, createUser, publishCook } from './db.ts';
 import { loginToApp, tab } from './ui.ts';
 
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
@@ -71,21 +71,41 @@ test('進內頁再返回，還原原本的位置', async ({ page }) => {
 test('回到分頁時清單還沒讀回來：等內容長出來再捲到原本的位置', async ({ page }) => {
   // 時間照走、之後可以快轉；要在打開 App 之前裝，快取的清除計時才吃得到
   await page.clock.install();
+  const an = createUser('小安');
+  for (let i = 1; i <= 30; i += 1) addWish(an, `想做${i}號`);
+  await loginToApp(page, an);
+  await tab(page, t('tab.wish')).click();
+  await expect(page.getByText('想做1號', { exact: true })).toBeVisible();
+  const y = await scrollTo(page, 900);
+  expect(y).toBeGreaterThan(500);
+  await tab(page, t('tab.me')).click();
+  await expect(page).toHaveURL(/\/me$/);
+
+  // 模擬快取已經清掉、網路又慢：想做清單的快取過了保存時間，回來時要重讀
+  await page.clock.fastForward('10:00');
+  await page.route('**/rest/v1/wishes?*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await tab(page, t('tab.wish')).click();
+  // 快取真的清掉了：清單還沒回來
+  await expect(page).toHaveURL(/\/wishes$/);
+  await expect(page.getByText('想做1號', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('想做1號', { exact: true })).toHaveCount(1);
+  await expect.poll(() => scrollY(page)).toBe(y);
+});
+
+test('在別的分頁待很久再回到動態：內容還在，馬上停在原本的位置', async ({ page }) => {
+  await page.clock.install();
   await openLongFeed(page);
   const y = await scrollTo(page, 900);
   await tab(page, t('tab.me')).click();
   await expect(page).toHaveURL(/\/me$/);
 
-  // 模擬快取已經清掉、網路又慢：動態的快取過了保存時間，回來時要重讀
   await page.clock.fastForward('10:00');
-  await page.route('**/rest/v1/rpc/feed_page*', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await route.continue();
-  });
+  // 動態的重讀一直不回來：畫面靠的是留著的那一份
+  await page.route('**/rest/v1/rpc/feed_page*', () => undefined);
   await tab(page, t('tab.feed')).click();
-  // 快取真的清掉了：先是骨架，還沒有卡片
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('article')).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(8);
   await expect.poll(() => scrollY(page)).toBe(y);
 });
