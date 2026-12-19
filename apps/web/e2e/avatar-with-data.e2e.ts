@@ -16,7 +16,7 @@ function countAvatarReads(page: Page) {
   return reads;
 }
 
-test('打開動態：大頭貼跟著卡片一起來，作者不再各讀一次', async ({ page }) => {
+test('動態與好友清單：大頭貼跟著資料一起來，不再各讀一次', async ({ page }) => {
   const mei = createUser('阿美');
   const jie = createUser('阿傑');
   const lin = createUser('小林');
@@ -44,22 +44,10 @@ test('打開動態：大頭貼跟著卡片一起來，作者不再各讀一次',
   for (const ids of reads.batches) {
     for (const author of [mei, jie, lin]) expect(ids).not.toContain(author.id);
   }
-});
 
-test('好友清單：大頭貼跟著清單一起來', async ({ page }) => {
-  const mei = createUser('阿美');
-  const jie = createUser('阿傑');
-  const an = createUser('小安');
-  befriend(mei, an);
-  befriend(jie, an);
-  giveAvatar(mei);
-  giveAvatar(jie);
-
-  const reads = countAvatarReads(page);
-  await loginToApp(page, an);
+  // 好友清單也一樣
   await page.goto('/me');
-  await expect(page.getByText(mei.name)).toBeVisible();
-  await expect(page.getByText(jie.name)).toBeVisible();
+  for (const f of [mei, jie]) await expect(page.getByText(f.name)).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('span.rounded-full img').length)).toBeGreaterThanOrEqual(2);
   expect(reads.photos).toHaveLength(0);
   for (const ids of reads.batches) {

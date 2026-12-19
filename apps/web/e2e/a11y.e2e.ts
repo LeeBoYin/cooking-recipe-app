@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, PASSWORD, publishCook } from './db.ts';
+import { befriend, createUser, PASSWORD, publishCook, setBio } from './db.ts';
 import { loginToApp, tab } from './ui.ts';
 
 async function expectNoSeriousViolations(page: Page, screen: string) {
@@ -33,6 +33,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const mei = createUser('阿美');
       const an = createUser('小安');
       befriend(mei, an);
+      setBio(mei, '週末才下廚的人');
       const cook = publishCook(mei, '紅燒肉', { body: '- 汆燙\n- 小火燉' });
       publishCook(an, '蛋炒飯');
 

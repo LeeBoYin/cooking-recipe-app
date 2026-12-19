@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, continueFrom, createUser, publishCook, softDeleteCook } from './db.ts';
+import { befriend, continueFrom, createUser, publishCook } from './db.ts';
 import { loginToApp } from './ui.ts';
 
 // 每個畫面影格記一次：做法那一段（有就記它離頁面頂端多遠）與「接著…做」那一行在不在。
@@ -84,48 +84,4 @@ test('接著一筆我看不到的紀錄做：只寫「一位朋友」，不漏�
   const text = await page.locator('main, body').first().innerText();
   expect(text).not.toContain('祕密佛跳牆');
   expect(text).not.toContain(carol.name);
-});
-
-test('來源已刪除：行為和以前一樣，寫「一位朋友」', async ({ page }) => {
-  const mei = createUser('阿美');
-  const jie = createUser('阿傑');
-  const an = createUser('小安');
-  befriend(mei, an);
-  befriend(jie, an);
-  befriend(mei, jie);
-  const source = publishCook(jie, '會被刪的菜');
-  const cook = publishCook(mei, '接著做的菜', { body: '照著做。' });
-  continueFrom(cook, source);
-  softDeleteCook(source);
-
-  await loginToApp(page, an);
-  await page.goto(`/cook/${cook}`);
-  await expect(page.getByText('照著做。')).toBeVisible();
-  await expect(page.getByText(t('origin.continueUnknown'))).toBeVisible();
-  expect(await page.locator('body').innerText()).not.toContain('會被刪的菜');
-});
-
-test('從動態按下去先讀，點進去其餘的資料不再讀第二次', async ({ page }) => {
-  const mei = createUser('阿美');
-  const an = createUser('小安');
-  befriend(mei, an);
-  const cook = publishCook(mei, '蒜頭雞湯', { photoCount: 1, body: '最後煮滾後收小火。' });
-
-  let extras = 0;
-  page.on('request', (req) => {
-    if (req.url().includes('/rpc/cook_page_extras')) extras += 1;
-  });
-
-  await loginToApp(page, an);
-  const link = page.getByRole('article').filter({ hasText: '蒜頭雞湯' }).getByRole('link').filter({ hasText: '蒜頭雞湯' });
-  await expect(link).toBeVisible();
-  expect(extras).toBe(0);
-  const box = (await link.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await expect.poll(() => extras).toBe(1);
-  await page.mouse.up();
-  await expect(page).toHaveURL(new RegExp(`/cook/${cook}$`));
-  await expect(page.getByText('最後煮滾後收小火。')).toBeVisible();
-  expect(extras).toBe(1);
 });

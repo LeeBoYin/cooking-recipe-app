@@ -61,7 +61,7 @@ test('大頭貼：點照片放大，點相機才換照片；沒有照片時朋�
   await expect(page.getByRole('button', { name: t('person.avatar.view', { name: jie.name }) })).toHaveCount(0);
 });
 
-test('大頭貼放大：往下滑關閉；滑一點、橫滑、往上、兩指都不關；關掉後頁面停在原處', async ({ page }) => {
+test('大頭貼放大：往下滑關閉，兩指不關；關掉後頁面停在原處', async ({ page }) => {
   const an = createUser('小安');
   for (let i = 0; i < 6; i++) befriend(createUser(`朋友${i}`), an);
   await loginToApp(page, an);
@@ -82,24 +82,8 @@ test('大頭貼放大：往下滑關閉；滑一點、橫滑、往上、兩指�
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: [number, number][]) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
-  // 慢慢滑（不算甩），放開前手指還按著
-  const drag = async (dx: number, dy: number) => {
-    await touch('touchStart', [[195, 120]]);
-    for (let i = 1; i <= 8; i++) {
-      await page.waitForTimeout(40);
-      await touch('touchMove', [[195 + (dx * i) / 8, 120 + (dy * i) / 8]]);
-    }
-    await page.waitForTimeout(100);
-    await touch('touchEnd', []);
-    await page.waitForTimeout(300);
-  };
 
   await open();
-  for (const [dx, dy] of [[0, 60], [150, 20], [0, -110]] as const) {
-    await drag(dx, dy);
-    await expect(viewer).toBeVisible();
-    await expect(viewer.locator('img').locator('..')).not.toHaveAttribute('style', /translate/);
-  }
   // 拖到一半放上第二指：照片歸位，之後往下滑也不關
   await touch('touchStart', [[150, 250]]);
   await touch('touchMove', [[150, 300]]);
@@ -110,7 +94,10 @@ test('大頭貼放大：往下滑關閉；滑一點、橫滑、往上、兩指�
   await page.waitForTimeout(400);
   await expect(viewer).toBeVisible();
 
-  await drag(0, 200);
+  // 慢慢往下滑 200px（滑多少、往哪個方向才關，由 swipeDismiss.test.ts 測）
+  await touch('touchStart', [[195, 120]]);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [[195, 120 + 25 * i]]);
+  await touch('touchEnd', []);
   await expect(viewer).toHaveCount(0);
   expect(await scrollY()).toBe(before);
 });

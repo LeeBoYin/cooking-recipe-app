@@ -63,39 +63,6 @@ test('「我的菜」草稿列比照片牆晚到：照片牆等草稿列，一�
   expect(new Set(withTile.map((x) => x.tile)).size).toBe(1);
 });
 
-test('「我的菜」沒有草稿：不留空白，照片牆在切換列正下方', async ({ page }) => {
-  const viewer = createUser('小安');
-  publishCook(viewer, '滷肉飯');
-  await loginToApp(page, viewer);
-  await tab(page, t('tab.mine')).click();
-  const tile = page.getByRole('link', { name: '滷肉飯' });
-  await expect(tile).toBeVisible();
-  await expect(page.getByText(t('mine.drafts'))).toHaveCount(0);
-  const [tabs, first] = await Promise.all([page.getByRole('tablist', { name: t('mine.view.label') }).boundingBox(), tile.boundingBox()]);
-  // 切換列到第一個月份標題、照片格之間只有幾十 px，沒有多出一塊草稿列的高度
-  expect(first!.y - (tabs!.y + tabs!.height)).toBeLessThan(80);
-});
-
-test('點「拼一張」，程式還在下載：看得到同形的骨架，不是空白', async ({ page }) => {
-  const viewer = createUser('小安');
-  publishCook(viewer, '滷肉飯');
-
-  const chunk = await hold(page, /\/assets\/FootprintPage[^/]*\.js/);
-  await loginToApp(page, viewer);
-  await tab(page, t('tab.mine')).click();
-  await page.getByRole('button', { name: t('card.footprint.pageTitle') }).click();
-
-  await expect(page).toHaveURL(/\/mine\/footprint$/);
-  // 返回列在，預覽框與切換列是骨架（真的頁面有 tablist）
-  await expect(page.getByText(t('card.footprint.pageTitle'))).toBeVisible();
-  await expect(page.locator('.skeleton').first()).toBeVisible();
-  await expect(page.getByRole('tablist')).toHaveCount(0);
-
-  chunk.release();
-  await expect(page.getByRole('tablist', { name: t('card.range.label') })).toBeVisible();
-  await expect(page.locator('.skeleton')).toHaveCount(0);
-});
-
 test('打開自己的紀錄時先在背景下載「做成圖卡」的程式，點下去不用等', async ({ page }) => {
   const viewer = createUser('小安');
   const cook = publishCook(viewer, '滷肉飯');

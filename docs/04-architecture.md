@@ -217,7 +217,7 @@ cooking-recipe-app/
 
 - **套件管理**：pnpm workspace。
 - **部署**：前端由 Netlify 從 git 自動部署；資料庫 migration 與 Edge Functions 由 GitHub Actions 用 Supabase CLI 部署：合併到 `main` 後先部署測試環境，成功才部署正式環境。
-- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化），CI 每個 PR 都跑；效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
+- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化），CI 每個 PR 都跑。端對端測試只放要真的開瀏覽器才看得出來的：主要流程、可見範圍、捲動與返回、版面會不會跳、請求次數；單純的判斷、排序與各種組合放單元測試或 pgTAP，不在端對端再測一次。效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
 - **字典的版本一致**：字典套件同時打包進前端與 Edge Functions，每次部署一起更新；部署時也匯入資料庫，讓資料庫函式比對菜名、背景整理挑候選。字典檔帶版本號。
 - **命名**：資料庫與資料存取層一律 snake_case，型別由 Supabase 自動產生。實作細節見 [16 後端實作規格](16-backend-implementation.md)。
 - **為什麼 `core` 獨立**：網址正規化、菜名比對前端（先判斷、先建議）和後端（`link`、`background-jobs`）都要用，獨立成純函式套件可共用、易測試。

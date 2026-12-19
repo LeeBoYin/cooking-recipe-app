@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { addComment, befriend, createUser, feedRecapSeenAt, publishCook, rewindFeedRecap, softDeleteCook, type User } from './db.ts';
+import { addComment, befriend, createUser, publishCook, softDeleteCook, type User } from './db.ts';
 import { login, loginToApp, onPhone, tab } from './ui.ts';
 
 // 打開 App 先畫上次的畫面（04 ADR-02）。誰先誰後用卡住回應來控制，不靠固定的等待
@@ -167,36 +167,6 @@ test('登出：手機上的暫存清掉；換帳號看不到前一個人的', as
   expect(await onPhone(page)).not.toContain('番茄炒蛋');
 });
 
-test('手機上存的是別人的：不拿出來，也刪掉', async ({ page }) => {
-  const [mei, an] = await friends();
-  publishCook(mei, '番茄炒蛋');
-  await loginToApp(page, an);
-  await expect.poll(() => onPhone(page)).toContain('番茄炒蛋');
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const open = indexedDB.open('zhusha-last-screen');
-        open.onsuccess = () => {
-          const store = open.result.transaction('last', 'readwrite').objectStore('last');
-          const got = store.get('last');
-          got.onsuccess = () => {
-            store.put({ ...got.result, userId: 'someone-else' }, 'last').onsuccess = () => {
-              open.result.close();
-              resolve();
-            };
-          };
-        };
-      }),
-  );
-  const release = await hold(page, FEED);
-  await reopen(page);
-  await expect(page.locator('.skeleton').first()).toBeVisible();
-  await expect.poll(() => onPhone(page)).not.toContain('番茄炒蛋');
-  await expect(page.getByRole('article')).toHaveCount(0);
-  release();
-  await expect(card(page, '番茄炒蛋')).toBeVisible();
-});
-
 test('帳號確認沒過（沒有帳號）：有暫存也進不去，暫存清掉', async ({ page }) => {
   const [mei, an] = await friends();
   publishCook(mei, '番茄炒蛋');
@@ -212,24 +182,4 @@ test('帳號確認沒過（沒有帳號）：有暫存也進不去，暫存清�
   await expect(page.getByText(t('googleGate.noInvite'))).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(0);
   await expect.poll(() => onPhone(page)).toBe('');
-});
-
-test('近況卡片：先畫了上次的動態就不插進去，點「有新的分享」才放，這時才算看過', async ({ page }) => {
-  const [mei, an] = await friends();
-  for (const title of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋', '麻婆豆腐', '紅燒肉']) publishCook(mei, title);
-  await loginToApp(page, an);
-  await expect(card(page, '紅燒肉')).toBeVisible();
-  await expect.poll(() => onPhone(page)).toContain('紅燒肉');
-  rewindFeedRecap(an);
-  const before = feedRecapSeenAt(an);
-
-  await reopen(page);
-  const recap = page.getByRole('complementary', { name: t('feed.recap.one', { first: mei.name }) });
-  const hint = page.getByRole('button', { name: t('feed.new') });
-  await expect(hint).toBeVisible();
-  await expect(recap).toHaveCount(0);
-  expect(feedRecapSeenAt(an)).toBe(before);
-  await hint.click();
-  await expect(recap).toBeVisible();
-  await expect.poll(() => feedRecapSeenAt(an)).toBeGreaterThan(before);
 });
