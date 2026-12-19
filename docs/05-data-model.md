@@ -490,6 +490,8 @@ interface UserSettings extends UserEntity {
   };
   notificationsSeenAt?: Instant;      // 最後看通知頁的時間（階段二）；鈴鐺的圓點 = 有還沒讀、而且比這個時間新的通知。只能經 mark_notifications_seen 設成 now()，不開放直接改
   feedRecapSeenAt?: Instant;          // 動態的近況卡片「看到哪裡」（02 G〈近況卡片〉）；只算比這個時間新的朋友紀錄，空的代表還沒記過。只能經 mark_feed_recap_seen 改
+  feedSeenAt?: Instant;               // 新動態紅點「看到哪裡」（02 G〈新動態紅點〉）：看過的最新朋友動態的發佈時間；空的代表還沒記過。只能經 mark_feed_seen 往新的改
+  feedSeenPostId?: string;            // 同一個位置的貼文 ID：和 feedSeenAt 一起比，順序和 feed_page 的游標相同
 }
 ```
 

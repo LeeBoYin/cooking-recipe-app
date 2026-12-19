@@ -1,6 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { t } from '../../i18n/index.ts';
+import { useFeedStatus } from '../feed/useFeed.ts';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { useBottomUi } from './bottomUi.ts';
@@ -15,11 +16,14 @@ function SideTab({
   icon,
   label,
   end,
+  dot,
 }: {
   to: string;
   icon: IconName;
   label: string;
   end?: boolean;
+  // 圖示右上角的圓點（樣式和通知鈴鐺一樣）；label 要跟著講得出來
+  dot?: boolean;
 }) {
   const { pathname } = useLocation();
   // 已經在這個分頁的首頁：不導頁，捲回最上面；動態已經在最上面時重新整理
@@ -32,8 +36,14 @@ function SideTab({
   return (
     <NavLink data-press="icon" to={to} replace end={end} aria-label={label} className={SIDE_TAB} onClick={onClick}>
       {({ isActive }) => (
-        <span className={`flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-line text-ink' : 'text-ink-muted'}`}>
+        <span className={`relative flex size-10 items-center justify-center rounded-full ${isActive ? 'bg-line text-ink' : 'text-ink-muted'}`}>
           <Icon name={icon} solid={isActive} />
+          {dot && (
+            <span
+              data-testid="feed-dot"
+              className={`absolute top-1.5 right-1.5 box-content size-[9px] rounded-full border-2 border-solid bg-brand ${isActive ? 'border-line' : 'border-surface'}`}
+            />
+          )}
         </span>
       )}
     </NavLink>
@@ -47,6 +57,7 @@ export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const hidden = useNavHidden();
+  const hasNew = useFeedStatus(true).data?.hasNew === true;
   useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
@@ -59,7 +70,7 @@ export function AppShell() {
         inert={hidden}
         className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] will-change-[translate] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
-        <SideTab to="/" icon="home" label={t('tab.feed')} end />
+        <SideTab to="/" icon="home" label={t(hasNew ? 'tab.feedNew' : 'tab.feed')} dot={hasNew} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />
         <button
           type="button"

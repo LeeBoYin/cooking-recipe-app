@@ -1,4 +1,4 @@
-// 打開 App 先畫上次的動態（04 ADR-02）：重讀的結果怎麼放進畫面上那一份。純函式，方便測試。
+// 重讀動態的結果怎麼放進已經載入的那一份（打開 App 先畫的上次動態、切分頁再回來；04 ADR-02）。純函式，方便測試。
 // 已有的卡片就地更新、看不到的拿掉；新的不插進來，記在 held，由「有新的分享」提示，點了才載入。
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { FeedItem, FeedPage } from '../../data/feed.ts';
@@ -32,9 +32,9 @@ export function mergeLastFeed(last: FeedPage, fresh: FeedPage): FeedPage {
   return { ...fresh, items: [...kept, ...tail], last: 'merged', ...(added.length > tail.length && { held: true }) };
 }
 
-/** 下拉重新整理：使用者自己要新的，這一次重讀直接換成新的 */
+/** 下拉重新整理：使用者自己要新的，這一次重讀直接換成新的。只算畫面上這一份：在別的分頁下拉不影響動態 */
 export function replaceLastFeed(queryClient: QueryClient): void {
-  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['published-cooks', 'feed'] }, (data) =>
-    data?.pages[0]?.last === 'shown' ? { ...data, pages: data.pages.map((p) => ({ ...p, last: 'replace' as const })) } : undefined,
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['published-cooks', 'feed'], type: 'active' }, (data) =>
+    data && { ...data, pages: data.pages.map((p) => (p.last === 'shown' ? { ...p, last: 'replace' as const } : { ...p, replace: true as const })) },
   );
 }

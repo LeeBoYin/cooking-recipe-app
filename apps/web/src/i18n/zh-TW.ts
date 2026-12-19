@@ -360,6 +360,7 @@ export const zhTW = {
   "onboarding.done.me": "我和朋友",
   "onboarding.done.me.body": "個人檔案、朋友",
   "tab.feed": "動態",
+  "tab.feedNew": "動態，有新的分享",
   "tab.mine": "我的菜",
   "tab.wish": "想做",
   "feed.settings": "設定",

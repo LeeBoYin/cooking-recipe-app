@@ -1,17 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
-import { loadFeedPage, type FeedCursor, type FeedItem, type FeedPage } from '../../data/feed.ts';
+import { loadFeedPage, loadFeedStatus, markFeedSeen, type FeedCursor, type FeedItem, type FeedPage, type FeedStatus } from '../../data/feed.ts';
 import { primeAvatars } from '../../data/hooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
 import { primeSocial } from '../social/socialQueries.ts';
+import { seenPoint, unseenNewest } from './feedSeen.ts';
 import { joinPages, mergeLastFeed, needsNextPage } from './lastFeed.ts';
 import { RECAP_KEY } from './RecapCard.tsx';
 
 // 'published-cooks' 開頭：發佈、刪除紀錄時既有的 invalidate 會一起讓動態重讀
 export const feedKey = (userId: string | undefined) => ['published-cooks', 'feed', userId] as const;
-const LATEST_POLL_MS = 60_000;
+const feedStatusKey = (userId: string | undefined) => ['published-cooks', 'feed-latest', userId] as const;
+const STATUS_POLL_MS = 60_000;
+// 卡片要連續兩次檢查都在畫面上才算看到：滑過去、轉場中一閃而過的不算
+const SEEN_CHECK_MS = 300;
+const RETRY_CHECKS = 20;
 // 開 App 先讀進快取的動態，這段時間內掛上畫面不再重讀一次（下拉重新整理與「有新的分享」照舊）
 export const BOOT_STALE_MS = 30_000;
 
@@ -32,8 +37,8 @@ export function removeFromFeed(queryClient: QueryClient, postId: string): void {
   );
   // 「有新的分享」看的最新一則也拿掉並重讀，不然拿掉的那則會被當成新的
   const latestKey = ['published-cooks', 'feed-latest'];
-  queryClient.setQueriesData<FeedPage>({ queryKey: latestKey }, (data) =>
-    data && { ...data, items: data.items.filter((i) => i.postId !== postId) },
+  queryClient.setQueriesData<FeedStatus>({ queryKey: latestKey }, (data) =>
+    data && (data.latest?.postId === postId ? { ...data, latest: null } : data),
   );
   void queryClient.invalidateQueries({ queryKey: latestKey });
 }
@@ -61,11 +66,12 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   return page;
 }
 
-// 讀第一頁。畫面上是上次的動態時，放進那一份裡（lastFeed.ts），正在看的位置不會跳
+// 讀第一頁。已經有載入過的動態（上次的畫面、或切到別的分頁再回來）時放進那一份裡（lastFeed.ts）：
+// 新的不插進去，用「有新的分享」提示，正在看的位置不會跳。下拉重新整理才整份換掉
 async function loadFirstPage(queryClient: QueryClient, userId: string | undefined): Promise<FeedPage> {
   const shown = () => {
     const page = queryClient.getQueryData<InfiniteData<FeedPage>>(feedKey(userId))?.pages[0];
-    return page?.last === 'shown' ? page : undefined;
+    return page && !page.replace && page.last !== 'replace' ? page : undefined;
   };
   const page = await loadFeedPageWithSocial(queryClient, null);
   const before = shown();
@@ -82,6 +88,8 @@ export function feedQueryOptions(userId: string | undefined, queryClient: QueryC
   return infiniteQueryOptions({
     queryKey: feedKey(userId),
     staleTime: BOOT_STALE_MS,
+    // 在別的分頁待多久都留著：回到動態停在原本的位置
+    gcTime: Infinity,
     initialPageParam: null as FeedPage['next'],
     queryFn: ({ pageParam }) => (pageParam ? loadFeedPageWithSocial(queryClient, pageParam) : loadFirstPage(queryClient, userId)),
     getNextPageParam: (last) => last.next,
@@ -95,18 +103,78 @@ export function useFeed() {
   return useInfiniteQuery({ ...feedQueryOptions(userId, queryClient), enabled: !!userId });
 }
 
-// 「有新的分享」：每分鐘（和回到 App 時）看一眼最新的一則；比目前載入的都新才提示，點了才載入（不在捲動時跳動）
-// held：重讀上次的動態時就知道有新的，還沒放進來
+// 動態的狀態：最新的一則、有沒有沒看到的朋友動態、看到哪裡。底部列的紅點與「有新的分享」共用這一份，
+// 底部列在的時候每分鐘與回到 App 時查一次（內頁沒有底部列，不查）。
+// poll 只有底部列給：每個用到的地方各自計時的話，一分鐘會查好幾次
+export function useFeedStatus(poll = false) {
+  const userId = useSession()?.user.id;
+  return useQuery({
+    queryKey: feedStatusKey(userId),
+    enabled: !!userId,
+    staleTime: 0,
+    queryFn: loadFeedStatus,
+    refetchInterval: poll ? STATUS_POLL_MS : false,
+  });
+}
+
+// 卡片現在看得到：App 在前景、不在轉場中、露出得夠多、而且沒有被面板之類的蓋住
+function onScreen(card: Element | null | undefined): boolean {
+  if (!card || document.visibilityState !== 'visible' || document.documentElement.dataset.vt) return false;
+  const nav = document.querySelector('nav[aria-label="main"]')?.getBoundingClientRect().top ?? window.innerHeight;
+  const box = card.getBoundingClientRect();
+  const y = seenPoint(box, { top: 0, bottom: Math.min(window.innerHeight, nav) });
+  return y !== null && card.contains(document.elementFromPoint(box.left + box.width / 2, y));
+}
+
+// 記看到哪裡：第一次畫出動態時記起點；之後最新那一則朋友動態的卡片真的出現在畫面上才往前記
+export function useMarkFeedSeen(list: RefObject<HTMLElement | null>, items: FeedItem[], ready: boolean) {
+  const userId = useSession()?.user.id;
+  const queryClient = useQueryClient();
+  const seen = useFeedStatus().data?.seen;
+  const needsStart = ready && seen === null;
+  const target = ready && seen ? unseenNewest(items, userId, seen)?.postId : undefined;
+  // 記過的不再記一次（那一則剛好被刪掉時，位置不會前進）
+  const marked = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!needsStart) return;
+    void markFeedSeen()
+      .then(() => queryClient.invalidateQueries({ queryKey: feedStatusKey(userId) }))
+      .catch(() => undefined);
+  }, [needsStart, userId, queryClient]);
+
+  useEffect(() => {
+    if (!target) return;
+    let hits = 0;
+    let sending = false;
+    const timer = setInterval(() => {
+      if (sending || marked.current.has(target)) return;
+      hits = onScreen(list.current?.querySelector(`[data-keep="${target}"]`)) ? hits + 1 : Math.min(hits + 1, 0);
+      if (hits < 2) return;
+      sending = true;
+      void markFeedSeen(target)
+        .then(() => {
+          marked.current.add(target);
+          return queryClient.invalidateQueries({ queryKey: feedStatusKey(userId) });
+        })
+        // 沒記成功（多半是沒網路）：隔一陣子還看得到再記
+        .then(
+          () => (hits = 0),
+          () => (hits = -RETRY_CHECKS),
+        )
+        .finally(() => (sending = false));
+    }, SEEN_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [target, userId, queryClient, list]);
+}
+
+// 「有新的分享」：最新的一則比目前載入的都新才提示，點了才載入（不在捲動時跳動）
+// held：重讀動態時就知道有新的，還沒放進來
 export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) {
   const userId = useSession()?.user.id;
   const queryClient = useQueryClient();
-  const latest = useQuery({
-    queryKey: ['published-cooks', 'feed-latest', userId],
-    enabled: !!userId && loaded,
-    queryFn: () => loadFeedPage(null, 1),
-    refetchInterval: LATEST_POLL_MS,
-  });
-  const top = latest.data?.items[0];
+  const status = useFeedStatus();
+  const top = loaded ? status.data?.latest : undefined;
   const newest = items.reduce<string | null>((m, i) => (m === null || i.publishedAt > m ? i.publishedAt : m), null);
   const hasNew = held || (!!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest));
   return {
@@ -116,7 +184,7 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) 
       track('feed.new_loaded');
       void queryClient.resetQueries({ queryKey: feedKey(userId) });
       if (!keepRecap) void queryClient.invalidateQueries({ queryKey: RECAP_KEY });
-      void queryClient.invalidateQueries({ queryKey: ['published-cooks', 'feed-latest', userId] });
+      void queryClient.invalidateQueries({ queryKey: feedStatusKey(userId) });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
   };
