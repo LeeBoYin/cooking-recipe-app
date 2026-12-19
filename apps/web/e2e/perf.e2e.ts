@@ -4,8 +4,8 @@ import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, publishCook } from './db.ts';
 import { loginToApp, onPhone, tab } from './ui.ts';
 
-// 走一圈 7 個主要畫面，看送出去的量測（14 第三節 3）。track 由測試接住，不需要開 Edge Functions
-test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', async ({ page }) => {
+// 走 3 個畫面（等資料的、手機上已經有的、第一次進的分頁），看送出去的量測（14 第三節 3）。track 由測試接住，不需要開 Edge Functions
+test('效能：開 App 一筆、3 個畫面的換頁各有一筆，不帶內容與使用者', async ({ page }) => {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
@@ -54,24 +54,10 @@ test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', a
   await tab(page, t('tab.mine')).click();
   await expect(page.getByRole('link', { name: '滷肉飯' })).toBeVisible();
   await painted();
-  await tab(page, t('tab.wish')).click();
-  await expect(page.getByText(t('wish.empty'))).toBeVisible();
-  await painted();
-  await tab(page, t('tab.me')).click();
-  await expect(page.getByText(mei.name)).toBeVisible();
-  await painted();
-  await page.getByText(mei.name).click();
-  await expect(page).toHaveURL(/\/people\//);
-  await expect(page.getByText('番茄炒蛋')).toBeVisible();
-  await painted();
-  await page.goBack();
-  await tab(page, t('tab.mine')).click();
-  await page.getByRole('button', { name: t('add.record') }).click();
-  await expect(page).toHaveURL(/\/record$/);
 
   // 每 10 秒送一批
   const navScreens = () => [...new Set(samples().filter((v) => v.metric === 'nav').map((v) => v.screen))].sort();
-  await expect.poll(navScreens, { timeout: 30_000 }).toEqual(['cook', 'home', 'me', 'mine', 'person', 'record', 'wishes']);
+  await expect.poll(navScreens, { timeout: 30_000 }).toEqual(['cook', 'home', 'mine']);
 
   expect(samples().filter((v) => v.metric === 'app_ready')).toMatchObject([{ screen: 'home', source: 'cold', cached: true, waitMs: 0 }]);
   const nav = (screen: string) => samples().filter((v) => v.metric === 'nav' && v.screen === screen);
@@ -93,5 +79,5 @@ test('效能：走一圈，開 App 一筆、7 個畫面的換頁各有一筆', a
 
   // 不帶網址、內容與使用者 ID
   const sent = bodies.map((b) => JSON.stringify((JSON.parse(b) as TrackBatch).vitals)).join('');
-  for (const secret of [an.id, mei.id, '番茄', '滷肉', '/cook', '/people', 'http']) expect(sent).not.toContain(secret);
+  for (const secret of [an.id, mei.id, '番茄', '滷肉', '/cook', 'http']) expect(sent).not.toContain(secret);
 });

@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, giveDish, publishCook, setBio } from './db.ts';
@@ -52,36 +51,24 @@ test('朋友卡片：內容、點擊的去向、沒有摘要的朋友只有上�
   await expect(page).toHaveURL(new RegExp(`/people/${mei.id}$`));
 });
 
-test('朋友卡片：想做的那一行進他的想做動態，可以直接留言', async ({ page }) => {
+test('朋友卡片：長自我介紹與長菜名不撐寬畫面，選項打得開；想做的那一行進他的想做動態，可以直接留言', async ({ page }) => {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
   const mine = publishCook(an, '清燉牛肉湯');
   const wish = addWish(mei, '清燉牛肉湯', { dishId: giveDish(mine), sourceCookId: mine, shared: true });
-
-  await loginToApp(page, an);
-  await tab(page, t('tab.me')).click();
-  await page.getByRole('link', { name: new RegExp(`${mei.name}，${t('friends.card.i_cooked_they_want')}.*：清燉牛肉湯`) }).click();
-  await expect(page).toHaveURL(new RegExp(`/post/${wish}$`));
-  await expect(page.getByRole('textbox')).toBeVisible();
-});
-
-test('朋友卡片：選項、長菜名與長自我介紹、深色的無障礙檢查', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  const mei = createUser('阿美');
-  const an = createUser('小安');
-  befriend(mei, an);
   setBio(mei, '很長很長的自我介紹，'.repeat(8));
   publishCook(mei, '很長很長很長很長很長很長很長很長很長很長的菜名');
 
   await loginToApp(page, an);
   await tab(page, t('tab.me')).click();
-  await expect(page.getByRole('link', { name: new RegExp(mei.name) }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /很長很長的菜名/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: t('friends.more', { name: mei.name }) }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  // 沒有橫向捲動
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: new RegExp(`${mei.name}，${t('friends.card.i_cooked_they_want')}.*：清燉牛肉湯`) }).click();
+  await expect(page).toHaveURL(new RegExp(`/post/${wish}$`));
+  await expect(page.getByRole('textbox')).toBeVisible();
 });

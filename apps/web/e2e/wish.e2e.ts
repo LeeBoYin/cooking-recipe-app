@@ -29,6 +29,13 @@ test('新增想做，做出來之後標成做過了', async ({ page }) => {
   await page.getByRole('button', { name: t('record.write.publish') }).click();
   // 想做第一次做出來：專屬慶祝畫面停住，按了才回動態
   await expect(page.getByText(t('record.moment.wishDone', { when: t('record.moment.thisMonth') }))).toBeVisible();
+  // 翻面結束後卡片可以再點：翻回想做的縮圖，再點翻回這次的照片
+  const flip = page.getByRole('button', { name: t('record.moment.flip') });
+  await expect(page.locator('.moment-flipped')).toHaveCount(1);
+  await flip.click();
+  await expect(page.locator('.moment-flipped')).toHaveCount(0);
+  await flip.click();
+  await expect(page.locator('.moment-flipped')).toHaveCount(1);
   await page.getByRole('button', { name: t('record.moment.done') }).click();
 
   await tab(page, t('tab.wish')).click();

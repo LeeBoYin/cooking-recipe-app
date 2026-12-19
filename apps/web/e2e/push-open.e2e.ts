@@ -71,7 +71,7 @@ test('已經在那一頁：不多一筆瀏覽紀錄，打到一半的留言還�
   await expect.poll(() => isNotificationRead(id)).toBe(true);
 });
 
-test('有還沒儲存的內容：先問；留下就不換頁、通知未讀，離開才換頁', async ({ page }) => {
+test('有還沒儲存的內容：先問；留下就不換頁、通知未讀，離開才換頁（編輯的就是那一頁也一樣）', async ({ page }) => {
   const { me, mei, cook, other } = setup();
   const id = commentAndNotify(mei, me, other, '想吃');
   await loginToApp(page, me);
@@ -101,22 +101,19 @@ test('有還沒儲存的內容：先問；留下就不換頁、通知未讀，�
   // 離開後不再算還沒儲存：下一則直接換頁
   await clickPush(page, '/me#friends', id);
   await expect(page).toHaveURL(/\/me#friends$/);
-});
 
-test('正在編輯同一頁：離開後看到留言，不停在編輯畫面', async ({ page }) => {
-  const { me, mei, cook } = setup();
-  const id = commentAndNotify(mei, me, cook, '看起來好香');
-  await loginToApp(page, me);
+  // 正在編輯的就是要去的那一頁：離開後看到留言，不停在編輯畫面
+  const same = commentAndNotify(mei, me, cook, '看起來好香');
   await page.goto(`/cook/${cook}`);
   await page.getByRole('button', { name: t('cook.more') }).click();
   await page.getByRole('button', { name: t('cook.edit'), exact: true }).click();
-  await page.getByLabel(t('record.write.body')).fill('改到一半');
-  await clickPush(page, `/cook/${cook}#comments`, id);
-  await page.getByRole('alertdialog', { name: t('push.leave.title') }).getByRole('button', { name: t('push.leave.confirm') }).click();
+  await body.fill('改到一半');
+  await clickPush(page, `/cook/${cook}#comments`, same);
+  await ask.getByRole('button', { name: t('push.leave.confirm') }).click();
   await expect(page.getByText('看起來好香', { exact: true })).toBeInViewport();
 });
 
-test('App 沒開：打開後通知已讀、網址上的通知 ID 清掉，返回仍然回到動態', async ({ page }) => {
+test('App 沒開（點推播或分享連結）：通知已讀、網址上的通知 ID 清掉，上一頁與返回鍵都回到動態', async ({ page }) => {
   const { me, mei, cook } = setup();
   const id = commentAndNotify(mei, me, cook, '看起來好香');
   await loginToApp(page, me);
@@ -128,4 +125,13 @@ test('App 沒開：打開後通知已讀、網址上的通知 ID 清掉，返回
   await cold.goBack();
   await expect(tab(cold, t('tab.feed'))).toBeVisible();
   await expect(cold).toHaveURL(/\/$/);
+  await cold.close();
+
+  // 分享連結，按左上角的返回鍵（上面的 goBack 等同系統的上一頁、iPhone 從左邊滑回去）
+  const shared = await page.context().newPage();
+  await shared.goto(`/cook/${cook}`);
+  await expect(dish(shared, '三杯雞')).toBeVisible();
+  await shared.getByRole('button', { name: t('common.back') }).click();
+  await expect(tab(shared, t('tab.feed'))).toBeVisible();
+  await expect(shared).toHaveURL(/\/$/);
 });

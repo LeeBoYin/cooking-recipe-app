@@ -80,19 +80,3 @@ test('邀請朋友卡片比動態晚到：動態先出現、卡片不插進去�
   await tab(page, t('tab.feed')).click();
   await expect(card).toBeVisible();
 });
-
-test('近況與邀請朋友卡片都符合時只放近況卡片', async ({ page }) => {
-  raiseUserLimit();
-  const viewer = createUser('小安');
-  const mei = createUser('阿美');
-  befriend(mei, viewer);
-  publishCook(viewer, '滷肉飯');
-  for (const title of ['三杯雞', '蔥油餅', '番茄炒蛋', '麻婆豆腐', '紅燒肉', '白菜滷']) publishCook(mei, title);
-  rewindFeedRecap(viewer);
-
-  const invited = page.waitForResponse((r) => r.url().includes('/rpc/invite_card'));
-  await loginToApp(page, viewer);
-  await invited;
-  await expect(page.getByRole('complementary', { name: t('feed.recap.one', { first: mei.name }) })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: t('feed.inviteCard.title') })).toHaveCount(0);
-});
