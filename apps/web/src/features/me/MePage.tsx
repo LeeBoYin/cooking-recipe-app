@@ -14,8 +14,8 @@ import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { BAR_FADE } from '../shell/barFade.ts';
 import { StickyBar, useCompactAfterHide } from '../shell/StickyBar.tsx';
-import { Avatar } from './Avatar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
+import { OwnAvatar } from './OwnAvatar.tsx';
 
 // 「我和朋友」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
 export function MePage() {
@@ -60,20 +60,14 @@ export function MePage() {
         <div
           className={`me-bar-motion pointer-events-auto relative isolate flex items-center gap-3.5 ${BAR_FADE} px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-1 ${compact ? 'h-[calc(16px+env(safe-area-inset-top)+44px+4px)]' : 'h-[calc(16px+env(safe-area-inset-top)+72px+4px)]'}`}
         >
-          <button
-            type="button"
-            aria-label={t('me.avatar.change')}
-            disabled={setAvatar.isPending}
-            onClick={() => input.current?.click()}
-            className={`me-bar-motion relative shrink-0 rounded-full border-0 bg-transparent p-0 disabled:opacity-60 ${compact ? 'size-11' : 'size-[72px]'}`}
-          >
-            <Avatar photo={avatar.data} name={name} size="fill" />
-            <span
-              className={`me-bar-motion absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-bg bg-brand text-on-brand ${compact ? 'scale-0 opacity-0' : ''}`}
-            >
-              <Icon name="camera" size={16} />
-            </span>
-          </button>
+          <OwnAvatar
+            photo={avatar.data}
+            name={name}
+            busy={setAvatar.isPending}
+            compact={compact}
+            onChange={() => input.current?.click()}
+            className={`me-bar-motion ${compact ? 'size-11' : 'size-[72px]'}`}
+          />
           <input
             ref={input}
             type="file"

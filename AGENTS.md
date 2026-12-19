@@ -1,0 +1,121 @@
+# 煮啥（今仔日煮啥？）
+
+朋友之間一起把菜越做越好的地方：記下自己做的每一次，接著朋友的版本做出自己的版本；AI 只在背後整理。只做台灣人。可安裝到手機的 PWA，資料只存在雲端。
+
+目前狀態：**階段一做完了**（含 1-13 的評估集）；**階段二的程式做完了（2-01～2-17）**（社群資料表與可見範圍、邀請朋友、只用 Google 登入、好友與封鎖、動態、歡迎新朋友與可能認識的人、接著做與分享想做、留言與反應、通知中心、分享到 App 外面與新手引導 ④、後台的字典審查與總覽與產品數據，以及試用前的介面調整），**3-06b（推播）的程式也做完了（VAPID 金鑰要自己設定，見 16 的金鑰與設定）；朋友試用中：試用回饋的 2-18～2-28 都做完了，同時在測試站與真機補驗新朋友的流程與推播（08 第三節〈待補驗〉）；2-29～2-33（小修、打開卡住、想做卡片改版、我也想做與誰也想做、誰做過）做完了，2-34、2-35（留言的愛心、卡片上的留言）也做完了，2-36（想做的清單）、2-37（清單改兩欄、清單的列表）、2-38（新增想做的清單勾選）也做完了，2-39（朋友的頁面：做過的、想做，以及頭像與名字的入口）、2-40（我們之間）、2-41（菜名更容易對到一道菜）、2-42（字典補充與重新比對）、2-43（我們之間的卡片）、2-44（歡迎卡片的不認識）做完了。第二節的 2-45～2-52 與 3-07 全部做完了（草稿在別台裝置發佈或改過、端對端測試接進 CI、回報問題與給建議、邀請朋友卡片、慶祝與做菜的時刻、請朋友來看、介面小改、料理足跡與紀錄圖卡、後台的門檻面板），2-53～2-55（想做的網址欄提示、動態紀錄卡寫「做了什麼」與「特地請你來看」、動態的近況卡片）也做完了，2-56、2-57（「選菜」的勾選框在左邊、紀錄圖卡放更多內容與選照片）也做完了，2-58（朋友的紀錄知道你有沒有想做同一道菜）、2-59（請朋友來看時列出也想做這道菜的朋友）、2-60（想做分成還沒做與做過了）、2-61（紀錄知道你有沒有做過同一道菜）、2-62（做菜的時刻的紙片與翻卡）、2-63（動態卡片的排版）、2-64（朋友也做過、也想做）也做完了，2-84（好友清單照做菜日期排序、菜的次數與草稿篇數、編號自動重排、名單面板的骨架）、2-85（空狀態補線條插圖）、2-86（按下去有反應、留言先顯示）、2-87（切分頁記得捲動位置）、2-88（效能監控）、2-89（打開動態時不重複讀取）、2-90（打開先顯示上次的畫面）、2-91（CI 產生 schema 快照）、2-92（CI 的效能測試）、2-93（安裝到主畫面與開啟通知的提醒，安靜時段不做）、2-94（點推播打開對的那一頁）、2-95（想做卡不重複寫來源的人）、2-96（字典收通稱、存 AI 的通用菜名給字典審查）、2-97（同一道菜先看來源，再看菜名）、2-98（留言和回覆可以編輯）、2-99（「我和朋友」頁朋友卡片的資料）、2-100（「我和朋友」頁朋友卡片的畫面）、2-101（分頁圖示改成朋友、設定移到動態頂端）、2-102（朋友卡片的排版與點擊）、2-104（大頭貼點了放大，自己的點相機鈕換照片）也做完了。正式資料庫每天在本機自動備份，並同步到 Google Drive（`scripts/backup-prod.sh`）。**可以開始分批邀請朋友**；接下來是 08〈待補驗〉裡這幾段的測試站與真機確認，以及第二節的「有空就順手做」；階段三依第三節的門檻開工，刪除帳號（3-06c）移到公開上線前。還沒談定的點子記在開發待辦（Codex Doc），談定才搬進 18。**每一段做了什麼看 `docs/18-implementation-plan.md` 的勾選與 git 歷史；程式的位置照功能分在 `apps/web/src/features/<功能>/`，資料存取層在 `apps/web/src/data/`，資料庫函式在 `supabase/migrations/`、權限測試在 `supabase/tests/`。還沒驗證與還沒做的事（含要在測試站、真機確認的）記在 08 第三節〈待補驗〉。
+
+## 溝通與文件
+
+- 和使用者溝通、寫文件、寫介面文案，一律用**台灣繁體中文**，用台灣的說法（「食材」「影片」「設定」）。
+- 文件只寫**最後定案的規格與目的**，不寫改版過程（「原本…後來改成…」、決策編號、日期）。過程留在 git 歷史。
+- 文字要白話、句子短；名稱用使用者看得懂的說法，不用系統內部的名字。
+- 實作和規格不一致時，先停下來問；確定之後**同時改程式和文件**，不讓兩邊分岔。
+
+## 文件地圖（`docs/`）
+
+| 要找 | 看 |
+|------|-----|
+| 產品原則、核心價值、說話的方式、品牌 | 01 |
+| 功能規格 | 02 |
+| AI 在背後做的事、模型、成本 | 03 |
+| 架構決策（ADR） | 04 |
+| 資料模型（欄位與理由） | 05 |
+| 路線圖、已確定的決定 | 06 |
+| 字典：一道菜、食材、手法、廚具 | 07 |
+| 還沒定的事、待辦 | 08 |
+| 使用者流程 | 09 |
+| 新手引導 | 12 |
+| 產品數據與事件 | 14 |
+| 後端實作清單（資料表、權限、函式、建置順序） | 16 |
+| 色彩、字型、版面、元件、各畫面的版面 | 17 |
+| 實作計劃與所有待辦（每一段做什麼、順序、開工的門檻、用哪個模型） | 18 |
+| 還沒定案的構想（定案後拆進對應的文件） | `proposals/` |
+| 技術驗證的結果 | `spikes/README.md` |
+
+## 技術組合
+
+Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RLS、Auth、Storage、Realtime、Edge Functions、pg_cron）；AI 只在 `background-jobs` 的背景工作裡呼叫 Codex（每個任務的模型、effort、輸出上限在 `supabase/functions/_shared/ai-models.ts`）。專案結構見 04 ADR-11（pnpm monorepo：`apps/web`、`packages/core`、`dishes`、`ingredients`、`equipment`、`shared-types`、`supabase/`）。
+
+## 開發慣例
+
+**進行方式**
+- 一個功能做成一條直線：資料表與 RLS → 權限的自動化測試 → 資料庫函式 → 前端資料存取層 → 畫面 → 端對端測試。
+- 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾、更新目前狀態。
+
+**資料庫**
+- 資料庫與資料存取層一律 snake_case；TypeScript 型別用 `supabase gen types` 產生，不手寫重複的型別。
+- 每張表都要有 RLS，並先寫權限測試。權限全部由 RLS 判斷，不靠前端隱藏。
+- 要改好幾張表的動作寫成 RPC（`save_cook`、`publish_cook`…），一次全部成功或全部不做。
+- 雲端的 `service_role` 對資料表沒有預設的讀寫權限（本機比較寬鬆）：Edge Function 要直接讀的表明確 `grant select`，寫入走 `SECURITY DEFINER` 函式；pgTAP 用「收回權限」模擬雲端（見 `spikes/README.md` 04）。
+- 新增或改函式、表的權限後，`supabase/tests/97_permissions_catalog.sql` 會擋：App 要呼叫的 public 函式加進它的白名單，不給呼叫的 `revoke execute … from public, anon, authenticated`；函式一律 `set search_path = ''`；App 能直接改的欄位也列在那裡。
+- 衍生欄位由資料庫函式計算，不信任手機送來的值。
+- ID 由手機產生（UUID v7）；`created_at`、`updated_at` 由資料庫設定。
+- 列舉用 `text`＋`CHECK`，不用 Postgres 的 `ENUM`；`jsonb` 欄位用 `pg_jsonschema` 檢查格式，並帶 `schemaVersion`。
+- 改了結構就跑 `pnpm db:schema`，和 migration 一起 commit；`supabase/schema.sql` 過期時 CI 會擋。
+- 已經有朋友在試用，資料不能清掉重建：結構改動要和前一版 App 與現有資料相容（先加欄位、下一版才拿掉舊的；新欄位要有預設值或用 migration 回填）。真的需要動到現有資料時，先告訴使用者，並先在測試專案試跑。
+
+**共用套件**（前端和 Edge Functions 都會用）
+- 相對匯入一律寫 `.ts` 副檔名；前端 `tsconfig` 開 `allowImportingTsExtensions`。
+- 只用標準的 JavaScript 與 TypeScript，不用 Node 或瀏覽器專屬的 API。
+- Edge Runtime 相容 Deno 2.1，不要用更新版才有的 Deno 功能。
+
+**介面與內容**
+- 分頁的清單（動態、通知、照片牆、抽屜裡的清單、後台）一律無限捲動：清單後面放 `ui/LoadMore.tsx`，捲到離底部 600px 時自動載入下一頁，不放「載入更多」按鈕；載入失敗才出現「再試一次」。
+- 新增的清單頁（內容會因為別人或背景工作而變動）要能下拉重新整理：路由包 `ui/PullToRefresh.tsx` 的 `RefreshPage`，貼頂的列加 `ptr-pin`；表單與編輯頁不包。
+- 畫面底部的切換列用 `ui/Tabs` 的 `floating`：再點一次目前那一段會捲回最上面、已經在最上面時重新整理（所以那一頁要包 `RefreshPage`），不另外寫。
+- 底部抽屜一律用 `ui/Sheet`（選單、清單、選擇、多行輸入）；單一欄位的短輸入（取名、改名）用 `ui/InputDialog`，放在畫面上方、掛載時直接聚焦，不放進 Sheet（輸入框在鍵盤那一側，iPhone 會把整頁往上推）。刪除、丟棄、封鎖、離開前的確認用 `ui/ConfirmDialog`（畫面中間），不用 Sheet。不自己手刻底部抽屜或對話框。
+- 只做台灣繁體中文，不做語言切換：介面文字集中在 `apps/web/src/i18n/zh-TW.ts`（管理後台的在 `zh-TW.admin.ts`，打開後台才下載），不寫死在元件裡。字典與列舉的 ID 一律用英文代碼。
+- 季節、節日、時令一律用台灣的日曆；只有時區跟著人走。
+- 不顯示任何頻率、連續天數、完成率，也不寫催促的文案（產品原則「偶爾用也完整」）。「點進去有多少內容」的數量可以寫（邀請名額、想做清單的則數、每道菜做過幾次、草稿篇數）：只寫數字，不用分數、百分比、進度條。
+- 不做離線；網路斷了只顯示提示。草稿不暫存在手機（存到雲端）；手機只暫存上次看過的幾種內容（動態第一頁、我的菜清單、自己的身分與設定、大頭貼路徑；白名單在 `features/shell/lastScreen.ts`），最多 24 小時，打開時先畫出來、同時一律重讀，換版本、登出、換帳號時清掉；要多存一種先討論，並同時改隱私權政策；沒傳完的照片暫存在手機；照片的簽名網址（兩天內有效，等於那張照片的鑰匙）連同到期時間記在手機（localStorage），重開 App 照片才不用整批重新下載，登出時清掉。
+
+**照片**
+- 手機端轉 WebP，三種尺寸（1600／1080／400px）。瀏覽器不能輸出 WebP（iPhone 的 Safari）時用 `@jsquash/webp`，打開發紀錄頁時先預載。
+- 轉檔前先讀出拍攝時間；重新編碼會拿掉 EXIF（含 GPS）。
+- 一筆紀錄 1–10 張，用手機系統的照片選擇器；第一張就是代表照，不裁切（只有大頭貼裁成正方形）。照片檔先傳到 Storage，資料列一律經 `save_cook`（草稿）與 `update_cook`（發佈後編輯）的 `p_photos` 建立與排序；草稿自動存，發佈後的編輯按「儲存」才一次存好。
+
+**AI**
+- 介面上沒有 AI 說話的地方；AI 只在背後整理與連結（認出一道菜、整理差異、比較版本）。動態的排序與通知的時機用程式的規則，不叫 Codex。
+- 前端不直接呼叫 Codex，使用者不等 AI；每個任務的模型、effort、輸出上限寫在後端設定檔（見 03〈模型選擇〉）。
+- AI 只讀菜名、文字與祖先的標題，不看照片；輸出由程式再檢查一次（ID 要在候選裡、改動要在文字裡找得到根據，見 03〈程式再檢查一次〉）。
+
+**隱私**
+- 可見範圍全部在資料庫判斷（場地、族譜裡的名字與匿名節點、封鎖），見 04 ADR-16 與 02 I 節。
+- 管理後台只看統計與帳號資料，不能讀使用者的私人內容。
+- 產品事件只記操作、不記內容，用分析 ID，不存使用者 ID。
+
+## 環境與安全
+
+- Supabase 正式專案 `jgenmhtionnxpbtlcagw`（東京）、測試專案 `usnsgpcutztcmnjbqopg`（新加坡）；免費方案。
+- 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；只有改到前端才 build，PR 不建部署預覽）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
+- 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `main` 對齊，不要直接推東西進去。
+- 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
+- 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
+- 本機開發用 Supabase CLI＋OrbStack（Docker）。若找不到 `docker` 指令，先把 `~/.orbstack/bin` 加進 `PATH`。
+
+## 常用指令
+
+需要 Node 24、pnpm、Supabase CLI、Deno；本機資料庫要先開 OrbStack。
+
+| 做什麼 | 指令 |
+|-------|------|
+| 安裝 | `pnpm install` |
+| 開發伺服器（http://localhost:5173） | `pnpm dev`；先把 `apps/web/.env.example` 複製成 `.env.local` |
+| 型別檢查 | `pnpm typecheck` |
+| 單元測試 | `pnpm test` |
+| 共用套件能不能在 Deno 跑 | `pnpm check:deno` |
+| Edge Functions 的型別檢查與測試（Deno） | `pnpm check:functions` |
+| 建置 | `pnpm build` |
+| 啟動時下載的檔案大小有沒有超過上限（先 build） | `pnpm check:size` |
+| 端對端測試（Playwright，只對本機 Supabase；要先 `pnpm db:start`，第一次要 `pnpm --filter @zhusha/web exec playwright install chromium`） | `pnpm e2e`；測試放在 `apps/web/e2e/` |
+| 效能測試（CPU 降速、模擬手機網路，量開 App 與換頁；只報告不擋，CI 的 Summary 頁看結果） | `pnpm e2e:perf`；預算在 `apps/web/e2e/perf-budget.json`，只照 CI 的數字調（見 14 第三節 3） |
+| 本機資料庫：啟動／停止／重建 | `pnpm db:start`、`pnpm db:stop`、`pnpm db:reset`（重建時匯入字典，並套用 `supabase/seed.sql` 建一個本機開發帳號） |
+| 本機的 Edge Functions（抓連結、邀請、後台、產品事件要用；沒開時回 503） | `supabase functions serve` |
+| 改了字典檔後重新匯入本機 | `pnpm db:dict` 產生 SQL，再 `pnpm db:reset` |
+| 本機的假資料（阿美、阿傑兩個好友和 12 筆料理紀錄，可以重跑；要 `cwebp`） | `pnpm db:fake` |
+| 資料庫的權限測試（pgTAP） | `pnpm db:test`；測試放在 `supabase/tests/` |
+| 從本機資料庫產生型別 | `pnpm gen:types`（產生 `packages/shared-types/src/database.ts`，不要手改） |
+| 更新資料庫的結構快照 | `pnpm db:schema`（產生 `supabase/schema.sql`，不要手改；本機套著別的分支的 migration 時看 16〈結構快照〉） |
+| 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |
+
+**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`；只有改到前端才 build，見 `scripts/netlify-ignore.sh`；PR 不建部署預覽）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `main` 後先部署測試專案、成功才部署正式專案；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
