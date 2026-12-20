@@ -122,6 +122,15 @@ export function RowsSkeleton({ count = 4, thumb = false, short = false }: { coun
   );
 }
 
+// 好友代號那一行：和有複製鈕的實際那一行一樣高（36px）
+export function FriendCodeLineSkeleton() {
+  return (
+    <div className="flex h-9 items-center">
+      <Block className="h-4 w-1/2 rounded-tag" />
+    </div>
+  );
+}
+
 // 「我和朋友」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友代號一行、好友區塊的標題與列表。
 // 外框尺寸和 MePage 的頂端列一致，資料回來時版面不跳動
 export function MeSkeleton() {
@@ -134,7 +143,7 @@ export function MeSkeleton() {
           <Block className="h-4 w-3/5 rounded-tag" />
         </span>
       </div>
-      <Block className="h-4 w-1/2 rounded-tag" />
+      <FriendCodeLineSkeleton />
       <div className="mt-1 flex items-center justify-between gap-3">
         <Block className="h-6 w-16 rounded-tag" />
         <Block className="h-9 w-24 rounded-card" />

@@ -10,7 +10,7 @@ import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
-import { isIos } from '../../pwa/install.ts';
+import { installMode, isIos } from '../../pwa/install.ts';
 import { disablePush, enablePush, getPushState, type PushState } from '../../pwa/push.ts';
 import { THEME_CHOICES, setTheme, useTheme } from '../../ui/theme.ts';
 import { NotifyKinds, notifyOffCount, type NotifyMap } from '../notifications/NotifyKinds.tsx';
@@ -18,7 +18,7 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
-// 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出。
+// 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出；還沒安裝成 PWA 時多一列「加到主畫面」。
 // 「參與使用統計」的開關朋友試用期間不放（14），欄位與後端的判斷留著，公開上線前加回來。
 // 這支手機的推播開關（02 K）：狀態每次進設定頁讀一次；被系統擋住或 iPhone 還沒安裝時，開關換成說明
 function PushRow() {
@@ -94,6 +94,9 @@ export function SettingsPage() {
   // 從通知小卡的「之後在設定裡也能改」過來時，分類先展開
   const [notifyOpen, setNotifyOpen] = useState(() => (location.state as { notifyOpen?: boolean } | null)?.notifyOpen === true);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  // 還沒從主畫面打開、而且這個瀏覽器能教或能裝，才顯示入口
+  const [canInstall] = useState(() => installMode() !== null);
 
   const s = settings.data;
   const visibility = (s?.default_visibility ?? 'friends') as Visibility;
@@ -233,6 +236,12 @@ export function SettingsPage() {
           )}
         </div>
 
+        {canInstall && (
+          <ListGroup>
+            <ListRow chevron label={t('settings.install')} onClick={() => setInstallOpen(true)} />
+          </ListGroup>
+        )}
+
         <ListGroup>
           <ListRow chevron label={t('blocks.title')} icon="lock" onClick={() => void navigate('/blocks')} />
           <ListRow chevron label={t('trash.title')} icon="trash" onClick={() => void navigate('/trash')} />
@@ -245,6 +254,8 @@ export function SettingsPage() {
           <ListRow danger label={t('signOut')} onClick={() => void signOut()} />
         </ListGroup>
       </div>
+
+      {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
 
       {sheet && (
         <VisibilitySheet

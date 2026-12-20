@@ -11,7 +11,7 @@ export type User = { id: string; email: string; name: string };
 
 const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-function sql(statements: string): string {
+export function sql(statements: string): string {
   return execFileSync(
     'docker',
     ['exec', '-i', backend().dbContainer, 'psql', '-U', 'postgres', '-At', '-q', '-v', 'ON_ERROR_STOP=1'],

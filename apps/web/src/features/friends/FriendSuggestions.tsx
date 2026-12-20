@@ -13,13 +13,13 @@ import { PersonCard } from './PersonCard.tsx';
 import { SUGGESTIONS_KEY } from './queries.ts';
 import { requestSent, useSendFriendRequest } from './useSendFriendRequest.ts';
 
-// 「我」的好友區塊裡的「可能認識的人」（02 I）：朋友的朋友，最多 10 位，沒有就不顯示。
+// 「加好友」頁的「可能認識的人」（02 I）：朋友的朋友，最多 10 位，沒有就不顯示。
 // 不顯示人數；共同好友最多寫兩位的名字
 export function FriendSuggestions() {
   const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   if (!suggestions.data || suggestions.data.length === 0) return null;
   return (
-    <section className="mt-3 flex flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.suggestions.title')}</h3>
       <ListGroup>
         {suggestions.data.map((s) => (
