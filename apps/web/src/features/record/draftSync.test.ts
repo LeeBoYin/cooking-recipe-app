@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftStale, sameDraft, type DraftPayload, type ServerDraft } from './draftSync.ts';
+import { draftStale, overLimit, sameDraft, type DraftPayload, type ServerDraft } from './draftSync.ts';
 
 const at = '2026-12-13T10:00:00.000001+00:00';
 const later = '2026-12-13T10:05:00.000001+00:00';
@@ -15,6 +15,13 @@ describe('draftStale', () => {
     expect(draftStale({ ...draft, updated_at: at }, null)).toBeNull();
     expect(draftStale(draft, null)).toBe('changed');
   });
+});
+
+describe('overLimit', () => {
+  it('剛好到上限不算超過', () => expect(overLimit('最近Threads有點流行的文學系季節菜', 20)).toBe(0));
+  it('超過幾個字', () => expect(overLimit('最近Threads有點流行的文學系季節料理', 20)).toBe(1));
+  it('頭尾空格不算、換行算一個空格', () => expect(overLimit('  紅燒\n\n肉 ', 4)).toBe(0));
+  it('表情符號算一個字', () => expect(overLimit('🍲🍲', 2)).toBe(0));
 });
 
 describe('sameDraft', () => {
@@ -42,6 +49,11 @@ describe('sameDraft', () => {
     expect(sameDraft(server, { ...payload, lookInvites: [] })).toBe(false);
   });
   it('整理過的文字、來源順序不同都算一樣', () => expect(sameDraft(server, payload)).toBe(true));
+  it('太長沒送出去的菜名、副標題不比', () => {
+    const { title: _t, subtitle: _s, ...fields } = payload.fields;
+    expect(sameDraft(server, { ...payload, fields })).toBe(true);
+    expect(sameDraft(server, { ...payload, fields: { ...fields, body: '改過' } })).toBe(false);
+  });
   it('菜名、做法、照片順序、來源、版本不同就不一樣', () => {
     expect(sameDraft(server, { ...payload, fields: { ...payload.fields, title: '東坡肉' } })).toBe(false);
     expect(sameDraft(server, { ...payload, fields: { ...payload.fields, body: '先炒糖色' } })).toBe(false);

@@ -18,7 +18,7 @@ import {
   type Visibility,
 } from '../../data/cooks.ts';
 import { listFriends } from '../../data/friends.ts';
-import { useMySettings } from '../../data/hooks.ts';
+import { useMySettings, useTextLimit } from '../../data/hooks.ts';
 import { FRIENDS_KEY, friendsQueryOptions } from '../friends/queries.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { dishNameInText } from '../../data/dishes.ts';
@@ -35,7 +35,7 @@ import { sourceInvalidMessage } from '../uses/errors.ts';
 import { Celebrate } from './Celebrate.tsx';
 import { Moment } from './Moment.tsx';
 import type { CookMoment } from './moment.ts';
-import { draftStale, sameDraft, sameIds, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
+import { draftStale, overLimit, sameDraft, sameIds, type DraftPayload, type DraftStale, type ServerDraft } from './draftSync.ts';
 import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
 import { lookSummary } from './look.ts';
@@ -112,8 +112,12 @@ export function RecordPage() {
   const [notSameKey, setNotSameKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'version' | 'visibility' | 'mine' | 'look' | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
-  // 草稿會自動存，離開時也會；只有沒存成功的才算還沒儲存
-  useUnsavedEdits(saveStatus === 'failed');
+  // 菜名、副標題太長時那一欄先不存（草稿整份一起存，送出去會連其他欄位都被資料庫退回）
+  const titleOver = overLimit(title, useTextLimit('title'));
+  const subtitleOver = overLimit(subtitle, useTextLimit('subtitle'));
+  const tooLongField = titleOver > 0 ? 'title' : subtitleOver > 0 ? 'subtitle' : null;
+  // 草稿會自動存，離開時也會；只有沒存成功的、太長沒存的才算還沒儲存
+  useUnsavedEdits(saveStatus === 'failed' || tooLongField !== null);
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [moment, setMoment] = useState<CookMoment | null>(null);
@@ -335,7 +339,8 @@ export function RecordPage() {
   const readyPhotos = photos.items.filter((p) => photos.statusOf(p) === 'ready');
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
   const payload: DraftPayload = {
-    fields: { title, subtitle, body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
+    // 沒帶的欄位資料庫不動，留著上次存好的
+    fields: { ...(titleOver > 0 ? {} : { title }), ...(subtitleOver > 0 ? {} : { subtitle }), body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
     wishId,
     notSameKey,
     version,
@@ -527,7 +532,15 @@ export function RecordPage() {
   const allUploaded = photos.items.every((p) => photos.statusOf(p) === 'ready');
   const publishable = canPublish({ title, photoCount: photos.items.length, allUploaded });
 
+  // 太長的那一欄沒有存進草稿：發佈或離開前先說明並留在畫面上，不然會用舊的內容發佈、或打的字不見
+  const stopTooLong = () => {
+    if (!tooLongField) return false;
+    toast(t('record.write.tooLong', { field: t(`record.write.field.${tooLongField}`), over: titleOver || subtitleOver }));
+    return true;
+  };
+
   const publish = async () => {
+    if (stopTooLong()) return;
     setPublishing(true);
     try {
       const saved = await saveNow();
@@ -674,6 +687,10 @@ export function RecordPage() {
         else toast(t(allUploaded ? 'record.write.saveFailed' : 'record.photos.waiting'));
         return;
       }
+      if (stopTooLong()) {
+        setLeaveAsk(false);
+        return;
+      }
       if (!(await checkServer())) return;
       setLeaveAsk(false);
       exit(depth);
@@ -690,6 +707,7 @@ export function RecordPage() {
     checkingLeave.current = true;
     try {
       await saveNow();
+      if (staleRef.current === null && stopTooLong()) return;
       if (!(await checkServer())) return;
       exit(1);
       savedToast();
@@ -819,7 +837,8 @@ export function RecordPage() {
           onDishNo={rejectDish}
           onPickDish={pickDishNow}
           onChooseMine={() => setSheet('mine')}
-          saveStatus={saveStatus}
+          // 有一欄太長沒存進去時不能寫「已存好」；原因寫在欄位下方
+          saveStatus={tooLongField ? 'failed' : saveStatus}
           canSaveDraft={anyContent}
           savingDraft={savingDraft}
           onSaveDraft={() => void saveAndLeave(2)}
