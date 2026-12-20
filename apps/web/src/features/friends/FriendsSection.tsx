@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAvatar, usePhotoUrls } from '../../data/hooks.ts';
-import { listFriendRequests, listSentFriendRequests, respondFriendRequest, type FriendCard, type FriendCardLine, type FriendRequest, type SentFriendRequest } from '../../data/friends.ts';
+import { listFriendRequests, listFriendSuggestions, listSentFriendRequests, respondFriendRequest, type FriendCard, type FriendCardLine, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
-import { ListGroup } from '../../ui/ListGroup.tsx';
+import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { FriendCardsSkeleton } from '../../ui/Skeleton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { DishThumb } from '../shell/DishThumb.tsx';
@@ -13,14 +13,13 @@ import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { FriendSuggestions } from './FriendSuggestions.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { joinedText, lineMeta, linePath, lineThumb } from './friendCardLines.ts';
-import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY } from './queries.ts';
+import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
 type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
-// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、送出的邀請、可能認識的人、朋友卡片。
+// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、到「加好友」頁看送出的邀請與可能認識的人的入口、朋友卡片。
 // 不顯示好友人數、下廚頻率。
 export function FriendsSection() {
   const navigate = useNavigate();
@@ -28,7 +27,14 @@ export function FriendsSection() {
   const friends = useQuery({ ...friendCardsQueryOptions, staleTime: 0 });
   const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
   const sent = useQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests });
+  const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   const [target, setTarget] = useState<Target | null>(null);
+
+  // 這兩塊列在「加好友」頁，這裡只放一列入口。等它們讀完才畫卡片，入口不會晚到把卡片往下推
+  const hasSuggestions = (suggestions.data?.length ?? 0) > 0;
+  const hasSent = (sent.data?.length ?? 0) > 0;
+  const others = hasSuggestions && hasSent ? 'friends.others.both' : hasSuggestions ? 'friends.suggestions.title' : hasSent ? 'friends.sent.title' : null;
+  const othersPending = sent.isPending || suggestions.isPending;
 
   return (
     <section id="friends" aria-labelledby="friends-heading" className="flex scroll-mt-4 flex-col gap-3">
@@ -52,11 +58,17 @@ export function FriendsSection() {
         </div>
       )}
 
+      {!othersPending && others && (
+        <ListGroup>
+          <ListRow chevron label={t(others)} onClick={() => void navigate('/add-friend')} />
+        </ListGroup>
+      )}
+
       {/* 上面有收到的好友邀請時，卡片才需要小標題把自己分出來 */}
       {(requests.data?.length ?? 0) > 0 && <h3 className="m-0 mt-3 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h3>}
       {friends.isError ? (
         <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
-      ) : !friends.data ? (
+      ) : !friends.data || othersPending ? (
         <FriendCardsSkeleton />
       ) : friends.data.length === 0 ? (
         <EmptyState illustration={<FriendsIllustration />} body={t('friends.empty')} compact />
@@ -66,19 +78,6 @@ export function FriendsSection() {
           onMore={(f) => setTarget({ userId: f.friendId, name: f.displayName, kind: 'friend', muted: f.muted, lookMuted: f.lookMuted })}
         />
       )}
-      {sent.data && sent.data.length > 0 && (
-        <div className="mt-3 flex flex-col gap-2">
-          <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.sent.title')}</h3>
-          <ListGroup>
-            {sent.data.map((r) => (
-              <SentRow key={r.userId} request={r} />
-            ))}
-          </ListGroup>
-        </div>
-      )}
-
-      <FriendSuggestions />
-
       {target && <PersonSheet {...target} onClose={() => setTarget(null)} />}
     </section>
   );
@@ -153,19 +152,6 @@ function CardLine({ name, line, urls }: { name: string; line: FriendCardLine; ur
         <b className="truncate text-list">{line.dishName}</b>
       </span>
     </Link>
-  );
-}
-
-function SentRow({ request }: { request: SentFriendRequest }) {
-  const avatar = useAvatar(request.userId);
-  return (
-    <div className="flex min-h-[64px] items-center gap-3 px-3">
-      <Avatar photo={avatar.data} name={request.displayName} size={44} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
-        <b className="truncate text-list">{request.displayName}</b>
-        <span className="text-small text-ink-muted">{t('friends.sent.hint')}</span>
-      </div>
-    </div>
   );
 }
 

@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { getMyFriendCode } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { FriendCodeLineSkeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FRIEND_CODE_KEY } from './queries.ts';
 
-// 「我和朋友」頁頭像下面的一行小字：好友代號加複製（02 I〈好友代號〉、17 的「8 我」）。讀不到就不顯示
+// 「我和朋友」頁頭像下面的一行小字：好友代號加複製（02 I〈好友代號〉、17 的「8 我」）。讀取中占一樣高的位置，讀不到就不顯示
 export function FriendCodeLine() {
   const toast = useToast();
   const code = useQuery({ queryKey: FRIEND_CODE_KEY, queryFn: getMyFriendCode });
+  if (code.isPending) return <FriendCodeLineSkeleton />;
   if (!code.data) return null;
   const copy = async () => {
     try {

@@ -5,9 +5,6 @@ import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
-import { InstallSheet } from '../../pwa/InstallSheet.tsx';
-import { installMode } from '../../pwa/install.ts';
-import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { MeSkeleton } from '../../ui/Skeleton.tsx';
 import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
@@ -17,7 +14,7 @@ import { StickyBar, useCompactAfterHide } from '../shell/StickyBar.tsx';
 import { AvatarCropper } from './AvatarCropper.tsx';
 import { OwnAvatar } from './OwnAvatar.tsx';
 
-// 「我和朋友」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、好友區塊；還沒安裝成 PWA 時多一列「加到主畫面」
+// 「我和朋友」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、好友區塊
 export function MePage() {
   const identity = useMyIdentity();
   useScreenReady('me', !!identity.data, identity.dataUpdatedAt);
@@ -29,9 +26,6 @@ export function MePage() {
   const compact = useCompactAfterHide();
   const [picked, setPicked] = useState<File | null>(null);
   useUnsavedEdits(picked !== null);
-  const [installOpen, setInstallOpen] = useState(false);
-  // 還沒從主畫面打開、而且這個瀏覽器能教或能裝，才顯示入口
-  const [canInstall] = useState(() => installMode() !== null);
 
   // 打開頁面時先預載 WebP 轉檔程式（iPhone 的 Safari 才需要）
   useEffect(() => {
@@ -107,16 +101,7 @@ export function MePage() {
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>
       )}
 
-
       <FriendsSection />
-
-      {canInstall && (
-        <ListGroup>
-          <ListRow chevron label={t('me.install')} onClick={() => setInstallOpen(true)} />
-        </ListGroup>
-      )}
-
-      {installOpen && <InstallSheet onClose={() => setInstallOpen(false)} />}
 
       {picked && (
         <AvatarCropper
