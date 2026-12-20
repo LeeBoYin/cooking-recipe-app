@@ -62,6 +62,26 @@ export function installMode(): InstallMode {
   return isAndroid() ? 'manual' : null;
 }
 
+export type GuideBrowser = 'ios.safari27' | 'ios.safari26' | 'ios.safari' | 'ios.chrome' | 'ios.other' | 'android.chrome' | 'android.other';
+
+// 圖文教學要寫哪一種瀏覽器的步驟。iPhone 上每種瀏覽器的 userAgent 都有 Safari 字樣，要先排除其他瀏覽器；
+// 認不出來的用不寫死按鈕位置的說法。
+// iPhone 的 Safari 26、27 精簡版面把「分享」收進選單，兩版的按鈕位置不同（26 在網址列右邊、27 在左邊），要看 Version/；
+// 系統版本那段（iPhone OS 18_7）從 26 起固定不變，不能用。使用者選的是哪種版面網頁讀不到，由小字兼顧。iPad 的工具列一直有分享鈕。
+export function guideBrowser(ua: string, ios: boolean): GuideBrowser {
+  if (ios) {
+    if (/CriOS\//.test(ua)) return 'ios.chrome';
+    const other = /FxiOS|EdgiOS|OPiOS|OPT\/|OPR\/|GSA\/|DuckDuckGo|Ddg\/|YaBrowser|Focus\//.test(ua);
+    const version = other ? null : /Version\/(\d+).*Safari\//.exec(ua);
+    if (!version) return 'ios.other';
+    const major = Number(version[1]);
+    if (!ua.includes('iPhone') || major < 26) return 'ios.safari';
+    return major === 26 ? 'ios.safari26' : 'ios.safari27';
+  }
+  const other = /SamsungBrowser|EdgA|OPR\/|Firefox|DuckDuckGo|Ddg\/|YaBrowser|MiuiBrowser|HuaweiBrowser|UCBrowser|Vivaldi|; wv\)/.test(ua);
+  return !other && /Chrome\//.test(ua) ? 'android.chrome' : 'android.other';
+}
+
 export async function promptInstall(): Promise<boolean> {
   if (!deferred) return false;
   const event = deferred;
