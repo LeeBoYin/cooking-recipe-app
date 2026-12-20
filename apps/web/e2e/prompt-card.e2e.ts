@@ -24,7 +24,9 @@ test('加到主畫面的小卡：怎麼加看到手動教學，關掉後不再�
   await card.getByRole('button', { name: t('feed.promptCard.install.how') }).click();
   const sheet = page.getByRole('dialog', { name: t('onboarding.install.title') });
   await expect(sheet.getByText(t('onboarding.install.android.2'))).toBeVisible();
-  await sheet.getByRole('button', { name: t('common.close') }).click();
+  await expect(sheet.getByText(t('onboarding.install.android.chrome.1'))).toBeVisible();
+  // 沒有「關閉」按鈕：點背景關
+  await page.mouse.click(20, 20);
   await expect(card).toHaveCount(0);
   await expect.poll(() => installCardState(viewer)).toBe('1:false');
 
