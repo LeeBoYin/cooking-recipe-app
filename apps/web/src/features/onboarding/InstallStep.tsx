@@ -28,7 +28,7 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
     <div className="flex flex-1 flex-col gap-4">
       <h1 className="m-0 pt-4 text-title leading-[1.4]">{t('onboarding.install.title')}</h1>
       <p className="m-0 text-list leading-relaxed text-ink-muted">{t('onboarding.install.body')}</p>
-      {mode !== 'prompt' && <InstallGuide android={mode === 'manual'} />}
+      {mode !== 'prompt' && <InstallGuide />}
       <div className="mt-auto flex flex-col gap-1">
         <button
           type="button"
