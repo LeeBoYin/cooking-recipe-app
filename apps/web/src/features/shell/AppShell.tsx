@@ -68,7 +68,7 @@ export function AppShell() {
         ref={navRef}
         aria-label="main"
         inert={hidden}
-        className={`nav-motion fixed inset-x-4 bottom-4 z-10 mx-auto grid h-[60px] will-change-[translate] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
+        className={`nav-motion fixed inset-x-8 bottom-4 z-10 mx-auto grid h-[60px] will-change-[translate] max-w-[528px] grid-cols-5 items-center rounded-full border border-solid border-line bg-surface/85 shadow-[var(--nav-shadow)] backdrop-blur-md ${hidden ? 'translate-y-[calc(100%+16px+env(safe-area-inset-bottom))]' : ''}`}
       >
         <SideTab to="/" icon="home" label={t(hasNew ? 'tab.feedNew' : 'tab.feed')} dot={hasNew} end />
         <SideTab to="/dishes" icon="recipes" label={t('tab.mine')} />

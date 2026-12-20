@@ -74,7 +74,7 @@ export function UpdatePrompt() {
   return (
     <div
       role="status"
-      className="toast-motion fixed inset-x-4 bottom-[calc(var(--bottom-ui,max(env(safe-area-inset-bottom),16px))+8px)] z-40 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
+      className="toast-motion fixed inset-x-8 bottom-[calc(var(--bottom-ui,max(env(safe-area-inset-bottom),16px))+8px)] z-40 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <p className="m-0 flex-1 text-caption">
