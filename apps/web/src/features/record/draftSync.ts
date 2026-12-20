@@ -42,6 +42,9 @@ export const sameIds = (a: readonly string[], b: readonly string[]) => [...a].so
 const oneLine = (s: string | null | undefined) => (s ?? '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/^ +| +$/g, '');
 const trimSpaces = (s: string | null | undefined) => (s ?? '').replace(/^ +| +$/g, '');
 
+// 菜名、副標題超過上限幾個字（0 是沒超過）：整理文字與算字數的方法和資料庫相同（一個表情符號算一個字，不是兩個）
+export const overLimit = (text: string, limit: number) => Math.max(0, Array.from(oneLine(text)).length - limit);
+
 // 伺服器上的內容是不是和要送的一樣。用在兩個地方：剛讀回來、什麼都沒改的草稿不重存（不然另一台會以為被改過）；
 // 存檔送到了但沒收到回應時，認得出那是自己存的，不是別台改的
 export function sameDraft(server: ServerDraft, p: DraftPayload): boolean {
@@ -49,8 +52,9 @@ export function sameDraft(server: ServerDraft, p: DraftPayload): boolean {
   const photos = [...server.photos].sort((a, b) => a.sort_order - b.sort_order);
   const sourceKeys = (list: { kind: string; id: string | null }[]) => list.map((s) => `${s.kind}:${s.id}`).sort().join();
   return (
-    oneLine(p.fields.title) === cook.title &&
-    oneLine(p.fields.subtitle) === (cook.subtitle ?? '') &&
+    // 太長的菜名、副標題不會送出去（undefined），不拿來比
+    (p.fields.title === undefined || oneLine(p.fields.title) === cook.title) &&
+    (p.fields.subtitle === undefined || oneLine(p.fields.subtitle) === (cook.subtitle ?? '')) &&
     trimSpaces(p.fields.body) === (cook.body ?? '') &&
     p.fields.cooked_on === cook.cooked_on &&
     (p.fields.visibility === undefined || p.fields.visibility === cook.visibility) &&

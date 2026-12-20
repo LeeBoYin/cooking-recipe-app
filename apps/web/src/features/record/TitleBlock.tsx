@@ -2,11 +2,12 @@ import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { normalizeTerm } from '@zhusha/core';
 import type { MyDish } from '../../data/cooks.ts';
-import { usePhotoUrls } from '../../data/hooks.ts';
+import { usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
 import { suggestDishNames } from '../../data/dishes.ts';
 import { t } from '../../i18n/index.ts';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { DishThumb, lastDoneLabel } from './DishThumb.tsx';
+import { overLimit } from './draftSync.ts';
 import { findDishGroup } from './model.ts';
 
 const MAX_SUGGESTIONS = 5;
@@ -21,7 +22,8 @@ export function useDebounced<T>(value: T, ms: number): T {
 }
 
 // 菜名與副標題合成一塊：上下兩行、中間一條 divider，不放標籤；菜名打字時跳出建議清單（17 第四節 5b、2b）。
-// 發紀錄的「寫內容」（WriteStage）與編輯紀錄（CookPage 的 EditView）共用，長度上限也一樣（菜名 60 字、副標題 40 字的輸入框上限，資料庫再檢查一次）。
+// 發紀錄的「寫內容」（WriteStage）與編輯紀錄（CookPage 的 EditView）共用。
+// 字數上限讀系統設定：可以打超過，下方寫超過幾個字（用 maxLength 硬擋會截斷貼上的字，也看不出為什麼打不進去）。
 export function TitleBlock({
   title,
   onTitle,
@@ -42,6 +44,9 @@ export function TitleBlock({
 }) {
   const titleId = useId();
   const subtitleId = useId();
+  const errorId = useId();
+  const titleOver = overLimit(title, useTextLimit('title'));
+  const subtitleOver = overLimit(subtitle, useTextLimit('subtitle'));
   const [focused, setFocused] = useState(false);
   const debounced = useDebounced(title.trim(), 250);
   const suggestions = useQuery({
@@ -79,7 +84,8 @@ export function TitleBlock({
             aria-label={t('record.write.dishName')}
             className="block h-12 min-w-0 flex-1 border-0 bg-transparent px-3 font-[inherit] text-card-title font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-muted"
             value={title}
-            maxLength={60}
+            aria-invalid={titleOver > 0}
+            aria-describedby={titleOver > 0 ? errorId : undefined}
             placeholder={t('record.write.dishNamePlaceholder')}
             autoComplete="off"
             enterKeyHint="next"
@@ -99,12 +105,17 @@ export function TitleBlock({
           aria-label={t('record.write.subtitle')}
           className="block h-11 w-full border-0 bg-transparent px-3 font-[inherit] text-body text-ink outline-none placeholder:text-ink-muted"
           value={subtitle}
-          maxLength={40}
+          aria-invalid={subtitleOver > 0}
+          aria-describedby={subtitleOver > 0 ? errorId : undefined}
           placeholder={t('record.write.subtitlePlaceholder')}
           autoComplete="off"
           enterKeyHint="next"
           onChange={(e) => onSubtitle(e.target.value.replace(/[\r\n]+/g, ' '))}
         />
+      </div>
+      <div id={errorId} role="status" className="text-small text-error">
+        {titleOver > 0 && <p className="m-0 mt-1">{t('record.write.tooLong', { field: t('record.write.field.title'), over: titleOver })}</p>}
+        {subtitleOver > 0 && <p className="m-0 mt-1">{t('record.write.tooLong', { field: t('record.write.field.subtitle'), over: subtitleOver })}</p>}
       </div>
       {focused && (mine.length > 0 || others.length > 0) && (
         <ul className="absolute inset-x-0 top-full z-10 m-0 mt-1 list-none overflow-hidden rounded-card border border-solid border-line bg-surface p-0 shadow-lg">
