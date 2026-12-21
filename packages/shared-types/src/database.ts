@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"cooks": {
                   Row: {
-                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"not_same_dish_key": string | null,"published_at": string | null,"purged_at": string | null,"status": string,"subtitle": string | null,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string,"wish_id": string | null
+                    "body": string | null,"cooked_on": string,"created_at": string,"deleted_at": string | null,"distance": string | null,"edited_at": string | null,"id": string,"not_same_dish_key": string | null,"photo_ratio": string | null,"published_at": string | null,"purged_at": string | null,"status": string,"subtitle": string | null,"title": string,"updated_at": string,"user_id": string | null,"version_id": string | null,"visibility": string,"wish_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"not_same_dish_key"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"subtitle"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
+                    "body"?: string | null,"cooked_on": string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id": string,"not_same_dish_key"?: string | null,"photo_ratio"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"subtitle"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"not_same_dish_key"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"subtitle"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
+                    "body"?: string | null,"cooked_on"?: string,"created_at"?: string,"deleted_at"?: string | null,"distance"?: string | null,"edited_at"?: string | null,"id"?: string,"not_same_dish_key"?: string | null,"photo_ratio"?: string | null,"published_at"?: string | null,"purged_at"?: string | null,"status"?: string,"subtitle"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string | null,"version_id"?: string | null,"visibility"?: string,"wish_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -657,14 +657,14 @@ isOneToOne: false
                   ]
                 },"photos": {
                   Row: {
-                    "caption": string | null,"created_at": string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order": number,"storage_path": string,"taken_at": string | null,"thumb_path": string,"updated_at": string,"user_id": string,"width": number
+                    "caption": string | null,"created_at": string,"edit": Json | null,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order": number,"storage_path": string,"taken_at": string | null,"thumb_path": string,"updated_at": string,"user_id": string,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "caption"?: string | null,"created_at"?: string,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order"?: number,"storage_path": string,"taken_at"?: string | null,"thumb_path": string,"updated_at"?: string,"user_id": string,"width": number
+                    "caption"?: string | null,"created_at"?: string,"edit"?: Json | null,"feed_path": string,"height": number,"id": string,"owner_id": string,"owner_type": string,"sort_order"?: number,"storage_path": string,"taken_at"?: string | null,"thumb_path": string,"updated_at"?: string,"user_id": string,"width": number
                   }
                   Update: {
-                    "caption"?: string | null,"created_at"?: string,"feed_path"?: string,"height"?: number,"id"?: string,"owner_id"?: string,"owner_type"?: string,"sort_order"?: number,"storage_path"?: string,"taken_at"?: string | null,"thumb_path"?: string,"updated_at"?: string,"user_id"?: string,"width"?: number
+                    "caption"?: string | null,"created_at"?: string,"edit"?: Json | null,"feed_path"?: string,"height"?: number,"id"?: string,"owner_id"?: string,"owner_type"?: string,"sort_order"?: number,"storage_path"?: string,"taken_at"?: string | null,"thumb_path"?: string,"updated_at"?: string,"user_id"?: string,"width"?: number
                   }
                   Relationships: [
                     
@@ -1441,7 +1441,7 @@ isOneToOne: false
 { Args: { "p_asked"?: boolean,"p_kind": string }; Returns: Json
                            },
 "publish_cook":
-{ Args: { "p_expected_updated_at"?: string,"p_id": string }; Returns: Json
+{ Args: { "p_expected_updated_at"?: string,"p_id": string,"p_photos"?: Json }; Returns: Json
                            },
 "push_prepare":
 { Args: { "p_notification_id": string }; Returns: Json
@@ -1494,6 +1494,7 @@ isOneToOne: false
 "edited_at": string | null,
 "id": string,
 "not_same_dish_key": string | null,
+"photo_ratio": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -1563,6 +1564,7 @@ isOneToOne: false
 "edited_at": string | null,
 "id": string,
 "not_same_dish_key": string | null,
+"photo_ratio": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,
@@ -1755,6 +1757,7 @@ isOneToOne: false
 "edited_at": string | null,
 "id": string,
 "not_same_dish_key": string | null,
+"photo_ratio": string | null,
 "published_at": string | null,
 "purged_at": string | null,
 "status": string,

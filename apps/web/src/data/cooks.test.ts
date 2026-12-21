@@ -6,6 +6,7 @@ describe('toCookError', () => {
     expect(toCookError({ code: 'P0001', message: 'cook_conflict' }).code).toBe('cook_conflict');
     expect(toCookError({ code: 'P0002', message: 'version_not_found' }).code).toBe('version_not_found');
     expect(toCookError({ code: '23514', message: 'photo_limit_reached', details: 'limit 10' }).code).toBe('photo_limit_reached');
+    expect(toCookError({ code: '23514', message: 'photo_edits_pending' }).code).toBe('photo_edits_pending');
   });
   it('發佈缺的東西從 details 讀出來', () => {
     const error = toCookError({ code: '23514', message: 'cook_incomplete', details: 'title,photos' });
