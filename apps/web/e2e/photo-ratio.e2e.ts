@@ -214,8 +214,9 @@ test('編輯：舊紀錄的大圖照發佈的樣子裁成框；儲存等照片�
   expect(box).toContain('width: 100%');
   expect(box).toMatch(/height: 75/);
 
-  await page.route('**/storage/v1/object/photos/**', async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
+  // 輸出要先讀原圖（簽名網址），拖慢所有 Storage 的請求，鎖定的狀態才有時間檢查
+  await page.route('**/storage/v1/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 2000));
     await route.continue();
   });
   await ratioTab(page, 'tall').click();
