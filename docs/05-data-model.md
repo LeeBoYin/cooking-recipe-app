@@ -431,7 +431,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
   ownerId: string;                    // 紀錄的 ID；大頭貼是使用者的 ID
   sortOrder: number;                  // 0 起算；0 就是代表照，不另外存封面
   caption?: string;                   // 標註，選填，最多 20 字，例「備料」「完成」
-  storagePath: string;                // 1600px（大頭貼只有 400px），已壓縮成 WebP；上傳完成才建立這筆資料
+  storagePath: string;                // 長邊 1600px（草稿最多 3200px，大頭貼只有 400px），已壓縮成 WebP；上傳完成才建立這筆資料
   feedPath?: string;                  // 長邊 1080px，點開看大圖用
   thumbPath?: string;                 // 長邊 400px，動態與列表用
   width: number;
@@ -452,6 +452,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
 - 一筆紀錄 1–10 張（`AppConfig.maxPhotosPerCook`），由照片表的觸發器檢查，先鎖住那筆紀錄，同時送出也不會超過。
 - 照片資料列直接刪除（沒有 `deletedAt`），檔案由排程清掉；紀錄真正刪除時，資料庫觸發器把它的照片資料列一起刪。
 - 紀錄的照片一律經 `save_cook`（草稿）與 `update_cook`（發佈後編輯）的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
+- **草稿的照片存得比較大**：草稿的 `storagePath` 長邊最多 3200px，`width`、`height` 是那張的尺寸；已發佈的紀錄長邊一律不超過 1600px，由 `publish_cook` 與 `update_cook` 檢查（為什麼見 [04 ADR-06](04-architecture.md)）。
 - **編輯照片**（調色、裁切）：草稿的照片檔不變，只存 `edit`（`jsonb`，寫入時檢查格式）。發佈時由手機套用、輸出成新的照片（新的 ID 與檔案，`sortOrder`、`caption`、`takenAt` 照抄，`width`、`height` 是裁切後的尺寸，`edit` 是空的），原本的那張刪掉資料列。發佈後不記錄用過哪個濾鏡（見 [04 ADR-06](04-architecture.md)）。
 - 誰能讀：看得到那筆紀錄的人；大頭貼見 `UserIdentity`。
 
@@ -761,6 +762,8 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
   inviteQuota: number;                // 每人的邀請名額，預設 5
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
+  draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，90
+  draftExpiryNotBefore: Instant;      // 這個時間之前不刪草稿；功能上線時設成 14 天後，讓已經有的舊草稿也有時間處理；後台不能改
   maxPhotosPerCook: number;           // 10
   textLimits: {                       // 資料庫與 API 都檢查
     title: number;                    // 菜名 40
@@ -1099,7 +1102,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 | 刪除的東西 | 怎麼處理 |
 |-----------|---------|
-| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪 |
+| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪。`AppConfig.draftRetentionDays`（90 天）沒修改的草稿由每日排程自動刪除，刪法相同；從 `updatedAt` 算，但不早於 `AppConfig.draftExpiryNotBefore` |
 | 紀錄 | 軟刪除，`AppConfig.softDeleteRetentionDays`（預設 30 天）內可以從「最近刪除」復原；期間 `Post` 一起隱藏，族譜裡顯示「已刪除的紀錄」。到期後：**沒有人參考**（沒有別人的 `CookSource`、`Wish`、`TryLater` 指向它）就整筆刪除，連同照片、`Post`、留言、反應、`CookDiff`；**有人參考**就留下墓碑：清掉菜名、內容、照片、留言與反應，填上 `purgedAt`，保留 `id`、版本與血緣，族譜才不會斷 |
 | 版本 | 不能單獨刪除；最後一筆紀錄真正刪除時跟著刪除（墓碑也算還在） |
 | 想做 | 軟刪除，保留期限同上；到期後連同 `Post`、留言、反應、在清單裡的關係刪除。軟刪除期間清單裡的關係保留（不顯示、不算數量），復原時回到原本的清單 |
@@ -1119,7 +1122,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **排程維護**
 
-通知超過 90 天刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
+通知超過 90 天刪除、90 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
 
 ## 索引設計（Postgres）
 
