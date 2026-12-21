@@ -158,6 +158,15 @@ let flushing: Promise<void> | undefined;
 
 // 把暫存的照片傳完；同時只跑一次
 export function flushPendingPhotos(): Promise<void> {
+  // 重試一開始就不算失敗：讀暫存要一點時間，這段時間等傳完的人（waitForUpload）不能看到舊的失敗狀態就放棄
+  const retrying = new Set<string>();
+  if (!flushing) {
+    for (const [id, p] of state) {
+      if (!p.failed) continue;
+      retrying.add(id);
+      setProgress(id, { ...p, done: 0, failed: false });
+    }
+  }
   flushing ??= (async () => {
     try {
       const all = await entries<string, Pending>(store());
@@ -171,6 +180,9 @@ export function flushPendingPhotos(): Promise<void> {
         .sort((a, b) => a.createdAt - b.createdAt);
       // 排隊中的也算上傳中，畫面才不會顯示成失敗
       for (const p of pending) setProgress(p.id, { ownerId: p.ownerId, done: 0, total: FILES, failed: false });
+      // 上面先當成重試中、但暫存已經不在的（被丟掉了）：不會再傳，不能一直顯示上傳中
+      const queued = new Set(pending.map((p) => p.id));
+      for (const id of retrying) if (!queued.has(id) && !uploaded.has(id)) setProgress(id, null);
       for (const p of pending) await send(p);
     } finally {
       flushing = undefined;

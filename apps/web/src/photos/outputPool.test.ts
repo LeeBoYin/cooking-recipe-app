@@ -102,6 +102,18 @@ describe('OutputPool', () => {
     expect(done.id).toBe('new-1');
   });
 
+  it('invalidate：做好的與失敗的作廢，再 want 就用新的照片 ID 重做', async () => {
+    const { pool, calls } = makePool();
+    pool.want([job('a')]);
+    const first = await pool.whenDone('a', { ratio: 'tall' });
+    pool.invalidate();
+    expect(pool.get('a', { ratio: 'tall' })).toBeUndefined();
+    pool.want([job('a')]);
+    const second = await pool.whenDone('a', { ratio: 'tall' });
+    expect(second.id).not.toBe(first.id);
+    expect(calls.render.length).toBe(2);
+  });
+
   it('輸出做不起來（讀不到原圖）也是失敗', async () => {
     const { pool } = makePool();
     pool.want([{ sourceId: 'a', spec: { ratio: 'tall' }, source: async () => { throw new Error('source_missing'); } }]);

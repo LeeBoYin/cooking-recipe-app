@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PHOTO_RATIOS, type PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
+import { photoFrameRatio } from '../../data/photoHints.ts';
 import { ratioFrame } from '../../photos/ratio.ts';
 import { Spinner } from '../../ui/Spinner.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
@@ -43,7 +44,10 @@ export function PhotoEditor({
   // 儲存中：照片與比例都不能改
   locked?: boolean;
 }) {
-  const frame = ratio ? ratioFrame(ratio) : null;
+  // 沒選過比例的舊紀錄：大圖照現在發佈的樣子（第一張的比例夾在 4:5～1.91:1，每張都照這個框置中裁）；
+  // 第一張還沒轉好、不知道長寬就先原樣顯示
+  const first = items[0];
+  const frame = ratio ? ratioFrame(ratio) : first && first.width > 0 && first.height > 0 ? ratioFrame(photoFrameRatio(first.width / first.height)) : null;
   // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
   const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
   const [previewIds, setPreviewIds] = useState<string[] | null>(null);

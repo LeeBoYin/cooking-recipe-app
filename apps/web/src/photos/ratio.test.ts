@@ -66,4 +66,13 @@ describe('ratioFrame', () => {
       expect(f.width / f.height).toBeCloseTo(RATIO_VALUE[r]);
     }
   });
+
+  it('直接給寬高比（舊紀錄）：框的比例就是那個比例', () => {
+    const f = ratioFrame(1.5);
+    expect(f.width).toBe(100);
+    expect(f.width / f.height).toBeCloseTo(1.5);
+    const g = ratioFrame(0.8);
+    expect(g.height).toBe(100);
+    expect(g.width / g.height).toBeCloseTo(0.8);
+  });
 });

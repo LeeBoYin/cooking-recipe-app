@@ -135,3 +135,124 @@ test('照片沒傳成功：提示再按一次，重按後發佈成功，草稿�
   expect(ratio).toBe('tall');
   expect(aspect(sizes[0] as string)).toBeCloseTo(0.8, 1);
 });
+
+test('原本的照片沒傳成功（比例本來就符合）：提示再按一次，重按立刻重傳、發佈成功，照片 ID 不變', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  // 一開始檔案就傳不上去（斷線；4xx 會被當成永久失敗丟掉暫存）：發佈時要等的是原本的照片
+  await page.route('**/storage/v1/object/photos/**', (route) => route.abort('connectionfailed'));
+  await startRecord(page, [photoFile(120, 150)]); // 剛好 4:5，不用輸出
+  await expect(ratioTab(page, 'tall')).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByLabel(t('record.write.dishName')).fill('蛋餅');
+
+  const publish = page.getByRole('button', { name: t('record.write.publish') });
+  await publish.click();
+  await expect(page.getByText(t('record.photos.notReady'))).toBeVisible({ timeout: 60_000 });
+  await expect(publish).toBeEnabled();
+
+  await page.unroute('**/storage/v1/object/photos/**');
+  await publish.click();
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible({ timeout: 30_000 });
+  const { ratio, sizes } = stored(user);
+  expect(ratio).toBe('tall');
+  expect(sizes).toHaveLength(1);
+  expect(aspect(sizes[0] as string)).toBeCloseTo(0.8, 1);
+});
+
+test('發佈等照片時：整個畫面鎖住（含「更多」）、不會有自動存檔和發佈同時送出', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  let uploads = 0;
+  page.on('response', (r) => {
+    if (r.request().method() === 'POST' && r.url().includes('/storage/v1/object/photos/')) uploads += 1;
+  });
+  const rpcs: string[] = [];
+  page.on('request', (r) => {
+    const m = /\/rest\/v1\/rpc\/(save_cook|publish_cook)/.exec(r.url());
+    if (m && r.method() === 'POST') rpcs.push(m[1] as string);
+  });
+  await startRecord(page, [WIDE]);
+  await expect.poll(() => uploads).toBeGreaterThanOrEqual(3);
+  // 之後輸出的新照片傳得很慢：發佈要等一陣子
+  await page.route('**/storage/v1/object/photos/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await ratioTab(page, 'tall').click();
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByLabel(t('record.write.dishName')).fill('滷肉飯');
+  await expect(page.getByText(t('record.write.savedState'))).toBeVisible();
+
+  const before = rpcs.length;
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(page.getByRole('button', { name: t('record.write.publishing') })).toBeVisible();
+  await expect(page.getByRole('button', { name: t('record.write.more') })).toBeDisabled();
+  const locked = await page.getByLabel(t('record.write.dishName')).evaluate((el) => el.closest('[inert]') !== null);
+  expect(locked).toBe(true);
+
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible({ timeout: 30_000 });
+  const after = rpcs.slice(before);
+  // 發佈前最多再存兩次（按下去一次、等完照片一次），最後一個一定是發佈，發佈之後不再有存檔
+  expect(after.at(-1)).toBe('publish_cook');
+  expect(after.filter((n) => n === 'publish_cook')).toHaveLength(1);
+  expect(after.filter((n) => n === 'save_cook').length).toBeLessThanOrEqual(2);
+});
+
+test('編輯：舊紀錄的大圖照發佈的樣子裁成框；儲存等照片時文字欄也鎖住', async ({ page }) => {
+  const user = createUser('小安');
+  const cook = publishCook(user, '滷肉', { photoCount: 1 }); // 800x600，沒有比例
+  await loginToApp(page, user);
+  await page.goto(`/cook/${cook}`);
+  await page.getByRole('button', { name: t('cook.more') }).click();
+  await page.getByRole('button', { name: t('cook.edit'), exact: true }).click();
+
+  // 沒選過比例：大圖用第一張的比例（4:3）當框，照片 cover 裁切，不是 contain
+  const img = page.locator('img.object-cover').first();
+  await expect(img).toBeVisible();
+  const box = await img.evaluate((el) => (el.parentElement as HTMLElement).style.cssText);
+  expect(box).toContain('width: 100%');
+  expect(box).toMatch(/height: 75/);
+
+  await page.route('**/storage/v1/object/photos/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await ratioTab(page, 'tall').click();
+  await page.getByRole('button', { name: t('cook.edit.save'), exact: true }).click();
+  await expect(page.getByRole('button', { name: t('cook.edit.saving') })).toBeVisible();
+  const locked = await page.getByLabel(t('record.write.dishName')).evaluate((el) => el.closest('[inert]') !== null);
+  expect(locked).toBe(true);
+  // 測試資料的照片沒有真的檔案，輸出不起來：提示後解除鎖定、資料沒動
+  await expect(page.getByText(t('cook.edit.photosNotReady'))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel(t('record.write.dishName'))).toBeEditable();
+  expect(stored(user).ratio).toBeNull();
+});
+
+test('伺服器說輸出的檔案不在（photo_file_missing）：重按會重新輸出成新的照片 ID，不是一直送同一批', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  const sent: string[][] = [];
+  let first = true;
+  await page.route('**/rest/v1/rpc/publish_cook', async (route) => {
+    const body = route.request().postDataJSON() as { p_photos: { id: string }[] };
+    sent.push(body.p_photos.map((p) => p.id));
+    if (first) {
+      first = false;
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'photo_file_missing', details: null, hint: null }) });
+    } else await route.continue();
+  });
+  await startRecord(page, [WIDE]);
+  await ratioTab(page, 'tall').click();
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByLabel(t('record.write.dishName')).fill('滷肉飯');
+  const publish = page.getByRole('button', { name: t('record.write.publish') });
+  await publish.click();
+  await expect(page.getByText(t('record.photos.notReady'))).toBeVisible();
+  await expect(publish).toBeEnabled();
+  await publish.click();
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible({ timeout: 30_000 });
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).not.toEqual(sent[0]);
+  expect(stored(user).ids).toEqual(sent[1]);
+});

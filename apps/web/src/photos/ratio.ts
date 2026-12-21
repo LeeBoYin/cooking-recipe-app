@@ -39,7 +39,8 @@ export function coverCrop(width: number, height: number, ratio: PhotoRatio): Cro
 }
 
 // 整理照片的大圖：正方形的格子裡，選定比例的框佔多大（百分比）。框一律置中、貼齊格子的一邊
-export function ratioFrame(ratio: PhotoRatio): { width: number; height: number } {
-  const value = RATIO_VALUE[ratio];
+// 也能直接給寬 ÷ 高（沒選過比例的舊紀錄：照第一張的比例夾在 photoFrameRatio 的範圍內）
+export function ratioFrame(ratio: PhotoRatio | number): { width: number; height: number } {
+  const value = typeof ratio === 'number' ? ratio : RATIO_VALUE[ratio];
   return value <= 1 ? { width: value * 100, height: 100 } : { width: 100, height: (1 / value) * 100 };
 }

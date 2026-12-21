@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { MyDish, Visibility } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -83,6 +83,10 @@ export function WriteStage(props: {
   const bodyMax = useTextLimit('body');
   const bodyId = useId();
   const [menu, setMenu] = useState<'more' | 'delete' | null>(null);
+  // 發佈開始時，已經打開的選單收起來，免得蓋在進度上面
+  useEffect(() => {
+    if (props.publishing) setMenu(null);
+  }, [props.publishing]);
 
   return (
     <section className="pb-28">
@@ -100,7 +104,7 @@ export function WriteStage(props: {
                     ? t('record.write.saveFailed')
                     : ''}
             </span>
-            <IconButton icon="more" label={t('record.write.more')} onClick={() => setMenu('more')} />
+            <IconButton icon="more" label={t('record.write.more')} disabled={props.publishing} onClick={() => setMenu('more')} />
           </div>
         }
       />

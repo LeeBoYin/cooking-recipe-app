@@ -533,11 +533,13 @@ export function RecordPage() {
   };
 
   useEffect(() => {
-    if (!ready || !dishesReady || closed.current) return;
+    // 發佈中不自動存：等照片傳完時內容會變（草稿的照片清單只列傳好的），自動存會和發佈同時打到伺服器
+    // 而互相衝突（cook_conflict）。發佈失敗後 publishing 變回 false，這裡再跑一次接著存
+    if (!ready || !dishesReady || closed.current || publishing) return;
     if (signature === savedSignature.current || (!created.current && !hasContent)) return;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void saveNow(), SAVE_DELAY_MS);
-  }, [signature, ready, dishesReady, hasContent, saveNow]);
+  }, [signature, ready, dishesReady, hasContent, saveNow, publishing]);
 
   // 離開畫面或切到別的 App 時，沒存的馬上存
   useEffect(() => {
@@ -576,6 +578,7 @@ export function RecordPage() {
     publishAbort.current = abort;
     submitted.current = false;
     setPublishing(true);
+    setSheet(null);
     try {
       const saved = await saveNow();
       if (abort.signal.aborted) return;
@@ -601,6 +604,17 @@ export function RecordPage() {
         abort.signal,
       );
       if (abort.signal.aborted) return;
+      // 等照片的這段時間若有存檔還在跑，等它結束、再存一次最新的，updatedAt 才是最新的
+      const savedAgain = await saveNow();
+      if (abort.signal.aborted) return;
+      if (staleRef.current) {
+        setStaleAsk(staleRef.current);
+        return;
+      }
+      if (!savedAgain || !updatedAt.current) {
+        toast(t('record.write.saveFailed'));
+        return;
+      }
       // 沒東西要存時 saveNow 不會碰伺服器，而發佈已經發佈的紀錄會回成功。
       // 上一次發佈沒收到回應的不比：可能就是自己發佈的，直接重送（publish_cook 可以重送）
       if (!publishUnconfirmed.current && !(await checkServer())) return;
@@ -642,9 +656,9 @@ export function RecordPage() {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else if (e instanceof CookError && e.code === 'cook_incomplete') {
         toast(t('record.write.needTitle'));
-      } else if (e instanceof CookError && e.code === 'photo_file_missing') {
-        // 檔案被孤兒照片檔掃描清掉了：重新輸出、重傳
-        pool.retryFailed();
+      } else if (e instanceof CookError && (e.code === 'photo_file_missing' || e.code === 'photo_edits_pending')) {
+        // 檔案被孤兒照片檔掃描清掉了、或照片沒換成輸出好的：做好的輸出作廢，再按一次會重新輸出、重傳
+        pool.invalidate();
         toast(t('record.photos.notReady'));
       } else if (e instanceof CookError && e.code === 'cook_conflict') {
         if (await checkServer()) toast(t('record.write.publishFailed'));

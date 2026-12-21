@@ -428,6 +428,10 @@ function EditView({
     else onClose();
   };
   useEffect(() => () => saveAbort.current?.abort(), []);
+  // 儲存開始時，已經打開的可見範圍面板收起來
+  useEffect(() => {
+    if (busy) setSheet(false);
+  }, [busy]);
 
   const save = async () => {
     const abort = new AbortController();
@@ -471,8 +475,9 @@ function EditView({
     } catch (e) {
       if (isAbort(e)) return;
       if (e instanceof PhotosNotReady) toast(t('cook.edit.photosNotReady'));
-      else if (e instanceof CookError && e.code === 'photo_file_missing') {
-        pool.retryFailed();
+      else if (e instanceof CookError && (e.code === 'photo_file_missing' || e.code === 'photo_edits_pending')) {
+        // 做好的輸出作廢，再按一次會重新輸出、重傳
+        pool.invalidate();
         toast(t('cook.edit.photosNotReady'));
       } else if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
       else if (e instanceof CookError && e.code === 'source_invalid') toast(sourceInvalidMessage(e));
@@ -511,7 +516,7 @@ function EditView({
           </>
         )}
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" inert={busy}>
         {/* 和發紀錄 5b 一樣的合併區塊：菜名（打字時有建議）與副標題 */}
         <TitleBlock title={title} onTitle={setTitle} subtitle={subtitle} onSubtitle={setSubtitle} />
         <div className="flex flex-col gap-1">

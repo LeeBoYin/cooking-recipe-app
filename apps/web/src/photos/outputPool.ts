@@ -108,6 +108,19 @@ export class OutputPool {
     void this.run();
   }
 
+  // 伺服器說檔案不在了（photo_file_missing）、或照片還有沒套用的編輯：已經做好的輸出不能再信，整批丟掉，
+  // 下次 want 會用新的照片 ID 重新輸出、重傳（失敗的也一起重來）。做到一半的不碰
+  invalidate(): void {
+    let any = false;
+    for (const [key, entry] of this.entries) {
+      if (entry.phase === 'done' || entry.phase === 'failed') {
+        this.entries.delete(key);
+        any = true;
+      }
+    }
+    if (any) this.emit();
+  }
+
   // 等某張照片的輸出做完。失敗丟 OutputError；signal 中止就丟 AbortError（輸出會留在背景做完，下次用得上）
   whenDone(sourceId: string, spec: OutputSpec, signal?: AbortSignal): Promise<{ id: string; width: number; height: number }> {
     const key = entryKey(sourceId, spec);
