@@ -36,3 +36,26 @@ test('請朋友來看：沒掛想做，也把也想做這道菜的朋友排在�
   await sheet.locator('label:has(input[type=checkbox])').first().click();
   await expect(rows.nth(0)).toBeChecked();
 });
+
+test('請朋友來看：朋友很多時，面板內容可以捲動到最後一位', async ({ page }) => {
+  const an = createUser('小安');
+  for (let i = 1; i <= 14; i++) befriend(an, createUser(`朋友${String(i).padStart(2, '0')}`));
+
+  await loginToApp(page, an);
+  await page.getByRole('button', { name: t('tab.add') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('add.record') }).click();
+  await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByRole('button', { name: t('record.look.row') }).click();
+
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('checkbox')).toHaveCount(14);
+  // 列表不能被自己壓扁：內容區要有東西可捲
+  const scrollable = await sheet.evaluate((el) => {
+    const body = [...el.querySelectorAll<HTMLElement>('div')].find((d) => getComputedStyle(d).overflowY === 'auto');
+    return !!body && body.scrollHeight > body.clientHeight + 1;
+  });
+  expect(scrollable).toBe(true);
+  await sheet.locator('label:has(input[type=checkbox])').last().scrollIntoViewIfNeeded();
+  await expect(sheet.locator('label:has(input[type=checkbox])').last()).toBeInViewport();
+});

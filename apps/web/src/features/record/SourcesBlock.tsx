@@ -73,7 +73,7 @@ export function SourcesBlock({
   return (
     <div>
       <h2 className="m-0 mb-1 text-caption font-normal text-ink-muted">{t('record.sources.title')}</h2>
-      <div className="overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
+      <div className="shrink-0 overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
         {continueCookId && <ContinueRow cookId={continueCookId} onRemove={onContinueRemove} />}
         {wishId && <WishRow wishId={wishId} onRemove={onWishRemove} />}
         {sources.map((a) => (

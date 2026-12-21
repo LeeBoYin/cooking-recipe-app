@@ -25,7 +25,7 @@ export function UsesBlock({
   return (
     <div>
       <h2 className="m-0 mb-1 text-caption font-normal text-ink-muted">{t('record.uses.heading')}</h2>
-      <div className="overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
+      <div className="shrink-0 overflow-hidden rounded-card bg-surface [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
         {uses.map((u) => (
           <div key={u.key} className="flex items-center gap-2 p-2">
             <div className="min-w-0 flex-1">
