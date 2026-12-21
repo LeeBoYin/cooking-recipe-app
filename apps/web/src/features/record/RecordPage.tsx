@@ -27,7 +27,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
-import { useUnsavedEdits } from '../../pwa/unsaved.ts';
+import { useHoldAutoReload, useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { fromCookUse, todayLocal, usesInput, type UsedItem } from '../uses/model.ts';
@@ -118,6 +118,8 @@ export function RecordPage() {
   const tooLongField = titleOver > 0 ? 'title' : subtitleOver > 0 ? 'subtitle' : null;
   // 草稿會自動存，離開時也會；只有沒存成功的、太長沒存的才算還沒儲存
   useUnsavedEdits(saveStatus === 'failed' || tooLongField !== null);
+  // 換新版不在寫紀錄時自動重新載入
+  useHoldAutoReload();
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [moment, setMoment] = useState<CookMoment | null>(null);

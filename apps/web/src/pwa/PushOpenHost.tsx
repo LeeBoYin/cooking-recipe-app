@@ -7,6 +7,7 @@ import { screenOf } from '../features/shell/ScreenTracker.tsx';
 import { t } from '../i18n/index.ts';
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { useRefetchActive } from '../ui/PullToRefresh.tsx';
+import { notePushOpened } from './appUpdate.ts';
 import { listenPushOpen, pushOpenAction, takeColdPushOpen, type PushOpen } from './pushOpen.ts';
 import { hasUnsavedEdits } from './unsaved.ts';
 
@@ -43,6 +44,7 @@ export function PushOpenHost() {
   latest.current = { go, opened, pathname };
 
   const onOpen = useCallback((open: PushOpen) => {
+    notePushOpened();
     if (pushOpenAction(open, latest.current.pathname, hasUnsavedEdits) === 'ask') {
       setAsking(open);
       return;

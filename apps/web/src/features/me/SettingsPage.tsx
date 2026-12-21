@@ -9,6 +9,7 @@ import { Checkbox } from '../../ui/Checkbox.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { applyUpdate, useAppUpdate } from '../../pwa/appUpdate.ts';
 import { InstallSheet } from '../../pwa/InstallSheet.tsx';
 import { installMode, isIos } from '../../pwa/install.ts';
 import { disablePush, enablePush, getPushState, type PushState } from '../../pwa/push.ts';
@@ -18,7 +19,7 @@ import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
 import { maskEmail } from './maskEmail.ts';
 
-// 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出；還沒安裝成 PWA 時多一列「加到主畫面」。
+// 設定（02 H）：外觀、分享的預設值、通知開關、封鎖清單、最近刪除、帳號與登出；還沒安裝成 PWA 時多一列「加到主畫面」；有新版還沒換時，最上面多一列「有新版本」。
 // 「參與使用統計」的開關朋友試用期間不放（14），欄位與後端的判斷留著，公開上線前加回來。
 // 這支手機的推播開關（02 K）：狀態每次進設定頁讀一次；被系統擋住或 iPhone 還沒安裝時，開關換成說明
 function PushRow() {
@@ -90,6 +91,7 @@ export function SettingsPage() {
   const update = useUpdateSettings();
   const session = useSession();
   const theme = useTheme();
+  const appUpdate = useAppUpdate();
   const [sheet, setSheet] = useState(false);
   // 從通知小卡的「之後在設定裡也能改」過來時，分類先展開
   const [notifyOpen, setNotifyOpen] = useState(() => (location.state as { notifyOpen?: boolean } | null)?.notifyOpen === true);
@@ -110,6 +112,16 @@ export function SettingsPage() {
   return (
     <SubPage title={t('settings.title')}>
       <div className="flex flex-col gap-4">
+        {appUpdate.ready && (
+          <ListGroup>
+            <ListRow
+              label={t('pwa.settings.ready')}
+              value={t(appUpdate.applying ? 'pwa.settings.updating' : 'pwa.settings.update')}
+              onClick={appUpdate.applying ? undefined : () => applyUpdate({ force: true })}
+            />
+          </ListGroup>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <span className="text-caption text-ink-muted">{t('theme.label')}</span>
           <Tabs
