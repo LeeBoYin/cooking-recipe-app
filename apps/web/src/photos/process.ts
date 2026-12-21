@@ -3,7 +3,7 @@
 import { encodeWebp } from './encode.ts';
 import { readTakenAt } from './exif.ts';
 import { AVATAR_SIZE } from './avatarCrop.ts';
-import { PHOTO_SIZES, fitLongEdge, type Crop, type PhotoVariant } from './sizes.ts';
+import { DRAFT_ORIGINAL_EDGES, PHOTO_FILE_MAX_BYTES, PHOTO_SIZES, encodeWithinLimit, fitLongEdge, type Crop, type PhotoVariant } from './sizes.ts';
 
 export type ProcessedPhoto = {
   blobs: Record<PhotoVariant, Blob>;
@@ -13,15 +13,14 @@ export type ProcessedPhoto = {
 };
 
 // 一張已轉正的圖，裁出 crop（不給就整張）後輸出三種尺寸；width、height 是 original 那一張的尺寸。
+// originalEdges：原圖試的長邊，依序試到檔案不超過 bucket 的上限為止（預設是發佈的 1600px）；動態圖與縮圖不受影響。
 // 照片的比例與之後的編輯都走這裡：輸出的流程集中在這一個地方（見 output.ts）
 export async function renderVariants(
   bitmap: ImageBitmap,
   crop: Crop = { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+  originalEdges: readonly number[] = [PHOTO_SIZES.original],
 ): Promise<{ blobs: Record<PhotoVariant, Blob>; width: number; height: number }> {
-  const original = fitLongEdge(crop.width, crop.height, PHOTO_SIZES.original);
-  const blobs = {} as Record<PhotoVariant, Blob>;
-  for (const variant of ['original', 'feed', 'thumb'] as const) {
-    const size = fitLongEdge(original.width, original.height, PHOTO_SIZES[variant]);
+  const draw = async (size: { width: number; height: number }): Promise<Blob> => {
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
     canvas.height = size.height;
@@ -29,9 +28,21 @@ export async function renderVariants(
     if (!ctx) throw new Error('canvas_unavailable');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);
-    blobs[variant] = await encodeWebp(canvas);
+    return encodeWebp(canvas);
+  };
+  // 照片本來就沒有比較小的那個長邊大，再試一次也一樣，不用試
+  const long = Math.max(crop.width, crop.height);
+  const edges = originalEdges.filter((e, i) => i === 0 || long > e);
+  const { blob: original, edge } = await encodeWithinLimit(edges, PHOTO_FILE_MAX_BYTES, (e) =>
+    draw(fitLongEdge(crop.width, crop.height, e)),
+  );
+  const originalSize = fitLongEdge(crop.width, crop.height, edge);
+  const blobs = { original } as Record<PhotoVariant, Blob>;
+  // 動態圖與縮圖從原圖的尺寸往下縮：長邊上限不變（原圖比較小就維持原本大小，不放大）
+  for (const variant of ['feed', 'thumb'] as const) {
+    blobs[variant] = await draw(fitLongEdge(originalSize.width, originalSize.height, PHOTO_SIZES[variant]));
   }
-  return { blobs, width: original.width, height: original.height };
+  return { blobs, width: originalSize.width, height: originalSize.height };
 }
 
 // 不裁切
@@ -40,7 +51,7 @@ export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
   // from-image：依 EXIF 的方向轉正，之後的 canvas 不再帶方向資訊
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
-    const { blobs, width, height } = await renderVariants(bitmap);
+    const { blobs, width, height } = await renderVariants(bitmap, undefined, DRAFT_ORIGINAL_EDGES);
     return { blobs, width, height, takenAt: takenAt?.toISOString() };
   } finally {
     bitmap.close();

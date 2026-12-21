@@ -1149,6 +1149,7 @@ CREATE FUNCTION private.cook_photos_pending(p_cook_id uuid) RETURNS boolean
     where p.owner_type = 'cook' and p.owner_id = p_cook_id
       and (
         p.edit is not null
+        or greatest(p.width, p.height) > 1600
         or (
           c.photo_ratio is not null
           and abs((p.width::numeric / p.height) / (case c.photo_ratio when 'tall' then 0.8 when 'square' then 1.0 else 4.0 / 3 end) - 1) > 0.02

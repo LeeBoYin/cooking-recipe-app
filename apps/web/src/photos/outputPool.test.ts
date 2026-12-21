@@ -31,6 +31,15 @@ describe('needsOutput', () => {
     expect(needsOutput({ width: 1600, height: 1200 }, { ratio: 'tall' })).toBe(true);
     expect(needsOutput({ width: 1280, height: 1600 }, { ratio: 'tall' })).toBe(false);
   });
+  it('長邊超過 1600px 的一律要輸出，就算比例符合、沒編輯過（新草稿的 3200px 原圖）', () => {
+    expect(needsOutput({ width: 2560, height: 3200 }, { ratio: 'tall' })).toBe(true);
+    expect(needsOutput({ width: 3200, height: 2400 }, { ratio: 'wide' })).toBe(true);
+    expect(needsOutput({ width: 1601, height: 1601 }, { ratio: 'square' })).toBe(true);
+  });
+  it('舊草稿的 1600px 照片比例符合就沿用，不用輸出', () => {
+    expect(needsOutput({ width: 1600, height: 1600 }, { ratio: 'square' })).toBe(false);
+    expect(needsOutput({ width: 1600, height: 1200 }, { ratio: 'wide' })).toBe(false);
+  });
 });
 
 describe('OutputPool', () => {

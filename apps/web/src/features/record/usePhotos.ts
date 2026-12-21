@@ -31,7 +31,7 @@ export type PhotoItem = {
   src: string; // 畫面上顯示的圖
   origin: 'local' | 'remote';
   processed: boolean; // local：已轉檔並排進佇列
-  storagePath?: string; // remote：原圖（1600px）的檔案路徑，輸出時下載
+  storagePath?: string; // remote：原圖的檔案路徑（草稿最大 3200px、已發佈 1600px），輸出時下載
 };
 export type PhotoStatus = 'processing' | 'uploading' | 'failed' | 'ready';
 
@@ -48,7 +48,7 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
   // 轉檔中就被拿掉、或整篇丟掉了：排進佇列時要照著處理
   const dropped = useRef(new Set<string>());
   const forgotten = useRef(false);
-  // 這次開啟期間手機上有的原圖（1600px）：輸出時直接用，不用再下載
+  // 這次開啟期間手機上有的原圖（最大 3200px）：輸出時直接用，不用再下載
   const originals = useRef(new Map<string, Blob>());
   // 等照片轉好的人（發佈與儲存時）
   const processedListeners = useRef(new Set<() => void>());
@@ -213,7 +213,7 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     const item = itemsRef.current.find((p) => p.id === id);
     return item?.origin === 'remote' ? Promise.resolve() : waitForUpload(id, signal);
   }, []);
-  // 原本照片的檔案（1600px）：手機上有的直接用，雲端的下載
+  // 原本照片的檔案（草稿最大 3200px）：手機上有的直接用，雲端的下載
   const getSource = useCallback(async (item: PhotoItem): Promise<Blob> => {
     const local = originals.current.get(item.id);
     if (local) return local;
