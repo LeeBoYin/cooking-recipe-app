@@ -45,6 +45,24 @@ describe('collectPhotos', () => {
     for (const p of list) expect(Math.abs(p.width / p.height / 0.8 - 1)).toBeLessThanOrEqual(0.02);
   });
 
+  it('新草稿的 3200px 照片：比例符合、沒編輯過也要輸出；舊草稿的 1600px 符合的沿用', async () => {
+    const big: PublishItem = { id: 'big1', width: 2560, height: 3200 };
+    const old: PublishItem = { id: 'old1', width: 1280, height: 1600 };
+    const { deps } = setup([big, old]);
+    const list = await collectPhotos(['big1', 'old1'], 'tall', deps, new AbortController().signal);
+    expect(list.map((p) => p.id)).toEqual(['new-1', 'old1']);
+    // 清單裡沒有任何一張長邊超過 1600px（資料庫會擋）
+    for (const p of list) expect(Math.max(p.width, p.height)).toBeLessThanOrEqual(1600);
+  });
+
+  it('編輯已發佈的紀錄加新照片：新的 3200px 要輸出，原本已發佈的 1600px 照片沿用', async () => {
+    const published: PublishItem = { id: 'pub1', width: 1600, height: 1200 };
+    const added: PublishItem = { id: 'add1', width: 3200, height: 2400 };
+    const { deps } = setup([published, added]);
+    const list = await collectPhotos(['pub1', 'add1'], 'wide', deps, new AbortController().signal);
+    expect(list.map((p) => p.id)).toEqual(['pub1', 'new-1']);
+  });
+
   it('沒選過比例（null）：照片不輸出，只等傳完', async () => {
     const { deps } = setup([widePhoto, tallPhoto]);
     const list = await collectPhotos(['wide1', 'tall1'], null, deps, new AbortController().signal);
