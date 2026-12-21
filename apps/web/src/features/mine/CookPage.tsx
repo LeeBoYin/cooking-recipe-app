@@ -8,6 +8,7 @@ import {
   restoreCook,
   starCook,
   updateCook,
+  type PhotoRatio,
   type Cook,
   type Visibility,
 } from '../../data/cooks.ts';
@@ -39,7 +40,11 @@ import { AncestorCard } from '../links/AncestorCard.tsx';
 import { PhotoEditor } from '../record/PhotoEditor.tsx';
 import { TitleBlock } from '../record/TitleBlock.tsx';
 import { MAX_PHOTOS } from '../record/model.ts';
-import { usePhotos } from '../record/usePhotos.ts';
+import { usePhotos, type PhotoItem } from '../record/usePhotos.ts';
+import { Spinner } from '../../ui/Spinner.tsx';
+import { PublishProgress, useOutputPool, usePublishProgress } from '../record/publishUi.tsx';
+import { nearestRatio } from '../../photos/ratio.ts';
+import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
@@ -354,6 +359,12 @@ function EditView({
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leave, setLeave] = useState(false);
+  // 整篇照片共用的比例；沒選過的舊紀錄是 null（三段都不選，照片維持原樣）
+  const [ratio, setRatio] = useState<PhotoRatio | null>((cook.photo_ratio as PhotoRatio | null) ?? null);
+  const ratioChanged = ratio !== ((cook.photo_ratio as PhotoRatio | null) ?? null);
+  const { pool } = useOutputPool();
+  const saveAbort = useRef<AbortController | null>(null);
+  const submitted = useRef(false);
 
   // 照片：資料庫裡已有的讀回來放進整理照片（只放一次，之後以使用者改的為準）；新加的照片轉檔、上傳，傳完才能儲存
   const photos = usePhotos(cook.id, (kind) =>
@@ -375,7 +386,14 @@ function EditView({
   }, [photoRows.isSuccess, photoRows.data]);
   const photoCount = photos.items.length;
   const photosChanged = photosLoaded && photos.items.map((p) => p.id).join() !== initialPhotoIds.current.join();
-  const photosUploaded = photos.items.every((p) => photos.statusOf(p) === 'ready');
+  const progress = usePublishProgress(busy, photos.items, ratio, pool);
+
+  // 沒選過比例的舊紀錄加了照片：整篇統一成最接近現在顯示的那一種（02 H〈照片的比例〉）；只改文字、排序、拿掉照片都不動
+  const addPhotos = (files: File[]) => {
+    const first = photos.items[0];
+    if (ratio === null && first && first.width > 0 && first.height > 0) setRatio(nearestRatio(photoFrameRatio(first.width / first.height)));
+    photos.add(files);
+  };
 
   // 參考連結讀回來之後才放進去（只放一次，之後以使用者改的為準）
   useEffect(() => {
@@ -389,6 +407,7 @@ function EditView({
   // 有沒有改過：沒存就離開時先確認
   const dirty =
     photosChanged ||
+    ratioChanged ||
     title.trim() !== cook.title ||
     (subtitle.trim() === '' ? null : subtitle) !== (cook.subtitle ?? null) ||
     (body.trim() === '' ? null : body) !== (cook.body ?? null) ||
@@ -398,43 +417,76 @@ function EditView({
       (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join() ||
         JSON.stringify(usesInput(uses)) !== JSON.stringify(usesInput(initialUses))));
   useUnsavedEdits(dirty);
-  const tryClose = () => (dirty && !busy ? setLeave(true) : onClose());
+  const tryClose = () => {
+    if (busy) {
+      // 還在處理照片：停下來；已經送出儲存就不能停
+      if (submitted.current) return;
+      saveAbort.current?.abort();
+      setBusy(false);
+    }
+    if (dirty) setLeave(true);
+    else onClose();
+  };
+  useEffect(() => () => saveAbort.current?.abort(), []);
 
   const save = async () => {
+    const abort = new AbortController();
+    saveAbort.current = abort;
+    submitted.current = false;
     setBusy(true);
     try {
       const nextBody = body.trim() === '' ? null : body;
+      // 照片有動、或換了比例才送完整清單（比例不符的換成輸出好的新照片）；沒動就不帶，資料庫不碰照片
+      const photoList =
+        photosChanged || ratioChanged
+          ? await collectPhotos(
+              photos.items.map((p) => p.id),
+              ratio,
+              {
+                pool,
+                waitProcessed: photos.waitProcessed,
+                waitUploaded: photos.waitUploaded,
+                retryUploads: photos.retry,
+                job: (item, spec) => ({ sourceId: item.id, spec, source: () => photos.getSource(photos.items.find((p) => p.id === item.id) as PhotoItem) }),
+              },
+              abort.signal,
+            )
+          : undefined;
+      if (abort.signal.aborted) return;
+      submitted.current = true;
       await updateCook(
         cook.id,
         cook.updated_at,
-        { title: title.trim(), subtitle: subtitle.trim() === '' ? null : subtitle, body: nextBody, cooked_on: cookedOn, visibility },
+        { title: title.trim(), subtitle: subtitle.trim() === '' ? null : subtitle, body: nextBody, cooked_on: cookedOn, visibility, ...(ratioChanged ? { photo_ratio: ratio } : {}) },
         [...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })), ...usesInput(uses)],
-        // 照片有動才送完整清單；沒動就不帶，資料庫不碰照片
-        photosChanged
-          ? photos.items.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null }))
-          : undefined,
+        photoList,
       );
       // 只記改了哪一類，不記內容
       if (title.trim() !== cook.title) track('cook.edited', { field: 'title' });
       if (nextBody !== (cook.body ?? null)) track('cook.edited', { field: 'body' });
       if (cookedOn !== cook.cooked_on) track('cook.edited', { field: 'date' });
       if (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join()) track('cook.edited', { field: 'links' });
-      if (photosChanged) track('cook.edited', { field: 'photos' });
+      if (photosChanged || ratioChanged) track('cook.edited', { field: 'photos' });
       onSaved();
     } catch (e) {
-      if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
+      if (isAbort(e)) return;
+      if (e instanceof PhotosNotReady) toast(t('cook.edit.photosNotReady'));
+      else if (e instanceof CookError && e.code === 'photo_file_missing') {
+        pool.retryFailed();
+        toast(t('cook.edit.photosNotReady'));
+      } else if (e instanceof CookError && e.code === 'cook_conflict') toast(t('cook.edit.conflict'));
       else if (e instanceof CookError && e.code === 'source_invalid') toast(sourceInvalidMessage(e));
       else if (e instanceof CookError && e.code === 'text_too_long') {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else toast(t('cook.edit.failed'));
-      setBusy(false);
+      if (saveAbort.current === abort) setBusy(false);
     }
   };
 
   return (
     <section className="pb-28">
       <TopBar className="" title={t('cook.edit.title')} onBack={tryClose} />
-      <div className="mb-4">
+      <div className="mb-4" inert={busy}>
         {photoRows.isError ? (
           <p role="alert" className="m-0 py-6 text-center text-caption text-error">{t('cook.edit.photosLoadFailed')}</p>
         ) : !photosLoaded ? (
@@ -444,16 +496,18 @@ function EditView({
             <PhotoEditor
               items={photos.items}
               statusOf={photos.statusOf}
-              onAdd={photos.add}
+              onAdd={addPhotos}
               onRemove={(id) => {
                 photos.remove(id);
                 toast(t('record.photos.removed'), { action: { label: t('record.photos.undo'), onClick: photos.undo } });
               }}
               onMove={photos.move}
               onRetry={photos.retry}
+              ratio={ratio}
+              onRatio={setRatio}
+              locked={busy}
             />
             {photoCount === 0 && <p role="alert" className="m-0 mt-1 text-small text-error">{t('cook.edit.photosMin')}</p>}
-            {photoCount > 0 && !photosUploaded && <p className="m-0 mt-1 text-small text-ink-muted">{t('cook.edit.photosWaiting')}</p>}
           </>
         )}
       </div>
@@ -480,13 +534,21 @@ function EditView({
         </ListGroup>
       </div>
       <BottomActionBar
+        above={progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
         secondary={<Button variant="secondary" disabled={busy} onClick={tryClose}>{t('common.cancel')}</Button>}
         primary={
           <Button
-            disabled={busy || title.trim() === '' || !loadedSources || !photosLoaded || photoCount < 1 || !photosUploaded}
+            disabled={busy || title.trim() === '' || !loadedSources || !photosLoaded || photoCount < 1}
             onClick={() => void save()}
           >
-            {t('cook.edit.save')}
+            {busy ? (
+              <>
+                <Spinner className="size-5 border-2" />
+                {t('cook.edit.saving')}
+              </>
+            ) : (
+              t('cook.edit.save')
+            )}
           </Button>
         }
       />

@@ -53,6 +53,29 @@ export const onPhotoUploaded = (l: (p: { id: string; ownerId: string }) => void)
   return () => void uploadedListeners.delete(l);
 };
 
+// 等某張照片的檔案傳完（發佈與儲存時用）。傳不成功（重試都失敗、或被丟掉了）就丟錯；signal 中止丟 AbortError
+export function waitForUpload(id: string, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let off = () => {};
+    const finish = (fn: () => void) => {
+      off();
+      signal?.removeEventListener('abort', onAbort);
+      fn();
+    };
+    const onAbort = () => finish(() => reject(new DOMException('aborted', 'AbortError')));
+    const check = () => {
+      if (uploaded.has(id)) return finish(resolve);
+      const progress = state.get(id);
+      // 沒有進度也沒在續傳：不會再傳了
+      if (progress?.failed || (!progress && !flushing)) finish(() => reject(new Error('upload_failed')));
+    };
+    if (signal?.aborted) return onAbort();
+    signal?.addEventListener('abort', onAbort);
+    off = subscribeUploads(check);
+    check();
+  });
+}
+
 // 重試也沒用的錯誤（權限、資料不存在、格式不對）：丟掉暫存；網路問題則保留，之後再試
 function isPermanent(error: unknown): boolean {
   const e = error as { code?: string; status?: number; statusCode?: string | number } | null;
@@ -62,7 +85,7 @@ function isPermanent(error: unknown): boolean {
   return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 
-async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+export async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let last: unknown;
   for (let i = 0; i < RETRIES; i++) {
     try {
@@ -120,7 +143,7 @@ async function send(p: Pending): Promise<void> {
 }
 
 // 某筆資料還沒傳完的照片（草稿重新打開時用）：只回畫面要的資料，不含檔案以外的東西
-export type PendingPhotoInfo = { id: string; width: number; height: number; takenAt?: string; preview: Blob };
+export type PendingPhotoInfo = { id: string; width: number; height: number; takenAt?: string; preview: Blob; original: Blob };
 
 export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoInfo[]> {
   const all = await entries<string, Pending>(store());
@@ -128,7 +151,7 @@ export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoIn
     .map(([, v]) => v)
     .filter((v) => v?.ownerId === ownerId && !v.dropped)
     .sort((a, b) => a.createdAt - b.createdAt)
-    .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed }));
+    .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed, original: v.photo.blobs.original }));
 }
 
 let flushing: Promise<void> | undefined;
@@ -151,6 +174,8 @@ export function flushPendingPhotos(): Promise<void> {
       for (const p of pending) await send(p);
     } finally {
       flushing = undefined;
+      // 等傳完的人（waitForUpload）要知道這一輪結束了
+      stateListeners.forEach((l) => l());
     }
   })();
   return flushing;

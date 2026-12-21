@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PHOTO_RATIOS, type PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
+import { ratioFrame } from '../../photos/ratio.ts';
 import { Spinner } from '../../ui/Spinner.tsx';
+import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { MAX_PHOTOS } from './model.ts';
@@ -24,6 +27,9 @@ export function PhotoEditor({
   onRemove,
   onMove,
   onRetry,
+  ratio,
+  onRatio,
+  locked = false,
 }: {
   items: PhotoItem[];
   statusOf: (item: PhotoItem) => PhotoStatus;
@@ -31,7 +37,13 @@ export function PhotoEditor({
   onRemove: (id: string) => void;
   onMove: (from: number, to: number) => void;
   onRetry: () => void;
+  // 這篇照片的比例；null 是沒選過比例的舊紀錄：三段都不選，大圖照現在發佈的樣子
+  ratio: PhotoRatio | null;
+  onRatio: (ratio: PhotoRatio) => void;
+  // 儲存中：照片與比例都不能改
+  locked?: boolean;
 }) {
+  const frame = ratio ? ratioFrame(ratio) : null;
   // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
   const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
   const [previewIds, setPreviewIds] = useState<string[] | null>(null);
@@ -110,7 +122,17 @@ export function PhotoEditor({
         >
           {shown.map((item, i) => (
             <div key={item.id} className="relative flex size-full shrink-0 snap-center items-center justify-center">
-              <img src={item.src} alt="" className="size-full object-contain" draggable={false} />
+              {frame ? (
+                // 大圖就是發佈後的樣子：照選的比例置中裁，換比例時框用 200ms 變形（17 第五節〈照片的比例〉）
+                <div
+                  className="shrink-0 overflow-hidden transition-[width,height] duration-200 motion-reduce:transition-none"
+                  style={{ width: `${frame.width}%`, height: `${frame.height}%` }}
+                >
+                  <img src={item.src} alt="" className="size-full object-cover" draggable={false} />
+                </div>
+              ) : (
+                <img src={item.src} alt="" className="size-full object-contain" draggable={false} />
+              )}
               <Overlay status={statusOf(item)} onRetry={onRetry} />
               {i === 0 && <Tag kind="cover" className="absolute top-2 left-4">{t('record.photos.cover')}</Tag>}
             </div>
@@ -138,6 +160,20 @@ export function PhotoEditor({
       <div className="mt-2 flex justify-between text-small text-ink-muted">
         <span>{t('record.photos.hint')}</span>
         <span>{t('record.photos.count', { count: items.length, max: MAX_PHOTOS })}</span>
+      </div>
+
+      <div className={`mt-4 ${locked ? 'pointer-events-none opacity-50' : ''}`}>
+        <Tabs
+          variant="segmented"
+          label={t('record.photos.ratio')}
+          value={ratio}
+          onChange={onRatio}
+          items={PHOTO_RATIOS.map((id) => ({
+            id,
+            label: t(`record.photos.ratio.${id}`),
+            icon: id === 'tall' ? 'ratioTall' : id === 'square' ? 'ratioSquare' : 'ratioWide',
+          }))}
+        />
       </div>
     </>
   );

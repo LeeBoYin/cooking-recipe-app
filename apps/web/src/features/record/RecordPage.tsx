@@ -15,6 +15,7 @@ import {
   publishCook,
   saveCook,
   type MyDish,
+  type PhotoRatio,
   type Visibility,
 } from '../../data/cooks.ts';
 import { listFriends } from '../../data/friends.ts';
@@ -27,6 +28,9 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
+import { needsOutput } from '../../photos/output.ts';
+import { nearestRatio } from '../../photos/ratio.ts';
+import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { useHoldAutoReload, useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -45,7 +49,8 @@ import { MyDishSheet } from './MyDishSheet.tsx';
 import { useDebounced } from './TitleBlock.tsx';
 import { PhotoStage } from './PhotoStage.tsx';
 import { openPhotoPicker, takePickedFiles } from './pickPhotos.ts';
-import { usePhotos } from './usePhotos.ts';
+import { usePhotos, type PhotoItem } from './usePhotos.ts';
+import { PublishProgress, useOutputPool, usePublishProgress } from './publishUi.tsx';
 import { VersionSheet } from './VersionSheet.tsx';
 import { VisibilitySheet } from './VisibilitySheet.tsx';
 import { WriteStage, type SaveStatus } from './WriteStage.tsx';
@@ -130,6 +135,13 @@ export function RecordPage() {
   const staleRef = useRef<DraftStale | null>(null);
   const [staleAsk, setStaleAsk] = useState<DraftStale | null>(null);
 
+  // 整篇照片共用的比例（null：還沒有照片可以決定）。預設照第一張的方向，之後只有作者能改
+  const [ratio, setRatio] = useState<PhotoRatio | null>(null);
+  const { pool } = useOutputPool();
+  // 發佈中：可以停下來的階段（還在處理照片）用它中止；送出發佈之後就不能停
+  const publishAbort = useRef<AbortController | null>(null);
+  const submitted = useRef(false);
+
   const photos = usePhotos(cookId, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
     true,
@@ -209,6 +221,7 @@ export function RecordPage() {
         }
         const [rows, srcs, usedRows, invited] = await Promise.all([getCookPhotos(cookId), getCookSources(cookId), getCookUses(cookId), getCookLookInvites(cookId)]);
         await photos.load(rows);
+        setRatio((cook.photo_ratio as PhotoRatio | null) ?? null);
         resumedRef.current = true;
         baseline.current = { cook, photos: rows, sources: srcs, lookInvites: invited };
         serverLook.current = invited;
@@ -263,6 +276,13 @@ export function RecordPage() {
     const timer = setTimeout(() => void navigate(recordStepPath(cookId), { replace: true }), 0);
     return () => clearTimeout(timer);
   }, [isWrite, checked, photos.items.length, cookId, navigate]);
+
+  // 比例預設照第一張照片的方向（草稿讀回來還沒有比例的也照第一張）；之後排序、增減照片都不自動改
+  const firstPhoto = photos.items[0];
+  useEffect(() => {
+    if (ratio !== null || !ready || !firstPhoto?.processed) return;
+    setRatio(nearestRatio(firstPhoto.width / firstPhoto.height));
+  }, [ratio, ready, firstPhoto]);
 
   // 做的日期預設：照片裡最早的拍攝日期（晚於今天的不算），都沒有就是今天。照片都處理完時算一次
   useEffect(() => {
@@ -342,7 +362,7 @@ export function RecordPage() {
   const effectiveVisibility: Visibility = visibility ?? (settings.data?.default_visibility as Visibility | undefined) ?? 'friends';
   const payload: DraftPayload = {
     // 沒帶的欄位資料庫不動，留著上次存好的
-    fields: { ...(titleOver > 0 ? {} : { title }), ...(subtitleOver > 0 ? {} : { subtitle }), body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}) },
+    fields: { ...(titleOver > 0 ? {} : { title }), ...(subtitleOver > 0 ? {} : { subtitle }), body, cooked_on: cookedOn, ...(visibility ? { visibility } : {}), ...(ratio ? { photo_ratio: ratio } : {}) },
     wishId,
     notSameKey,
     version,
@@ -531,8 +551,17 @@ export function RecordPage() {
   }, [saveNow]);
 
   // ── 發佈 ──
-  const allUploaded = photos.items.every((p) => photos.statusOf(p) === 'ready');
-  const publishable = canPublish({ title, photoCount: photos.items.length, allUploaded });
+  // 照片還在處理、沒傳完也能按：按了會等它們好（比例要等第一張處理好才知道）
+  const publishable = canPublish({ title, photoCount: photos.items.length }) && ratio !== null;
+
+  // 進寫內容就在背景把比例不符的照片輸出、傳好：發佈時多半不用等（02 A〈發佈的等待〉）
+  useEffect(() => {
+    if (stage !== 'write' || !ratio) return;
+    const spec = { ratio };
+    pool.want(photos.items.filter((p) => p.processed && needsOutput(p, spec)).map((p) => ({ sourceId: p.id, spec, source: () => photos.getSource(p) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, ratio, photos.items, pool]);
+  const progress = usePublishProgress(publishing, photos.items, ratio, pool);
 
   // 太長的那一欄沒有存進草稿：發佈或離開前先說明並留在畫面上，不然會用舊的內容發佈、或打的字不見
   const stopTooLong = () => {
@@ -543,9 +572,13 @@ export function RecordPage() {
 
   const publish = async () => {
     if (stopTooLong()) return;
+    const abort = new AbortController();
+    publishAbort.current = abort;
+    submitted.current = false;
     setPublishing(true);
     try {
       const saved = await saveNow();
+      if (abort.signal.aborted) return;
       if (staleRef.current) {
         setStaleAsk(staleRef.current);
         return;
@@ -554,10 +587,26 @@ export function RecordPage() {
         toast(t('record.write.saveFailed'));
         return;
       }
+      // 比例不符的照片換成輸出好的（背景多半已經做好了）、沒傳完的等它傳完；草稿的原圖在發佈成功前都不動
+      const list = await collectPhotos(
+        photos.items.map((p) => p.id),
+        ratio,
+        {
+          pool,
+          waitProcessed: photos.waitProcessed,
+          waitUploaded: photos.waitUploaded,
+          retryUploads: photos.retry,
+          job: (item, spec) => ({ sourceId: item.id, spec, source: () => photos.getSource(photos.items.find((p) => p.id === item.id) as PhotoItem) }),
+        },
+        abort.signal,
+      );
+      if (abort.signal.aborted) return;
       // 沒東西要存時 saveNow 不會碰伺服器，而發佈已經發佈的紀錄會回成功。
       // 上一次發佈沒收到回應的不比：可能就是自己發佈的，直接重送（publish_cook 可以重送）
       if (!publishUnconfirmed.current && !(await checkServer())) return;
-      const published = await publishCook(cookId, { expectedUpdatedAt: updatedAt.current });
+      if (abort.signal.aborted) return;
+      submitted.current = true;
+      const published = await publishCook(cookId, { expectedUpdatedAt: updatedAt.current, photos: list });
       closed.current = true;
       photos.forget();
       track('cook.publish', {
@@ -585,12 +634,18 @@ export function RecordPage() {
       setCelebrating(true);
     } catch (e) {
       publishUnconfirmed.current = e instanceof CookError && e.code === 'unknown';
-      if (e instanceof CookError && e.code === 'text_too_long') {
+      if (isAbort(e)) {
+        // 按「‹」停下來了：草稿照樣留著
+      } else if (e instanceof PhotosNotReady) {
+        toast(t('record.photos.notReady'));
+      } else if (e instanceof CookError && e.code === 'text_too_long') {
         toast(t('record.write.tooLong', { field: t(e.detail.field === 'body' ? 'record.write.field.body' : e.detail.field === 'subtitle' ? 'record.write.field.subtitle' : 'record.write.field.title'), over: e.detail.over ?? 0 }));
       } else if (e instanceof CookError && e.code === 'cook_incomplete') {
         toast(t('record.write.needTitle'));
       } else if (e instanceof CookError && e.code === 'photo_file_missing') {
-        toast(t('record.photos.waiting'));
+        // 檔案被孤兒照片檔掃描清掉了：重新輸出、重傳
+        pool.retryFailed();
+        toast(t('record.photos.notReady'));
       } else if (e instanceof CookError && e.code === 'cook_conflict') {
         if (await checkServer()) toast(t('record.write.publishFailed'));
       } else if (e instanceof CookError && e.code === 'cook_not_found') {
@@ -601,9 +656,20 @@ export function RecordPage() {
         toast(t('record.write.publishFailed'));
       }
     } finally {
+      if (publishAbort.current === abort) publishAbort.current = null;
       setPublishing(false);
     }
   };
+
+  // 第二步的「‹」：還在處理照片時停下來再退回；已經送出發佈就不能停
+  const backFromWrite = () => {
+    if (publishing) {
+      if (submitted.current) return;
+      publishAbort.current?.abort();
+    }
+    void navigate(-1);
+  };
+  useEffect(() => () => publishAbort.current?.abort(), []);
 
   // ── 參考了、用了、做的日期 ──
   // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）
@@ -686,7 +752,7 @@ export function RecordPage() {
       const saved = await saveNow();
       if (!saved) {
         if (staleRef.current) setStaleAsk(staleRef.current);
-        else toast(t(allUploaded ? 'record.write.saveFailed' : 'record.photos.waiting'));
+        else toast(t('record.write.saveFailed'));
         return;
       }
       if (stopTooLong()) {
@@ -800,6 +866,8 @@ export function RecordPage() {
           onRemove={removePhoto}
           onMove={photos.move}
           onRetry={photos.retry}
+          ratio={ratio}
+          onRatio={setRatio}
           menu={firstStepMenu}
           onBack={backFromFirst}
           onNext={() => void navigate(recordWritePath(cookId))}
@@ -847,11 +915,11 @@ export function RecordPage() {
           onDelete={() => discardAndLeave(2)}
           busy={busy}
           canPublish={publishable}
-          waitingUpload={!allUploaded}
           publishing={publishing}
+          progress={progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
           onPublish={() => void publish()}
-          onEditPhotos={() => void navigate(-1)}
-          onBack={() => void navigate(-1)}
+          onEditPhotos={backFromWrite}
+          onBack={backFromWrite}
         />
       )}
       {leaveDialog}

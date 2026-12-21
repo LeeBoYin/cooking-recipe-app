@@ -137,11 +137,11 @@ describe('lastDoneParts', () => {
 });
 
 describe('canPublish', () => {
-  it('要有菜名、1–10 張、全部傳完', () => {
-    expect(canPublish({ title: '紅燒肉', photoCount: 1, allUploaded: true })).toBe(true);
-    expect(canPublish({ title: ' ', photoCount: 1, allUploaded: true })).toBe(false);
-    expect(canPublish({ title: 'a', photoCount: 0, allUploaded: true })).toBe(false);
-    expect(canPublish({ title: 'a', photoCount: 1, allUploaded: false })).toBe(false);
+  it('要有菜名、1–10 張（照片還沒傳完也能按）', () => {
+    expect(canPublish({ title: '紅燒肉', photoCount: 1 })).toBe(true);
+    expect(canPublish({ title: ' ', photoCount: 1 })).toBe(false);
+    expect(canPublish({ title: 'a', photoCount: 0 })).toBe(false);
+    expect(canPublish({ title: 'a', photoCount: 11 })).toBe(false);
   });
 });
 
