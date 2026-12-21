@@ -1,6 +1,9 @@
 // 圓頭線條圖示（24px、2px 線寬），M0 先佔位，之後和手繪版一次替換（17 第七節）。
 const PATHS = {
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',
+  ratioTall: 'M6 4.5h12v15H6z',
+  ratioSquare: 'M5 5h14v14H5z',
+  ratioWide: 'M4 6h16v12H4z',
   recipes: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM9 9h6M9 13h6',
   plus: 'M12 5v14M5 12h14',
   kitchen: 'M4 10h16v3a6 6 0 01-6 6h-4a6 6 0 01-6-6v-3zM8 10V8a4 4 0 018 0v2M20 12h2',
@@ -63,6 +66,9 @@ export type IconName = keyof typeof PATHS;
 // 選取中的實心版（Icon 的 solid）：外輪廓和線條版相同，切換時圖示不會跳動。
 // 鏤空的地方（門、食譜的兩條線）是反方向畫的內框，比看到的大 1px，因為線條會往內吃掉 1px
 const SOLID: Partial<Record<IconName, string>> = {
+  ratioTall: 'M6 4.5h12v15H6z',
+  ratioSquare: 'M5 5h14v14H5z',
+  ratioWide: 'M4 6h16v12H4z',
   home: 'M4 11l8-7 8 7M6 9.5L12 4.25 18 9.5V20h-3.5v-5h-5v5H6z',
   recipes: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM7.5 7v4h9V7zM7.5 11v4h9v-4z',
   bulb: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5zM9 18h6M10 22h4',

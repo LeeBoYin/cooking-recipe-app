@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { MyDish, Visibility } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -10,6 +10,7 @@ import { IconButton } from '../../ui/IconButton.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { MultilineInput } from '../../ui/MultilineInput.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { Spinner } from '../../ui/Spinner.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TitleBlock } from './TitleBlock.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
@@ -72,8 +73,9 @@ export function WriteStage(props: {
   onDelete: () => Promise<boolean>;
   busy: boolean;
   canPublish: boolean;
-  waitingUpload: boolean;
+  // 已經按了發佈：欄位與照片鎖住；超過 2 秒才有的進度（按鈕上方）
   publishing: boolean;
+  progress: ReactNode;
   onPublish: () => void;
   onEditPhotos: () => void;
   onBack: () => void;
@@ -81,6 +83,10 @@ export function WriteStage(props: {
   const bodyMax = useTextLimit('body');
   const bodyId = useId();
   const [menu, setMenu] = useState<'more' | 'delete' | null>(null);
+  // 發佈開始時，已經打開的選單收起來，免得蓋在進度上面
+  useEffect(() => {
+    if (props.publishing) setMenu(null);
+  }, [props.publishing]);
 
   return (
     <section className="pb-28">
@@ -98,7 +104,7 @@ export function WriteStage(props: {
                     ? t('record.write.saveFailed')
                     : ''}
             </span>
-            <IconButton icon="more" label={t('record.write.more')} onClick={() => setMenu('more')} />
+            <IconButton icon="more" label={t('record.write.more')} disabled={props.publishing} onClick={() => setMenu('more')} />
           </div>
         }
       />
@@ -133,6 +139,8 @@ export function WriteStage(props: {
         />
       )}
 
+      {/* 發佈中：照片與欄位都不能改（17 第五節〈發佈與儲存的等待〉） */}
+      <div inert={props.publishing}>
       {/* 全部照片橫向捲動；點一張或最後一格「編輯」回到整理照片（17 畫面 5b） */}
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {props.photos.map((p, i) => (
@@ -207,15 +215,23 @@ export function WriteStage(props: {
           )}
         </ListGroup>
       </div>
+      </div>
 
       <BottomActionBar
+        above={props.progress}
         primary={
-          <Button disabled={!props.canPublish || props.publishing} onClick={props.onPublish}>
-            {props.publishing ? t('common.loading') : t('record.write.publish')}
+          <Button disabled={!props.canPublish || props.publishing} aria-busy={props.publishing} onClick={props.onPublish}>
+            {props.publishing ? (
+              <>
+                <Spinner className="size-5 border-2" />
+                {t('record.write.publishing')}
+              </>
+            ) : (
+              t('record.write.publish')
+            )}
           </Button>
         }
       />
-      {props.waitingUpload && <p className="m-0 mt-3 text-center text-small text-ink-muted">{t('record.photos.waiting')}</p>}
     </section>
   );
 }

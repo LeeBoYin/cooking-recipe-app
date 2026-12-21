@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { PASSWORD, type User } from './db.ts';
@@ -26,6 +27,47 @@ export const PHOTO = {
     'base64',
   ),
 };
+
+/** 指定大小的 PNG（純色）：App 會照常轉成 WebP、裁成選的比例；測比例要用到不同方向的照片 */
+export function photoFile(width: number, height: number, name = `dish-${width}x${height}.png`) {
+  const crc = (buf: Buffer) => {
+    let c = ~0;
+    for (const byte of buf) {
+      c ^= byte;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // 位元深度
+  ihdr[9] = 2; // RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0xc8)]);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  return { name, mimeType: 'image/png', buffer: png };
+}
+
+/** 按下會打開系統照片選擇器的按鈕，一次選好幾張指定的照片 */
+export async function pickPhotos(page: Page, open: () => Promise<void>, files: ReturnType<typeof photoFile>[]) {
+  const chooser = page.waitForEvent('filechooser');
+  await open();
+  await (await chooser).setFiles(files);
+}
 
 /** 按下會打開系統照片選擇器的按鈕，選一張照片 */
 export async function pickPhoto(page: Page, open: () => Promise<void>) {

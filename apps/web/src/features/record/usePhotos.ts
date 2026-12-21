@@ -18,6 +18,7 @@ import {
   restorePendingPhoto,
   settlePhotos,
   subscribeUploads,
+  waitForUpload,
 } from '../../photos/uploadQueue.ts';
 import { movePhoto, takePicked } from './model.ts';
 
@@ -30,6 +31,7 @@ export type PhotoItem = {
   src: string; // 畫面上顯示的圖
   origin: 'local' | 'remote';
   processed: boolean; // local：已轉檔並排進佇列
+  storagePath?: string; // remote：原圖（1600px）的檔案路徑，輸出時下載
 };
 export type PhotoStatus = 'processing' | 'uploading' | 'failed' | 'ready';
 
@@ -46,6 +48,10 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
   // 轉檔中就被拿掉、或整篇丟掉了：排進佇列時要照著處理
   const dropped = useRef(new Set<string>());
   const forgotten = useRef(false);
+  // 這次開啟期間手機上有的原圖（1600px）：輸出時直接用，不用再下載
+  const originals = useRef(new Map<string, Blob>());
+  // 等照片轉好的人（發佈與儲存時）
+  const processedListeners = useRef(new Set<() => void>());
 
   // 上傳進度（模組層的外部狀態）；傳完時重新算一次
   useSyncExternalStore(subscribeUploads, getUploadState);
@@ -93,13 +99,16 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     if (includePending && rows.length > 0) void settlePhotos([...known]);
     const next: PhotoItem[] = rows.map((r) => ({
       id: r.id, width: r.width, height: r.height, takenAt: r.taken_at, caption: r.caption,
-      src: signed[r.feed_path] ?? '', origin: 'remote', processed: true,
+      src: signed[r.feed_path] ?? '', origin: 'remote', processed: true, storagePath: r.storage_path,
     }));
     for (const p of pending) {
       if (known.has(p.id)) continue;
+      originals.current.set(p.id, p.original);
       next.push({ id: p.id, width: p.width, height: p.height, takenAt: p.takenAt, src: blobUrl(p.preview), origin: 'local', processed: true });
     }
+    itemsRef.current = next;
     setItems(next);
+    processedListeners.current.forEach((l) => l());
     if (pending.length > 0) void flushPendingPhotos();
   }, [cookId, blobUrl]);
 
@@ -120,16 +129,21 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
           try {
             const [userId, photo] = await Promise.all([currentUserId(), processPhoto(file)]);
             if (forgotten.current) return;
+            originals.current.set(item.id, photo.blobs.original);
             await enqueuePhoto({ id: item.id, userId, ownerId: cookId, photo, keep: keepUntilSaved });
             if (dropped.current.has(item.id)) await dropPendingPhoto(item.id);
             const src = blobUrl(photo.blobs.feed);
             const patch = (p: PhotoItem): PhotoItem =>
               p.id === item.id ? { ...p, width: photo.width, height: photo.height, takenAt: photo.takenAt ?? null, src, processed: true } : p;
+            itemsRef.current = itemsRef.current.map(patch);
             setItems((prev) => prev.map(patch));
             setRemoved((r) => (r ? { ...r, item: patch(r.item) } : r));
           } catch {
+            itemsRef.current = itemsRef.current.filter((p) => p.id !== item.id);
             setItems((prev) => prev.filter((p) => p.id !== item.id));
             onErrorRef.current('processFailed');
+          } finally {
+            processedListeners.current.forEach((l) => l());
           }
         });
       }
@@ -169,5 +183,48 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
 
   const move = useCallback((from: number, to: number) => setItems((prev) => movePhoto(prev, from, to)), []);
 
-  return { items, setItems, statusOf, load, add, remove, undo, removed, move, forget, settle: settlePhotos, retry: () => void flushPendingPhotos() };
+  // ── 發佈與儲存時用 ──
+  // 等某張照片轉好，回傳它現在的樣子；拿掉了、轉不起來就丟錯，signal 中止丟 AbortError
+  const waitProcessed = useCallback(
+    (id: string, signal: AbortSignal) =>
+      new Promise<PhotoItem>((resolve, reject) => {
+        let off = () => {};
+        const finish = (fn: () => void) => {
+          off();
+          signal.removeEventListener('abort', onAbort);
+          fn();
+        };
+        const onAbort = () => finish(() => reject(new DOMException('aborted', 'AbortError')));
+        const check = () => {
+          const item = itemsRef.current.find((p) => p.id === id);
+          if (!item) finish(() => reject(new Error('photo_gone')));
+          else if (item.processed) finish(() => resolve(item));
+        };
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort);
+        processedListeners.current.add(check);
+        off = () => void processedListeners.current.delete(check);
+        check();
+      }),
+    [],
+  );
+  // 等原本的檔案傳完：雲端已經有的不用等
+  const waitUploaded = useCallback((id: string, signal: AbortSignal) => {
+    const item = itemsRef.current.find((p) => p.id === id);
+    return item?.origin === 'remote' ? Promise.resolve() : waitForUpload(id, signal);
+  }, []);
+  // 原本照片的檔案（1600px）：手機上有的直接用，雲端的下載
+  const getSource = useCallback(async (item: PhotoItem): Promise<Blob> => {
+    const local = originals.current.get(item.id);
+    if (local) return local;
+    if (!item.storagePath) throw new Error('source_missing');
+    const urls = await signPhotoUrls([item.storagePath]);
+    const url = urls[item.storagePath];
+    if (!url) throw new Error('source_missing');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('source_missing');
+    return res.blob();
+  }, []);
+
+  return { items, setItems, statusOf, load, add, remove, undo, removed, move, forget, waitProcessed, waitUploaded, getSource, settle: settlePhotos, retry: () => void flushPendingPhotos() };
 }

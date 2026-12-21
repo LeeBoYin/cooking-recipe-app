@@ -1,3 +1,4 @@
+import type { PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
@@ -14,6 +15,8 @@ export function PhotoStage({
   onRemove,
   onMove,
   onRetry,
+  ratio,
+  onRatio,
   onBack,
   onNext,
   menu,
@@ -24,6 +27,8 @@ export function PhotoStage({
   onRemove: (id: string) => void;
   onMove: (from: number, to: number) => void;
   onRetry: () => void;
+  ratio: PhotoRatio | null;
+  onRatio: (ratio: PhotoRatio) => void;
   onBack: () => void;
   onNext: () => void;
   menu: FirstStepMenuProps;
@@ -31,7 +36,7 @@ export function PhotoStage({
   return (
     <section className="pb-24">
       <TopBar className="" title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
-      <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} />
+      <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} ratio={ratio} onRatio={onRatio} />
       <BottomActionBar
         primary={<Button disabled={items.length === 0} onClick={onNext}>{t('record.photos.next')}</Button>}
       />

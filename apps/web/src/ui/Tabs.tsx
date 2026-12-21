@@ -15,7 +15,8 @@ export function Tabs<T extends string>({
   floating = false,
 }: {
   items: Item<T>[];
-  value: T;
+  // null 是三段都不選（沒選過比例的舊紀錄）
+  value: T | null;
   onChange: (id: T) => void;
   variant: 'segmented' | 'underline';
   label: string;
