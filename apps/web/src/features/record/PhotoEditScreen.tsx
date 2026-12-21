@@ -232,7 +232,9 @@ export function PhotoEditScreen({
   const frame = ratioFrame(ratio);
   const frameW = (side * frame.width) / 100; // 框在畫面上的寬
   const frameH = (side * frame.height) / 100;
-  const state = clampState(pw, ph, geometry, live.current.get(item.id) ?? stateFromCrop(pw, ph, ratio, edits[item.id]?.crop));
+  // 事件裡一律用 current()：連續的 pointermove 在 React 重畫前就到了，不能用 render 時的 state
+  const current = () => clampState(pw, ph, geometry, live.current.get(item.id) ?? stateFromCrop(pw, ph, ratio, edits[item.id]?.crop));
+  const state = current();
   const rectW = frameSize(pw, ph, geometry, state.zoom).width;
   const scale = frameW > 0 ? frameW / rectW : 1;
 
@@ -244,7 +246,7 @@ export function PhotoEditScreen({
     if (clamped.zoom > WANT_LARGE_ZOOM) wantLarge(item);
   };
   const reset = () => {
-    live.current.delete(item.id);
+    live.current.set(item.id, stateFromCrop(pw, ph, ratio, undefined));
     setEdits((prev) => ({ ...prev, [item.id]: withCrop(prev[item.id] ?? null, undefined) }));
   };
 
@@ -269,7 +271,7 @@ export function PhotoEditScreen({
     if (!prev || frameW <= 0) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
-      set(pan(pw, ph, geometry, state, frameW, e.clientX - prev.x, e.clientY - prev.y));
+      set(pan(pw, ph, geometry, current(), frameW, e.clientX - prev.x, e.clientY - prev.y));
     } else if (pointers.current.size === 2 && pinch.current) {
       const now = distance();
       const [a, b] = [...pointers.current.values()];
@@ -277,7 +279,8 @@ export function PhotoEditScreen({
       const mid = anchorOf((a.x + b.x) / 2, (a.y + b.y) / 2);
       const k = now / pinch.current;
       pinch.current = now;
-      set(zoomAt(pw, ph, geometry, state, frameW, state.zoom * k, mid.x, mid.y));
+      const cur = current();
+      set(zoomAt(pw, ph, geometry, cur, frameW, cur.zoom * k, mid.x, mid.y));
     }
   };
   const onPointerUp = (e: PointerEvent) => {
@@ -287,7 +290,8 @@ export function PhotoEditScreen({
   const onWheel = (e: WheelEvent) => {
     if (frameW <= 0) return;
     const a = anchorOf(e.clientX, e.clientY);
-    set(zoomAt(pw, ph, geometry, state, frameW, state.zoom * Math.exp(-e.deltaY / 400), a.x, a.y));
+    const cur = current();
+    set(zoomAt(pw, ph, geometry, cur, frameW, cur.zoom * Math.exp(-e.deltaY / 400), a.x, a.y));
   };
 
   const go = (delta: number) => {

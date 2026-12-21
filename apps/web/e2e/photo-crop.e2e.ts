@@ -67,7 +67,7 @@ async function cropToLeft(page: Page) {
   const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
-  // 桌機用滾輪縮放（手機是兩指，Playwright 做不出來）；直接送滾輪事件
+  // 用滾輪事件縮放（兩指縮放另有 CDP 的測試）
   await stage.dispatchEvent('wheel', { deltaY: -1500, clientX: cx, clientY: cy });
   await page.mouse.move(cx, cy);
   await page.mouse.down();
@@ -296,4 +296,105 @@ test('已發佈的紀錄：放大時載入 1600px 的檔；載入失敗就維持
   await stage.dispatchEvent('wheel', { deltaY: -400, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 });
   await expect(stage.locator('img')).toHaveCount(2);
   await expect(stage.locator('img').nth(1)).toHaveAttribute('src', new RegExp(`/object/sign/photos/users/[^/]+/${published?.id}\\.webp`));
+});
+
+type Saved = { crop: { cx: number; cy: number; zoom: number } };
+const savedEdit = (user: User): Saved => JSON.parse(photos(user)[0]?.edit as string) as Saved;
+
+test('兩指縮放：拉開 1.5 倍就是 1.5 倍（兩根手指的移動事件連著來也不漏）', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+
+  const stage = editDialog(page).getByRole('img', { name: t('record.photoEdit.frame') });
+  const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', half: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints:
+        type === 'touchEnd'
+          ? []
+          : [
+              { x: cx - half, y: cy, id: 1 },
+              { x: cx + half, y: cy, id: 2 },
+            ],
+    });
+  // 兩指距離 120 → 180：每一步兩根手指各送一個 pointermove
+  await touch('touchStart', 60);
+  for (let i = 1; i <= 6; i += 1) await touch('touchMove', 60 + (i * 30) / 6);
+  await touch('touchEnd', 0);
+
+  await editDialog(page).getByRole('button', { name: t('record.photoEdit.done') }).click();
+  await expect(editDialog(page)).toBeHidden();
+  await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 20_000 }).toContain('"crop"');
+  expect(savedEdit(user).crop.zoom).toBeGreaterThan(1.45);
+  expect(savedEdit(user).crop.zoom).toBeLessThan(1.55);
+});
+
+test('單指拖曳：同一個瞬間連著來的多個移動事件都算', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+
+  const stage = editDialog(page).getByRole('img', { name: t('record.photoEdit.frame') });
+  const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await stage.dispatchEvent('wheel', { deltaY: -1500, clientX: cx, clientY: cy }); // 放大到 2 倍
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  // 10 個移動事件在同一個工作裡送出，中間 React 來不及重畫
+  await stage.evaluate(
+    (el, { x, y }) => {
+      for (let i = 1; i <= 10; i += 1) {
+        el.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: x + i * 10, clientY: y, bubbles: true }));
+      }
+    },
+    { x: cx, y: cy },
+  );
+  await page.mouse.up();
+  await editDialog(page).getByRole('button', { name: t('record.photoEdit.done') }).click();
+  await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 20_000 }).toContain('"crop"');
+
+  // 照片 320x240、方框在 2 倍時露出 120 個照片像素；往右拖 100 個畫面像素 → 中心往左移
+  const expected = 0.5 - ((100 * 120) / box.width) / 320;
+  expect(savedEdit(user).crop.cx).toBeGreaterThan(expected - 0.02);
+  expect(savedEdit(user).crop.cx).toBeLessThan(expected + 0.02);
+});
+
+test('照片還在上傳時裁切、離開再回來：裁切還在，傳完後存進草稿', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  // 檔案傳不上去（斷線：暫存會留著）：照片只有手機上有，雲端還沒有資料列
+  await page.route('**/storage/v1/object/photos/**', (route) => route.abort('connectionfailed'));
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+  await cropToLeft(page);
+  await editDialog(page).getByRole('button', { name: t('record.photoEdit.done') }).click();
+  await expect(editDialog(page)).toBeHidden();
+  // 寫了菜名，草稿存起來了（照片還沒傳完，不在草稿裡），然後離開
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByLabel(t('record.write.dishName')).fill('番茄炒蛋');
+  await expect(page.getByText(t('record.write.savedState'))).toBeVisible();
+  expect(photos(user)).toHaveLength(0);
+
+  await page.unroute('**/storage/v1/object/photos/**');
+  await page.reload();
+  // 重新打開：照片從手機的暫存掛回來，裁切還在
+  await expect(page.getByLabel(t('record.write.dishName'))).toHaveValue('番茄炒蛋');
+  await page.goBack();
+  await expect(ratioTab(page, 'square')).toHaveAttribute('aria-selected', 'true');
+  await openEditor(page);
+  await expect(editDialog(page).getByRole('button', { name: t('record.photoEdit.reset') })).toBeEnabled();
+  await editDialog(page).getByRole('button', { name: t('record.photoEdit.cancel') }).click();
+  // 傳完之後，裁切存進資料庫的草稿
+  await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 30_000 }).toContain('"zoom": 2');
 });

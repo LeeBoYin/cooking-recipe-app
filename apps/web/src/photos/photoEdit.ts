@@ -9,9 +9,14 @@ import type { Crop } from './sizes.ts';
 export type EditCrop = NonNullable<PhotoEdit['crop']>;
 
 export const PHOTO_MAX_ZOOM = 2;
-// 濾鏡的名單與預設強度（和 filter.ts 相同；這裡不引入濾鏡的運算，發紀錄的頁面不用為了整理格式多下載它）
-const PHOTO_FILTERS: readonly PhotoFilter[] = ['original', 'auto', 'bright', 'fresh', 'warm', 'rich'];
+// 濾鏡的名單與預設強度的唯一來源：放在這個輕的檔，filter.ts（濾鏡的運算）引用它，
+// 發紀錄的頁面整理格式時就不用為了名單多下載濾鏡的運算
+export const PHOTO_FILTERS = ['original', 'auto', 'bright', 'fresh', 'warm', 'rich'] as const satisfies readonly PhotoFilter[];
 export const DEFAULT_STRENGTH = 50;
+// 資料的型別（data/cooks.ts）多了一種濾鏡、這裡沒補上時，這行編譯不過
+const everyFilterListed: [Exclude<PhotoFilter, (typeof PHOTO_FILTERS)[number]>] extends [never] ? true : false = true;
+void everyFilterListed;
+const isFilter = (value: unknown): value is PhotoFilter => (PHOTO_FILTERS as readonly unknown[]).includes(value);
 
 // 整篇共用比例的照片：框的比例固定，最多放大 2 倍（再大會糊）
 export const photoGeometry = (ratio: PhotoRatio): CropGeometry => ({ aspect: RATIO_VALUE[ratio], maxZoom: PHOTO_MAX_ZOOM });
@@ -35,7 +40,7 @@ export function normalizeCrop(crop: EditCrop | null | undefined): EditCrop | und
 export function normalizeEdit(edit: PhotoEdit | null | undefined): PhotoEdit | null {
   if (!edit) return null;
   const crop = normalizeCrop(edit.crop);
-  const filter: PhotoFilter = PHOTO_FILTERS.includes(edit.filter) ? edit.filter : 'original';
+  const filter: PhotoFilter = isFilter(edit.filter) ? edit.filter : 'original';
   if (filter === 'original' && !crop) return null;
   const strength = Number.isFinite(edit.strength) ? Math.round(clamp(edit.strength, 0, 100)) : DEFAULT_STRENGTH;
   return { schemaVersion: 1, filter, strength, ...(crop ? { crop } : {}) };
@@ -58,14 +63,14 @@ export function sameEdit(a: PhotoEdit | null | undefined, b: PhotoEdit | null | 
 export function parseEdit(value: Json | null | undefined): PhotoEdit | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const v = value as Record<string, Json | undefined>;
-  if (v.schemaVersion !== 1 || typeof v.filter !== 'string' || !PHOTO_FILTERS.includes(v.filter as PhotoFilter)) return null;
+  if (v.schemaVersion !== 1 || !isFilter(v.filter)) return null;
   const strength = typeof v.strength === 'number' ? v.strength : DEFAULT_STRENGTH;
   let crop: EditCrop | undefined;
   const c = v.crop;
   if (c && typeof c === 'object' && !Array.isArray(c) && typeof c.cx === 'number' && typeof c.cy === 'number' && typeof c.zoom === 'number') {
     crop = { cx: c.cx, cy: c.cy, zoom: c.zoom };
   }
-  return normalizeEdit({ schemaVersion: 1, filter: v.filter as PhotoFilter, strength, crop });
+  return normalizeEdit({ schemaVersion: 1, filter: v.filter, strength, crop });
 }
 
 // 存的位置（0–1）→ 照片像素的狀態；照這篇現在的比例夾回照片裡（換了比例之後，超出照片的移回來）

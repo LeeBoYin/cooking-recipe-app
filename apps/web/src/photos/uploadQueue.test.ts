@@ -6,8 +6,20 @@ const db = vi.hoisted(() => new Map<string, unknown>());
 const uploadFile = vi.hoisted(() => vi.fn<(path: string, blob: Blob) => Promise<void>>());
 const removeFiles = vi.hoisted(() => vi.fn<(paths: string[]) => Promise<void>>());
 
+// 一個交易裡讀了再寫（setPendingEdits 用）：get 的 onsuccess 在下一個微任務，promisifyRequest 等交易結束（下一個工作）
+const fakeStore = (_mode: string, run: (s: unknown) => unknown) =>
+  run({
+    get: (k: string) => {
+      const req: { result: unknown; onsuccess?: () => void } = { result: db.get(k) };
+      queueMicrotask(() => req.onsuccess?.());
+      return req;
+    },
+    put: (v: unknown, k: string) => void db.set(k, v),
+    transaction: {},
+  });
 vi.mock('idb-keyval', () => ({
-  createStore: () => undefined,
+  createStore: () => fakeStore,
+  promisifyRequest: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
   set: async (k: string, v: unknown) => void db.set(k, v),
   del: async (k: string) => void db.delete(k),
   delMany: async (keys: string[]) => keys.forEach((k) => db.delete(k)),
@@ -107,6 +119,47 @@ describe('草稿的照片暫存', () => {
     await q.flushPendingPhotos();
     vi.useRealTimers();
     expect(db.size).toBe(0);
+  });
+});
+
+describe('草稿照片的編輯（裁切）', () => {
+  const edit = { schemaVersion: 1 as const, filter: 'original' as const, strength: 50, crop: { cx: 0.3, cy: 0.5, zoom: 2 } };
+
+  it('還沒有資料列時記在暫存，重新打開帶回來；null 是清掉', async () => {
+    const q = await openApp();
+    await q.enqueuePhoto({ id: 'p1', userId: 'u', ownerId: 'cook', photo, keep: true });
+    expect((await q.listPendingPhotos('cook'))[0]?.edit).toBeUndefined();
+
+    await q.setPendingEdits(new Map([['p1', edit]]));
+    const again = await openApp();
+    expect((await again.listPendingPhotos('cook'))[0]?.edit).toEqual(edit);
+
+    await again.setPendingEdits(new Map([['p1', null]]));
+    expect((await again.listPendingPhotos('cook'))[0]?.edit).toBeNull();
+  });
+
+  it('暫存已經不在（草稿丟掉、資料列建好刪掉）時，不會把它寫回來', async () => {
+    const q = await openApp();
+    await q.enqueuePhoto({ id: 'p1', userId: 'u', ownerId: 'cook', photo, keep: true });
+    await q.settlePhotos(['p1']);
+    await q.setPendingEdits(new Map([['p1', edit]]));
+    expect(db.size).toBe(0);
+  });
+
+  it('舊的暫存（沒有 edit 欄位）照常能用，傳完也不會被編輯蓋掉', async () => {
+    db.set('old', { id: 'old', userId: 'u', ownerId: 'cook', photo, createdAt: 1, keep: true });
+    const q = await openApp();
+    await q.flushPendingPhotos();
+    const [p] = await q.listPendingPhotos('cook');
+    expect(p?.id).toBe('old');
+    expect(p?.edit).toBeUndefined();
+  });
+
+  it('傳完（sent）之後記下的編輯還在', async () => {
+    const q = await openApp();
+    await upload(q, true);
+    await q.setPendingEdits(new Map([['p1', edit]]));
+    expect((await q.listPendingPhotos('cook'))[0]?.edit).toEqual(edit);
   });
 });
 

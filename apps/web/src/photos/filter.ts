@@ -6,9 +6,11 @@
 //
 // 不用 canvas 的 filter：iPhone 的 Safari 預設不支援。
 
-export const PHOTO_FILTERS = ['original', 'auto', 'bright', 'fresh', 'warm', 'rich'] as const;
+import { DEFAULT_STRENGTH, PHOTO_FILTERS } from './photoEdit.ts';
+
+// 濾鏡的名單與預設強度只在 photoEdit.ts 寫一份（那個檔很輕，發紀錄的頁面也會用到）；這裡轉出給運算與測試用
+export { DEFAULT_STRENGTH, PHOTO_FILTERS };
 export type PhotoFilter = (typeof PHOTO_FILTERS)[number];
-export const DEFAULT_STRENGTH = 50;
 
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 

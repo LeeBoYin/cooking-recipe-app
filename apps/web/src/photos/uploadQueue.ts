@@ -2,7 +2,8 @@
 // 草稿的照片（keep）要等資料列建好才刪暫存：傳完時畫面可能已經離開，下次打開草稿才掛得回去。
 // 這不是離線模式：暫存只保護「正在送出的內容」，不能在沒網路時瀏覽資料。
 // 這裡只傳三個檔案；資料列由呼叫端的儲存動作建立。
-import { createStore, del, delMany, entries, set, update } from 'idb-keyval';
+import { createStore, del, delMany, entries, promisifyRequest, set, update } from 'idb-keyval';
+import type { PhotoEdit } from '../data/cooks.ts';
 import { removeFiles, uploadFile, userPhotoPaths } from '../data/photos.ts';
 import { trackError } from '../data/trackError.ts';
 import type { ProcessedPhoto } from './process.ts';
@@ -16,6 +17,7 @@ type Pending = {
   keep?: boolean; // 草稿的照片
   sent?: boolean; // 傳完過一次：資料列可能已經建好，之後續傳失敗也不能刪檔案
   dropped?: boolean; // 從畫面拿掉了（還可以復原）
+  edit?: PhotoEdit | null; // 還沒有資料列時，編輯（裁切的位置）先記在這裡；舊的暫存沒有這個欄位
 };
 
 // ownerId：照片屬於哪一筆資料
@@ -143,7 +145,15 @@ async function send(p: Pending): Promise<void> {
 }
 
 // 某筆資料還沒傳完的照片（草稿重新打開時用）：只回畫面要的資料，不含檔案以外的東西
-export type PendingPhotoInfo = { id: string; width: number; height: number; takenAt?: string; preview: Blob; original: Blob };
+export type PendingPhotoInfo = {
+  id: string;
+  width: number;
+  height: number;
+  takenAt?: string;
+  preview: Blob;
+  original: Blob;
+  edit: unknown; // 暫存裡記的編輯（沒有、或舊的暫存是 undefined），要用 parseEdit 檢查
+};
 
 export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoInfo[]> {
   const all = await entries<string, Pending>(store());
@@ -151,7 +161,7 @@ export async function listPendingPhotos(ownerId: string): Promise<PendingPhotoIn
     .map(([, v]) => v)
     .filter((v) => v?.ownerId === ownerId && !v.dropped)
     .sort((a, b) => a.createdAt - b.createdAt)
-    .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed, original: v.photo.blobs.original }));
+    .map((v) => ({ id: v.id, width: v.photo.width, height: v.photo.height, takenAt: v.photo.takenAt, preview: v.photo.blobs.feed, original: v.photo.blobs.original, edit: v.edit }));
 }
 
 let flushing: Promise<void> | undefined;
@@ -205,6 +215,23 @@ export const settlePhotos = (ids: string[]): Promise<void> => delMany(ids, store
 export async function forgetPendingPhotos(ownerId: string): Promise<void> {
   const all = await entries<string, Pending>(store());
   await delMany(all.filter(([, v]) => v?.ownerId === ownerId).map(([key]) => key), store());
+}
+
+// 照片還沒有資料列：編輯（null 是回到沒編輯過）先記在暫存，離開再回來才掛得回去。
+// 一個交易裡讀了再寫、只改還在的暫存：已經丟掉、或資料列建好刪掉的，不會被寫回來
+export function setPendingEdits(changes: ReadonlyMap<string, PhotoEdit | null>): Promise<void> {
+  return Promise.all(
+    [...changes].map(([id, edit]) =>
+      store()('readwrite', (s) => {
+        const req = s.get(id);
+        req.onsuccess = () => {
+          const old = req.result as Pending | undefined;
+          if (old) s.put({ ...old, edit }, id);
+        };
+        return promisifyRequest(s.transaction);
+      }),
+    ),
+  ).then(() => undefined);
 }
 
 // 草稿裡拿掉、復原一張還沒建資料列的照片

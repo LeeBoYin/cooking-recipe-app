@@ -1,6 +1,7 @@
 // 一筆草稿的照片：選好就在手機轉檔、排進上傳佇列（傳完的才會寫進 save_cook 的 p_photos）。
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { newId } from '@zhusha/core';
+import type { Json } from '@zhusha/shared-types';
 import { currentUserId } from '../../data/account.ts';
 import type { CookPhoto, PhotoEdit } from '../../data/cooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
@@ -17,6 +18,7 @@ import {
   listPendingPhotos,
   onPhotoUploaded,
   restorePendingPhoto,
+  setPendingEdits,
   settlePhotos,
   subscribeUploads,
   waitForUpload,
@@ -107,7 +109,7 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     for (const p of pending) {
       if (known.has(p.id)) continue;
       originals.current.set(p.id, p.original);
-      next.push({ id: p.id, width: p.width, height: p.height, takenAt: p.takenAt, src: blobUrl(p.preview), origin: 'local', processed: true, edit: null });
+      next.push({ id: p.id, width: p.width, height: p.height, takenAt: p.takenAt, src: blobUrl(p.preview), origin: 'local', processed: true, edit: parseEdit(p.edit as Json | null | undefined) });
     }
     itemsRef.current = next;
     setItems(next);
@@ -192,6 +194,9 @@ export function usePhotos(cookId: string, onError: (kind: 'overflow' | 'processF
     const patch = (p: PhotoItem): PhotoItem => (changes.has(p.id) ? { ...p, edit: changes.get(p.id) ?? null } : p);
     itemsRef.current = itemsRef.current.map(patch);
     setItems((prev) => prev.map(patch));
+    // 還沒有資料列的照片（傳完前就離開也要留得住）：編輯一起記進手機的暫存
+    const local = new Map([...changes].filter(([id]) => itemsRef.current.find((p) => p.id === id)?.origin === 'local'));
+    if (local.size > 0) void setPendingEdits(local).catch(() => undefined);
   }, []);
 
   // 編輯畫面放大時換上的最大的那個檔（草稿最大 3200px、已發佈 1600px）：手機上還有原檔就直接用，沒有才用簽名網址由瀏覽器下載。
