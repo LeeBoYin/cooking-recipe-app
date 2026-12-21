@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { t } from '../../i18n/index.ts';
 import { useFeedStatus } from '../feed/useFeed.ts';
+import { useFriendRequests } from '../friends/useFriendRequests.ts';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
 import { AddSheet } from './AddSheet.tsx';
 import { useBottomUi } from './bottomUi.ts';
@@ -17,6 +18,7 @@ function SideTab({
   label,
   end,
   dot,
+  dotTestId = 'feed-dot',
 }: {
   to: string;
   icon: IconName;
@@ -24,6 +26,7 @@ function SideTab({
   end?: boolean;
   // 圖示右上角的圓點（樣式和通知鈴鐺一樣）；label 要跟著講得出來
   dot?: boolean;
+  dotTestId?: string;
 }) {
   const { pathname } = useLocation();
   // 已經在這個分頁的首頁：不導頁，捲回最上面；動態已經在最上面時重新整理
@@ -40,7 +43,7 @@ function SideTab({
           <Icon name={icon} solid={isActive} />
           {dot && (
             <span
-              data-testid="feed-dot"
+              data-testid={dotTestId}
               className={`absolute top-1.5 right-1.5 box-content size-[9px] rounded-full border-2 border-solid bg-brand ${isActive ? 'border-line' : 'border-surface'}`}
             />
           )}
@@ -58,6 +61,7 @@ export function AppShell() {
   const navRef = useRef<HTMLElement>(null);
   const hidden = useNavHidden();
   const hasNew = useFeedStatus(true).data?.hasNew === true;
+  const hasRequests = (useFriendRequests(true).data?.length ?? 0) > 0;
   useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
@@ -85,7 +89,7 @@ export function AppShell() {
           </span>
         </button>
         <SideTab to="/wishes" icon="bulb" label={t('tab.wish')} />
-        <SideTab to="/me" icon="people" label={t('tab.me')} />
+        <SideTab to="/me" icon="people" label={t(hasRequests ? 'tab.meRequests' : 'tab.me')} dot={hasRequests} dotTestId="requests-dot" />
       </nav>
       {addOpen && <AddSheet onClose={() => setAddOpen(false)} />}
     </div>

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAvatar, usePhotoUrls } from '../../data/hooks.ts';
-import { listFriendRequests, listFriendSuggestions, listSentFriendRequests, respondFriendRequest, type FriendCard, type FriendCardLine, type FriendRequest } from '../../data/friends.ts';
+import { listFriendSuggestions, listSentFriendRequests, respondFriendRequest, type FriendCard, type FriendCardLine, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -15,9 +15,10 @@ import { FriendsIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { joinedText, lineMeta, linePath, lineThumb } from './friendCardLines.ts';
+import { useFriendRequests } from './useFriendRequests.ts';
 import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
-type Target = { userId: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
+type Target = { userId: string; friendshipId?: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
 // 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、到「加好友」頁看送出的邀請與可能認識的人的入口、朋友卡片。
 // 不顯示好友人數、下廚頻率。
@@ -25,7 +26,7 @@ export function FriendsSection() {
   const navigate = useNavigate();
   // 紀錄、想做都會讓摘要變：每次打開「我和朋友」頁都重讀（先用快取畫出來），下拉重新整理也會重讀
   const friends = useQuery({ ...friendCardsQueryOptions, staleTime: 0 });
-  const requests = useQuery({ queryKey: REQUESTS_KEY, queryFn: listFriendRequests });
+  const requests = useFriendRequests();
   const sent = useQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests });
   const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
   const [target, setTarget] = useState<Target | null>(null);
@@ -45,13 +46,17 @@ export function FriendsSection() {
 
       {requests.data && requests.data.length > 0 && (
         <div className="mt-3 flex flex-col gap-2">
-          <h3 className="m-0 text-caption font-bold text-ink-muted">{t('friends.requests.title')}</h3>
+          {/* 品牌色的鈴鐺：和底部列「我和朋友」圖示上的紅點是同一件事 */}
+          <h3 className="m-0 flex items-center gap-1.5 text-caption font-bold text-ink-muted">
+            <span className="text-brand"><Icon name="bell" size={16} /></span>
+            {t('friends.requests.title')}
+          </h3>
           <ListGroup>
             {requests.data.map((r) => (
               <RequestRow
                 key={r.friendshipId}
                 request={r}
-                onMore={() => setTarget({ userId: r.userId, name: r.displayName, kind: 'request', muted: false, lookMuted: false })}
+                onMore={() => setTarget({ userId: r.userId, friendshipId: r.friendshipId, name: r.displayName, kind: 'request', muted: false, lookMuted: false })}
               />
             ))}
           </ListGroup>
@@ -160,9 +165,9 @@ function RequestRow({ request, onMore }: { request: FriendRequest; onMore: () =>
   const toast = useToast();
   const queryClient = useQueryClient();
   const respond = useMutation({
-    mutationFn: (accept: boolean) => respondFriendRequest(request.friendshipId, accept),
+    mutationFn: () => respondFriendRequest(request.friendshipId, true),
     onSuccess: (result) => {
-      toast(t(result === 'accepted' ? 'friends.requests.accepted' : result === 'declined' ? 'friends.requests.declined' : 'friends.requests.gone', { name: request.displayName }));
+      toast(t(result === 'accepted' ? 'friends.requests.accepted' : 'friends.requests.gone', { name: request.displayName }));
       void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
       void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
     },
@@ -175,11 +180,8 @@ function RequestRow({ request, onMore }: { request: FriendRequest; onMore: () =>
         <b className="truncate text-list">{request.displayName}</b>
         <span className="text-small text-ink-muted">{t('friends.requests.hint')}</span>
       </div>
-      <Button variant="outline" disabled={respond.isPending} onClick={() => respond.mutate(true)}>
+      <Button variant="outline" disabled={respond.isPending} onClick={() => respond.mutate()}>
         {t('friends.requests.accept')}
-      </Button>
-      <Button variant="text" disabled={respond.isPending} onClick={() => respond.mutate(false)}>
-        {t('friends.requests.decline')}
       </Button>
       <button
         type="button"
