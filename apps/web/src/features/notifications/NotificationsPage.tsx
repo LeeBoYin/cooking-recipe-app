@@ -95,7 +95,7 @@ export function NotificationsPage() {
         <EmptyState illustration={<BellIllustration />} body={t('notifications.empty')} />
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="m-0 flex list-none flex-col overflow-hidden rounded-card bg-surface p-0 [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
+          <ul className="m-0 flex shrink-0 list-none flex-col overflow-hidden rounded-card bg-surface p-0 [&>*+*]:border-t [&>*+*]:border-solid [&>*+*]:border-divider">
             {items.map((n) => (
               <li key={n.id}>
                 <button
