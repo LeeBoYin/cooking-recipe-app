@@ -56,7 +56,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     VitePWA({
-      // 有新版時由使用者決定何時重新整理，避免用到一半畫面重載（04 ADR-09）
+      // 新版下載好先等著，由 App 決定什麼時候換，避免用到一半畫面重載（04 ADR-09；src/pwa/appUpdate.ts）
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon-v2.png'],
       manifest: {

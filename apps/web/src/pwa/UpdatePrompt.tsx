@@ -1,52 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { t } from '../i18n/index.ts';
-import { markUpdateRequested } from './bootDiagnostics.ts';
+import {
+  SETTLE_MS,
+  applyUpdate,
+  canAutoUpdate,
+  clearUpdateSince,
+  reloadIntoNew,
+  shouldPrompt,
+  updateReady,
+  useAppUpdate,
+} from './appUpdate.ts';
 import { hasUnsavedEdits } from './unsaved.ts';
 
 const CHECK_MS = 60 * 60 * 1000;
-// 新版 Service Worker 沒在這段時間內接手（有些 iOS 版本不發 controllerchange）也照樣重新載入
-const RELOAD_FALLBACK_MS = 6000;
-const ACTIVATE_WAIT_MS = 3000;
 
-let reloading = false;
-
-// 等新版 Service Worker 完全 activated（它會在這時清掉舊的預先快取、接手快取）才重新載入，
-// 免得重新載入的第一批請求落在「舊快取已清、新快取還沒就緒」的空檔。只重新載入一次。
-async function reloadWhenActivated(): Promise<void> {
-  if (reloading) return;
-  reloading = true;
-  try {
-    const sw = (await navigator.serviceWorker.getRegistration())?.active;
-    if (sw && sw.state !== 'activated') {
-      await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, ACTIVATE_WAIT_MS);
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'activated') {
-            window.clearTimeout(timer);
-            resolve();
-          }
-        });
-      });
-    }
-  } catch {
-    /* 照樣重新載入 */
-  }
-  window.location.reload();
-}
-
-// 偵測到新版時顯示更新提示（04 ADR-09），只有「重新整理」一個按鈕，不能略過。放在畫面下方、和提示（Toast）同一個位置：在底部分頁列或動作列上方 8px，導覽收起時跟著往下移（--bottom-ui，見 bottomUi.ts）；
+// 換新版（04 ADR-09）：新版在背景下載好，離開 5 分鐘以上再回來時自動換，平常不顯示任何東西。
+// 等了 24 小時還沒換到才顯示提示，只有「重新整理」一個按鈕，不能略過。放在畫面下方、和提示（Toast）同一個位置：在底部分頁列或動作列上方 8px，導覽收起時跟著往下移（--bottom-ui，見 bottomUi.ts）；
 // 提示出現時蓋在它上面幾秒，之後又看得到。
 // 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載；那時才有「先儲存」可以回去存。
 export function UpdatePrompt() {
   const {
-    needRefresh: [needRefresh, setNeedRefresh],
+    needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
-    onNeedReload: () => void reloadWhenActivated(),
+    onNeedReload: reloadIntoNew,
     // 久沒重新載入的 App（手機常常整天開著）也要能發現新版：每小時檢查一次，回到前景時也檢查
     onRegisteredSW(_url, registration) {
       if (!registration) return;
+      if (!registration.waiting) clearUpdateSince();
       const check = () => {
         if (navigator.onLine) void registration.update().catch(() => undefined);
       };
@@ -56,19 +38,57 @@ export function UpdatePrompt() {
       });
     },
   });
+  const update = useAppUpdate();
+  const [now, setNow] = useState(() => Date.now());
   const [warn, setWarn] = useState(false);
+  // 按了「先儲存」：先收起來，下次回到前景或下一次檢查再出現
+  const [snoozed, setSnoozed] = useState(false);
 
-  if (!needRefresh) return null;
+  useEffect(() => {
+    if (needRefresh) updateReady(() => void updateServiceWorker(true));
+  }, [needRefresh, updateServiceWorker]);
+
+  useEffect(() => {
+    let hiddenAt: number | null = null;
+    let settle: number | undefined;
+    const refresh = () => {
+      setNow(Date.now());
+      setSnoozed(false);
+    };
+    const onVisibility = () => {
+      window.clearTimeout(settle);
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      const awayMs = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+      hiddenAt = null;
+      if (!canAutoUpdate(awayMs)) {
+        refresh();
+        return;
+      }
+      settle = window.setTimeout(() => {
+        if (canAutoUpdate(awayMs)) applyUpdate();
+        else refresh();
+      }, SETTLE_MS);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = window.setInterval(refresh, CHECK_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearTimeout(settle);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (snoozed || !shouldPrompt(update, now)) return null;
 
   const reload = () => {
     if (!warn && hasUnsavedEdits()) {
       setWarn(true);
       return;
     }
-    // 先記下「剛按了更新」：之後打開卡住時，錯誤回報才分得出是不是更新流程造成的
-    markUpdateRequested();
-    void updateServiceWorker(true);
-    window.setTimeout(() => void reloadWhenActivated(), RELOAD_FALLBACK_MS);
+    applyUpdate({ force: true });
   };
 
   return (
@@ -87,7 +107,7 @@ export function UpdatePrompt() {
             className="h-11 rounded-full border-0 bg-transparent px-3 text-caption text-ink-muted"
             onClick={() => {
               setWarn(false);
-              setNeedRefresh(false);
+              setSnoozed(true);
             }}
           >
             {t('pwa.saveFirst')}
