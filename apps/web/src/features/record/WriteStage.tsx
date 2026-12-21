@@ -18,7 +18,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { todayLocal, type UsedItem } from '../uses/model.ts';
 import { UsesBlock } from '../uses/UsesBlock.tsx';
-import { CropImg, hasCropEdit } from './CropImg.tsx';
+import { EditedImg, hasPhotoEdit } from './EditedImg.tsx';
 import { DateRow } from './DateRow.tsx';
 import { DishCard } from './DishCard.tsx';
 import type { DishLink } from './model.ts';
@@ -154,8 +154,8 @@ export function WriteStage(props: {
             aria-label={t('record.write.editPhoto', { index: i + 1 })}
             className="relative size-[84px] shrink-0 overflow-hidden rounded-thumb border-0 bg-surface p-0"
           >
-            {props.ratio && p.width > 0 && hasCropEdit(p.edit) ? (
-              <CropImg src={p.src} width={p.width} height={p.height} ratio={props.ratio} edit={p.edit} viewAspect={1} />
+            {props.ratio && p.width > 0 && hasPhotoEdit(p.edit) ? (
+              <EditedImg id={p.id} src={p.src} width={p.width} height={p.height} ratio={props.ratio} edit={p.edit} viewAspect={1} maxEdge={256} />
             ) : (
               <img src={p.src} alt="" className="size-full object-cover" />
             )}

@@ -471,6 +471,7 @@ export async function listDraftCovers(cookIds: string[]): Promise<Record<string,
 
 // 草稿列表的縮圖要畫出編輯後的樣子：第一張照片的尺寸與編輯（草稿的照片只有自己讀得到）
 export interface DraftCoverFrame {
+  id: string;
   width: number;
   height: number;
   edit: Json | null;
@@ -479,13 +480,13 @@ export async function listDraftCoverFrames(cookIds: string[]): Promise<Record<st
   if (cookIds.length === 0) return {};
   const { data, error } = await supabase()
     .from('photos')
-    .select('owner_id, width, height, edit, sort_order')
+    .select('id, owner_id, width, height, edit, sort_order')
     .eq('owner_type', 'cook')
     .in('owner_id', cookIds)
     .order('sort_order');
   if (error) throw error;
   const out: Record<string, DraftCoverFrame> = {};
-  for (const row of data) if (!(row.owner_id in out)) out[row.owner_id] = { width: row.width, height: row.height, edit: row.edit };
+  for (const row of data) if (!(row.owner_id in out)) out[row.owner_id] = { id: row.id, width: row.width, height: row.height, edit: row.edit };
   return out;
 }
 

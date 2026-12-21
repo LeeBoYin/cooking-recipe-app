@@ -7,7 +7,7 @@ import { Spinner } from '../../ui/Spinner.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Icon } from '../shell/Icon.tsx';
-import { CropImg, hasCropEdit } from './CropImg.tsx';
+import { EditedImg, hasPhotoEdit } from './EditedImg.tsx';
 import { PhotoEditScreen, type OpenLarge } from './PhotoEditScreen.tsx';
 import { MAX_PHOTOS } from './model.ts';
 import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
@@ -146,8 +146,8 @@ export function PhotoEditor({
                   style={{ width: `${frame.width}%`, height: `${frame.height}%` }}
                 >
                   {/* 裁切過的畫出編輯後的樣子；還沒畫好時是 surface 的底 */}
-                  {ratio && item.width > 0 && hasCropEdit(item.edit) ? (
-                    <CropImg src={item.src} width={item.width} height={item.height} ratio={ratio} edit={item.edit} />
+                  {ratio && item.width > 0 && hasPhotoEdit(item.edit) ? (
+                    <EditedImg id={item.id} src={item.src} width={item.width} height={item.height} ratio={ratio} edit={item.edit} active={Math.abs(i - safeIndex) <= 1} />
                   ) : (
                     <img src={item.src} alt="" className="size-full object-cover" draggable={false} />
                   )}

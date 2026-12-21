@@ -16,7 +16,7 @@ export type ProcessedPhoto = {
 // originalEdges：原圖試的長邊，依序試到檔案不超過 bucket 的上限為止（預設是發佈的 1600px）；動態圖與縮圖不受影響。
 // 照片的比例與之後的編輯都走這裡：輸出的流程集中在這一個地方（見 output.ts）
 export async function renderVariants(
-  bitmap: ImageBitmap,
+  bitmap: ImageBitmap | HTMLCanvasElement,
   crop: Crop = { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
   originalEdges: readonly number[] = [PHOTO_SIZES.original],
 ): Promise<{ blobs: Record<PhotoVariant, Blob>; width: number; height: number }> {

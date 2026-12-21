@@ -37,6 +37,9 @@ const PATHS = {
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   trash: 'M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v6M14 11v6',
   copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
+  // 編輯照片的「貼上」（剪貼簿）與「全部套用」（照片加勾）
+  paste: 'M8 5H5v15h14V5h-3M9 3.5h6v3H9zM9 12h6M9 16h4',
+  photoCheck: 'M4 5h16v14H4zM8.5 12.5l2.5 2.5 4.5-5',
   check: 'M5 12.5l4.5 4.5L19 7',
   down: 'M6 9l6 6 6-6',
   right: 'M9 6l6 6-6 6',

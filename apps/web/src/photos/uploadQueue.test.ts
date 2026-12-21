@@ -138,6 +138,17 @@ describe('草稿照片的編輯（裁切）', () => {
     expect((await again.listPendingPhotos('cook'))[0]?.edit).toBeNull();
   });
 
+  it('調色（濾鏡與強度）加裁切一起記進暫存，重開 App 還在；選回原圖就清掉', async () => {
+    const colored = { schemaVersion: 1 as const, filter: 'warm' as const, strength: 70, crop: { cx: 0.3, cy: 0.5, zoom: 1.5 } };
+    const q = await openApp();
+    await q.enqueuePhoto({ id: 'p1', userId: 'u', ownerId: 'cook', photo, keep: true });
+    await q.setPendingEdits(new Map([['p1', colored]]));
+    const again = await openApp();
+    expect((await again.listPendingPhotos('cook'))[0]?.edit).toEqual(colored);
+    await again.setPendingEdits(new Map([['p1', null]]));
+    expect((await again.listPendingPhotos('cook'))[0]?.edit).toBeNull();
+  });
+
   it('暫存已經不在（草稿丟掉、資料列建好刪掉）時，不會把它寫回來', async () => {
     const q = await openApp();
     await q.enqueuePhoto({ id: 'p1', userId: 'u', ownerId: 'cook', photo, keep: true });
