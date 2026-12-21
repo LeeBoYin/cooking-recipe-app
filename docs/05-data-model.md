@@ -138,6 +138,7 @@ interface Cook extends UserEntity {
   distance?: Distance;                // 作者自己選的「跟原版差多少」（階段三）；不選就顯示 AI 的判斷
   wishId?: string;                    // 從哪一筆想做開始的（在想做按「我做了」）；草稿建立時記下，發佈時標記那筆想做
   notSameDishKey?: string;            // 草稿上回答「不是這道菜」的那道菜（我的菜的分組鍵）；只給發紀錄的畫面用
+  photoRatio?: 'tall' | 'square' | 'wide';  // 整篇照片的比例：直 4:5、方 1:1、橫 4:3；沒選過的舊紀錄是空的
   publishedAt?: Instant;
   editedAt?: Instant;                 // 發佈後補寫文字的時間；補寫不算改版本
   purgedAt?: Instant;                 // 只剩族譜節點（墓碑），見〈刪除〉
@@ -146,6 +147,7 @@ interface Cook extends UserEntity {
 
 - **發佈的條件**：有菜名、有版本、1–10 張照片（照片在另一張表，在發佈的資料庫函式 `publish_cook` 檢查）。
 - **版本怎麼決定**：規則見 [02](02-features.md)〈發一筆紀錄〉的「是不是以前做過的那道菜」。比對在手機上做：自己做過的菜用「我的菜」的資料（字典菜名、最近一筆的菜名、版本）；很接近的比對用字典的名稱與別名，由 `dish_name_in_text` 找出菜名裡的字典菜名，再和自己做過的菜的字典菜名比。接上就送那個版本的 ID，沒接上就建立新的版本。重新打開草稿時，從草稿的 `versionId` 找回是哪道菜，不從菜名重算。
+- **`photoRatio`**：有值時，發佈後的照片寬高比都要符合（誤差 2% 以內，給取整數用），由 `publish_cook` 與 `update_cook` 檢查；草稿期間照片檔還沒裁，不檢查。空的就不檢查，照舊的方式顯示。
 - **`notSameDishKey`**：草稿上回答「不是這道菜」的那道菜，存「我的菜」的分組鍵（有 `dishId` 用它，沒有就用最早那個版本的 ID，見〈我的菜怎麼分組〉），重新打開草稿時不再問同一道。為什麼要另外存：沒回答和回答「不是」存下來都是一個新的版本，分不出來。只記最近一次，因為一次只問一道；之後分組鍵變了（AI 補上 `dishId`）可能會再問一次，可以接受。發佈後不再用，也不清掉。最多 64 字，不檢查是不是真的有這道菜（只有發紀錄的畫面讀它）。
 - **`wishId`**：草稿從想做開始時記住那筆想做，發佈時資料庫依它把那筆想做的 `cookedCookId` 設成這筆。記在草稿上而不是由手機在發佈時傳，是因為草稿可能隔天才從草稿列表接回來，路由帶的資訊早就沒了。只能指向自己、沒刪除的想做；想做被真正刪除時欄位自動清空；丟棄草稿不影響想做。
 - **草稿**一律只有作者看得到，不看 `visibility`；寫到一半自動存，沒傳完的照片暫存在手機。
@@ -435,12 +437,22 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
   width: number;
   height: number;
   takenAt?: Instant;                  // 轉檔前讀出的拍攝時間；EXIF（含 GPS）重新編碼時拿掉
+  edit?: {                            // 草稿還沒套用的編輯；沒編輯過是空的，已發佈的紀錄一律是空的
+    schemaVersion: 1;
+    filter: 'original' | 'auto' | 'bright' | 'fresh' | 'warm' | 'rich';  // 原圖、自動、明亮、清爽、暖色、濃郁
+    strength: number;                 // 0–100 的整數；選原圖時也留著
+    crop?: {                          // 露出的部位；沒有就是置中、不放大。比例在 Cook.photoRatio
+      cx: number; cy: number;         // 框的中心在照片上的位置，0–1
+      zoom: number;                   // 1–2；1 是框能放的最大範圍
+    };
+  };
 }
 ```
 
 - 一筆紀錄 1–10 張（`AppConfig.maxPhotosPerCook`），由照片表的觸發器檢查，先鎖住那筆紀錄，同時送出也不會超過。
 - 照片資料列直接刪除（沒有 `deletedAt`），檔案由排程清掉；紀錄真正刪除時，資料庫觸發器把它的照片資料列一起刪。
 - 紀錄的照片一律經 `save_cook`（草稿）與 `update_cook`（發佈後編輯）的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
+- **編輯照片**（調色、裁切）：草稿的照片檔不變，只存 `edit`（`jsonb`，寫入時檢查格式）。發佈時由手機套用、輸出成新的照片（新的 ID 與檔案，`sortOrder`、`caption`、`takenAt` 照抄，`width`、`height` 是裁切後的尺寸，`edit` 是空的），原本的那張刪掉資料列。發佈後不記錄用過哪個濾鏡（見 [04 ADR-06](04-architecture.md)）。
 - 誰能讀：看得到那筆紀錄的人；大頭貼見 `UserIdentity`。
 
 ### UserIdentity — 公開身分（階段一）
@@ -1062,7 +1074,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **內嵌 JSON 的格式**
 
-- `CookDiff.data`、`UserSettings.notify`、`AppConfig.aiProtection`、`ShareLink.snapshot` 等 `jsonb` 欄位，寫入時用 `pg_jsonschema` 檢查，並帶 `schemaVersion`。
+- `CookDiff.data`、`Photo.edit`、`UserSettings.notify`、`AppConfig.aiProtection`、`ShareLink.snapshot` 等 `jsonb` 欄位，寫入時用 `pg_jsonschema` 檢查，並帶 `schemaVersion`。
 
 **照片的存放路徑**（Storage 的存取權限依路徑前綴判斷）
 
