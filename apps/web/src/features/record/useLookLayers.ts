@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PhotoFilter, PhotoRatio } from '../../data/cooks.ts';
 import type { PhotoAnalysis } from '../../photos/filter.ts';
 import { PHOTO_FILTERS, viewRect, type EditCrop } from '../../photos/photoEdit.ts';
@@ -43,6 +43,9 @@ export function useLookLayers({
   const [source, setSource] = useState<Source | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [mod, setMod] = useState<LookModule | null>(null);
+  const [modFailed, setModFailed] = useState(false);
+  // 換下來的 canvas 要等新的真的放上畫面才釋放，不然中間會有一格露出底下沒調色的照片
+  const trash = useRef<HTMLCanvasElement[]>([]);
   const sourceRef = useRef<Source | null>(null);
   const layersRef = useRef<Layers | null>(null);
   const tilesRef = useRef<Tiles | null>(null);
@@ -52,10 +55,16 @@ export function useLookLayers({
   // 運算的檔案先載好（只載一次）
   useEffect(() => {
     let alive = true;
-    void import('../../photos/look.ts').then((m) => {
-      modRef.current = m;
-      if (alive) setMod(m);
-    });
+    import('../../photos/look.ts').then(
+      (m) => {
+        modRef.current = m;
+        if (alive) setMod(m);
+      },
+      // 運算的檔案載不到：照片照常顯示，只是沒有調色
+      () => {
+        if (alive) setModFailed(true);
+      },
+    );
     return () => {
       alive = false;
     };
@@ -99,10 +108,7 @@ export function useLookLayers({
     if (filter === 'original') {
       layersRef.current = null;
       setLayers(null);
-      if (prev) {
-        mod.releaseCanvas(prev.auto);
-        mod.releaseCanvas(prev.styled);
-      }
+      if (prev) trash.current.push(prev.auto, ...(prev.styled ? [prev.styled] : []));
       return;
     }
     // 「自動」那一層同一張圖只畫一次，換濾鏡時沿用
@@ -114,8 +120,8 @@ export function useLookLayers({
     layersRef.current = next;
     setLayers(next);
     if (prev) {
-      if (prev.auto !== auto) mod.releaseCanvas(prev.auto);
-      mod.releaseCanvas(prev.styled);
+      if (prev.auto !== auto) trash.current.push(prev.auto);
+      if (prev.styled) trash.current.push(prev.styled);
     }
   }, [mod, source, id, filter]);
 
@@ -135,9 +141,18 @@ export function useLookLayers({
     const next = { id, canvases };
     tilesRef.current = next;
     setTiles(next);
-    if (prev) Object.values(prev.canvases).forEach((c) => mod.releaseCanvas(c));
+    if (prev) trash.current.push(...Object.values(prev.canvases));
     // crop 的內容已經在 cropKey；source 的 id 變了（載好另一張）才重算，換成大圖不重算
   }, [mod, wantTiles, id, sourceId, width, height, ratio, cropKey]);
+
+  // 新的 canvas 已經放上畫面（子元件的 layout effect 在這之前跑完）才放掉換下來的
+  useLayoutEffect(() => {
+    const m = modRef.current;
+    if (!m) return;
+    const old = trash.current;
+    trash.current = [];
+    old.forEach((c) => m.releaseCanvas(c));
+  }, [layers, tiles]);
 
   // 離開編輯畫面：全部放掉
   useEffect(
@@ -149,6 +164,9 @@ export function useLookLayers({
       const t = tilesRef.current;
       layersRef.current = null;
       tilesRef.current = null;
+      const rest = trash.current;
+      trash.current = [];
+      if (m) rest.forEach((c) => m.releaseCanvas(c));
       if (m && l) {
         m.releaseCanvas(l.auto);
         m.releaseCanvas(l.styled);
@@ -161,7 +179,7 @@ export function useLookLayers({
   return {
     layers: layers?.id === id ? layers : null,
     tiles: tiles?.id === id ? tiles : null,
-    failed: failed === id,
+    failed: modFailed || failed === id,
   };
 }
 

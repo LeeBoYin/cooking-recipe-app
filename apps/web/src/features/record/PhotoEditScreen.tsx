@@ -527,8 +527,9 @@ export function PhotoEditScreen({
         </div>
       )}
 
-      {page === 'color' && (
-        <div className="flex flex-col gap-1 px-4 pt-2">
+      {/* 兩頁的控制區疊在同一格：高度一樣，切換時大圖、圓點、箭頭都不動；沒選中的看不到、也不能操作 */}
+      <div className="grid">
+        <div inert={page !== 'color'} className={`col-start-1 row-start-1 flex flex-col gap-1 px-4 pt-2 ${page === 'color' ? '' : 'invisible'}`}>
           {/* 拉桿：左弱右強，不顯示數字也不寫「強度」（只給螢幕報讀軟體）。選「原圖」「自動」時不顯示，位置留著 */}
           <div className={`flex min-h-11 items-center ${hasStrength(look.filter) ? '' : 'invisible'}`}>
             <input
@@ -592,10 +593,8 @@ export function PhotoEditScreen({
             </p>
           )}
         </div>
-      )}
 
-      {page === 'crop' && (
-        <div className="flex flex-col items-center gap-1 px-4 pt-2">
+        <div inert={page !== 'crop'} className={`col-start-1 row-start-1 flex flex-col items-center gap-1 px-4 pt-2 ${page === 'crop' ? '' : 'invisible'}`}>
           <p className="m-0 text-small text-ink-muted">{t('record.photoEdit.cropHint')}</p>
           <button
             type="button"
@@ -608,7 +607,7 @@ export function PhotoEditScreen({
             {t('record.photoEdit.reset')}
           </button>
         </div>
-      )}
+      </div>
 
       {/* 底部固定兩頁 */}
       <div role="tablist" aria-label={t('record.photoEdit.pages')} className="flex items-stretch justify-center gap-8 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-1">

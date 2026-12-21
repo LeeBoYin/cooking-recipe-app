@@ -59,9 +59,12 @@ function LookedCanvas({
   active: boolean;
 }) {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  // 讀不到或畫不出來：退回只有裁切的樣子，使用者至少看得到照片
+  const [broken, setBroken] = useState(false);
   const e = normalizeEdit(edit);
   const key = e ? `${e.filter}:${e.strength}:${e.crop ? `${e.crop.cx},${e.crop.cy},${e.crop.zoom}` : ''}` : '';
   useEffect(() => {
+    setBroken(false);
     if (!active || !src || width <= 0) {
       setCanvas(null);
       return;
@@ -85,7 +88,7 @@ function LookedCanvas({
         if (abort.signal.aborted) return look.releaseCanvas(made);
         setCanvas(made);
       } catch {
-        // 讀不到或畫不出來：維持 surface 的底
+        if (!abort.signal.aborted) setBroken(true);
       } finally {
         bitmap?.close();
       }
@@ -97,5 +100,6 @@ function LookedCanvas({
     };
     // key 涵蓋了 edit 的內容；e 是從 edit 算出來的，不放進依賴
   }, [active, id, src, width, height, ratio, key, viewAspect, maxEdge]);
+  if (broken) return <CropImg src={src} width={width} height={height} ratio={ratio} edit={edit} viewAspect={viewAspect} />;
   return <CanvasSlot canvas={canvas} className="absolute inset-0" />;
 }

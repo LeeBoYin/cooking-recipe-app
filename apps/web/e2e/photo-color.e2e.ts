@@ -465,3 +465,103 @@ test('取消：調色改過先問，說明是「調色和裁切都不會存下�
   await page.waitForTimeout(1500);
   expect(photos(user)[0]?.edit ?? '').toBe('');
 });
+
+// 切換「調色」「裁切」：大圖、圓點、箭頭的位置與大小都不變（兩種螢幕、一張與兩張）
+for (const [width, height] of [[412, 839], [375, 667]] as const) {
+  for (const files of [[SPLIT, PLAIN], [SPLIT]]) {
+    test(`切換調色與裁切，畫面不跳（${width}×${height}、${files.length} 張）`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const user = createUser('小安');
+      await loginToApp(page, user);
+      await startRecord(page, files);
+      await openEditor(page);
+      const dialog = editDialog(page);
+      const parts = async () => {
+        const out: Record<string, unknown> = { stage: await dialog.locator('[role=img]').boundingBox() };
+        if (files.length > 1) {
+          out.next = await nextBtn(page).boundingBox();
+          out.dots = await dialog.getByRole('group', { name: t('record.photoEdit.position', { index: 1, total: files.length }) }).boundingBox();
+        }
+        out.tabs = await dialog.getByRole('tablist').boundingBox();
+        return out;
+      };
+      const onColor = await parts();
+      expect(onColor.stage).not.toBeNull();
+      await dialog.getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
+      await expect(dialog.getByRole('button', { name: t('record.photoEdit.reset') })).toBeVisible();
+      expect(await parts()).toEqual(onColor);
+      await dialog.getByRole('tab', { name: t('record.photoEdit.page.color') }).click();
+      await expect(filterBtn(page, 'rich')).toBeVisible();
+      expect(await parts()).toEqual(onColor);
+      // 沒選中的那一頁不能操作（看不到、也點不到）
+      await dialog.getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
+      await expect(filterBtn(page, 'rich')).toBeHidden();
+    });
+  }
+}
+
+test('放大換成大圖、換濾鏡的過程中，畫面上的調色 canvas 每一格都在、沒有 0×0', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+  await filterBtn(page, 'rich').click();
+  const stage = editDialog(page).locator('[role=img]');
+  await expect(stage.locator('canvas')).toHaveCount(2);
+
+  // 每個畫面更新都檢查：兩層 canvas 都在、尺寸不是 0；同時數一共換了幾個新的 canvas
+  await stage.evaluate((el) => {
+    const w = window as unknown as { __look: { bad: number; frames: number; fresh: number; stop: boolean } };
+    const seen = new WeakSet<Element>();
+    w.__look = { bad: 0, frames: 0, fresh: 0, stop: false };
+    const loop = () => {
+      const cs = [...el.querySelectorAll('canvas')];
+      w.__look.frames += 1;
+      if (cs.length < 2 || cs.some((c) => c.width === 0 || c.height === 0)) w.__look.bad += 1;
+      for (const c of cs) if (!seen.has(c)) { seen.add(c); w.__look.fresh += 1; }
+      if (!w.__look.stop) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  await filterBtn(page, 'warm').click();
+  await filterBtn(page, 'bright').click();
+  await editDialog(page).getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
+  const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
+  await stage.dispatchEvent('wheel', { deltaY: -400, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 });
+  await expect(stage.locator('img')).toHaveCount(2); // 換成大圖
+  await page.waitForTimeout(800);
+  const result = await page.evaluate(() => {
+    const w = window as unknown as { __look: { bad: number; frames: number; fresh: number; stop: boolean } };
+    w.__look.stop = true;
+    return { ...w.__look };
+  });
+  expect(result.frames).toBeGreaterThan(20);
+  expect(result.fresh).toBeGreaterThanOrEqual(6); // 起初 2 個＋兩次換濾鏡＋換成大圖，都換成新的
+  expect(result.bad).toBe(0);
+});
+
+test('調色的運算檔載不到：選了濾鏡大圖照常顯示照片；草稿的小圖退回只有裁切的樣子', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+  await filterBtn(page, 'rich').click();
+  await doneBtn(page).click();
+  await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 20_000 }).toContain('"filter": "rich"');
+
+  await page.route(/\/assets\/look[^/]*\.js/, (route) => route.abort());
+  await page.reload();
+  await expect(ratioTab(page, 'square')).toHaveAttribute('aria-selected', 'true');
+  // 整理照片的大圖：沒有 canvas，照片看得到
+  const pager = page.locator('main img, [class*=aspect-square] img').first();
+  await expect(pager).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  // 編輯畫面：選著濾鏡，大圖照樣顯示照片（不是空的）
+  await openEditor(page);
+  await expect(filterBtn(page, 'rich')).toHaveAttribute('aria-checked', 'true');
+  const img = editDialog(page).locator('[role=img] img').first();
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+});
