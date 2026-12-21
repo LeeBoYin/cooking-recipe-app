@@ -24,20 +24,28 @@ function ramp(): Pixels {
 }
 
 describe('強度與原圖', () => {
-  it('強度 0 和「原圖」都和原本一模一樣', () => {
+  it('「原圖」和原本一模一樣', () => {
     const photo = damage(sampleScene('plate'), DAMAGES.yellowDark);
-    for (const filter of PHOTO_FILTERS) expect(run(photo, filter, 0).data).toEqual(photo.data);
-    expect(run(photo, 'original').data).toEqual(photo.data);
+    for (const strength of [0, 50, 100]) expect(run(photo, 'original', strength).data).toEqual(photo.data);
   });
 
-  it('強度是原圖與強度 100 的線性混合', () => {
+  it('校正不受強度影響：「自動」每個強度都一樣，風格的強度 0 就是「自動」', () => {
+    const photo = damage(sampleScene('plate'), DAMAGES.yellowDark);
+    const auto = run(photo, 'auto');
+    expect(auto.data).not.toEqual(photo.data);
+    expect(run(photo, 'auto', 0).data).toEqual(auto.data);
+    for (const filter of ['bright', 'fresh', 'warm', 'rich'] as const) expect(run(photo, filter, 0).data).toEqual(auto.data);
+  });
+
+  it('風格的強度是「自動」與強度 100 的線性混合，和畫面上用透明度疊起來一樣', () => {
     const photo = damage(sampleScene('tomato'), DAMAGES.dark);
-    for (const filter of PHOTO_FILTERS) {
+    const auto = run(photo, 'auto');
+    for (const filter of PHOTO_FILTERS.filter((f) => f !== 'original')) {
       const full = run(photo, filter);
-      const partial = run(photo, filter, 70);
+      const partial = run(photo, filter, 30);
       let worst = 0;
       for (let i = 0; i < photo.data.length; i++) {
-        worst = Math.max(worst, Math.abs(partial.data[i]! - (photo.data[i]! * 0.3 + full.data[i]! * 0.7)));
+        worst = Math.max(worst, Math.abs(partial.data[i]! - (auto.data[i]! * 0.7 + full.data[i]! * 0.3)));
       }
       expect(worst).toBeLessThanOrEqual(1);
     }

@@ -49,23 +49,26 @@ async function loadPhoto(name: string): Promise<Photo> {
 
 function Cell({ photo, column, strength, width }: { photo: Photo; column: Column; strength: number; width: number }) {
   const base = useRef<HTMLCanvasElement>(null);
+  const corrected = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const { filter, correction, style } = column;
-  // 和正式的畫面一樣：強度 100 只算一次，疊在原圖上用透明度表示強度
+  // 和正式的畫面一樣：強度 100 只算一次，疊在「自動」的結果上用透明度表示強度。最下面是原圖，按住時露出來
   useEffect(() => {
-    for (const canvas of [base.current!, top.current!]) {
+    for (const canvas of [base.current!, corrected.current!, top.current!]) {
       canvas.width = photo.canvas.width;
       canvas.height = photo.canvas.height;
       canvas.getContext('2d', { willReadFrequently: true })!.drawImage(photo.canvas, 0, 0);
     }
     const analysis = analyzeImage(photo.canvas, photo.canvas.width, photo.canvas.height, CORRECTIONS[correction]!.params);
     const params = filter === 'original' || filter === 'auto' ? null : STYLE_CANDIDATES[filter][style]!.params;
+    filterCanvas(corrected.current!, buildFilter(analysis, filter === 'original' ? 'original' : 'auto'));
     filterCanvas(top.current!, buildFilter(analysis, filter, params));
   }, [photo, filter, correction, style]);
   return (
     <figure style={{ width }}>
       <div className="stack">
         <canvas ref={base} />
+        <canvas ref={corrected} />
         <canvas ref={top} style={{ opacity: strength / 100 }} />
       </div>
       <figcaption>{column.title} <span className="muted">{column.note}</span></figcaption>
@@ -179,7 +182,7 @@ function Lab() {
     <>
       <header>
         <span>{VIEWS.map((v) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABELS[v]}</button>)}</span>
-        <label>強度 <input type="range" min={0} max={100} value={strength} onChange={(e) => setStrength(Number(e.target.value))} /> {strength}</label>
+        <label>風格的強度 <input type="range" min={0} max={100} value={strength} onChange={(e) => setStrength(Number(e.target.value))} /> {strength}</label>
         <label>大小 <input type="range" min={120} max={600} step={20} value={width} onChange={(e) => setWidth(Number(e.target.value))} /></label>
         <label>校正 <select value={correction} onChange={(e) => setCorrection(Number(e.target.value))}>{CORRECTIONS.map((c, i) => <option key={c.name} value={i}>{c.name}</option>)}</select></label>
         {view === 'all' && (Object.keys(picked) as (keyof typeof picked)[]).map((f) => (

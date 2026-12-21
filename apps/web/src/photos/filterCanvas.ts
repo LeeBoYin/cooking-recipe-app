@@ -21,9 +21,10 @@ export function analyzeImage(image: CanvasImageSource, width: number, height: nu
   return analyzePhoto(ctx.getImageData(0, 0, size.width, size.height), params);
 }
 
-// 直接改寫畫布上的像素。預覽用強度 100 算一次、用透明度表示強度；輸出時帶實際的強度
+// 直接改寫畫布上的像素。預覽用兩層：下面是「自動」的結果，上面是濾鏡強度 100 的結果，
+// 用上面那層的透明度表示強度，拉的時候不重算；輸出時帶實際的強度，結果和預覽一樣
 export function filterCanvas(canvas: HTMLCanvasElement, table: FilterTable, strength = 100): void {
-  if (table.identity || strength <= 0) return;
+  if (table.identity) return;
   const ctx = context(canvas);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   applyFilter(pixels.data, table, strength);

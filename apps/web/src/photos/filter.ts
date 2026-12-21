@@ -2,7 +2,7 @@
 //
 // 1. analyzePhoto：從整張照片的縮圖（400px）量出光的顏色與明暗，決定要校正多少。一張照片算一次。
 // 2. buildFilter：校正＋風格合成「每個色版一條 256 格的曲線＋一個 3×3 色彩矩陣」。
-// 3. applyFilter：套到任何尺寸的像素上。預覽和輸出用同一份結果，顏色才會一致。
+// 3. applyFilter：套到任何尺寸的像素上；校正做滿，強度只調風格的濃淡。預覽和輸出用同一份結果，顏色才會一致。
 //
 // 不用 canvas 的 filter：iPhone 的 Safari 預設不支援。
 
@@ -53,7 +53,8 @@ export type PhotoAnalysis = {
 
 export type FilterTable = {
   identity: boolean; // 完全不改變照片
-  curves: [Float32Array, Float32Array, Float32Array]; // 0–255 → 0–255
+  corrected: [Float32Array, Float32Array, Float32Array]; // 只有校正、沒有風格：強度 0 的樣子
+  curves: [Float32Array, Float32Array, Float32Array]; // 校正＋風格，強度 100 的樣子；0–255 → 0–255
   matrix: readonly number[]; // 3×3，一列一列排
 };
 
@@ -208,53 +209,55 @@ export function analyzePhoto({ data, width, height }: Pixels, params: Correction
   return { gains, exposure, gamma, colorfulness: ramp(colorful / count / 255, 0.15, 0.5) };
 }
 
+type Curves = FilterTable['curves'];
 const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1] as const;
+const NO_CORRECTION: PhotoAnalysis = { gains: [1, 1, 1], exposure: 1, gamma: 1, colorfulness: 0 };
+
+// 校正與風格合成一條曲線：先乘倍數（線性光），再調中間調、對比、暗部
+function buildCurves({ gains, exposure, gamma }: PhotoAnalysis, style: StyleParams | null): Curves {
+  const { brightness = 0, contrast = 0, warmth = 0, tint = 0, fade = 0 } = style ?? {};
+  const power = gamma * 2 ** -brightness;
+  const styleGains = [Math.exp(warmth + tint / 2), Math.exp(-tint / 2), Math.exp(-warmth + tint / 2)];
+  const curve = (channel: 0 | 1 | 2) => {
+    const gain = gains[channel] * exposure * styleGains[channel]!;
+    return Float32Array.from({ length: 256 }, (_, i) => {
+      let v = i / 255;
+      if (gain !== 1) v = toSrgb(gainWithShoulder(toLinear(v), gain));
+      v = clamp(v, 0, 1) ** power;
+      v += contrast * (smooth(v) - v);
+      return (fade + (1 - fade) * v) * 255;
+    });
+  };
+  return [curve(0), curve(1), curve(2)];
+}
 
 export function buildFilter(
   analysis: PhotoAnalysis,
   filter: PhotoFilter,
   style: StyleParams | null = filter === 'original' || filter === 'auto' ? null : STYLES[filter],
 ): FilterTable {
-  const original = filter === 'original';
-  const { gains, exposure, gamma } = original ? { gains: [1, 1, 1] as const, exposure: 1, gamma: 1 } : analysis;
-  const s = original ? null : style;
-  const styleGamma = 2 ** -(s?.brightness ?? 0);
-  const contrast = s?.contrast ?? 0;
-  const fade = s?.fade ?? 0;
-  const warmth = s?.warmth ?? 0;
-  const tint = s?.tint ?? 0;
-  const styleGains = [Math.exp(warmth + tint / 2), Math.exp(-tint / 2), Math.exp(-warmth + tint / 2)];
-
-  const curve = (channel: 0 | 1 | 2) => {
-    const gain = gains[channel] * exposure * styleGains[channel]!;
-    return Float32Array.from({ length: 256 }, (_, i) => {
-      let v = i / 255;
-      if (gain !== 1) v = toSrgb(gainWithShoulder(toLinear(v), gain));
-      v = clamp(v, 0, 1) ** (gamma * styleGamma);
-      v += contrast * (smooth(v) - v);
-      return (fade + (1 - fade) * v) * 255;
-    });
-  };
+  const corrected = buildCurves(filter === 'original' ? NO_CORRECTION : analysis, null);
+  if (filter === 'original' || filter === 'auto' || !style) {
+    const identity = corrected.every((c) => c.every((v, i) => Math.abs(v - i) < 0.01));
+    return { identity, corrected, curves: corrected, matrix: IDENTITY };
+  }
 
   // 本來就鮮豔的照片（番茄、辣油）少加一點飽和度，免得紅成一片
-  const boost = (s?.saturation ?? 1) - 1;
+  const boost = style.saturation - 1;
   const saturation = 1 + (boost > 0 ? boost * (1 - 0.6 * analysis.colorfulness) : boost);
   const [lr, lg, lb] = [0.2126 * (1 - saturation), 0.7152 * (1 - saturation), 0.0722 * (1 - saturation)];
-  const matrix = saturation === 1
-    ? IDENTITY
-    : [lr + saturation, lg, lb, lr, lg + saturation, lb, lr, lg, lb + saturation];
-
-  const curves: FilterTable['curves'] = [curve(0), curve(1), curve(2)];
-  const identity = saturation === 1 && curves.every((c) => c.every((v, i) => Math.abs(v - i) < 0.01));
-  return { identity, curves, matrix };
+  const matrix = [lr + saturation, lg, lb, lr, lg + saturation, lb, lr, lg, lb + saturation];
+  return { identity: false, corrected, curves: buildCurves(analysis, style), matrix };
 }
 
-// 直接改寫 data（RGBA）。strength 0–100：原圖與濾鏡結果的線性混合，
-// 和畫面上「把強度 100 的結果用透明度疊在原圖上」是同一件事。
-export function applyFilter(data: Uint8ClampedArray, { identity, curves, matrix }: FilterTable, strength = 100): void {
+// 直接改寫 data（RGBA）。校正一定做滿，strength 0–100 只決定風格的濃淡：
+// 校正後的照片與強度 100 的結果線性混合，和畫面上「把強度 100 的結果用透明度疊在『自動』的結果上」是同一件事。
+// 「原圖」與「自動」沒有風格，strength 沒有作用。
+export function applyFilter(data: Uint8ClampedArray, { identity, corrected, curves, matrix }: FilterTable, strength = 100): void {
+  if (identity) return;
   const mix = clamp(strength, 0, 100) / 100;
-  if (identity || mix === 0) return;
   const keep = 1 - mix;
+  const [ar, ag, ab] = corrected;
   const [cr, cg, cb] = curves;
   const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = matrix as [number, number, number, number, number, number, number, number, number];
   for (let i = 0; i < data.length; i += 4) {
@@ -271,8 +274,8 @@ export function applyFilter(data: Uint8ClampedArray, { identity, curves, matrix 
     r1 = r1 < 0 ? 0 : r1 > 255 ? 255 : r1;
     g1 = g1 < 0 ? 0 : g1 > 255 ? 255 : g1;
     b1 = b1 < 0 ? 0 : b1 > 255 ? 255 : b1;
-    data[i] = r0 * keep + r1 * mix;
-    data[i + 1] = g0 * keep + g1 * mix;
-    data[i + 2] = b0 * keep + b1 * mix;
+    data[i] = ar[r0]! * keep + r1 * mix;
+    data[i + 1] = ag[g0]! * keep + g1 * mix;
+    data[i + 2] = ab[b0]! * keep + b1 * mix;
   }
 }
