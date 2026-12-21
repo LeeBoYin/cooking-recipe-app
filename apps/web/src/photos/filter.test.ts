@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGES, SAMPLE_SCENES, damage, difference, sampleScene, type DamageKind, type SampleScene } from '../../dev/samples.ts';
+import { DAMAGES, SAMPLE_SCENES, damage, difference, sampleScene as drawScene, type DamageKind, type SampleScene } from '../../dev/samples.ts';
 import { DEFAULT_STRENGTH, PHOTO_FILTERS, STYLES, analyzePhoto, applyFilter, buildFilter, type PhotoFilter, type Pixels } from './filter.ts';
+
+// 測試照片一個像素一個像素畫，很慢（CI 上會逾時）：同一張只畫一次，每次給一份複製，改到也不影響別的測試
+const drawn = new Map<string, Pixels>();
+function sampleScene(scene: SampleScene, width = 320, height = 240): Pixels {
+  const key = `${scene}-${width}x${height}`;
+  const photo = drawn.get(key) ?? drawScene(scene, width, height);
+  drawn.set(key, photo);
+  return { ...photo, data: new Uint8ClampedArray(photo.data) };
+}
 
 function run(photo: Pixels, filter: PhotoFilter, strength = 100, analysis = analyzePhoto(photo)): Pixels {
   const data = new Uint8ClampedArray(photo.data);
@@ -182,7 +191,7 @@ it('小圖與大圖分析出來的結果幾乎一樣', () => {
   const large = analyzePhoto(damage(sampleScene('plate', 1600, 1200), DAMAGES.yellowDark));
   small.gains.forEach((g, i) => expect(Math.abs(g - large.gains[i]!)).toBeLessThan(0.03));
   expect(Math.abs(small.gamma - large.gamma)).toBeLessThan(0.03);
-});
+}, 15_000); // 要畫一張 1600×1200 的測試照片，CI 上要好幾秒
 
 it('1600×1200 的照片在一秒內算完', () => {
   const photo = sampleScene('plate', 1600, 1200);
