@@ -1,5 +1,6 @@
 // 一份草稿可能同時開在兩台裝置上：別台發佈、改過或丟掉之後，這台不能刪掉或蓋掉它（02 A）。
-import type { Cook, CookPhoto, CookSourceWithAncestor, PhotoInput, SourceInput, VersionChoice, CookFields } from '../../data/cooks.ts';
+import { parseEdit, sameEdit } from '../../photos/photoEdit.ts';
+import type { Cook, CookPhoto, CookSourceWithAncestor, DraftPhotoInput, SourceInput, VersionChoice, CookFields } from '../../data/cooks.ts';
 
 // 這台手上的草稿和伺服器比起來：published 已經發佈了、changed 別台改過、gone 別台丟掉了
 export type DraftStale = 'published' | 'changed' | 'gone';
@@ -22,7 +23,7 @@ export interface DraftPayload {
   wishId: string | null;
   notSameKey: string | null;
   version: VersionChoice | null;
-  photos: PhotoInput[];
+  photos: DraftPhotoInput[];
   sources: SourceInput[];
   // 請朋友來看勾了誰（只有自己看時是空的）
   lookInvites: string[];
@@ -64,7 +65,13 @@ export function sameDraft(server: ServerDraft, p: DraftPayload): boolean {
     (p.version === null || p.version.id === cook.version_id) &&
     sameIds(p.lookInvites, server.lookInvites) &&
     p.photos.length === photos.length &&
-    p.photos.every((x, i) => x.id === photos[i]?.id && (x.caption ?? null) === (photos[i]?.caption ?? null)) &&
+    p.photos.every(
+      (x, i) =>
+        x.id === photos[i]?.id &&
+        (x.caption ?? null) === (photos[i]?.caption ?? null) &&
+        // 沒帶 edit 的鍵是不動；帶了就要和雲端上的編輯一樣
+        (x.edit === undefined || sameEdit(x.edit, parseEdit(photos[i]?.edit))),
+    ) &&
     sourceKeys(p.sources.map((s) => ({ kind: s.kind, id: s.kind === 'ancestor' ? s.ancestor_id : s.source_cook_id }))) ===
       sourceKeys(server.sources.map((s) => ({ kind: s.kind, id: s.kind === 'ancestor' ? s.ancestor_id : s.source_cook_id })))
   );

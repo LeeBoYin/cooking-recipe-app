@@ -28,7 +28,8 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
-import { needsOutput } from '../../photos/output.ts';
+import { needsOutput, outputSpecOf } from '../../photos/output.ts';
+import { normalizeEdit } from '../../photos/photoEdit.ts';
 import { nearestRatio } from '../../photos/ratio.ts';
 import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { useHoldAutoReload, useUnsavedEdits } from '../../pwa/unsaved.ts';
@@ -366,7 +367,7 @@ export function RecordPage() {
     wishId,
     notSameKey,
     version,
-    photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null })),
+    photos: readyPhotos.map((p) => ({ id: p.id, width: p.width, height: p.height, caption: p.caption ?? null, taken_at: p.takenAt ?? null, edit: normalizeEdit(p.edit) })),
     sources: [
       ...sources.map((s) => ({ kind: 'ancestor' as const, ancestor_id: s.id })),
       ...usesInput(uses),
@@ -559,8 +560,12 @@ export function RecordPage() {
   // 進寫內容就在背景把比例不符的照片輸出、傳好：發佈時多半不用等（02 A〈發佈的等待〉）
   useEffect(() => {
     if (stage !== 'write' || !ratio) return;
-    const spec = { ratio };
-    pool.want(photos.items.filter((p) => p.processed && needsOutput(p, spec)).map((p) => ({ sourceId: p.id, spec, source: () => photos.getSource(p) })));
+    pool.want(
+      photos.items.flatMap((p) => {
+        const spec = outputSpecOf(ratio, p.edit);
+        return p.processed && needsOutput(p, spec) ? [{ sourceId: p.id, spec, source: () => photos.getSource(p) }] : [];
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, ratio, photos.items, pool]);
   const progress = usePublishProgress(publishing, photos.items, ratio, pool);
@@ -882,6 +887,8 @@ export function RecordPage() {
           onRetry={photos.retry}
           ratio={ratio}
           onRatio={setRatio}
+          onEdits={photos.applyEdits}
+          openLarge={photos.openLarge}
           menu={firstStepMenu}
           onBack={backFromFirst}
           onNext={() => void navigate(recordWritePath(cookId))}
@@ -889,6 +896,7 @@ export function RecordPage() {
       ) : (
         <WriteStage
           photos={photos.items}
+          ratio={ratio}
           statusOf={photos.statusOf}
           title={title}
           onTitle={setTitle}

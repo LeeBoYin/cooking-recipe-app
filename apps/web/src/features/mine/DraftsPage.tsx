@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { CookError, discardDraft, listDraftCovers, listDrafts, type Cook } from '../../data/cooks.ts';
+import { CookError, discardDraft, listDraftCoverFrames, listDraftCovers, listDrafts, type Cook, type PhotoRatio } from '../../data/cooks.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -15,6 +15,8 @@ import { SubPage } from '../shell/SubPage.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { dayLabelFromTimestamp } from './model.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
+import { parseEdit } from '../../photos/photoEdit.ts';
+import { CropImg, hasCropEdit } from '../record/CropImg.tsx';
 
 // 5d 草稿列表：代表照縮圖、菜名（沒寫顯示「還沒取名」）、最後編輯的日期；點一筆繼續寫；
 // 每列右邊的「選項」開底部面板，裡面有「丟棄草稿」，丟棄前再確認一次（17 畫面 5d）
@@ -23,6 +25,9 @@ export function DraftsPage() {
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
   const ids = (drafts.data ?? []).map((d) => d.id);
   const covers = useQuery({ queryKey: ['draft-covers', ...ids], queryFn: () => listDraftCovers(ids), enabled: ids.length > 0 });
+  // 編輯過的照片（裁切的位置）畫出編輯後的樣子
+  const frames = useQuery({ queryKey: ['draft-cover-frames', ...ids], queryFn: () => listDraftCoverFrames(ids), enabled: ids.length > 0, gcTime: 0 });
+  const waitingEdits = ids.length > 0 && frames.isPending && !frames.isError && !frames.data;
   const urls = usePhotoUrls(Object.values(covers.data ?? {}));
   const [target, setTarget] = useState<Cook | null>(null);
 
@@ -40,6 +45,9 @@ export function DraftsPage() {
             const path = covers.data?.[d.id];
             const url = path ? urls.data?.[path] : undefined;
             const name = d.title.trim() || t('drafts.untitled');
+            const frame = frames.data?.[d.id];
+            const edit = parseEdit(frame?.edit);
+            const cropped = !!frame && !!d.photo_ratio && hasCropEdit(edit);
             return (
               <div key={d.id} className="flex items-center">
                 <button
@@ -48,8 +56,13 @@ export function DraftsPage() {
                   onClick={() => void navigate(`/record/${d.id}`)}
                   className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-ink"
                 >
-                  <span className="size-14 shrink-0 overflow-hidden rounded-thumb bg-surface-2">
-                    {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-thumb bg-surface-2">
+                    {/* 編輯的內容還沒讀回來時先留底色，不先閃一下編輯前的樣子 */}
+                    {url && !waitingEdits && (frame && cropped ? (
+                      <CropImg src={url} width={frame.width} height={frame.height} ratio={d.photo_ratio as PhotoRatio} edit={edit} viewAspect={1} />
+                    ) : (
+                      <SeenImg src={url} alt="" className="size-full object-cover" />
+                    ))}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <b className="truncate text-list">{name}</b>

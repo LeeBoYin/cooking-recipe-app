@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import type { MyDish, Visibility } from '../../data/cooks.ts';
+import type { MyDish, PhotoRatio, Visibility } from '../../data/cooks.ts';
 import { useTextLimit } from '../../data/hooks.ts';
 import type { Ancestor } from '../../data/links.ts';
 import { t } from '../../i18n/index.ts';
@@ -18,6 +18,7 @@ import type { FriendCook } from '../../data/cooks.ts';
 import type { WishWithAncestor } from '../../data/wishes.ts';
 import { todayLocal, type UsedItem } from '../uses/model.ts';
 import { UsesBlock } from '../uses/UsesBlock.tsx';
+import { CropImg, hasCropEdit } from './CropImg.tsx';
 import { DateRow } from './DateRow.tsx';
 import { DishCard } from './DishCard.tsx';
 import type { DishLink } from './model.ts';
@@ -30,6 +31,8 @@ export type SaveStatus = 'saving' | 'saved' | 'failed' | 'idle';
 // 5b 寫內容（17 第四節）
 export function WriteStage(props: {
   photos: PhotoItem[];
+  // 整篇照片的比例；編輯過的照片小圖畫出編輯後的樣子（方格，從裁好的樣子置中取）
+  ratio: PhotoRatio | null;
   statusOf: (item: PhotoItem) => PhotoStatus;
   title: string;
   onTitle: (v: string) => void;
@@ -151,7 +154,11 @@ export function WriteStage(props: {
             aria-label={t('record.write.editPhoto', { index: i + 1 })}
             className="relative size-[84px] shrink-0 overflow-hidden rounded-thumb border-0 bg-surface p-0"
           >
-            <img src={p.src} alt="" className="size-full object-cover" />
+            {props.ratio && p.width > 0 && hasCropEdit(p.edit) ? (
+              <CropImg src={p.src} width={p.width} height={p.height} ratio={props.ratio} edit={p.edit} viewAspect={1} />
+            ) : (
+              <img src={p.src} alt="" className="size-full object-cover" />
+            )}
             <ThumbStatus status={props.statusOf(p)} />
           </button>
         ))}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n/index.ts';
 import { appOutputDeps } from '../../photos/outputDeps.ts';
-import { needsOutput } from '../../photos/output.ts';
+import { needsOutput, outputSpecOf } from '../../photos/output.ts';
 import { OutputPool, type OutputSnapshot } from '../../photos/outputPool.ts';
 import { publishProgress, type Progress } from '../../photos/publishProgress.ts';
 import { getUploadedPhotoIds, getUploadState, subscribeUploads } from '../../photos/uploadQueue.ts';
@@ -40,8 +40,11 @@ export function usePublishProgress(
   const uploads = getUploadState();
   const uploaded = getUploadedPhotoIds();
   const progress = publishProgress({
-    items: items.map((p) => ({ id: p.id, output: !!ratio && p.processed && needsOutput(p, { ratio }) })),
-    entryOf: (id) => (ratio ? pool.get(id, { ratio }) : undefined),
+    items: items.map((p) => ({ id: p.id, output: !!ratio && p.processed && needsOutput(p, outputSpecOf(ratio, p.edit)) })),
+    entryOf: (id) => {
+      const item = items.find((p) => p.id === id);
+      return ratio && item ? pool.get(id, outputSpecOf(ratio, item.edit)) : undefined;
+    },
     uploaded: (id) => items.find((p) => p.id === id)?.origin === 'remote' || uploaded.has(id),
     uploadedFiles: (id) => uploads.get(id)?.done ?? 0,
   });
