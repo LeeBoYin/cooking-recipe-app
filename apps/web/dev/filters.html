@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>試色頁（只在本機）</title>
+    <style>
+      body { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #111; background: #fff; }
+      header { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid #e2e2e2; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+      header button { font: inherit; padding: 4px 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+      header button[aria-pressed='true'] { background: #111; color: #fff; border-color: #111; }
+      main { padding: 0 16px 40px; }
+      .muted { color: #6b6b6b; font-size: 12px; }
+      .row { margin-top: 16px; }
+      .cells { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; }
+      figure { margin: 0; flex: none; }
+      figure .stack { position: relative; }
+      figure canvas { display: block; width: 100%; }
+      figure canvas + canvas { position: absolute; inset: 0; }
+      figure .stack:active canvas + canvas { visibility: hidden; }
+      table { border-collapse: collapse; margin-top: 16px; }
+      th, td { border: 1px solid #e2e2e2; padding: 4px 10px; text-align: left; }
+      .worse { color: #b83a2e; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="lab"></div>
+    <script type="module" src="./filters.tsx"></script>
+  </body>
+</html>

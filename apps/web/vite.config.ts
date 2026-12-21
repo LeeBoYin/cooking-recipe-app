@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { filterPhotos } from './dev/filterPhotos.ts';
 import pkg from './package.json' with { type: 'json' };
 
 // index.html 的 og:url、og:image 要絕對網址：把 %VITE_PUBLIC_ORIGIN% 換成該部署情境的網址（netlify.toml），
@@ -53,6 +54,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     publicOriginInHtml(mode),
     startupFilesArePrecached(),
+    filterPhotos(),
     react(),
     tailwindcss(),
     VitePWA({
