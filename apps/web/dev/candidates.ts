@@ -23,7 +23,7 @@ export const STYLE_CANDIDATES: Record<StyleFilter, Candidate<StyleParams>[]> = {
   ],
   warm: [
     { name: 'A', note: '微暖', params: { brightness: 0.12, contrast: 0.15, warmth: 0.16, saturation: 1.1 } },
-    { name: 'B', note: '像傍晚的燈光（暫放，還沒選定）', params: STYLES.warm },
+    { name: 'B', note: '像傍晚的燈光（選定）', params: STYLES.warm },
     { name: 'C', note: '暖、有底片感', params: { brightness: 0.16, contrast: -0.1, warmth: 0.15, tint: 0.05, fade: 0.1, saturation: 0.9 } },
   ],
   rich: [

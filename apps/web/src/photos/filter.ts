@@ -32,7 +32,7 @@ export type StyleParams = {
   saturation: number; // 1 不變
 };
 
-// 看真實照片的對照圖選定的參數。風格選強烈的，使用者再用強度調淡。暖色是暫放的，還沒選定。
+// 看真實照片的對照圖選定的參數。風格選強烈的，使用者再用強度調淡。
 // 要調整時用試色頁比較（/dev/filters.html，只在本機）
 export const CORRECTION: CorrectionParams = {
   whiteBalance: 0.85, maxCool: 0.32, maxWarm: 0.15, maxTint: 0.2, maxExposure: 2, shadowLift: 0.6,
