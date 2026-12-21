@@ -440,7 +440,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
   edit?: {                            // 草稿還沒套用的編輯；沒編輯過是空的，已發佈的紀錄一律是空的
     schemaVersion: 1;
     filter: 'original' | 'auto' | 'bright' | 'fresh' | 'warm' | 'rich';  // 原圖、自動、明亮、清爽、暖色、濃郁
-    strength: number;                 // 0–100 的整數；選原圖時也留著
+    strength: number;                 // 0–100 的整數，只調風格的濃淡；選原圖、自動時也留著
     crop?: {                          // 露出的部位；沒有就是置中、不放大。比例在 Cook.photoRatio
       cx: number; cy: number;         // 框的中心在照片上的位置，0–1
       zoom: number;                   // 1–2；1 是框能放的最大範圍

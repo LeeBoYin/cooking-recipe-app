@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* 只在本機用的試色頁不掃描，免得它的字變成正式樣式 */
+@source not '../dev';
 
 /* 色彩、字型、字級、圓角一律用 17 視覺設計的代碼，不直接寫色碼。
    色碼放在 CSS 變數：淺色在 :root，深色跟著手機（prefers-color-scheme），
