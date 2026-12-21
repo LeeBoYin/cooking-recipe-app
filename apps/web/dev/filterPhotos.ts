@@ -1,6 +1,8 @@
 // 試色頁讀本機照片用的開發伺服器外掛。只在 `vite dev` 有（apply: 'serve'），建置時不存在。
-// 照片放在主要工作目錄的 .local/filter-photos/（worktree 也讀得到）；要換地方就設 FILTER_PHOTOS_DIR。
+// 照片放在主要工作目錄的 .local/filter-photos/（worktree 也讀得到）；有轉好檔的 filter-photos-jpg/ 就先用它
+// （Chrome 打不開 HEIC）。要換地方就設 FILTER_PHOTOS_DIR。
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
@@ -13,7 +15,9 @@ function photosDir(): string {
   if (process.env.FILTER_PHOTOS_DIR) return path.resolve(process.env.FILTER_PHOTOS_DIR);
   // worktree 共用同一個 .git，它的上一層就是主要工作目錄
   const git = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8' });
-  return path.join(path.dirname(git.trim()), '.local/filter-photos');
+  const local = path.join(path.dirname(git.trim()), '.local');
+  const converted = path.join(local, 'filter-photos-jpg');
+  return existsSync(converted) ? converted : path.join(local, 'filter-photos');
 }
 
 export function filterPhotos(): Plugin {

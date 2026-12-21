@@ -7,28 +7,28 @@ type Candidate<T> = { name: string; note: string; params: T };
 export const CORRECTIONS: Candidate<CorrectionParams>[] = [
   { name: 'A', note: '標準（暫定）', params: CORRECTION },
   { name: 'B', note: '保守：多留現場的光', params: { ...CORRECTION, whiteBalance: 0.6, maxCool: 0.22, maxTint: 0.12, maxExposure: 1.6, shadowLift: 0.4 } },
-  { name: 'C', note: '積極：白就要白', params: { ...CORRECTION, whiteBalance: 0.95, maxCool: 0.45, maxTint: 0.26, maxExposure: 2.6, shadowLift: 0.8 } },
+  { name: 'C', note: '積極：白就要白', params: { ...CORRECTION, whiteBalance: 0.95, maxCool: 0.45, maxTint: 0.26, maxExposure: 2.4, shadowLift: 0.8 } },
 ];
 
 export const STYLE_CANDIDATES: Record<StyleFilter, Candidate<StyleParams>[]> = {
   bright: [
     { name: 'A', note: '乾淨變亮（暫定）', params: STYLES.bright },
-    { name: 'B', note: '更亮、柔和', params: { brightness: 0.48, contrast: -0.1, warmth: 0, saturation: 1.04 } },
-    { name: 'C', note: '亮、對比清楚', params: { brightness: 0.34, contrast: 0.22, warmth: 0.01, saturation: 1.08 } },
+    { name: 'B', note: '最亮、柔和', params: { brightness: 0.7, contrast: -0.1, warmth: 0, fade: 0.02, saturation: 1.04 } },
+    { name: 'C', note: '亮、立體', params: { brightness: 0.5, contrast: 0.4, warmth: 0.01, saturation: 1.12 } },
   ],
   fresh: [
-    { name: 'A', note: '微冷、青菜鮮綠（暫定）', params: STYLES.fresh },
-    { name: 'B', note: '偏冷、淡雅', params: { brightness: 0.26, contrast: -0.12, warmth: -0.09, fade: 0.03, saturation: 0.96 } },
-    { name: 'C', note: '微綠、透亮', params: { brightness: 0.24, contrast: 0.08, warmth: -0.04, tint: -0.04, saturation: 1.14 } },
+    { name: 'A', note: '微冷、乾淨（暫定）', params: STYLES.fresh },
+    { name: 'B', note: '偏冷、淡雅', params: { brightness: 0.5, contrast: -0.2, warmth: -0.13, fade: 0.05, saturation: 0.85 } },
+    { name: 'C', note: '青菜最綠', params: { brightness: 0.4, contrast: 0.15, warmth: -0.04, tint: -0.045, saturation: 1.25 } },
   ],
   warm: [
     { name: 'A', note: '微暖（暫定）', params: STYLES.warm },
-    { name: 'B', note: '像傍晚的燈光', params: { brightness: 0.04, contrast: 0.05, warmth: 0.17, saturation: 1.04 } },
-    { name: 'C', note: '暖、有一點底片感', params: { brightness: 0.1, contrast: 0, warmth: 0.12, tint: 0.03, fade: 0.05, saturation: 0.98 } },
+    { name: 'B', note: '像傍晚的燈光', params: { brightness: 0, contrast: 0.12, warmth: 0.27, saturation: 1.05 } },
+    { name: 'C', note: '暖、有底片感', params: { brightness: 0.16, contrast: -0.1, warmth: 0.15, tint: 0.05, fade: 0.1, saturation: 0.9 } },
   ],
   rich: [
-    { name: 'A', note: '對比與飽和都加（暫定）', params: STYLES.rich },
-    { name: 'B', note: '重對比、顏色少加', params: { brightness: -0.08, contrast: 0.45, warmth: 0.02, saturation: 1.06 } },
-    { name: 'C', note: '顏色濃、對比少加', params: { brightness: 0, contrast: 0.16, warmth: 0.04, saturation: 1.3 } },
+    { name: 'A', note: '對比與顏色都加（暫定）', params: STYLES.rich },
+    { name: 'B', note: '重對比、沉穩', params: { brightness: -0.18, contrast: 0.85, warmth: 0.02, saturation: 1.02 } },
+    { name: 'C', note: '顏色最濃', params: { brightness: 0.02, contrast: 0.25, warmth: 0.05, saturation: 1.4 } },
   ],
 };

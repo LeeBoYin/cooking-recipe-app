@@ -34,13 +34,13 @@ export type StyleParams = {
 
 // 暫定的參數：最後的由使用者看對照圖選（18 的 2-111）
 export const CORRECTION: CorrectionParams = {
-  whiteBalance: 0.8, maxCool: 0.32, maxWarm: 0.15, maxTint: 0.2, maxExposure: 2, shadowLift: 0.6,
+  whiteBalance: 0.85, maxCool: 0.32, maxWarm: 0.15, maxTint: 0.2, maxExposure: 2, shadowLift: 0.6,
 };
 export const STYLES: Record<Exclude<PhotoFilter, 'original' | 'auto'>, StyleParams> = {
-  bright: { brightness: 0.3, contrast: 0.05, warmth: 0, saturation: 1.05 },
-  fresh: { brightness: 0.18, contrast: 0, warmth: -0.06, saturation: 1.1 },
-  warm: { brightness: 0.08, contrast: 0.08, warmth: 0.1, saturation: 1.06 },
-  rich: { brightness: -0.05, contrast: 0.3, warmth: 0.02, saturation: 1.18 },
+  bright: { brightness: 0.45, contrast: 0.1, warmth: 0, saturation: 1.1 },
+  fresh: { brightness: 0.3, contrast: 0.12, warmth: -0.1, saturation: 1.15 },
+  warm: { brightness: 0.12, contrast: 0.15, warmth: 0.16, saturation: 1.1 },
+  rich: { brightness: -0.08, contrast: 0.55, warmth: 0.03, saturation: 1.25 },
 };
 
 export type PhotoAnalysis = {
@@ -75,7 +75,7 @@ function gainWithShoulder(x: number, gain: number): number {
 // 光的顏色：照片裡通常有東西是白的或灰的（盤子、飯、湯匙、反光）。
 // 找出「最接近中性」的那一小群像素，它們的平均就是光的顏色。
 // 有真的白盤子時，算出來是中性、就不修；整張都是紅燒肉、沒有白的東西時，找到的都很紅，就不敢修。
-const NEUTRAL_SHARE = 0.08; // 看最接近中性的 8%
+const NEUTRAL_SHARE = 0.14; // 看最接近中性的 14%
 const BINS = 64;
 const MAX_CHROMA = 1.3;
 
@@ -83,6 +83,7 @@ function findCast(samples: Uint8Array, count: number, brightLuma: number) {
   const weight = new Float64Array(BINS);
   const red = new Float64Array(BINS);
   const blue = new Float64Array(BINS);
+  const square = new Float64Array(BINS);
   for (let i = 0; i < count * 3; i += 3) {
     const [r8, g8, b8] = [samples[i]!, samples[i + 1]!, samples[i + 2]!];
     // 太暗的雜訊多，不看
@@ -93,34 +94,41 @@ function findCast(samples: Uint8Array, count: number, brightLuma: number) {
     const lb = Math.log(LINEAR[b8]! / g);
     const chroma = Math.hypot(lr, lb);
     if (chroma >= MAX_CHROMA) continue;
-    // 過曝成全白的看不出光的顏色，只算一點點
-    const w = Math.min(r8, g8, b8) >= 250 ? 0.25 : 1;
+    // 越亮越可能是盤子這類白色的東西；過曝成全白的看不出光的顏色，只算一點點
+    const w = (Math.min(r8, g8, b8) >= 250 ? 0.25 : 1) * y;
     const bin = Math.floor((chroma / MAX_CHROMA) * BINS);
     weight[bin]! += w;
     red[bin]! += lr * w;
     blue[bin]! += lb * w;
+    square[bin]! += chroma * chroma * w;
   }
   const want = count * NEUTRAL_SHARE;
-  let got = 0;
+  let got = 0; // 像素數（加權）
   let r = 0;
   let b = 0;
+  let sq = 0;
   for (let i = 0; i < BINS && got < want; i++) {
     if (weight[i] === 0) continue;
     const take = Math.min(1, (want - got) / weight[i]!);
     got += weight[i]! * take;
     r += red[i]! * take;
     b += blue[i]! * take;
+    sq += square[i]! * take;
   }
-  if (got === 0) return { warm: 0, green: 0, confidence: 0 };
+  if (got === 0) return { warm: 0, green: 0, confidence: 0, white: 0 };
   r /= got;
   b /= got;
-  // 可以參考的像素太少，或找到的顏色很紅（光很少這麼紅，多半是菜本身），就少修一點
-  const confidence = ramp(got / count, 0.01, 0.05) * (1 - smooth(ramp(r, 0.25, 0.6)));
-  return { warm: (r - b) / 2, green: -(r + b) / 2, confidence };
+  // 可以參考的像素太少，或找到的顏色很紅（光很少這麼紅，多半是菜本身）：照片裡大概沒有白的東西
+  const white = ramp(got / count, 0.01, 0.05) * (1 - smooth(ramp(r, 0.25, 0.6)));
+  // 同一盞燈下的白，顏色會很集中；挑到的顏色很分散，是好幾種東西湊起來的（橘色桌巾、木桌、菜），不能當成光
+  const size = Math.hypot(r, b);
+  const spread = size === 0 ? 0 : Math.sqrt(Math.max(0, sq / got - size * size)) / size;
+  const confidence = white * (1 - smooth(ramp(spread, 0.7, 1.3)));
+  return { warm: (r - b) / 2, green: -(r + b) / 2, confidence, white };
 }
 
 // 很小的偏色不修；修的量有上限
-const DEAD = 0.03;
+const DEAD = 0.02;
 function correctionAmount(cast: number, amount: number, maxPositive: number, maxNegative: number): number {
   const size = Math.max(0, Math.abs(cast) - DEAD) * amount;
   return cast > 0 ? Math.min(size, maxPositive) : -Math.min(size, maxNegative);
@@ -137,6 +145,9 @@ function percentile(histogram: Float64Array, share: number): number {
 
 const MAX_SAMPLES = 40_000;
 const CENTER = 0.2; // 中間的範圍，照片寬高的比例
+// 亮部、中間的部位至少要這麼亮。照片裡沒有白的東西時（滿版的紅燒）標準放低，免得把深色的菜當成太暗
+const WHITE = [0.78, 0.93] as const;
+const MIDDLE = [0.4, 0.5] as const;
 
 // pixels 用整張照片的縮圖（400px 那一份），不要用裁切後的：裁切不能改變顏色
 export function analyzePhoto({ data, width, height }: Pixels, params: CorrectionParams = CORRECTION): PhotoAnalysis {
@@ -167,7 +178,7 @@ export function analyzePhoto({ data, width, height }: Pixels, params: Correction
   }
   if (count === 0) return { gains: [1, 1, 1], exposure: 1, gamma: 1, colorfulness: 0 };
 
-  const bright = percentile(peak, 0.99);
+  const bright = percentile(peak, 0.95);
   const middle = percentile(centered, 0.5);
 
   const cast = findCast(samples, count, percentile(histogram, 0.99));
@@ -179,15 +190,17 @@ export function analyzePhoto({ data, width, height }: Pixels, params: Correction
   const floor = Math.min(...raw);
   const gains: PhotoAnalysis['gains'] = [raw[0] / floor, raw[1] / floor, raw[2] / floor];
 
-  // 整張都沒有亮的地方：先整體提亮
-  const exposure = bright < 0.85 ? clamp(toLinear(0.85) / toLinear(Math.max(bright, 0.05)), 1, params.maxExposure) : 1;
+  const whitePoint = WHITE[0] + (WHITE[1] - WHITE[0]) * cast.white;
+  const middlePoint = MIDDLE[0] + (MIDDLE[1] - MIDDLE[0]) * cast.white;
+  // 白的東西灰灰的：先整體提亮。看第 95 百分位，不看最亮的 1%，免得被反光騙了
+  const exposure = bright < whitePoint ? clamp(toLinear(whitePoint) / toLinear(Math.max(bright, 0.05)), 1, params.maxExposure) : 1;
   // 中間調還是偏暗（逆光、深色桌面）：用曲線補一點；愈暗補愈多，亮度正常的不動
   const exposed = toSrgb(gainWithShoulder(toLinear(middle), exposure));
-  const lift = (0.42 - exposed) * params.shadowLift * smooth(ramp(0.42 - exposed, 0, 0.2));
+  const lift = (middlePoint - exposed) * params.shadowLift * smooth(ramp(middlePoint - exposed, 0, 0.2));
   // 白平衡只加不減，會順便變亮：扣回一半（黃光本來就吃掉一些亮度，不全扣）
   const gray = gains.map((g) => toSrgb(gainWithShoulder(toLinear(middle), g * exposure))) as PhotoAnalysis['gains'];
   const balanced = luma(...gray);
-  const target = (exposed + balanced) / 2 + (exposed < 0.42 ? lift : 0);
+  const target = (exposed + balanced) / 2 + (exposed < middlePoint ? lift : 0);
   const ratio = Math.log(clamp(target, 0.02, 0.98)) / Math.log(clamp(balanced, 0.02, 0.98));
   const gamma = Math.abs(ratio - 1) < 1e-3 ? 1 : clamp(ratio, 0.6, 1.5);
 

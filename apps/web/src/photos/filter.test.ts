@@ -87,6 +87,25 @@ describe('自動校正', () => {
     }
   });
 
+  it('挑到的顏色很分散時（灰的、橘的混在一起）不當成光，修得比顏色一致時少', () => {
+    const strongest = (gray: number) => {
+      const data = new Uint8ClampedArray(100 * 100 * 4);
+      for (let i = 0; i < 10_000; i++) {
+        const color = i < gray ? [190, 190, 190] : i < 1600 ? [230, 190, 150] : [40, 38, 38];
+        data.set([...color, 255], i * 4);
+      }
+      return Math.max(...analyzePhoto({ data, width: 100, height: 100 }).gains) - 1;
+    };
+    expect(strongest(0)).toBeGreaterThan(0.2);
+    expect(strongest(800)).toBeLessThan(strongest(0) * 0.6);
+  });
+
+  it('白盤子灰灰的會提亮，而且不會被幾個反光點騙了', () => {
+    const photo = damage(sampleScene('plate'), { gains: [0.7, 0.7, 0.7] });
+    photo.data.fill(255, 0, 320 * 240 * 4 * 0.02);
+    expect(analyzePhoto(photo).exposure).toBeGreaterThan(1.1);
+  });
+
   it('再怎麼偏色、再怎麼暗，校正都有上限', () => {
     const extreme = damage(sampleScene('plate'), { gains: [0.05, 0.04, 0.01] });
     const { gains, exposure, gamma } = analyzePhoto(extreme);
