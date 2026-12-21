@@ -138,8 +138,9 @@ export function lastDoneParts(ymd: string, now: Date = new Date()): { year: numb
   return { year: y === now.getFullYear() ? null : y, month: m, day: d };
 }
 
-export function canPublish(args: { title: string; photoCount: number; allUploaded: boolean }): boolean {
-  return args.title.trim() !== '' && args.photoCount >= 1 && args.photoCount <= MAX_PHOTOS && args.allUploaded;
+// 照片還在處理、沒傳完也能按，按了會等它們好（02 A〈發佈的等待〉）
+export function canPublish(args: { title: string; photoCount: number }): boolean {
+  return args.title.trim() !== '' && args.photoCount >= 1 && args.photoCount <= MAX_PHOTOS;
 }
 
 // 內文長度分級（產品事件只記分級，不記內容；分界 50 字）

@@ -58,6 +58,7 @@ export function sameDraft(server: ServerDraft, p: DraftPayload): boolean {
     trimSpaces(p.fields.body) === (cook.body ?? '') &&
     p.fields.cooked_on === cook.cooked_on &&
     (p.fields.visibility === undefined || p.fields.visibility === cook.visibility) &&
+    (p.fields.photo_ratio === undefined || p.fields.photo_ratio === cook.photo_ratio) &&
     p.wishId === cook.wish_id &&
     (oneLine(p.notSameKey) || null) === cook.not_same_dish_key &&
     (p.version === null || p.version.id === cook.version_id) &&
