@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAMAGES, SAMPLE_SCENES, damage, difference, sampleScene, type DamageKind, type SampleScene } from '../../dev/samples.ts';
-import { PHOTO_FILTERS, STYLES, analyzePhoto, applyFilter, buildFilter, type PhotoFilter, type Pixels } from './filter.ts';
+import { DEFAULT_STRENGTH, PHOTO_FILTERS, STYLES, analyzePhoto, applyFilter, buildFilter, type PhotoFilter, type Pixels } from './filter.ts';
 
 function run(photo: Pixels, filter: PhotoFilter, strength = 100, analysis = analyzePhoto(photo)): Pixels {
   const data = new Uint8ClampedArray(photo.data);
@@ -182,7 +182,7 @@ it('1600×1200 的照片在一秒內算完', () => {
   const t0 = performance.now();
   const table = buildFilter(analyzePhoto(thumb), 'rich');
   const t1 = performance.now();
-  applyFilter(photo.data, table, 70);
+  applyFilter(photo.data, table, DEFAULT_STRENGTH);
   const t2 = performance.now();
   console.log(`分析 400px：${(t1 - t0).toFixed(1)} ms；套用 1600×1200：${(t2 - t1).toFixed(1)} ms`);
   expect(t2 - t0).toBeLessThan(1000);

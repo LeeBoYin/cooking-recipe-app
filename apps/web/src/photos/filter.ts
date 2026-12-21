@@ -8,7 +8,7 @@
 
 export const PHOTO_FILTERS = ['original', 'auto', 'bright', 'fresh', 'warm', 'rich'] as const;
 export type PhotoFilter = (typeof PHOTO_FILTERS)[number];
-export const DEFAULT_STRENGTH = 70;
+export const DEFAULT_STRENGTH = 50;
 
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 
@@ -32,15 +32,16 @@ export type StyleParams = {
   saturation: number; // 1 不變
 };
 
-// 看真實照片的對照圖選定的參數。要調整時用試色頁比較（/dev/filters.html，只在本機）
+// 看真實照片的對照圖選定的參數。風格選強烈的，使用者再用強度調淡。暖色是暫放的，還沒選定。
+// 要調整時用試色頁比較（/dev/filters.html，只在本機）
 export const CORRECTION: CorrectionParams = {
   whiteBalance: 0.85, maxCool: 0.32, maxWarm: 0.15, maxTint: 0.2, maxExposure: 2, shadowLift: 0.6,
 };
 export const STYLES: Record<Exclude<PhotoFilter, 'original' | 'auto'>, StyleParams> = {
-  bright: { brightness: 0.45, contrast: 0.1, warmth: 0, saturation: 1.1 },
-  fresh: { brightness: 0.3, contrast: 0.12, warmth: -0.1, saturation: 1.15 },
-  warm: { brightness: 0.12, contrast: 0.15, warmth: 0.16, saturation: 1.1 },
-  rich: { brightness: -0.08, contrast: 0.55, warmth: 0.03, saturation: 1.25 },
+  bright: { brightness: 0.5, contrast: 0.4, warmth: 0.01, saturation: 1.12 },
+  fresh: { brightness: 0.4, contrast: 0.15, warmth: -0.04, tint: -0.045, saturation: 1.25 },
+  warm: { brightness: 0, contrast: 0.12, warmth: 0.27, saturation: 1.05 },
+  rich: { brightness: 0.02, contrast: 0.25, warmth: 0.05, saturation: 1.4 },
 };
 
 export type PhotoAnalysis = {

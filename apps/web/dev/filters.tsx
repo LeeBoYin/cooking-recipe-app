@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { DEFAULT_STRENGTH, PHOTO_FILTERS, analyzePhoto, applyFilter, buildFilter, type PhotoFilter, type Pixels } from '../src/photos/filter.ts';
 import { analyzeImage, filterCanvas } from '../src/photos/filterCanvas.ts';
 import { fitLongEdge } from '../src/photos/sizes.ts';
-import { CORRECTIONS, STYLE_CANDIDATES } from './candidates.ts';
+import { CORRECTIONS, IN_USE, STYLE_CANDIDATES } from './candidates.ts';
 import { DAMAGES, SAMPLE_SCENES, damage, difference, sampleScene, type DamageKind, type SampleScene } from './samples.ts';
 
 const LABELS: Record<PhotoFilter, string> = { original: '原圖', auto: '自動', bright: '明亮', fresh: '清爽', warm: '暖色', rich: '濃郁' };
@@ -121,7 +121,7 @@ function Lab() {
   const [strength, setStrength] = useState(DEFAULT_STRENGTH);
   const [width, setWidth] = useState(240);
   const [correction, setCorrection] = useState(0);
-  const [picked, setPicked] = useState({ bright: 0, fresh: 0, warm: 0, rich: 0 });
+  const [picked, setPicked] = useState(IN_USE);
 
   useEffect(() => {
     let stale = false;
