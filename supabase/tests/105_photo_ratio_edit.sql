@@ -1,6 +1,6 @@
 -- 2-108 照片比例與編輯的資料：cooks.photo_ratio、photos.edit、publish_cook 的 p_photos 與 photo_edits_pending、update_cook 的比例檢查
 begin;
-select plan(48);
+select plan(56);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -20,13 +20,16 @@ select private.uuid_v7() as p_pub \gset
 select private.uuid_v7() as p_pub2 \gset
 select private.uuid_v7() as p_bob \gset
 select private.uuid_v7() as p_new \gset
+select private.uuid_v7() as p_w1 \gset
+select private.uuid_v7() as p_w2 \gset
+select private.uuid_v7() as p_w3 \gset
 
 -- 模擬手機已經把三個尺寸傳完
 insert into storage.objects (bucket_id, name)
 select 'photos', format('users/%s/%s%s.webp', u, p, s)
 from (values
   (:'alice', :'p1'), (:'alice', :'p2'), (:'alice', :'p1b'), (:'alice', :'p2b'), (:'alice', :'p_old'),
-  (:'alice', :'p_pub'), (:'alice', :'p_pub2'), (:'alice', :'p_new'), (:'bob', :'p_bob')
+  (:'alice', :'p_pub'), (:'alice', :'p_pub2'), (:'alice', :'p_new'), (:'alice', :'p_w1'), (:'alice', :'p_w2'), (:'alice', :'p_w3'), (:'bob', :'p_bob')
 ) t (u, p), (values (''), ('_feed'), ('_thumb')) x (s);
 
 insert into public.versions (id, user_id) values (:'va', :'alice'), (:'vb', :'bob');
@@ -99,6 +102,15 @@ select throws_ok(format($$update public.cooks set photo_ratio = 'wide2' where id
   '23514', null, '資料表的 CHECK 擋下不合規定的比例');
 
 select tests.login_as(:'alice');
+-- service_role 直接寫 edit：CHECK 會用寫入者的權限呼叫格式函式，要有執行權
+set role service_role;
+select lives_ok(format($$update public.photos set edit = '{"schemaVersion": 1, "filter": "rich", "strength": 80}' where id = '%s'$$, :'p2'),
+  'service_role 直接寫合格的 edit：成功');
+select is((select edit ->> 'filter' from public.photos where id = :'p2'), 'rich', 'service_role 真的更新到那一列');
+select throws_ok(format($$update public.photos set edit = '{"schemaVersion": 1, "filter": "bad", "strength": 5}' where id = '%s'$$, :'p2'),
+  '23514', null, 'service_role 寫不合格的 edit：被 CHECK 擋下（不是 permission denied）');
+reset role;
+
 -- 比例可以清掉
 select lives_ok(format($$select public.save_cook('%s', '%s', '{"photo_ratio": null}')$$,
   :'c_draft', (select updated_at from public.cooks where id = :'c_draft')), '比例帶 null 是清掉');
@@ -158,9 +170,17 @@ select throws_ok(format($$select public.update_cook('%s', '%s', '{}', null, '[{"
 select throws_ok(format($$select public.update_cook('%s', '%s', '{}', null, '[{"id": "%s", "width": 1080, "height": 1350, "edit": {"schemaVersion": 1, "filter": "warm", "strength": 50}}]')$$,
   :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'p_pub2'),
   '22023', 'invalid_argument: photos', 'update_cook 的照片不能帶 edit');
--- 4:5 的取整數誤差：1079x1350 在 2% 內
+-- 比例的誤差：用新的照片 ID（已存在的照片不會被更新尺寸）
 select lives_ok(format($$select public.update_cook('%s', '%s', '{}', null, '[{"id": "%s", "width": 1079, "height": 1350}]')$$,
-  :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'p_pub2'), '寬高比誤差 2% 以內算符合');
+  :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'p_w1'), '直的 1079x1350（誤差在 2% 內）：符合');
+select is((select width from public.photos where id = :'p_w1'), 1079, '尺寸真的存進去了');
+select throws_ok(format($$select public.update_cook('%s', '%s', '{}', null, '[{"id": "%s", "width": 1080, "height": 1300}]')$$,
+  :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'p_w2'),
+  '23514', 'photo_edits_pending', '直的 1080x1300（比 4:5 寬了約 3.8%）：擋下');
+select is((select count(*)::int from public.photos where id = :'p_w2'), 0, '擋下的照片沒留下');
+select lives_ok(format($$select public.update_cook('%s', '%s', '{"photo_ratio": "wide"}', null, '[{"id": "%s", "width": 1600, "height": 1200}]')$$,
+  :'c_pub', (select updated_at from public.cooks where id = :'c_pub'), :'p_w3'), '改成橫的、換成 1600x1200（4:3）：符合');
+select is((select photo_ratio from public.cooks where id = :'c_pub'), 'wide', '比例改成 wide');
 
 ---------------------------------------------------------------------------
 -- 不是自己的紀錄

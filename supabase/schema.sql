@@ -14290,6 +14290,7 @@ REVOKE ALL ON FUNCTION private.perf_rating(p_metric text, p_value double precisi
 --
 
 REVOKE ALL ON FUNCTION private.photo_edit_schema() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.photo_edit_schema() TO service_role;
 
 --
 -- Name: FUNCTION prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean); Type: ACL; Schema: private; Owner: -

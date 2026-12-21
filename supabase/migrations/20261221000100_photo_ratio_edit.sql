@@ -42,7 +42,10 @@ as $$
     }
   }'::json
 $$;
-revoke execute on function private.photo_edit_schema() from public, anon, authenticated, service_role;
+-- photos_edit_check 用寫入者的權限呼叫它：service_role 對 photos 有寫入權，要能執行（同 is_uuid_v7）；
+-- authenticated 對 photos 只有 SELECT，不用給
+revoke execute on function private.photo_edit_schema() from public, anon, authenticated;
+grant execute on function private.photo_edit_schema() to service_role;
 
 alter table public.photos
   add column edit jsonb,
