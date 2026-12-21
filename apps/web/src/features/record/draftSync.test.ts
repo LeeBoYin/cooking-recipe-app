@@ -48,6 +48,22 @@ describe('sameDraft', () => {
     expect(sameDraft(server, { ...payload, lookInvites: ['b'] })).toBe(false);
     expect(sameDraft(server, { ...payload, lookInvites: [] })).toBe(false);
   });
+  it('照片的編輯（裁切的位置）：和雲端上的一樣才算一樣；沒帶 edit 的鍵不比', () => {
+    const crop = { cx: 0.3, cy: 0.5, zoom: 1.5 };
+    const edited = { schemaVersion: 1, filter: 'original', strength: 50, crop };
+    const withEdit = { ...server, photos: [{ id: 'p2', sort_order: 1, caption: null, edit: null }, { id: 'p1', sort_order: 0, caption: null, edit: edited }] } as unknown as ServerDraft;
+    const sent = (p1: DraftPayload['photos'][number]['edit']): DraftPayload => ({
+      ...payload,
+      photos: [{ id: 'p1', width: 1, height: 1, edit: p1 }, { id: 'p2', width: 1, height: 1, edit: null }],
+    });
+    expect(sameDraft(withEdit, sent({ schemaVersion: 1, filter: 'original', strength: 50, crop }))).toBe(true);
+    expect(sameDraft(withEdit, sent(null))).toBe(false);
+    expect(sameDraft(withEdit, sent({ schemaVersion: 1, filter: 'original', strength: 50, crop: { ...crop, cx: 0.6 } }))).toBe(false);
+    // 雲端沒有編輯、這裡也沒有（或置中、不放大的空編輯）：一樣
+    expect(sameDraft(server, sent(null))).toBe(true);
+    expect(sameDraft(server, sent({ schemaVersion: 1, filter: 'original', strength: 50 }))).toBe(true);
+    expect(sameDraft(withEdit, payload)).toBe(true);
+  });
   it('整理過的文字、來源順序不同都算一樣', () => expect(sameDraft(server, payload)).toBe(true));
   it('太長沒送出去的菜名、副標題不比', () => {
     const { title: _t, subtitle: _s, ...fields } = payload.fields;

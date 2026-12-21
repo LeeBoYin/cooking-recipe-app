@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 import {
   CookError,
   deleteCook,
@@ -38,11 +38,13 @@ import { UsesBlock } from '../uses/UsesBlock.tsx';
 import { UsesSection } from '../uses/UsesSection.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { PhotoEditor } from '../record/PhotoEditor.tsx';
+import { isPhotoEditEntry } from '../record/photoEditNav.ts';
 import { TitleBlock } from '../record/TitleBlock.tsx';
 import { MAX_PHOTOS } from '../record/model.ts';
 import { usePhotos, type PhotoItem } from '../record/usePhotos.ts';
 import { Spinner } from '../../ui/Spinner.tsx';
 import { PublishProgress, useOutputPool, usePublishProgress } from '../record/publishUi.tsx';
+import { normalizeEdit } from '../../photos/photoEdit.ts';
 import { nearestRatio } from '../../photos/ratio.ts';
 import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
@@ -83,9 +85,18 @@ export function OwnCookPage() {
   const version = useQuery({ queryKey: ['version', versionId], queryFn: () => getVersion(versionId), enabled: versionId !== '' });
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
-  // 已經在這一頁、又從推播打開：離開編輯，看得到留言
-  const { key: locationKey } = useLocation();
-  useEffect(() => setEditing(false), [locationKey]);
+  // 已經在這一頁、又從推播打開：離開編輯，看得到留言。
+  // 編輯照片的全螢幕畫面會推一筆同一頁的瀏覽紀錄（手機的返回等於取消，見 PhotoEditScreen）：推上去與退回來都不算離開編輯
+  const { key: locationKey, state: locationState } = useLocation();
+  const navigationType = useNavigationType();
+  const photoEditEntry = useRef(false);
+  useEffect(() => {
+    const was = photoEditEntry.current;
+    photoEditEntry.current = isPhotoEditEntry(locationState);
+    if (navigationType !== 'REPLACE' && (photoEditEntry.current || was)) return;
+    setEditing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locationKey]);
   const shareCook = useShareCook(cook);
 
   const invalidate = () => {
@@ -385,6 +396,8 @@ function EditView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photoRows.isSuccess, photoRows.data]);
   const photoCount = photos.items.length;
+  // 發佈後的照片沒有存起來的編輯：這次編輯裡調過裁切的位置才有，按「儲存」才套用
+  const photosEdited = photosLoaded && photos.items.some((p) => normalizeEdit(p.edit) !== null);
   const photosChanged = photosLoaded && photos.items.map((p) => p.id).join() !== initialPhotoIds.current.join();
   const progress = usePublishProgress(busy, photos.items, ratio, pool);
 
@@ -407,6 +420,7 @@ function EditView({
   // 有沒有改過：沒存就離開時先確認
   const dirty =
     photosChanged ||
+    photosEdited ||
     ratioChanged ||
     title.trim() !== cook.title ||
     (subtitle.trim() === '' ? null : subtitle) !== (cook.subtitle ?? null) ||
@@ -442,7 +456,7 @@ function EditView({
       const nextBody = body.trim() === '' ? null : body;
       // 照片有動、或換了比例才送完整清單（比例不符的換成輸出好的新照片）；沒動就不帶，資料庫不碰照片
       const photoList =
-        photosChanged || ratioChanged
+        photosChanged || photosEdited || ratioChanged
           ? await collectPhotos(
               photos.items.map((p) => p.id),
               ratio,
@@ -470,7 +484,7 @@ function EditView({
       if (nextBody !== (cook.body ?? null)) track('cook.edited', { field: 'body' });
       if (cookedOn !== cook.cooked_on) track('cook.edited', { field: 'date' });
       if (sources.map((s) => s.id).join() !== initialSources.map((s) => s.id).join()) track('cook.edited', { field: 'links' });
-      if (photosChanged || ratioChanged) track('cook.edited', { field: 'photos' });
+      if (photosChanged || photosEdited || ratioChanged) track('cook.edited', { field: 'photos' });
       onSaved();
     } catch (e) {
       if (isAbort(e)) return;
@@ -510,6 +524,8 @@ function EditView({
               onRetry={photos.retry}
               ratio={ratio}
               onRatio={setRatio}
+              onEdits={photos.applyEdits}
+              openLarge={photos.openLarge}
               locked={busy}
             />
             {photoCount === 0 && <p role="alert" className="m-0 mt-1 text-small text-error">{t('cook.edit.photosMin')}</p>}

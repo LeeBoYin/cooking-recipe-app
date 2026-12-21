@@ -1,7 +1,7 @@
 // 發佈與儲存時，湊出要送給 publish_cook、update_cook 的照片清單（02 A〈發佈的等待〉）：
 // 要輸出的等輸出做好（沒做的現在排進去），不用輸出的等原本的檔案傳完。清單裡一律是已經套用的照片。
-import type { PhotoRatio, PhotoInput } from '../data/cooks.ts';
-import { needsOutput, type OutputSpec } from './output.ts';
+import type { PhotoEdit, PhotoRatio, PhotoInput } from '../data/cooks.ts';
+import { needsOutput, outputSpecOf, type OutputSpec } from './output.ts';
 import type { OutputJob, OutputPool } from './outputPool.ts';
 
 export interface PublishItem {
@@ -10,6 +10,8 @@ export interface PublishItem {
   height: number;
   caption?: string | null;
   takenAt?: string | null;
+  // 草稿存的編輯（裁切的位置）；沒編輯過是空的
+  edit?: PhotoEdit | null;
 }
 
 export interface CollectDeps {
@@ -44,18 +46,22 @@ export async function collectPhotos(ids: string[], ratio: PhotoRatio | null, dep
       throw new PhotosNotReady('output');
     }
   }
-  const spec: OutputSpec | null = ratio ? { ratio } : null;
-  const outputs = spec ? items.filter((p) => needsOutput(p, spec)) : [];
-  if (spec) {
+  // 每張照片各有各的輸出參數（比例是整篇共用的，裁切的位置是各自的）
+  const specOf = (item: PublishItem): OutputSpec | null => (ratio ? outputSpecOf(ratio, item.edit) : null);
+  const outputs = items.filter((p) => {
+    const spec = specOf(p);
+    return !!spec && needsOutput(p, spec);
+  });
+  if (ratio) {
     deps.pool.retryFailed();
-    deps.pool.want(outputs.map((p) => deps.job(p, spec)));
+    deps.pool.want(outputs.map((p) => deps.job(p, specOf(p) as OutputSpec)));
   }
   const list: PhotoInput[] = [];
   for (const item of items) {
     const base = { caption: item.caption ?? null, taken_at: item.takenAt ?? null };
-    if (spec && outputs.includes(item)) {
+    if (outputs.includes(item)) {
       try {
-        const out = await deps.pool.whenDone(item.id, spec, signal);
+        const out = await deps.pool.whenDone(item.id, specOf(item) as OutputSpec, signal);
         list.push({ id: out.id, width: out.width, height: out.height, ...base });
       } catch (e) {
         if (isAbort(e)) throw e;

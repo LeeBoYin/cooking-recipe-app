@@ -469,6 +469,26 @@ export async function listDraftCovers(cookIds: string[]): Promise<Record<string,
   return out;
 }
 
+// 草稿列表的縮圖要畫出編輯後的樣子：第一張照片的尺寸與編輯（草稿的照片只有自己讀得到）
+export interface DraftCoverFrame {
+  width: number;
+  height: number;
+  edit: Json | null;
+}
+export async function listDraftCoverFrames(cookIds: string[]): Promise<Record<string, DraftCoverFrame>> {
+  if (cookIds.length === 0) return {};
+  const { data, error } = await supabase()
+    .from('photos')
+    .select('owner_id, width, height, edit, sort_order')
+    .eq('owner_type', 'cook')
+    .in('owner_id', cookIds)
+    .order('sort_order');
+  if (error) throw error;
+  const out: Record<string, DraftCoverFrame> = {};
+  for (const row of data) if (!(row.owner_id in out)) out[row.owner_id] = { width: row.width, height: row.height, edit: row.edit };
+  return out;
+}
+
 // ── 自己已發佈的紀錄（動態與「每一次」照片牆）──
 
 export const PUBLISHED_PAGE_SIZE = 20;

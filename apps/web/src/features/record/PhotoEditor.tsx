@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PHOTO_RATIOS, type PhotoRatio } from '../../data/cooks.ts';
+import { PHOTO_RATIOS, type PhotoEdit, type PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { photoFrameRatio } from '../../data/photoHints.ts';
 import { ratioFrame } from '../../photos/ratio.ts';
@@ -7,6 +7,8 @@ import { Spinner } from '../../ui/Spinner.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Icon } from '../shell/Icon.tsx';
+import { CropImg, hasCropEdit } from './CropImg.tsx';
+import { PhotoEditScreen, type OpenLarge } from './PhotoEditScreen.tsx';
 import { MAX_PHOTOS } from './model.ts';
 import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
 import { openPhotoPicker } from './pickPhotos.ts';
@@ -19,7 +21,26 @@ const SETTLE_MS = 150;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const SLIDE_MS = 200; // 點縮圖時大圖滑過去的時間
 
-// 整理照片的主體：大圖可以左右滑、一排縮圖長按拖曳排序、✕ 拿掉、最後一格「＋」再加（17 第四節、第五節）。
+export type PhotoEditorProps = {
+  items: PhotoItem[];
+  statusOf: (item: PhotoItem) => PhotoStatus;
+  onAdd: (files: File[]) => void;
+  onRemove: (id: string) => void;
+  onMove: (from: number, to: number) => void;
+  onRetry: () => void;
+  // 這篇照片的比例；null 是沒選過比例的舊紀錄：三段都不選，大圖照現在發佈的樣子
+  ratio: PhotoRatio | null;
+  onRatio: (ratio: PhotoRatio) => void;
+  // 編輯照片按「完成」：有改的照片（null 是回到沒編輯過）
+  onEdits: (changes: Map<string, PhotoEdit | null>) => void;
+  // 編輯畫面放大時換上最大的那個檔
+  openLarge: OpenLarge;
+  // 儲存中：照片與比例都不能改
+  locked?: boolean;
+};
+
+// 整理照片的主體：大圖可以左右滑、一排縮圖長按拖曳排序、✕ 拿掉、最後一格「＋」再加（17 第四節、第五節）；
+// 大圖右下角「編輯」進全螢幕的編輯畫面（裁切的位置）。
 // 發紀錄的第一步（PhotoStage）與編輯紀錄（CookPage 的 EditView）共用。
 export function PhotoEditor({
   items,
@@ -30,20 +51,10 @@ export function PhotoEditor({
   onRetry,
   ratio,
   onRatio,
+  onEdits,
+  openLarge,
   locked = false,
-}: {
-  items: PhotoItem[];
-  statusOf: (item: PhotoItem) => PhotoStatus;
-  onAdd: (files: File[]) => void;
-  onRemove: (id: string) => void;
-  onMove: (from: number, to: number) => void;
-  onRetry: () => void;
-  // 這篇照片的比例；null 是沒選過比例的舊紀錄：三段都不選，大圖照現在發佈的樣子
-  ratio: PhotoRatio | null;
-  onRatio: (ratio: PhotoRatio) => void;
-  // 儲存中：照片與比例都不能改
-  locked?: boolean;
-}) {
+}: PhotoEditorProps) {
   // 沒選過比例的舊紀錄：大圖照現在發佈的樣子（第一張的比例夾在 4:5～1.91:1，每張都照這個框置中裁）；
   // 第一張還沒轉好、不知道長寬就先原樣顯示
   const first = items[0];
@@ -51,6 +62,7 @@ export function PhotoEditor({
   // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
   const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
   const [previewIds, setPreviewIds] = useState<string[] | null>(null);
+  const [editing, setEditing] = useState(false);
   const pager = useRef<HTMLDivElement>(null);
   const lastIndex = useRef(0);
   const smooth = useRef(false);
@@ -64,6 +76,7 @@ export function PhotoEditor({
   const safeId = resolveCurrent(ids, currentId, lastIndex.current);
   const safeIndex = safeId ? ids.indexOf(safeId) : -1;
   if (safeIndex >= 0) lastIndex.current = safeIndex;
+  const current = shown[safeIndex];
 
   // 停掉動畫、把吸附開回來
   const stopScroll = () => {
@@ -129,10 +142,15 @@ export function PhotoEditor({
               {frame ? (
                 // 大圖就是發佈後的樣子：照選的比例置中裁，換比例時框用 200ms 變形（17 第五節〈照片的比例〉）
                 <div
-                  className="shrink-0 overflow-hidden transition-[width,height] duration-200 motion-reduce:transition-none"
+                  className="relative shrink-0 overflow-hidden transition-[width,height] duration-200 motion-reduce:transition-none"
                   style={{ width: `${frame.width}%`, height: `${frame.height}%` }}
                 >
-                  <img src={item.src} alt="" className="size-full object-cover" draggable={false} />
+                  {/* 裁切過的畫出編輯後的樣子；還沒畫好時是 surface 的底 */}
+                  {ratio && item.width > 0 && hasCropEdit(item.edit) ? (
+                    <CropImg src={item.src} width={item.width} height={item.height} ratio={ratio} edit={item.edit} />
+                  ) : (
+                    <img src={item.src} alt="" className="size-full object-cover" draggable={false} />
+                  )}
                 </div>
               ) : (
                 <img src={item.src} alt="" className="size-full object-contain" draggable={false} />
@@ -147,7 +165,32 @@ export function PhotoEditor({
             {t('record.photos.position', { index: safeIndex + 1, total: shown.length })}
           </Tag>
         )}
+        {/* 照片處理好才出現；要有比例（沒選過比例的舊紀錄先選比例）。拖曳排序時先不放 */}
+        {ratio && !locked && !previewIds && current?.processed && (
+          <button
+            type="button"
+            data-press="fill"
+            onClick={() => setEditing(true)}
+            className="absolute right-3 bottom-1 flex min-h-11 items-center gap-1.5 rounded-full border-0 bg-bg/75 px-3 text-small text-ink"
+          >
+            <Icon name="sliders" size={18} />
+            {t('record.photos.edit')}
+          </button>
+        )}
       </div>
+      {editing && ratio && current && (
+        <PhotoEditScreen
+          items={items.filter((p) => p.processed && p.width > 0)}
+          startId={current.id}
+          ratio={ratio}
+          openLarge={openLarge}
+          onCancel={() => setEditing(false)}
+          onDone={(changes) => {
+            setEditing(false);
+            onEdits(changes);
+          }}
+        />
+      )}
 
       <Thumbs
         items={items}

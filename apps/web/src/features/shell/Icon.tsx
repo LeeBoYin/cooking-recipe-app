@@ -8,6 +8,10 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   kitchen: 'M4 10h16v3a6 6 0 01-6 6h-4a6 6 0 01-6-6v-3zM8 10V8a4 4 0 018 0v2M20 12h2',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
+  // 編輯照片：調整滑桿（編輯、調色）、裁切框（裁切）、往回的箭頭（還原）
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  crop: 'M7 3v14h14M3 7h14v14',
+  undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   back: 'M15 5l-7 7 7 7',
   forward: 'M9 5l7 7-7 7',
   // gear、clock、bulb、batteryLow 取自 Lucide（ISC 授權，https://lucide.dev），線寬與其他圖示一致

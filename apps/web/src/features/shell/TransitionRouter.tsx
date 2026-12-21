@@ -132,7 +132,8 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
         restoring.current = restoreScroll(top, restoreEnv);
       };
 
-      const direction = decideTransition({
+      // 同一頁換網址（全螢幕的編輯畫面推一筆紀錄、切換分段）不換畫面，不播滑入滑出
+      const direction = samePath ? null : decideTransition({
         action,
         prevIdx: prev.idx,
         nextIdx,

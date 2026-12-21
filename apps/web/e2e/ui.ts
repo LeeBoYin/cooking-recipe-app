@@ -28,8 +28,14 @@ export const PHOTO = {
   ),
 };
 
-/** 指定大小的 PNG（純色）：App 會照常轉成 WebP、裁成選的比例；測比例要用到不同方向的照片 */
-export function photoFile(width: number, height: number, name = `dish-${width}x${height}.png`) {
+/** 指定大小的 PNG（預設純色）：App 會照常轉成 WebP、裁成選的比例；測比例要用到不同方向的照片。
+ * split：左半邊與右半邊不同顏色，測裁切露出的是不是對的部位 */
+export function photoFile(
+  width: number,
+  height: number,
+  name = `dish-${width}x${height}.png`,
+  split?: { left: [number, number, number]; right: [number, number, number] },
+) {
   const crc = (buf: Buffer) => {
     let c = ~0;
     for (const byte of buf) {
@@ -51,7 +57,12 @@ export function photoFile(width: number, height: number, name = `dish-${width}x$
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8; // 位元深度
   ihdr[9] = 2; // RGB
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0xc8)]);
+  const row = split
+    ? Buffer.concat([
+        Buffer.from([0]),
+        ...Array.from({ length: width }, (_, x) => Buffer.from(x < width / 2 ? split.left : split.right)),
+      ])
+    : Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0xc8)]);
   const raw = Buffer.concat(Array.from({ length: height }, () => row));
   const png = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),

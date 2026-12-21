@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button.tsx';
 import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { TopBar } from '../shell/SubPage.tsx';
 import { FirstStepMenu, type FirstStepMenuProps } from './FirstStepMenu.tsx';
-import { PhotoEditor } from './PhotoEditor.tsx';
+import { PhotoEditor, type PhotoEditorProps } from './PhotoEditor.tsx';
 import type { PhotoItem, PhotoStatus } from './usePhotos.ts';
 
 // 5a 整理照片：頂端列＋整理照片的主體（PhotoEditor）＋底部「下一步」
@@ -17,6 +17,8 @@ export function PhotoStage({
   onRetry,
   ratio,
   onRatio,
+  onEdits,
+  openLarge,
   onBack,
   onNext,
   menu,
@@ -29,6 +31,8 @@ export function PhotoStage({
   onRetry: () => void;
   ratio: PhotoRatio | null;
   onRatio: (ratio: PhotoRatio) => void;
+  onEdits: PhotoEditorProps['onEdits'];
+  openLarge: PhotoEditorProps['openLarge'];
   onBack: () => void;
   onNext: () => void;
   menu: FirstStepMenuProps;
@@ -36,7 +40,7 @@ export function PhotoStage({
   return (
     <section className="pb-24">
       <TopBar className="" title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
-      <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} ratio={ratio} onRatio={onRatio} />
+      <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} ratio={ratio} onRatio={onRatio} onEdits={onEdits} openLarge={openLarge} />
       <BottomActionBar
         primary={<Button disabled={items.length === 0} onClick={onNext}>{t('record.photos.next')}</Button>}
       />

@@ -63,6 +63,23 @@ describe('collectPhotos', () => {
     expect(list.map((p) => p.id)).toEqual(['pub1', 'new-1']);
   });
 
+  it('裁切過的照片：比例符合也要輸出（換新的照片 ID），沒裁切的沿用；各自的位置各自一個輸出', async () => {
+    const edited: PublishItem = { id: 'e1', width: 1280, height: 1600, edit: { schemaVersion: 1, filter: 'original', strength: 50, crop: { cx: 0.3, cy: 0.5, zoom: 1.5 } } };
+    const plain: PublishItem = { id: 'p1', width: 1280, height: 1600 };
+    // 編輯過、後來又還原成置中：edit 是空的，不用輸出
+    const reset: PublishItem = { id: 'r1', width: 1280, height: 1600, edit: { schemaVersion: 1, filter: 'original', strength: 50, crop: { cx: 0.5, cy: 0.5, zoom: 1 } } };
+    const jobs: unknown[] = [];
+    const { deps } = setup([edited, plain, reset]);
+    const job = deps.job;
+    deps.job = (item, spec) => {
+      jobs.push([item.id, spec]);
+      return job(item, spec);
+    };
+    const list = await collectPhotos(['e1', 'p1', 'r1'], 'tall', deps, new AbortController().signal);
+    expect(list.map((p) => p.id)).toEqual(['new-1', 'p1', 'r1']);
+    expect(jobs).toEqual([['e1', { ratio: 'tall', crop: { cx: 0.3, cy: 0.5, zoom: 1.5 } }]]);
+  });
+
   it('沒選過比例（null）：照片不輸出，只等傳完', async () => {
     const { deps } = setup([widePhoto, tallPhoto]);
     const list = await collectPhotos(['wide1', 'tall1'], null, deps, new AbortController().signal);
