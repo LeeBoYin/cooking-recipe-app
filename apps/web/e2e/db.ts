@@ -57,6 +57,13 @@ values (least(${q(inviter.id)}::uuid, ${q(other.id)}::uuid), greatest(${q(invite
   'accepted', ${q(inviter.id)}, 'invite', now());`);
 }
 
+/** from 送出好友邀請給 to，to 還沒回應 */
+export function sendFriendRequest(from: User, to: User) {
+  sql(`insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
+values (least(${q(from.id)}::uuid, ${q(to.id)}::uuid), greatest(${q(from.id)}::uuid, ${q(to.id)}::uuid),
+  'pending', ${q(from.id)}, 'friend_code');`);
+}
+
 /** other 是拿 inviter 的邀請連結加入的：成為好友，引導裡看得到邀請者的紀錄 */
 export function invite(inviter: User, other: User) {
   const inviteId = newId();
