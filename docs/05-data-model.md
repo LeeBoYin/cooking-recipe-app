@@ -441,6 +441,7 @@ interface Photo extends UserEntity {  // 照片只記錄自己屬於誰；上層
 - 一筆紀錄 1–10 張（`AppConfig.maxPhotosPerCook`），由照片表的觸發器檢查，先鎖住那筆紀錄，同時送出也不會超過。
 - 照片資料列直接刪除（沒有 `deletedAt`），檔案由排程清掉；紀錄真正刪除時，資料庫觸發器把它的照片資料列一起刪。
 - 紀錄的照片一律經 `save_cook`（草稿）與 `update_cook`（發佈後編輯）的 `p_photos` 建立與排序；大頭貼經 `set_avatar` 換新，每人最多一張，舊的資料列一起刪除。
+- 編輯照片（調色、裁切）後是一張新的照片：新的 ID 與檔案，`sortOrder`、`caption`、`takenAt` 照抄，`width`、`height` 是裁切後的尺寸；不記錄用了哪個濾鏡（見 [04 ADR-06](04-architecture.md)）。
 - 誰能讀：看得到那筆紀錄的人；大頭貼見 `UserIdentity`。
 
 ### UserIdentity — 公開身分（階段一）

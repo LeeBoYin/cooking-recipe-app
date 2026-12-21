@@ -20,3 +20,6 @@ supabase/.branches/
 # 本機由 pnpm db:dict 產生
 supabase/seeds/dictionaries.sql
 test-results-perf/
+
+# 只放在本機的東西（例：調濾鏡用的照片）
+.local/
