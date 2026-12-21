@@ -46,6 +46,9 @@ export function normalizeEdit(edit: PhotoEdit | null | undefined): PhotoEdit | n
   return { schemaVersion: 1, filter, strength, ...(crop ? { crop } : {}) };
 }
 
+// 有調色（不是「原圖」）：畫出編輯後的樣子時要算像素
+export const hasLookEdit = (edit: PhotoEdit | null | undefined): boolean => (normalizeEdit(edit)?.filter ?? 'original') !== 'original';
+
 export const sameCrop = (a: EditCrop | null | undefined, b: EditCrop | null | undefined): boolean => {
   const x = normalizeCrop(a);
   const y = normalizeCrop(b);

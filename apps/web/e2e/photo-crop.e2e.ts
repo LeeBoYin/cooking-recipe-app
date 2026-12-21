@@ -56,9 +56,11 @@ async function startRecord(page: Page, files: ReturnType<typeof photoFile>[]) {
   await pickPhotos(page, () => page.getByRole('button', { name: t('record.pick') }).click(), files);
 }
 
+// 打開編輯畫面，這個檔的測試都在「裁切」那一頁
 async function openEditor(page: Page) {
   await page.getByRole('button', { name: t('record.photos.edit'), exact: true }).click();
   await expect(editDialog(page)).toBeVisible();
+  await editDialog(page).getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
 }
 
 // 放大到 2 倍，再把照片往右拖到底：框對到照片的左上方

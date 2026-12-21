@@ -16,7 +16,7 @@ import { useToast } from '../shell/Toast.tsx';
 import { dayLabelFromTimestamp } from './model.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 import { parseEdit } from '../../photos/photoEdit.ts';
-import { CropImg, hasCropEdit } from '../record/CropImg.tsx';
+import { EditedImg, hasPhotoEdit } from '../record/EditedImg.tsx';
 
 // 5d 草稿列表：代表照縮圖、菜名（沒寫顯示「還沒取名」）、最後編輯的日期；點一筆繼續寫；
 // 每列右邊的「選項」開底部面板，裡面有「丟棄草稿」，丟棄前再確認一次（17 畫面 5d）
@@ -25,7 +25,7 @@ export function DraftsPage() {
   const drafts = useQuery({ queryKey: ['drafts'], queryFn: listDrafts });
   const ids = (drafts.data ?? []).map((d) => d.id);
   const covers = useQuery({ queryKey: ['draft-covers', ...ids], queryFn: () => listDraftCovers(ids), enabled: ids.length > 0 });
-  // 編輯過的照片（裁切的位置）畫出編輯後的樣子
+  // 編輯過的照片（裁切的位置、調色）畫出編輯後的樣子
   const frames = useQuery({ queryKey: ['draft-cover-frames', ...ids], queryFn: () => listDraftCoverFrames(ids), enabled: ids.length > 0, gcTime: 0 });
   const waitingEdits = ids.length > 0 && frames.isPending && !frames.isError && !frames.data;
   const urls = usePhotoUrls(Object.values(covers.data ?? {}));
@@ -47,7 +47,7 @@ export function DraftsPage() {
             const name = d.title.trim() || t('drafts.untitled');
             const frame = frames.data?.[d.id];
             const edit = parseEdit(frame?.edit);
-            const cropped = !!frame && !!d.photo_ratio && hasCropEdit(edit);
+            const cropped = !!frame && !!d.photo_ratio && hasPhotoEdit(edit);
             return (
               <div key={d.id} className="flex items-center">
                 <button
@@ -59,7 +59,7 @@ export function DraftsPage() {
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-thumb bg-surface-2">
                     {/* 編輯的內容還沒讀回來時先留底色，不先閃一下編輯前的樣子 */}
                     {url && !waitingEdits && (frame && cropped ? (
-                      <CropImg src={url} width={frame.width} height={frame.height} ratio={d.photo_ratio as PhotoRatio} edit={edit} viewAspect={1} />
+                      <EditedImg id={frame.id} src={url} width={frame.width} height={frame.height} ratio={d.photo_ratio as PhotoRatio} edit={edit} viewAspect={1} maxEdge={200} />
                     ) : (
                       <SeenImg src={url} alt="" className="size-full object-cover" />
                     ))}

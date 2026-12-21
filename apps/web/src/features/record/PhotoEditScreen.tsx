@@ -5,13 +5,18 @@ import type { PhotoEdit, PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
 import { clampState, frameSize, pan, zoomAt, type CropState } from '../../photos/cropMath.ts';
 import {
-  cropFromState,
-  DEFAULT_STRENGTH,
-  normalizeEdit,
-  photoGeometry,
-  sameEdit,
-  stateFromCrop,
-} from '../../photos/photoEdit.ts';
+  applyToAll,
+  draftOf,
+  hasStrength,
+  lookOf,
+  setCrop,
+  setLook,
+  toEdit,
+  undoApplyToAll,
+  type Drafts,
+  type Look,
+} from '../../photos/lookEdits.ts';
+import { cropFromState, PHOTO_FILTERS, photoGeometry, sameEdit, stateFromCrop } from '../../photos/photoEdit.ts';
 import { ratioFrame } from '../../photos/ratio.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -19,23 +24,27 @@ import { IconButton } from '../../ui/IconButton.tsx';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { useContainTouchScroll } from '../../ui/useContainTouchScroll.ts';
 import { Icon } from '../shell/Icon.tsx';
+import { CanvasSlot } from './CanvasSlot.tsx';
 import { isPhotoEditEntry, PHOTO_EDIT_MARK } from './photoEditNav.ts';
 import type { PhotoItem } from './usePhotos.ts';
+import { useLookLayers } from './useLookLayers.ts';
 
 // 5e 編輯照片：全螢幕，蓋在整理照片上面（17 畫面 5e、第五節〈編輯照片〉）。
-// 這一段只有「裁切」一頁，底部的頁籤先不放；之後加「調色」時，在 PAGES 加一頁、顯示頁籤，大圖與圓點、箭頭、取消與完成都不用動。
-type EditPage = 'crop';
-const PAGES: readonly EditPage[] = ['crop'];
+// 底部兩頁「調色」「裁切」共用上面的大圖、圓點與箭頭、取消與完成。
+type EditPage = 'color' | 'crop';
+const PAGES: readonly EditPage[] = ['color', 'crop'];
+
+const HOLD_MS = 200; // 手指停在大圖這麼久才算「按住看原圖」
+const MOVE_SLOP = 8; // 停留前移動超過這麼多算是滑動換照片
+const SWIPE_MIN = 48; // 左右滑超過這麼多才換照片
 
 const WANT_LARGE_ZOOM = 1.001; // 開始放大才換最大的那個檔
+
+const actionClass = 'flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-body text-ink';
 
 export type OpenLarge = (item: PhotoItem) => Promise<{ url: string; release: () => void }>;
 
 type Large = { id: string; url: string; release: () => void; shown: boolean };
-
-// 改裁切的位置之後的 edit：濾鏡與強度照舊（還沒有調色，沿用原本存的），什麼都沒改就是空的
-const withCrop = (prev: PhotoEdit | null, crop: NonNullable<PhotoEdit['crop']> | undefined): PhotoEdit | null =>
-  normalizeEdit({ schemaVersion: 1, filter: prev?.filter ?? 'original', strength: prev?.strength ?? DEFAULT_STRENGTH, crop });
 
 export function PhotoEditScreen({
   items,
@@ -57,11 +66,21 @@ export function PhotoEditScreen({
   const root = useRef<HTMLDivElement>(null);
   useContainTouchScroll(root);
   const [currentId, setCurrentId] = useState(startId);
-  const [page] = useState<EditPage>(PAGES[0] as EditPage);
-  // 每張照片各自記住的調整
-  const [edits, setEdits] = useState<Record<string, PhotoEdit | null>>(() =>
-    Object.fromEntries(items.map((p) => [p.id, normalizeEdit(p.edit)])),
-  );
+  const [page, setPage] = useState<EditPage>(PAGES[0] as EditPage);
+  // 每張照片各自記住的調整（濾鏡、強度、裁切的位置）。事件裡一律從 draftsRef 算下一步：
+  // 連續的事件在 React 重畫前就到了，不能用 render 時的 state
+  const [drafts, setDrafts] = useState<Drafts>(() => Object.fromEntries(items.map((p) => [p.id, draftOf(p.edit)])));
+  const draftsRef = useRef(drafts);
+  // 剛做完「全部套用」可以復原；做了別的調整就不再提供
+  const [undo, setUndo] = useState<Record<string, Look> | null>(null);
+  const update = useCallback((fn: (d: Drafts) => Drafts, keepUndo = false) => {
+    draftsRef.current = fn(draftsRef.current);
+    setDrafts(draftsRef.current);
+    if (!keepUndo) setUndo(null);
+  }, []);
+  // 複製的濾鏡與強度，只留到離開編輯畫面
+  const [clip, setClip] = useState<Look | null>(null);
+  const [holding, setHolding] = useState(false);
   // 手指正在拖的狀態（照片像素，沒四捨五入）；存起來的位置會取到小數 4 位，連續的小動作不能被它吃掉
   const live = useRef(new Map<string, CropState>());
   const [asking, setAsking] = useState(false);
@@ -71,7 +90,7 @@ export function PhotoEditScreen({
   const changes = () => {
     const out = new Map<string, PhotoEdit | null>();
     for (const p of items) {
-      const next = edits[p.id] ?? null;
+      const next = toEdit(draftsRef.current[p.id]);
       if (!sameEdit(next, p.edit)) out.set(p.id, next);
     }
     return out;
@@ -233,7 +252,7 @@ export function PhotoEditScreen({
   const frameW = (side * frame.width) / 100; // 框在畫面上的寬
   const frameH = (side * frame.height) / 100;
   // 事件裡一律用 current()：連續的 pointermove 在 React 重畫前就到了，不能用 render 時的 state
-  const current = () => clampState(pw, ph, geometry, live.current.get(item.id) ?? stateFromCrop(pw, ph, ratio, edits[item.id]?.crop));
+  const current = () => clampState(pw, ph, geometry, live.current.get(item.id) ?? stateFromCrop(pw, ph, ratio, draftsRef.current[item.id]?.crop));
   const state = current();
   const rectW = frameSize(pw, ph, geometry, state.zoom).width;
   const scale = frameW > 0 ? frameW / rectW : 1;
@@ -242,12 +261,14 @@ export function PhotoEditScreen({
     const clamped = clampState(pw, ph, geometry, next);
     live.current.set(item.id, clamped);
     const crop = cropFromState(pw, ph, ratio, clamped);
-    setEdits((prev) => ({ ...prev, [item.id]: withCrop(prev[item.id] ?? null, crop) }));
+    const id = item.id;
+    update((d) => setCrop(d, id, crop));
     if (clamped.zoom > WANT_LARGE_ZOOM) wantLarge(item);
   };
   const reset = () => {
-    live.current.set(item.id, stateFromCrop(pw, ph, ratio, undefined));
-    setEdits((prev) => ({ ...prev, [item.id]: withCrop(prev[item.id] ?? null, undefined) }));
+    const id = item.id;
+    live.current.set(id, stateFromCrop(pw, ph, ratio, undefined));
+    update((d) => setCrop(d, id, undefined));
   };
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -298,14 +319,109 @@ export function PhotoEditScreen({
     const next = items[index + delta];
     if (next) setCurrentId(next.id);
   };
-  const edited = edits[item.id]?.crop !== undefined;
+  const edited = drafts[item.id]?.crop !== undefined;
+
+  // ── 調色 ──
+  const look = drafts[item.id] ?? draftOf(null);
+  const showLarge = large?.id === item.id ? large : null;
+  const { layers, tiles, failed: lookFailed } = useLookLayers({
+    id: item.id,
+    src: item.src,
+    largeUrl: showLarge?.url ?? null,
+    filter: look.filter,
+    width: pw,
+    height: ph,
+    ratio,
+    crop: look.crop,
+    wantTiles: page === 'color',
+  });
+  // 還沒畫好調色時先不放編輯前的（不閃一下）；按住看原圖時一定放
+  const lookPending = look.filter !== 'original' && !layers && !lookFailed;
+
+  const chooseFilter = (filter: Look['filter']) => {
+    const id = item.id;
+    if (draftsRef.current[id]?.filter === filter) return; // 再點一次選中的沒有反應
+    update((d) => setLook(d, id, { filter }));
+  };
+  const setStrength = (strength: number) => {
+    const id = item.id;
+    update((d) => setLook(d, id, { strength }));
+  };
+  const copyLook = () => setClip(lookOf(draftsRef.current[item.id] ?? draftOf(null)));
+  const pasteLook = () => {
+    if (!clip) return;
+    const id = item.id;
+    update((d) => setLook(d, id, clip));
+  };
+  const applyAll = () => {
+    const source = lookOf(draftsRef.current[item.id] ?? draftOf(null));
+    const prev = applyToAll(draftsRef.current, items.map((p) => p.id), source).prev;
+    update((d) => applyToAll(d, items.map((p) => p.id), source).next, true);
+    setUndo(prev);
+  };
+  const undoApply = () => {
+    if (!undo) return;
+    const prev = undo;
+    update((d) => undoApplyToAll(d, prev));
+  };
+
+  // 滑動換照片、按住看原圖：手指停在大圖 200ms 才切換；停留前移動超過 8px 算滑動
+  const gesture = useRef<{ x: number; y: number; id: number; mode: 'pending' | 'hold' | 'swipe'; timer: number } | null>(null);
+  const endGesture = useCallback(() => {
+    const g = gesture.current;
+    if (!g) return;
+    window.clearTimeout(g.timer);
+    gesture.current = null;
+    setHolding(false);
+  }, []);
+  useEffect(() => endGesture, [endGesture]);
+  useEffect(() => {
+    if (page !== 'color') endGesture();
+  }, [page, endGesture]);
+  const colorDown = (e: PointerEvent) => {
+    if (gesture.current) {
+      endGesture(); // 第二根手指：不算滑動也不算按住
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const g = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      mode: 'pending' as const,
+      timer: window.setTimeout(() => {
+        const cur = gesture.current;
+        if (cur && cur.mode === 'pending') {
+          cur.mode = 'hold';
+          setHolding(true);
+        }
+      }, HOLD_MS),
+    };
+    gesture.current = g;
+  };
+  const colorMove = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId || g.mode !== 'pending') return;
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > MOVE_SLOP) {
+      window.clearTimeout(g.timer);
+      g.mode = 'swipe';
+    }
+  };
+  const colorUp = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    const swiped = g.mode === 'swipe' && e.type === 'pointerup' && Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy);
+    endGesture();
+    if (swiped) go(dx < 0 ? 1 : -1);
+  };
 
   const imgStyle = {
     width: pw,
     height: ph,
     transform: `translate(${-state.cx * scale}px, ${-state.cy * scale}px) scale(${scale})`,
   };
-  const showLarge = large?.id === item.id ? large : null;
 
   return createPortal(
     <div
@@ -330,23 +446,26 @@ export function PhotoEditScreen({
       <div ref={box} className="flex min-h-0 flex-1 items-center justify-center">
         <div
           role="img"
-          aria-label={t('record.photoEdit.frame')}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onWheel={onWheel}
+          aria-label={page === 'crop' ? t('record.photoEdit.frame') : t('record.photoEdit.colorFrame')}
+          onPointerDown={page === 'crop' ? onPointerDown : colorDown}
+          onPointerMove={page === 'crop' ? onPointerMove : colorMove}
+          onPointerUp={page === 'crop' ? onPointerUp : colorUp}
+          onPointerCancel={page === 'crop' ? onPointerUp : colorUp}
+          onWheel={page === 'crop' ? onWheel : undefined}
+          // 不跳出系統的圖片選單
+          onContextMenu={(e) => e.preventDefault()}
           style={{ width: side, height: side }}
-          className="relative shrink-0 touch-none select-none overflow-hidden bg-surface"
+          className="relative shrink-0 touch-none select-none overflow-hidden bg-surface [-webkit-touch-callout:none]"
         >
           {side > 0 && (
             <>
-              {/* 照片本身的大小是原圖的尺寸、用縮放放進框裡；換圖檔時版面不變，位置不會跳 */}
+              {/* 照片本身的大小是原圖的尺寸、用縮放放進框裡；換圖檔時版面不變，位置不會跳。
+                  有調色又還沒畫好時先不放編輯前的，免得閃一下（按住看原圖時一定放） */}
               <img
                 src={item.src || undefined}
                 alt=""
                 draggable={false}
-                style={imgStyle}
+                style={{ ...imgStyle, visibility: lookPending && !holding ? 'hidden' : 'visible' }}
                 className="pointer-events-none absolute left-1/2 top-1/2 max-w-none origin-top-left"
               />
               {showLarge && (
@@ -356,9 +475,26 @@ export function PhotoEditScreen({
                   draggable={false}
                   onLoad={() => setLarge((l) => (l && l.url === showLarge.url ? { ...l, shown: true } : l))}
                   onError={largeFailed}
-                  style={{ ...imgStyle, opacity: showLarge.shown ? 1 : 0 }}
+                  style={{ ...imgStyle, opacity: showLarge.shown ? 1 : 0, visibility: lookPending && !holding ? 'hidden' : 'visible' }}
                   className="pointer-events-none absolute left-1/2 top-1/2 max-w-none origin-top-left"
                 />
+              )}
+              {/* 調色：下面是「自動」，上面是該濾鏡強度 100，用透明度表示強度；按住看原圖時藏起來 */}
+              {layers && look.filter !== 'original' && (
+                <>
+                  <CanvasSlot
+                    canvas={layers.auto}
+                    style={{ ...imgStyle, visibility: holding ? 'hidden' : 'visible' }}
+                    className="pointer-events-none absolute left-1/2 top-1/2 origin-top-left"
+                  />
+                  {layers.styled && hasStrength(look.filter) && (
+                    <CanvasSlot
+                      canvas={layers.styled}
+                      style={{ ...imgStyle, opacity: look.strength / 100, visibility: holding ? 'hidden' : 'visible' }}
+                      className="pointer-events-none absolute left-1/2 top-1/2 origin-top-left"
+                    />
+                  )}
+                </>
               )}
               {/* 固定的裁切框：框外蓋 scrim，框裡有三等分線 */}
               <div
@@ -366,10 +502,14 @@ export function PhotoEditScreen({
                 style={{ width: frameW, height: frameH, boxShadow: '0 0 0 999px var(--color-scrim)' }}
                 className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border border-solid border-white/80"
               >
-                <span className="absolute inset-y-0 left-1/3 w-px bg-white/40" />
-                <span className="absolute inset-y-0 left-2/3 w-px bg-white/40" />
-                <span className="absolute inset-x-0 top-1/3 h-px bg-white/40" />
-                <span className="absolute inset-x-0 top-2/3 h-px bg-white/40" />
+                {page === 'crop' && (
+                  <>
+                    <span className="absolute inset-y-0 left-1/3 w-px bg-white/40" />
+                    <span className="absolute inset-y-0 left-2/3 w-px bg-white/40" />
+                    <span className="absolute inset-x-0 top-1/3 h-px bg-white/40" />
+                    <span className="absolute inset-x-0 top-2/3 h-px bg-white/40" />
+                  </>
+                )}
               </div>
             </>
           )}
@@ -387,8 +527,75 @@ export function PhotoEditScreen({
         </div>
       )}
 
+      {page === 'color' && (
+        <div className="flex flex-col gap-1 px-4 pt-2">
+          {/* 拉桿：左弱右強，不顯示數字也不寫「強度」（只給螢幕報讀軟體）。選「原圖」「自動」時不顯示，位置留著 */}
+          <div className={`flex min-h-11 items-center ${hasStrength(look.filter) ? '' : 'invisible'}`}>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={look.strength}
+              aria-label={t('record.photoEdit.strength')}
+              aria-hidden={!hasStrength(look.filter)}
+              tabIndex={hasStrength(look.filter) ? 0 : -1}
+              onChange={(e) => setStrength(Number(e.currentTarget.value))}
+              className="m-0 w-full accent-brand"
+            />
+          </div>
+          <div role="radiogroup" aria-label={t('record.photoEdit.filters')} className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {PHOTO_FILTERS.map((f) => {
+              const on = look.filter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => chooseFilter(f)}
+                  className="flex shrink-0 flex-col items-center gap-1 border-0 bg-transparent p-0 text-ink"
+                >
+                  <span className={`block size-[52px] overflow-hidden rounded-thumb bg-surface ${on ? 'outline outline-2 outline-ink' : ''}`}>
+                    {tiles && <CanvasSlot canvas={tiles.canvases[f]} className="size-full" />}
+                  </span>
+                  <span className={`text-caption ${on ? 'font-bold' : ''}`}>{t(`record.photoEdit.filter.${f}`)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {items.length > 1 && (
+            <div className="flex items-center justify-center gap-2">
+              <button type="button" data-press="fill" onClick={copyLook} className={actionClass}>
+                <Icon name="copy" size={20} />
+                {t('record.photoEdit.copy')}
+              </button>
+              <button type="button" data-press="fill" disabled={!clip} onClick={pasteLook} className={`${actionClass} disabled:opacity-40`}>
+                <Icon name="paste" size={20} />
+                {t('record.photoEdit.paste')}
+              </button>
+              <button type="button" data-press="fill" onClick={applyAll} className={actionClass}>
+                <Icon name="photoCheck" size={20} />
+                {t('record.photoEdit.applyAll')}
+              </button>
+            </div>
+          )}
+          {/* 全部套用之後：提示加「復原」（只復原這一次）。位置留著，畫面不跳動 */}
+          {items.length > 1 && (
+            <p role="status" className={`m-0 flex min-h-8 items-center justify-center gap-2 text-small text-ink-muted ${undo ? '' : 'invisible'}`}>
+              {undo && t('record.photoEdit.appliedAll')}
+              {undo && (
+                <button type="button" onClick={undoApply} className="border-0 bg-transparent p-0 text-small font-bold text-brand-text underline">
+                  {t('record.photoEdit.undo')}
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
       {page === 'crop' && (
-        <div className="flex flex-col items-center gap-1 px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-2">
+        <div className="flex flex-col items-center gap-1 px-4 pt-2">
           <p className="m-0 text-small text-ink-muted">{t('record.photoEdit.cropHint')}</p>
           <button
             type="button"
@@ -402,6 +609,24 @@ export function PhotoEditScreen({
           </button>
         </div>
       )}
+
+      {/* 底部固定兩頁 */}
+      <div role="tablist" aria-label={t('record.photoEdit.pages')} className="flex items-stretch justify-center gap-8 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-1">
+        {PAGES.map((pg) => (
+          <button
+            key={pg}
+            type="button"
+            role="tab"
+            aria-selected={page === pg}
+            data-press="fill"
+            onClick={() => setPage(pg)}
+            className={`flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-body ${page === pg ? 'font-bold text-ink' : 'text-ink-muted'}`}
+          >
+            <Icon name={pg === 'color' ? 'sliders' : 'crop'} size={20} />
+            {t(`record.photoEdit.page.${pg}`)}
+          </button>
+        ))}
+      </div>
 
       {asking && (
         <ConfirmDialog

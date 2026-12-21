@@ -60,6 +60,29 @@ describe('強度與原圖', () => {
     }
   });
 
+  it('預覽的兩層疊圖（強度 0、10、50、77、100）和 applyFilter 用同樣的強度算出來一致，誤差只有四捨五入', () => {
+    for (const scene of ['plate', 'tomato'] as const) {
+      const photo = damage(sampleScene(scene), DAMAGES.yellowDark);
+      const analysis = analyzePhoto(photo);
+      const auto = run(photo, 'auto', 100, analysis);
+      for (const filter of ['bright', 'fresh', 'warm', 'rich'] as const) {
+        const top = run(photo, filter, 100, analysis);
+        for (const strength of [0, 10, 50, 77, 100]) {
+          const direct = run(photo, filter, strength, analysis);
+          const alpha = strength / 100;
+          let worst = 0;
+          for (let i = 0; i < photo.data.length; i++) {
+            if (i % 4 === 3) continue;
+            // 畫面上：兩層各自是 8 位元的結果，上層用透明度疊在下層上，合成後再四捨五入
+            const composite = Math.round(auto.data[i]! * (1 - alpha) + top.data[i]! * alpha);
+            worst = Math.max(worst, Math.abs(direct.data[i]! - composite));
+          }
+          expect(worst, `${scene} ${filter} ${strength}`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
   it('不動透明度', () => {
     const photo = sampleScene('plate');
     for (let i = 3; i < photo.data.length; i += 4) photo.data[i] = 128;
