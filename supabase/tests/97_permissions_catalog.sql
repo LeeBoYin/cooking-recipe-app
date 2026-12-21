@@ -88,7 +88,7 @@ select set_eq(
     'post_card(uuid)',
     'post_reactors(uuid)',
     'post_social(uuid[])',
-    'publish_cook(uuid,timestamp with time zone)',
+    'publish_cook(uuid,timestamp with time zone,jsonb)',
     'regenerate_friend_code()',
     'remove_friend(uuid)',
     'rename_wish_collection(uuid,text)',

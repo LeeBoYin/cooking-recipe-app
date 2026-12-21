@@ -211,7 +211,9 @@ begin
     select (x.value ->> 'id')::uuid as id, x.ordinality - 1 as sort_order,
            nullif(btrim(x.value ->> 'caption'), '') as caption,
            (x.value ->> 'width')::integer as width, (x.value ->> 'height')::integer as height,
-           (x.value ->> 'taken_at')::timestamptz as taken_at
+           (x.value ->> 'taken_at')::timestamptz as taken_at,
+           x.value ? 'edit' as has_edit,
+           nullif(x.value -> 'edit', 'null'::jsonb) as edit
     from jsonb_array_elements(p_photos) with ordinality x
   loop
     select * into v_existing from public.photos p where p.id = v_item.id;
@@ -219,14 +221,17 @@ begin
       if v_existing.owner_type <> 'cook' or v_existing.owner_id <> p_cook_id or v_existing.user_id <> p_user then
         raise exception 'photo_id_taken' using errcode = '23505';
       end if;
-      update public.photos set sort_order = v_item.sort_order, caption = v_item.caption where id = v_item.id;
+      -- edit：沒有這個鍵是不動（舊版 App 不認得它，不能蓋掉），null 是清掉
+      update public.photos set sort_order = v_item.sort_order, caption = v_item.caption,
+        edit = case when v_item.has_edit then v_item.edit else edit end
+        where id = v_item.id;
     else
       v_base := 'users/' || p_user || '/' || v_item.id;
       insert into public.photos (id, user_id, owner_type, owner_id, sort_order, caption,
-                                 storage_path, feed_path, thumb_path, width, height, taken_at)
+                                 storage_path, feed_path, thumb_path, width, height, taken_at, edit)
         values (v_item.id, p_user, 'cook', p_cook_id, v_item.sort_order, v_item.caption,
                 v_base || '.webp', v_base || '_feed.webp', v_base || '_thumb.webp',
-                v_item.width, v_item.height, v_item.taken_at);
+                v_item.width, v_item.height, v_item.taken_at, v_item.edit);
     end if;
   end loop;
 end;
@@ -1127,6 +1132,29 @@ CREATE FUNCTION private.cook_my_wish(p_viewer uuid, p_cook_ids uuid[]) RETURNS T
         and ck.status = 'published' and ck.deleted_at is null and ck.purged_at is null
     )
   order by p.cook_id, coalesce(w.source_cook_id = p.cook_id, false) desc, p.by_source desc, w.created_at desc, w.id desc;
+$$;
+
+--
+-- Name: cook_photos_pending(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.cook_photos_pending(p_cook_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1
+    from public.photos p
+    join public.cooks c on c.id = p.owner_id
+    where p.owner_type = 'cook' and p.owner_id = p_cook_id
+      and (
+        p.edit is not null
+        or (
+          c.photo_ratio is not null
+          and abs((p.width::numeric / p.height) / (case c.photo_ratio when 'tall' then 0.8 when 'square' then 1.0 else 4.0 / 3 end) - 1) > 0.02
+        )
+      )
+  )
 $$;
 
 --
@@ -2766,6 +2794,36 @@ CREATE FUNCTION private.perf_rating(p_metric text, p_value double precision) RET
     ('screen_inp', 200, 500), ('screen_cls', 0.1, 0.25)
   ) t (metric, good, fair)
   where t.metric = p_metric
+$$;
+
+--
+-- Name: photo_edit_schema(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.photo_edit_schema() RETURNS json
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select '{
+    "type": "object",
+    "required": ["schemaVersion", "filter", "strength"],
+    "additionalProperties": false,
+    "properties": {
+      "schemaVersion": { "enum": [1] },
+      "filter": { "enum": ["original", "auto", "bright", "fresh", "warm", "rich"] },
+      "strength": { "type": "integer", "minimum": 0, "maximum": 100 },
+      "crop": {
+        "type": "object",
+        "required": ["cx", "cy", "zoom"],
+        "additionalProperties": false,
+        "properties": {
+          "cx": { "type": "number", "minimum": 0, "maximum": 1 },
+          "cy": { "type": "number", "minimum": 0, "maximum": 1 },
+          "zoom": { "type": "number", "minimum": 1, "maximum": 2 }
+        }
+      }
+    }
+  }'::json
 $$;
 
 --
@@ -8447,10 +8505,10 @@ end;
 $$;
 
 --
--- Name: publish_cook(uuid, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: -
+-- Name: publish_cook(uuid, timestamp with time zone, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS jsonb
+CREATE FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_photos jsonb DEFAULT NULL::jsonb) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -8483,6 +8541,25 @@ begin
     raise exception 'cook_conflict' using errcode = 'P0001';
   end if;
 
+  -- 編輯過的照片已經輸出成新的照片：換照片與發佈在同一個交易裡（後面失敗就整個復原）
+  p_photos := nullif(p_photos, 'null'::jsonb);
+  if p_photos is not null then
+    perform private.assert_json_matches('photos', '{
+      "type": "array", "maxItems": 50,
+      "items": {
+        "type": "object", "required": ["id", "width", "height"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "width": { "type": "integer", "minimum": 1, "maximum": 4000 },
+          "height": { "type": "integer", "minimum": 1, "maximum": 4000 },
+          "caption": { "type": ["string", "null"] },
+          "taken_at": { "type": ["string", "null"] }
+        }
+      }
+    }', p_photos);
+    perform private.apply_cook_photos(v_user, p_id, p_photos);
+  end if;
+
   select count(*) into v_photos from public.photos p where p.owner_type = 'cook' and p.owner_id = p_id;
   select c.max_photos_per_cook into v_max from public.app_config c;
   if btrim(v_cook.title) = '' then v_missing := array_append(v_missing, 'title'); end if;
@@ -8490,6 +8567,10 @@ begin
   if v_photos < 1 or v_photos > v_max then v_missing := array_append(v_missing, 'photos'); end if;
   if cardinality(v_missing) > 0 then
     raise exception 'cook_incomplete' using errcode = '23514', detail = array_to_string(v_missing, ',');
+  end if;
+  -- 還有沒套用的編輯、或照片比例不符（舊版 App 打開選過比例或編輯過的草稿時會遇到）
+  if private.cook_photos_pending(p_id) then
+    raise exception 'photo_edits_pending' using errcode = '23514';
   end if;
 
   select * into v_version from public.versions v where v.id = v_cook.version_id for update;
@@ -8956,6 +9037,7 @@ CREATE TABLE public.cooks (
     wish_id uuid,
     subtitle text,
     not_same_dish_key text,
+    photo_ratio text,
     CONSTRAINT cooks_check CHECK (((status = 'published'::text) = (published_at IS NOT NULL))),
     CONSTRAINT cooks_check1 CHECK (((status = 'draft'::text) OR (version_id IS NOT NULL))),
     CONSTRAINT cooks_check2 CHECK (((status = 'draft'::text) OR (purged_at IS NOT NULL) OR (btrim(title) <> ''::text))),
@@ -8964,6 +9046,7 @@ CREATE TABLE public.cooks (
     CONSTRAINT cooks_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT cooks_not_same_dish_key_check CHECK (((not_same_dish_key IS NULL) OR (char_length(not_same_dish_key) <= 64))),
     CONSTRAINT cooks_occasion_check CHECK (((subtitle IS NULL) OR (btrim(subtitle) <> ''::text))),
+    CONSTRAINT cooks_photo_ratio_check CHECK (((photo_ratio IS NULL) OR (photo_ratio = ANY (ARRAY['tall'::text, 'square'::text, 'wide'::text])))),
     CONSTRAINT cooks_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text]))),
     CONSTRAINT cooks_visibility_check CHECK ((visibility = ANY (ARRAY['friends'::text, 'private'::text])))
 );
@@ -9108,7 +9191,8 @@ begin
       "visibility": { "enum": ["friends", "private"] },
       "distance": { "enum": ["same", "tweak", "major", "remix", null] },
       "wish_id": { "type": ["string", "null"] },
-      "not_same_dish_key": { "type": ["string", "null"] }
+      "not_same_dish_key": { "type": ["string", "null"] },
+      "photo_ratio": { "enum": ["tall", "square", "wide", null] }
     }
   }', p_fields);
   if p_version is not null then
@@ -9130,10 +9214,19 @@ begin
           "width": { "type": "integer", "minimum": 1, "maximum": 4000 },
           "height": { "type": "integer", "minimum": 1, "maximum": 4000 },
           "caption": { "type": ["string", "null"] },
-          "taken_at": { "type": ["string", "null"] }
+          "taken_at": { "type": ["string", "null"] },
+          "edit": { "type": ["object", "null"] }
         }
       }
     }', p_photos);
+    -- edit 的格式（調色與裁切的參數）；不合格式一律回 invalid_argument: photos
+    if exists (
+      select 1 from jsonb_array_elements(p_photos) x
+      where x ? 'edit' and jsonb_typeof(x -> 'edit') = 'object'
+        and not extensions.jsonb_matches_schema(private.photo_edit_schema(), x -> 'edit')
+    ) then
+      raise exception 'invalid_argument: photos' using errcode = '22023', detail = 'edit';
+    end if;
   end if;
   if p_sources is not null then
     perform private.assert_json_matches('sources', '{
@@ -9200,7 +9293,7 @@ begin
     -- 沒帶的欄位用預設：日期是使用者時區的今天、誰看得到讀設定
     select (now() at time zone s.timezone)::date, s.default_visibility into v_default_on, v_default_visibility
       from public.user_settings s where s.user_id = v_user;
-    insert into public.cooks (id, user_id, version_id, title, subtitle, body, cooked_on, visibility, distance, wish_id, not_same_dish_key)
+    insert into public.cooks (id, user_id, version_id, title, subtitle, body, cooked_on, visibility, distance, wish_id, not_same_dish_key, photo_ratio)
       values (
         p_id, v_user, v_version_id, coalesce(v_title, ''),
         private.clean_subtitle(p_fields ->> 'subtitle'),
@@ -9209,7 +9302,8 @@ begin
         coalesce(p_fields ->> 'visibility', v_default_visibility, 'friends'),
         p_fields ->> 'distance',
         v_wish,
-        v_not_same
+        v_not_same,
+        p_fields ->> 'photo_ratio'
       );
   else
     update public.cooks c set
@@ -9221,7 +9315,8 @@ begin
       visibility = coalesce(p_fields ->> 'visibility', c.visibility),
       distance = case when p_fields ? 'distance' then p_fields ->> 'distance' else c.distance end,
       wish_id = case when p_fields ? 'wish_id' then v_wish else c.wish_id end,
-      not_same_dish_key = case when p_fields ? 'not_same_dish_key' then v_not_same else c.not_same_dish_key end
+      not_same_dish_key = case when p_fields ? 'not_same_dish_key' then v_not_same else c.not_same_dish_key end,
+      photo_ratio = case when p_fields ? 'photo_ratio' then p_fields ->> 'photo_ratio' else c.photo_ratio end
     where c.id = p_id;
   end if;
 
@@ -10097,7 +10192,8 @@ begin
       "body": { "type": ["string", "null"] },
       "cooked_on": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
       "visibility": { "enum": ["friends", "private"] },
-      "distance": { "enum": ["same", "tweak", "major", "remix", null] }
+      "distance": { "enum": ["same", "tweak", "major", "remix", null] },
+      "photo_ratio": { "enum": ["tall", "square", "wide", null] }
     }
   }', p_fields);
   p_photos := nullif(p_photos, 'null'::jsonb);
@@ -10158,6 +10254,7 @@ begin
     cooked_on = coalesce((p_fields ->> 'cooked_on')::date, c.cooked_on),
     visibility = coalesce(p_fields ->> 'visibility', c.visibility),
     distance = case when p_fields ? 'distance' then p_fields ->> 'distance' else c.distance end,
+    photo_ratio = case when p_fields ? 'photo_ratio' then p_fields ->> 'photo_ratio' else c.photo_ratio end,
     edited_at = case when v_text_changed then now() else c.edited_at end
   where c.id = p_id;
 
@@ -10168,6 +10265,10 @@ begin
       raise exception 'cook_incomplete' using errcode = '23514', detail = 'photos';
     end if;
     perform private.apply_cook_photos(v_user, p_id, p_photos);
+  end if;
+  -- 帶了照片或改了比例：照片要符合比例（空的比例不檢查）
+  if (p_photos is not null or p_fields ? 'photo_ratio') and private.cook_photos_pending(p_id) then
+    raise exception 'photo_edits_pending' using errcode = '23514';
   end if;
   if p_sources is not null then
     perform private.apply_cook_sources(p_id, p_sources);
@@ -11076,8 +11177,11 @@ CREATE TABLE public.photos (
     height integer NOT NULL,
     taken_at timestamp with time zone,
     caption text,
+    edit jsonb,
     CONSTRAINT photos_caption_check CHECK ((btrim(caption) <> ''::text)),
     CONSTRAINT photos_caption_only_cook CHECK (((caption IS NULL) OR (owner_type = 'cook'::text))),
+    CONSTRAINT photos_edit_check CHECK (((edit IS NULL) OR extensions.jsonb_matches_schema(private.photo_edit_schema(), edit))),
+    CONSTRAINT photos_edit_only_cook CHECK (((edit IS NULL) OR (owner_type = 'cook'::text))),
     CONSTRAINT photos_height_check CHECK (((height >= 1) AND (height <= 4000))),
     CONSTRAINT photos_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT photos_owner_type_check CHECK ((owner_type = ANY (ARRAY['cook'::text, 'avatar'::text]))),
@@ -13850,6 +13954,12 @@ REVOKE ALL ON FUNCTION private.cook_my_entries(p_viewer uuid, p_cook_ids uuid[])
 REVOKE ALL ON FUNCTION private.cook_my_wish(p_viewer uuid, p_cook_ids uuid[]) FROM PUBLIC;
 
 --
+-- Name: FUNCTION cook_photos_pending(p_cook_id uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.cook_photos_pending(p_cook_id uuid) FROM PUBLIC;
+
+--
 -- Name: FUNCTION cook_text_hash(p_title text, p_body text); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14174,6 +14284,13 @@ REVOKE ALL ON FUNCTION private.notify_wish_shared() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.perf_rating(p_metric text, p_value double precision) FROM PUBLIC;
+
+--
+-- Name: FUNCTION photo_edit_schema(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.photo_edit_schema() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.photo_edit_schema() TO service_role;
 
 --
 -- Name: FUNCTION prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean); Type: ACL; Schema: private; Owner: -
@@ -15242,11 +15359,11 @@ REVOKE ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) FROM PUB
 GRANT ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) TO authenticated;
 
 --
--- Name: FUNCTION publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone); Type: ACL; Schema: public; Owner: -
+-- Name: FUNCTION publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_photos jsonb); Type: ACL; Schema: public; Owner: -
 --
 
-REVOKE ALL ON FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone) TO authenticated;
+REVOKE ALL ON FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_photos jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_photos jsonb) TO authenticated;
 
 --
 -- Name: FUNCTION push_prepare(p_notification_id uuid); Type: ACL; Schema: public; Owner: -

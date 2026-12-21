@@ -14,6 +14,20 @@ export type CookDiff = Row<'cook_diffs'>;
 export type CookPhoto = Row<'photos'>;
 
 export type Visibility = 'friends' | 'private';
+// 整篇照片共用的比例：直 4:5、方 1:1、橫 4:3（05 `Cook.photoRatio`）。沒選過的舊紀錄是 null
+export type PhotoRatio = 'tall' | 'square' | 'wide';
+export const PHOTO_RATIOS: readonly PhotoRatio[] = ['tall', 'square', 'wide'];
+
+// 草稿照片還沒套用的編輯（05 `Photo.edit`，資料庫用 pg_jsonschema 檢查格式）。發佈時才套用、輸出成新的照片
+export type PhotoFilter = 'original' | 'auto' | 'bright' | 'fresh' | 'warm' | 'rich';
+export interface PhotoEdit {
+  schemaVersion: 1;
+  filter: PhotoFilter;
+  // 0–100 的整數；選原圖時也留著
+  strength: number;
+  // 露出的部位；沒有就是置中、不放大。cx、cy 是框的中心（0–1），zoom 1–2（1 是框能放的最大範圍）
+  crop?: { cx: number; cy: number; zoom: number };
+}
 export type Distance = 'same' | 'tweak' | 'major' | 'remix';
 
 // save_cook、update_cook 的 p_fields：只放有改的欄位（沒有的鍵不動；subtitle、body、distance 給 null 是清掉）
@@ -29,6 +43,8 @@ export interface CookFields {
   wish_id?: string | null;
   // 只有 save_cook：草稿上回答「不是這道菜」的那道菜（我的菜的分組鍵，最多 64 字；null 或空白是清掉）
   not_same_dish_key?: string | null;
+  // 整篇照片的比例；null 是清掉。save_cook 與 update_cook 都能改
+  photo_ratio?: PhotoRatio | null;
 }
 
 // 接在哪個版本：自己現有的，或新建（id 由手機產生；另開的版本一定要有 label）
@@ -45,6 +61,12 @@ export interface PhotoInput {
   taken_at?: string | null;
 }
 
+// save_cook（草稿）的照片可以帶還沒套用的編輯：不帶這個鍵是不動、null 是清掉。
+// publish_cook 與 update_cook 的清單一律是已經套用的照片，不能帶 edit
+export interface DraftPhotoInput extends PhotoInput {
+  edit?: PhotoEdit | null;
+}
+
 // 參考了的完整清單：外面的連結（ancestor）、用了某一批（uses，自己的或看得到的朋友的）、
 // 接著朋友的某一筆做（continue，只有草稿能改；發佈後由資料庫決定記成 continue 或 adopt）
 export type SourceInput =
@@ -58,7 +80,7 @@ export interface SaveCookInput {
   expectedUpdatedAt?: string | null;
   fields?: CookFields;
   version?: VersionChoice | null;
-  photos?: PhotoInput[] | null;
+  photos?: DraftPhotoInput[] | null;
   sources?: SourceInput[] | null;
   // 請朋友來看的完整清單（好友 ID）；不帶就不動
   lookInvites?: string[] | null;
@@ -77,6 +99,7 @@ export type CookErrorCode =
   | 'branch_source_invalid'
   | 'cook_not_in_version'
   | 'photo_limit_reached'
+  | 'photo_edits_pending' // 照片還有沒套用的編輯，或比例不符（見 publish_cook、update_cook）
   | 'photo_file_missing' // 檔案還沒傳完
   | 'photo_id_taken'
   | 'ancestor_not_found'
@@ -123,6 +146,7 @@ const KNOWN: ReadonlySet<string> = new Set<CookErrorCode>([
   'branch_source_invalid',
   'cook_not_in_version',
   'photo_limit_reached',
+  'photo_edits_pending',
   'photo_id_taken',
   'ancestor_not_found',
   'source_kind_not_supported',
@@ -212,21 +236,25 @@ export async function getLookSuggestions(cookId: string, wishId: string | null):
 
 // 發佈。從想做開始的草稿由資料庫依草稿的 wish_id 標記那筆想做
 // moment 是這次發佈的做菜時刻（02 A），判斷全在資料庫；沒有、或重送已經發佈的是 null
+// photos 是編輯過的照片已經輸出成新的照片時，帶完整的清單（不能帶 edit），和發佈在同一個交易裡換好；不帶就不動。
+// 換好後還有照片沒套用編輯、或比例不符，丟 photo_edits_pending，不發佈
 export function publishCook(
   id: string,
-  options: { expectedUpdatedAt?: string } = {},
+  options: { expectedUpdatedAt?: string; photos?: PhotoInput[] } = {},
 ): Promise<Cook & { moment?: CookMoment | null }> {
   // 回傳的是 jsonb（紀錄的欄位加上 moment），產生的型別只知道是 Json
   return unwrap(
     supabase().rpc('publish_cook', {
       p_id: id,
       p_expected_updated_at: options.expectedUpdatedAt,
+      p_photos: options.photos ? toJson(options.photos) : undefined,
     }),
   ) as Promise<unknown> as Promise<Cook & { moment?: CookMoment | null }>;
 }
 
 // 發佈後補寫（菜名、做法和心得、日期、誰看得到、改多少、參考連結、照片）。
 // photos 是完整的照片清單（1–10 張，順序就是清單的順序；不帶就不動照片），和文字一起存好、一起成功或一起不做
+// 帶了照片或改了 fields.photo_ratio 時，照片要符合比例，否則丟 photo_edits_pending
 export function updateCook(
   id: string,
   expectedUpdatedAt: string,
