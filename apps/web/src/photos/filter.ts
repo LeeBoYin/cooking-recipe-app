@@ -32,7 +32,7 @@ export type StyleParams = {
   saturation: number; // 1 不變
 };
 
-// 暫定的參數：最後的由使用者看對照圖選（18 的 2-111）
+// 看真實照片的對照圖選定的參數。要調整時用試色頁比較（/dev/filters.html，只在本機）
 export const CORRECTION: CorrectionParams = {
   whiteBalance: 0.85, maxCool: 0.32, maxWarm: 0.15, maxTint: 0.2, maxExposure: 2, shadowLift: 0.6,
 };
