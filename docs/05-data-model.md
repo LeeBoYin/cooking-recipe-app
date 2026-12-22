@@ -86,7 +86,7 @@ interface Dish {
   name: string;                       // 台灣的叫法，例 '番茄炒蛋'；emerged 的用那個版本的菜名
   aliases: string[];                  // 台灣人實際會寫的其他說法，例 ['蕃茄炒蛋', '番茄炒雞蛋', '西红柿炒鸡蛋']；簡體、英文、日文的寫法也放這裡，比對時都看
   relativeIds: string[];              // 近親，例：紅燒牛肉麵 ↔ 清燉牛肉麵；雙向寫在字典裡
-  seasonMonths?: number[];            // 台灣的時令，例 [12, 1, 2]（階段四的季節卡、食曆用）
+  seasonMonths?: number[];            // 台灣的時令，例 [12, 1, 2]（階段四的食曆用）
   emergedFromVersionId?: string;      // emerged：從哪個版本長出來（記得祖先）
   deprecated?: boolean;               // 字典的 ID 不刪除，見〈字典 ID 永遠不刪、不改名〉
   replacedBy?: string;
@@ -277,14 +277,14 @@ interface TryLater extends UserEntity {
 
 ### Post — 動態（階段二）
 
-每一筆發佈的紀錄、每一則分享出去的想做、每一位用邀請連結加入的新朋友，各有一筆 `Post`。留言、反應、通知都指向它。
+每一筆發佈的紀錄、每一則分享出去的想做、每一位用邀請連結加入的新朋友、每個月的時節卡，各有一筆 `Post`。留言、反應、通知都指向它。
 
 ```ts
 interface Post {
   id: string;                         // 和本體的 ID 相同（紀錄或想做的 ID；歡迎卡片是新朋友的使用者 ID）
-  kind: 'cook' | 'wish' | 'member_joined';   // member_joined：歡迎新朋友；以後多一種動態就多一個值
-  authorId?: string;                  // 作者；歡迎卡片是新朋友；刪除帳號後為空
-  venueUserId?: string;               // 場地：紀錄讀版本的 venueUserId；想做就是作者自己；歡迎卡片是邀請者
+  kind: 'cook' | 'wish' | 'member_joined' | 'seasonal';   // member_joined：歡迎新朋友；seasonal：時節卡；以後多一種動態就多一個值
+  authorId?: string;                  // 作者；歡迎卡片是新朋友；時節卡沒有；刪除帳號後為空
+  venueUserId?: string;               // 場地：紀錄讀版本的 venueUserId；想做就是作者自己；歡迎卡片是邀請者；時節卡沒有
   visibility: Visibility;             // 紀錄改成只有自己、想做取消分享時改成 private；留言與反應保留，但別人看不到
   dishId?: string;                    // 搜尋、動態的彙整卡片用
   publishedAt: Instant;               // 動態依它排列
@@ -295,9 +295,31 @@ interface Post {
 - `Post` 上的欄位都是從本體抄過來的（見〈衍生欄位〉），App 不能直接寫：紀錄、版本、想做的觸發器在同一個交易裡建立、更新、刪除 `Post`（發佈時建立；改可見範圍、刪除、復原、版本的場地或一道菜改變時跟著改；墓碑與真正刪除時連同留言、反應、通知一起刪）。
 - 看不看得到一則 `Post` 不讀它自己的欄位，而是回頭問本體（紀錄照 `can_view_cook`，想做讀 `Wish`），所以封鎖、解除好友不必搬資料。
 - **歡迎卡片**（`member_joined`）沒有本體：`complete_google_signup` 在新朋友和邀請者成為好友時建立（邀請者沒有要成為好友時不建），`visibility = 'friends'`，`publishedAt` 是加入的時間。看得到的人：新朋友、邀請者、邀請者的朋友（和新朋友或邀請者有封鎖的除外）。新朋友可以拿掉（整筆刪除，連同留言、反應、通知）；新朋友刪除帳號時一起刪除。之後兩人解除好友，卡片照樣留著。
+- **時節卡**（`seasonal`）沒有作者與場地：每月 1 號發佈時由 `private.publish_seasonal_card` 建立，`id` 等於 `SeasonalCard.id`，`visibility = 'friends'`（不使用），`publishedAt` 是發佈時間。每一位啟用中的使用者都看得到，包括發佈之後才加入的；底下的留言與反應另有規則（見〈可見範圍〉）。不刪除。
 - 「做出來了」不是新的 `Post`：想做的 `Post` 透過 `Wish.cookedCookId` 接上新的紀錄。
 - 「接著做」「收下了誰的改法」也不是另外的 `Post`：它們是紀錄的 `Post`，畫面依 `CookSource` 顯示成不同的樣子。
 - 動態的排序（階段二）先用程式的規則在查詢時算，不存分數，見 [03](03-ai-design.md#排序與挑時機程式的規則)。
+
+### SeasonalCard — 時節卡（試用期）
+
+每個月一張，所有人共用。內頁的其他內容不存在這裡：這個月的日子讀 `CalendarDay`，節氣節日的說明與當季食材讀字典的 `TaiwanCalendar`。
+
+```ts
+interface SeasonalCard {
+  id: string;
+  year: number;                       // 台灣的年月；(year, month) 不重複
+  month: number;
+  status: 'draft' | 'published';
+  source: 'ai' | 'template';          // AI 寫的，或程式照固定句型排的（AI 兩次都沒通過檢查、背景工作失敗時）
+  title: string;                      // 最多 20 字
+  body: string;                       // 卡片上的短文，最多 120 字
+  editedAt?: Instant;                 // 管理員最後一次改文字的時間
+  publishedAt?: Instant;
+}
+```
+
+- 草稿每月 25 號由背景工作建立；1 號 08:00 發佈，同時建立 `Post`、送推播。那時還沒有草稿，就先用程式版本建一張再發佈。
+- 一般使用者只讀得到已發佈的；草稿只有管理員在後台看得到。管理員在發佈前後都可以改標題與短文，發佈後改了不再推播。
 
 ### CookDiff — 整理過的差異（階段一整理、階段三使用）
 
@@ -403,7 +425,7 @@ interface Reaction {
 ```
 
 - 每人對每則動態，每種反應最多一個；不同反應可以同時按。
-- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻。
+- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻，時節卡是 `drooling` 🤤（看了想吃）。
 - 反應列顯示「N 人按了」（人數，不是反應數）。點開的名單由資料庫函式 `post_reactors` 照身分規則回傳：好友與朋友的朋友顯示暱稱與頭像，更遠的人只標成匿名，不回傳 `userId`；和看的人互相封鎖的人不出現。
 
 ### CommentReaction — 留言的愛心（階段二）
@@ -483,7 +505,7 @@ interface UserSettings extends UserEntity {
   suggestMe: boolean;                 // 讓朋友的朋友在「可能認識的人」找到我，也能直接送好友邀請給我；預設 true。關掉時，好友代號照樣可以加我
   showSuggestions: boolean;           // 顯示「可能認識的人」給我（好友區塊的清單、歡迎卡片上的「加好友」）；預設 true
   shareWishByDefault: boolean;        // 收進想做時「同時分享到動態」的預設，預設 true
-  notify: Partial<Record<NotificationType, boolean>>;   // 每一類通知的開關，沒設定的預設開啟；jsonb，帶 schemaVersion
+  notify: Partial<Record<NotificationType | 'seasonal_card', boolean>>;   // 每一類通知的開關，以及每月時節卡的推播（seasonal_card，不是通知）；沒設定的預設開啟；jsonb，帶 schemaVersion
   analyticsOptOut: boolean;           // 不參與使用統計，預設 false
   onboarding: {                       // 新手引導進度（見 12），中途離開可以接著做
     completedSteps: string[];
@@ -612,6 +634,7 @@ type NotificationType =
   | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'system_alert'                    // 只給系統管理員：每天的健康檢查發現狀況（沒有動作的人；不能關；點了去後台總覽）
+  | 'seasonal_draft'                  // 只給系統管理員：下個月的時節卡草稿好了（用了程式版本時文案註明；沒有動作的人；不能關；點了去後台的時節卡）
   | 'try_later_your_cook'             // 阿美想試你的改法（階段三）
   | 'adopted_your_cook';              // 阿美試了你的少糖，做出來了（階段三）
 
@@ -626,6 +649,7 @@ interface Notification {
   targetCookId?: string;              // 點了去哪一筆紀錄：continued、adopted 是朋友新做的那一筆；其他類型沒有，照 postId 走
   feedbackId?: string;                // 只有 feedback_reply：點了去「你的回報」頁
   alertCodes?: string[];              // 只有 system_alert：狀況代號（見 16 九〈健康檢查〉），itemCount 是狀況數
+  seasonalCardId?: string;            // 只有 seasonal_draft：哪一張草稿
   createdAt: Instant;
   updatedAt: Instant;                 // 合併時更新，通知中心依它排列
   readAt?: Instant;
@@ -656,7 +680,7 @@ interface ShareLink extends UserEntity {
 
 隨 App 版本發佈的靜態檔，部署時也匯入資料庫的唯讀表（`dict_*`）。內容與格式見 [07](07-equipment-techniques.md)。一道菜的字典匯入 `dishes`（見上方 `Dish`）。
 
-食材、手法、廚具字典只有一個用途：讓 AI 整理差異、比較版本時有固定的詞彙可以對（`Change.ingredientId` 等），「大家常改的地方」才能跨人匯總。台灣的日曆（`TaiwanCalendar`）也是隨 App 發佈的字典檔。
+食材、手法、廚具字典只有一個用途：讓 AI 整理差異、比較版本時有固定的詞彙可以對（`Change.ingredientId` 等），「大家常改的地方」才能跨人匯總。台灣的日曆（`TaiwanCalendar`）也是隨 App 發佈的字典檔，給時節卡的內頁與 AI 用，內容的整理方式見 [07 第四節](07-equipment-techniques.md#四台灣的日曆)。
 
 ```ts
 interface Ingredient {
@@ -688,20 +712,35 @@ interface EquipmentType {
   replacedBy?: string;
 }
 
-interface TaiwanCalendar {            // 台灣的日曆，只有一份（季節卡、食曆用，階段四）
+interface TaiwanCalendar {            // 台灣的日曆，只有一份（時節卡用；階段四的食曆也用）
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 台灣 3–5 月是春
   holidays: Holiday[];                // 節氣與節日
+  months: SeasonalMonth[];            // 1–12 月各一筆
 }
 
 interface Holiday {
   id: string;                         // 'dongzhi'、'mid-autumn'、'lunar-new-year'
   name: string;                       // '冬至'
-  date:
-    | { type: 'fixed'; month: number; day: number }       // 跨年
-    | { type: 'lunar'; month: number; day: number }       // 端午、中秋（依農曆換算）
+  date:                               // 規則；落在哪一天由 CalendarDay 算
+    | { type: 'fixed'; month: number; day: number }       // 跨年、父親節
+    | { type: 'nth_weekday'; month: number; weekday: number; n: number }   // 母親節：5 月第 2 個星期日
+    | { type: 'lunar'; month: number; day: number }       // 端午、中秋；除夕是農曆正月初一的前一天
     | { type: 'solar_term'; term: string };               // 冬至、清明
-  dishIds: string[];                  // 湯圓、粽子、月餅、烤肉
-  leadDays: number;                   // 節日前幾天開始出現季節卡
+  summary: string;                    // 一段說明：意義、習俗（人寫重點、AI 潤過、人審過）
+  dishIds: string[];                  // 應景菜：湯圓、粽子、月餅、烤肉；內頁只顯示名字
+}
+
+interface SeasonalMonth {
+  month: number;                      // 1–12
+  items: SeasonalItem[];              // 8～12 樣
+}
+
+interface SeasonalItem {
+  name: string;                       // 台灣的說法：高麗菜、空心菜
+  group: 'vegetable' | 'fruit' | 'seafood';
+  origin?: string;                    // 產地：宜蘭三星、屏東
+  note: string;                       // 這時候好吃在哪，一句
+  ingredientId?: string;              // 對得到食材字典時填
 }
 ```
 
@@ -886,6 +925,24 @@ interface AiUsageAlert {              // 後台的異常使用清單
 }
 ```
 
+### CalendarDay — 每天的日曆（試用期）
+
+```ts
+interface CalendarDay {
+  date: string;                       // 主鍵，'YYYY-MM-DD'，台灣的日期
+  solarTerm?: string;                 // 這天交節的節氣
+  solarTermAt?: string;               // 交節的時刻 'HH:mm'（台灣時間）
+  lunarMonth: number;                 // 農曆
+  lunarDay: number;
+  lunarLeap: boolean;                 // 閏月
+  dayOff?: boolean;                   // 政府機關放假；人事行政總處還沒公布的年份是空的
+  note?: string;                      // 人事行政總處的備註：春節、補假、調整上班
+}
+```
+
+- 背景工作每月重抓氣象署的日曆資料與人事行政總處的辦公日曆，有的年份整年覆寫（辦公日曆年中才公布明年，公布後也可能修正）。
+- App 讀不到這張表，只經 `seasonal_card_page` 讀那個月的日子；連假（連續 3 天以上放假）在查詢時算，不存。
+
 ### 營運、事件與錯誤
 
 ```ts
@@ -1035,7 +1092,8 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 |---|---|
 | 一筆紀錄、它的照片、`CookDiff` | 作者；或者紀錄已發佈、`visibility = 'friends'`、沒有刪除，而且看的人是作者的朋友、場地主人（`venueUserId`）的朋友，或場地主人本人 |
 | 分享出去的想做 | 作者與作者的朋友（菜名、動態的話、祖先；備註只有作者） |
-| 留言、反應 | 看得到那則 `Post` 的人 |
+| 留言、反應 | 看得到那則 `Post` 的人；時節卡底下的例外：只有自己和好友的留言與反應，回覆跟著它回的那則留言（看得到那則，就看得到底下所有的回覆） |
+| 已發佈的時節卡 | 所有啟用中的使用者 |
 | 族譜的節點 | 「有誰」對所有參與的人都看得到；名字與頭像只給二層內（朋友、朋友的朋友），更遠的是匿名節點；內容照上面第一列 |
 | 版本之間的比較 | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 |
 | 草稿、沒分享的想做、想做的清單、下次試試、設定、通知 | 只有本人 |
