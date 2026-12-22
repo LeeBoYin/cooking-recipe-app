@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasInAppBack, needsFeedBelow } from './backStack.ts';
+import { hasInAppBack, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 
 const isInner = (p: string) => p.startsWith('/cook/') || p.startsWith('/post/') || p.startsWith('/feedback/');
 
@@ -28,5 +28,45 @@ describe('hasInAppBack', () => {
   });
   it('第 1 筆以後：有上一頁', () => {
     expect(hasInAppBack({ idx: 1 })).toBe(true);
+  });
+});
+
+describe('在墊出來的那一頁返回', () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+  };
+
+  it('第 1 筆往回退一步：改成換到動態，只一次', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(true);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(false);
+  });
+
+  it('更上面幾頁、或往前走：照常', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    expect(takeExitToFeed(store, { idx: 2 }, -1)).toBe(false);
+    expect(takeExitToFeed(store, { idx: 1 }, 1)).toBe(false);
+    // 重新整理不會把記號弄掉
+    rememberFeedBelow(store, { idx: 2 }, false);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(true);
+  });
+
+  it('沒有墊過（從主要畫面打開）：照常', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    rememberFeedBelow(store, null, false);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(false);
+  });
+
+  it('沒有 sessionStorage：照常', () => {
+    rememberFeedBelow(null, null, true);
+    expect(takeExitToFeed(null, { idx: 1 }, -1)).toBe(false);
   });
 });

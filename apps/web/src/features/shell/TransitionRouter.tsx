@@ -2,8 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
 import { mark, pressedAt } from '../../perf/marks.ts';
+import { safeStorage } from '../../pwa/bootDiagnostics.ts';
 import { takeBackState } from './backState.ts';
-import { needsFeedBelow } from './backStack.ts';
+import { needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 import { screenOf } from './ScreenTracker.tsx';
@@ -52,6 +53,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
   if (!historyRef.current) {
     // 要在 createBrowserHistory 之前看：它會把沒有 idx 的這一筆補成第 0 筆
     const feedBelow = needsFeedBelow(window.history.state, window.location.pathname, isInner);
+    rememberFeedBelow(safeStorage('session'), window.history.state, feedBelow);
     const created = createBrowserHistory({ v5Compat: true });
     // 從外面直接打開內頁：這一筆換成動態、再把內頁推上去，返回與左滑才回得到動態（backStack.ts）
     if (feedBelow) {
@@ -71,6 +73,8 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
   const markedAt = useRef(0);
   // 按下返回按鈕的那一刻（效能量測用）：畫面要等瀏覽器的 popstate 才換
   const backPressedAt = useRef(0);
+  // 正在用「換成動態」代替返回（backStack.ts）：照樣播返回的轉場
+  const exitingToFeed = useRef(false);
   // 跟著這個元件走：登出或換帳號會重新掛載（App.tsx），不沿用上一個人的位置
   const scrollMemory = useRef(createScrollMemory());
   const restoring = useRef<ScrollRestore>(null);
@@ -86,6 +90,11 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
         if (delta < 0) {
           markedAt.current = Date.now();
           backPressedAt.current = pressedAt();
+        }
+        if (takeExitToFeed(safeStorage('session'), window.history.state, delta)) {
+          exitingToFeed.current = true;
+          history.replace('/');
+          return;
         }
         history.go(delta);
       },
@@ -113,10 +122,12 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       const top = memory.target(action, prev.location, location);
       const marked = Date.now() - markedAt.current < MARK_MS;
       markedAt.current = 0;
+      const exiting = exitingToFeed.current;
+      exitingToFeed.current = false;
       if (!samePath) {
         mark({
           type: 'go',
-          at: marked && action === 'POP' ? backPressedAt.current : pressedAt(),
+          at: marked && (action === 'POP' || exiting) ? backPressedAt.current : pressedAt(),
           from: screenOf(prev.location.pathname),
           to: screenOf(location.pathname),
           // 程式自己的轉址：取代目前這一頁，而且不是使用者的操作觸發的
@@ -133,7 +144,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       };
 
       // 同一頁換網址（全螢幕的編輯畫面推一筆紀錄、切換分段）不換畫面，不播滑入滑出
-      const direction = samePath ? null : decideTransition({
+      const direction = samePath ? null : exiting ? 'back' : decideTransition({
         action,
         prevIdx: prev.idx,
         nextIdx,

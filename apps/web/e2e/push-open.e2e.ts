@@ -134,4 +134,6 @@ test('App 沒開（點推播或分享連結）：通知已讀、網址上的通�
   await shared.getByRole('button', { name: t('common.back') }).click();
   await expect(tab(shared, t('tab.feed'))).toBeVisible();
   await expect(shared).toHaveURL(/\/$/);
+  // 返回鍵不退瀏覽紀錄（iOS 可能直接退到 App 外的空白頁）：是把這一筆換成動態
+  expect(await shared.evaluate(() => (window.history.state as { idx: number }).idx)).toBe(1);
 });
