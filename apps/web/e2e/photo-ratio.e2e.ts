@@ -257,3 +257,18 @@ test('伺服器說輸出的檔案不在（photo_file_missing）：重按會重�
   expect(sent[1]).not.toEqual(sent[0]);
   expect(stored(user).ids).toEqual(sent[1]);
 });
+
+test('寫內容點某一張照片：回整理照片時大圖停在那張；點「編輯」格從第一張開始', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [WIDE, WIDE, WIDE]);
+  const position = (index: number) => page.getByText(t('record.photos.position', { index, total: 3 }), { exact: true });
+
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByRole('button', { name: t('record.write.editPhoto', { index: 3 }) }).click();
+  await expect(position(3)).toBeVisible();
+
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByRole('button', { name: t('record.write.edit'), exact: true }).click();
+  await expect(position(1)).toBeVisible();
+});

@@ -80,7 +80,7 @@ export function WriteStage(props: {
   publishing: boolean;
   progress: ReactNode;
   onPublish: () => void;
-  onEditPhotos: () => void;
+  onEditPhotos: (photoId?: string) => void;
   onBack: () => void;
 }) {
   const bodyMax = useTextLimit('body');
@@ -150,7 +150,7 @@ export function WriteStage(props: {
           <button
             key={p.id}
             type="button"
-            onClick={props.onEditPhotos}
+            onClick={() => props.onEditPhotos(p.id)}
             aria-label={t('record.write.editPhoto', { index: i + 1 })}
             className="relative size-[84px] shrink-0 overflow-hidden rounded-thumb border-0 bg-surface p-0"
           >
@@ -164,7 +164,7 @@ export function WriteStage(props: {
         ))}
         <button
           type="button"
-          onClick={props.onEditPhotos}
+          onClick={() => props.onEditPhotos()}
           className="flex size-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-thumb border-0 bg-surface-2 text-caption font-bold text-ink"
         >
           <Icon name="edit" size={20} />

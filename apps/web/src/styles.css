@@ -392,3 +392,44 @@ html[data-vt='back']::view-transition-new(root) {
 .ptr-pin {
   transform: translateY(calc(var(--ptr-pull, 0px) * -1));
 }
+
+/* 拉桿（17 第五節〈編輯照片〉）：4px 的線、22px 白色圓鈕；--p 是目前的位置（0–100），由元件帶進來；深色底用 --slider-track 換掉沒拉到那段的顏色 */
+.slider {
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  --fill: calc(11px + (100% - 22px) * var(--p) / 100);
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-brand) var(--fill), var(--slider-track, var(--color-line)) var(--fill));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border: 1px solid #c9c9c9;
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--slider-track, var(--color-line));
+}
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-brand);
+}
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #c9c9c9;
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}

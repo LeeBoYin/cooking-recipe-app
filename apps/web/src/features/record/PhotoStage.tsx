@@ -10,6 +10,7 @@ import type { PhotoItem, PhotoStatus } from './usePhotos.ts';
 // 5a 整理照片：頂端列＋整理照片的主體（PhotoEditor）＋底部「下一步」
 export function PhotoStage({
   items,
+  startId,
   statusOf,
   onAdd,
   onRemove,
@@ -24,6 +25,7 @@ export function PhotoStage({
   menu,
 }: {
   items: PhotoItem[];
+  startId: string | null;
   statusOf: (item: PhotoItem) => PhotoStatus;
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
@@ -40,7 +42,7 @@ export function PhotoStage({
   return (
     <section className="pb-24">
       <TopBar className="" title={t('record.photos.title')} onBack={onBack} right={<FirstStepMenu {...menu} />} />
-      <PhotoEditor items={items} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} ratio={ratio} onRatio={onRatio} onEdits={onEdits} openLarge={openLarge} />
+      <PhotoEditor items={items} startId={startId} statusOf={statusOf} onAdd={onAdd} onRemove={onRemove} onMove={onMove} onRetry={onRetry} ratio={ratio} onRatio={onRatio} onEdits={onEdits} openLarge={openLarge} />
       <BottomActionBar
         primary={<Button disabled={items.length === 0} onClick={onNext}>{t('record.photos.next')}</Button>}
       />
