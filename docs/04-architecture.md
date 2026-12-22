@@ -197,6 +197,8 @@ flowchart LR
 - **Manifest**：`name` 與 `short_name` 都是「煮啥」，`lang` 為 `zh-Hant-TW`。`share_target` 讓 Android 的 PWA 出現在系統分享選單（接收網址，見 [02 D 節](02-features.md#d-外面的祖先)）。
 - **快取策略**：
   - App Shell（HTML/JS/CSS/圖示）：預先快取。啟動時載入的程式檔一定都在裡面（建置時檢查）：漏掉一個，部署新版後舊版畫面要的舊檔名是 404，App 就打不開。管理後台、Landing Page 與邀請頁在用到時才載入，不在裡面。
+  - **啟動檔只放四個分頁**：所有內頁合成一個檔案（`features/shell/innerPagesBundle.ts`），一樣預先快取。從分頁打開時等畫面空下來才在背景載入，直接從內頁打開時馬上載入，還沒到就先顯示返回與骨架。不一頁拆一個檔案：共用的程式會被切成很多小檔，壓縮變差，啟動檔反而變大。
+  - **啟動檔的大小上限**：CI 用 `pnpm check:size` 檢查，gzip 後 js 275 KB、css 16 KB，超過就擋。建置要帶 Supabase 的設定（CI 用假的值），量到的才和上線的一樣；沒帶時檢查直接失敗。超過時先把用不到的移出啟動檔，確定需要才調高。
   - 照片：Cache First ＋ 數量上限。
   - API：不由 Service Worker 快取；資料一律即時向雲端讀取。
 - **沒有離線模式**：Service Worker 只為了讓 App 開得快、能安裝、接收分享與推播；沒有網路時顯示提示畫面。
