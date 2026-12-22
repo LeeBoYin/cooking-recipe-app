@@ -312,7 +312,7 @@ interface SeasonalCard {
   status: 'draft' | 'published';
   source: 'ai' | 'template';          // AI 寫的，或程式照固定句型排的（AI 兩次都沒通過檢查、背景工作失敗時）
   title: string;                      // 最多 20 字
-  body: string;                       // 卡片上的短文，最多 120 字
+  body: string;                       // 卡片上的短文，最多 150 字
   editedAt?: Instant;                 // 管理員最後一次改文字的時間
   publishedAt?: Instant;
 }
@@ -425,7 +425,7 @@ interface Reaction {
 ```
 
 - 每人對每則動態，每種反應最多一個；不同反應可以同時按。
-- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻，時節卡是 `drooling` 🤤（看了想吃）。
+- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻，時節卡是 `want_to_learn` 🤩。
 - 反應列顯示「N 人按了」（人數，不是反應數）。點開的名單由資料庫函式 `post_reactors` 照身分規則回傳：好友與朋友的朋友顯示暱稱與頭像，更遠的人只標成匿名，不回傳 `userId`；和看的人互相封鎖的人不出現。
 
 ### CommentReaction — 留言的愛心（階段二）
