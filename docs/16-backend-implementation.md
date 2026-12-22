@@ -123,7 +123,8 @@ supabase stop --no-backup --workdir "$tmp"
 | `friend_suggestion_dismissals` | `(user_id, dismissed_user_id)` | 兩位使用者（連動） | 二 |
 | `friend_request_declines` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
 | `friend_request_waiting` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
-| `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
+| `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID，時節卡等於 `seasonal_cards.id`），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
+| `seasonal_cards` | `id` | — | 二。時節卡（05 `SeasonalCard`），`(year, month)` 唯一 |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
 | `comment_reactions` | `id` | `comment_id` → `comments`（連動）；`user_id`（連動） | 二 |
@@ -137,11 +138,12 @@ supabase stop --no-backup --workdir "$tmp"
 |-------|------|------|
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
-| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`storage_cleanup`、`push`（保留；推播直接由觸發器叫 `push` 函式，不走佇列）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
+| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`seasonal_calendar`、`seasonal_draft`、`storage_cleanup`、`push`（保留；推播直接由觸發器叫 `push` 函式，不走佇列）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
 | `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉）／`blocked` |
 | `private.match_items` | 二 | 判斷兩筆是不是同一道菜要用的資料，每筆發佈的紀錄、每則想做一列（`cook_id` 或 `wish_id`）：`title_key`（菜名拿掉空白、標點）、`title_dish`（菜名完全等於哪一道菜的名稱或別名）、`source_keys`（自己的版本或想做，加上一路追到源頭的版本、想做、祖先的 ID，GIN 索引）、`has_source`（追得到網址或別人的紀錄、想做）。放在 `private`：來源會追到看的人看不到的紀錄；不加在 `cooks`、`wishes` 上，重算才不會動到 `updated_at`。只由觸發器與字典匯入寫，任何 API 角色都不能讀寫 |
 | `private.version_suggested_names` | 二 | AI 認不出一道菜時的通用菜名，一個版本一列。放在 `private`：`versions` 看得到紀錄的朋友讀得到整列。只由 `complete_organize_cook` 寫、每日匯總讀，任何 API 角色都不能存取 |
 | `unmatched_dish_names` | 二 | 後台字典審查用：每天從沒有 `dish_id` 的版本的已發佈紀錄，依版本的通用菜名、沒有就用紀錄的菜名（去頭尾空白、轉小寫）匯總寫入人數與筆數，不存是誰寫的；`review_status`（`new`、`seen`、`skip`）由管理員標記，重新匯總時保留。只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
+| `calendar_days` | 二 | 每天的日曆（05 `CalendarDay`），主鍵 `date`。只經 `private.save_calendar_days` 寫、`seasonal_card_page` 與背景工作讀 |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
@@ -154,11 +156,11 @@ supabase stop --no-backup --workdir "$tmp"
 
 ### 字典（唯讀）
 
-`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列，階段四），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
+`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列；時節卡用），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
 
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
-- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`（階段四）參照的 ID 都要存在、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
+- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`、當季食材的 `ingredientId` 參照的 ID 都要存在、1–12 月每個月都有當季食材、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
 - 匯入之後，同一個交易裡重新比對（`private.rematch_dishes`，不用叫 AI）：先 `private.match_dish`（`dish_matched_by = 'dictionary'`），對不到再 `private.match_dish_suffix`（`suffix`）。**程式比對出來的結果都重算**，字典拆細或補了別名，舊的資料跟著變準（例：起司蛋糕拆出巴斯克後，「巴斯克起司蛋糕」的想做改對到巴斯克）。
   - 版本：`dish_id` 是空的、或 `dish_matched_by` 是 `dictionary`、`suffix` 的原版，用第一筆發佈的紀錄的菜名重算；另開的版本跟著原版。`ai`、`admin` 的不動。
   - 想做：沒有來源紀錄、或來源版本還沒有一道菜的，用自己的菜名重算；來源版本有一道菜的跟著來源，不在這裡算。
@@ -176,7 +178,8 @@ supabase stop --no-backup --workdir "$tmp"
 | `is_blocked(a, b)` | 任一方封鎖了另一方 |
 | `is_friend_of_friend(a, b)` | 不是好友，但有一位共同的好友（不算被任一方封鎖的人） |
 | `can_view_cook(viewer, cook)` | 階段一只有作者本人；階段二起：作者本人；或者：已發佈、`visibility = 'friends'`、沒刪除、沒變墓碑、沒有和作者互相封鎖，而且 viewer 是作者的好友、場地主人的好友，或場地主人本人 |
-| `can_view_post(viewer, post)` | 紀錄的照 `can_view_cook`；想做的：作者本人，或作者的好友且 `visibility = 'friends'`；都要沒和作者互相封鎖 |
+| `can_view_post(viewer, post)` | 紀錄的照 `can_view_cook`；想做的：作者本人，或作者的好友且 `visibility = 'friends'`；都要沒和作者互相封鎖。時節卡：所有啟用中的使用者 |
+| `can_view_seasonal_comment(viewer, comment)` | 時節卡底下的留言：留言的人是 viewer 本人或好友、沒有互相封鎖；回覆看它回的那則留言 |
 | `identity_level(viewer, user)` | `self`／`named`（好友、朋友的朋友）／`anonymous`（更遠或互相封鎖）。族譜與留言顯示名字前都經它 |
 
 所有寫入另外檢查帳號狀態是「啟用中」。
@@ -198,8 +201,9 @@ supabase stop --no-backup --workdir "$tmp"
 | `cook_diffs` | 看得到那筆紀錄的人 | 函式（只給 `service_role`） | 同新增 | 連動 |
 | `dish_change_stats` | 所有已登入的人 | 排程 | 排程 | 排程 |
 | `posts` | `can_view_post` | 函式 | 函式 | 函式 |
-| `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`） | 函式（`update_comment`：留言的人本人） | 函式（`delete_comment`：留言的人、動態的作者） |
-| `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
+| `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」）；時節卡底下另外要 `can_view_seasonal_comment` | 看得到那則動態的人（經 `add_comment`） | 函式（`update_comment`：留言的人本人） | 函式（`delete_comment`：留言的人、動態的作者） |
+| `seasonal_cards` | 所有已登入的人，只讀已發佈的 | 函式（背景工作） | 函式（`admin`） | — |
+| `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應；時節卡只讀自己和好友的） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
 | `comment_reactions` | 看得到那則留言的人（不含和自己互相封鎖的人按的） | 看得到那則留言的人（經 `toggle_comment_reaction`） | — | 本人（經 `toggle_comment_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `cook_look_invites` | 紀錄的作者；被請的人只讀 `notified_at` 有值的自己那幾列 | 函式（`save_cook`） | — | 函式（`save_cook`；發佈後不能改） |
@@ -313,6 +317,22 @@ supabase stop --no-backup --workdir "$tmp"
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
 | `search` | 已登入的人 | （階段三，和 `dish_page` 一起做）找一道菜（`dishes.match_terms` 與看得到的紀錄的菜名）或朋友（好友的暱稱）；`%`、`_` 當一般字元 |
 
+### 時節卡（試用期）
+
+| 函式 | 誰能呼叫 | 做什麼 |
+|------|---------|-------|
+| `seasonal_card_page` | 已登入的人 | 內頁：`p_year`、`p_month`。回傳那個月已發佈的時節卡（還沒發佈回零列）、動態的 ID、那個月的 `calendar_days`（含算好的連假）、上個月與下個月有沒有已發佈的；字典的部分由 App 讀 `dict_calendar` |
+| `seasonal_card_months` | 已登入的人 | 「所有月份」：已發佈的年月與 ID |
+| `private.save_calendar_days` | 只有背景工作 | 整年覆寫 `calendar_days` |
+| `private.seasonal_draft_context` | 只有背景工作 | 下個月的日曆、字典的當季食材與應景菜、上一張的標題與短文 |
+| `private.complete_seasonal_draft` | 只有背景工作 | 寫入草稿（`source`、標題、短文），已經有草稿或已發佈就不覆蓋；通知系統管理員 |
+| `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
+| `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
+
+- `feed_page` 把時節卡照發佈時間排進動態；`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
+- 讀留言、`post_reactors`、反應人數的函式，在時節卡底下只回 `can_view_seasonal_comment` 的；寫留言、按反應照一般規則（看得到動態就能寫）。
+- 時節卡底下的留言不通知「動態的作者」（沒有作者）；`comment_reply`、`comment_reaction` 照常。
+
 ### 一道菜的頁面（階段三）
 
 | 函式 | 誰能呼叫 | 做什麼 |
@@ -364,12 +384,12 @@ supabase stop --no-backup --workdir "$tmp"
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
 | `link` | 已登入、啟用中的使用者 | 解析參考連結（階段一）。輸入 `{ url }`（最長 2,000 字）。回 `{ ancestor }`（祖先整列）；錯誤：`invalid_url`／`invalid_input`（400）、`forbidden`（403，帳號停用）、`rate_limited`（429）。先 `rate_check`（`link`，每人每分鐘 20 次、每小時 120 次）→ 正規化成統一鍵值（規則在 `packages/core` 的 `links` 模組，前端也用來先判斷是不是同一個）→ 短網址先跟著轉址（最多 5 跳）→ 已經有這個鍵值、而且 30 天內抓過就直接回（抓失敗的 1 小時內不重抓）→ 依平台抓卡片：YouTube 用公開的 oEmbed（作者關掉嵌入時改讀網頁，`embeddable` 為 false）、TikTok 先試 oEmbed、沒有標題與縮圖就讀 OpenGraph，其他網站讀 OpenGraph（Facebook 的影片與 Reel、Instagram 也是：標題只留第一行，拿掉次數與作者）；Threads、Facebook 的其他貼文、小紅書不硬抓 → 縮圖網址帶到期參數（`oe`、`x-expires`、`expires`、`x-amz-expires`、`x-goog-expires`）時，用同一套防護下載（只收 JPEG、PNG、WebP、GIF，最多 500 KB），存到公開的 bucket `link-thumbnails`（路徑是鍵值的 SHA-256，重抓時覆寫），卡片改用它的公開網址加 `?v=` 時間；存不成就留原始網址 → 判斷 `kind` → `upsert_ancestor` → 回傳卡片。抓網頁只允許 http／https 的 80／443，擋內部與保留位址（含 DNS 解析後與每一跳重新導向），10 秒、2 MB、只讀 HTML 的 `<head>`。抓不到回 `fetch_status = 'failed'` 的卡片（只有網域與連結），不是錯誤。紀錄只有原因代號，不含網址 |
-| `background-jobs` | 只有資料庫排程（`pg_cron` → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 執行背景任務；需要環境變數 `ANTHROPIC_API_KEY`（Supabase 的 secrets，不進儲存庫）。`organize_cook`：全站預算用完（`ai_budget_state`）就不領 → 領 10 個（`claim_background_jobs`，回傳含 `payload`）→ `organize_cook_context` → 用量保護（`ai_guard_check`；預算到提醒門檻時改用 Haiku）→ 組 prompt（`stable` 在最前面、加 `cache_control`；`volatile` 放候選；這筆與比較對象的文字當資料，不照其中的指示）→ 呼叫 Claude（結構化輸出、effort 讀設定檔）→ 程式再檢查（03〈程式再檢查一次〉，在 `background-jobs/organize.ts`）→ `complete_organize_cook` → `ai_record_usage`、`ai_record_outcome`（沒有被丟掉任何項目記 `passed`、有被丟掉的記 `rewritten`、整份沒過記 `blocked`）。帳號停用或 AI 被暫停：不整理、任務完成；AI 總開關關閉或速率：延到下個整點；合理使用上限：延到隔天（UTC）；預算用完：延到下個月初，都不算一次嘗試。`stop_reason` 是 `refusal`、`max_tokens`、不符 schema、Claude 出錯都算失敗，照退避重試（2、4、8、16 分鐘，最多 5 次）。一次呼叫最多處理 100 秒，來不及的放回佇列。AI 呼叫的共用程式（Claude 用戶端、用量保護、輸出檢查）放在 `functions/_shared/ai/`；模型設定在 `_shared/ai-models.ts`。紀錄只有數量與錯誤代號，不含任何使用者的文字。評估集與跑評估的腳本在 `evals/organize-cook/` |
+| `background-jobs` | 只有資料庫排程（`pg_cron` → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 執行背景任務；需要環境變數 `ANTHROPIC_API_KEY`（Supabase 的 secrets，不進儲存庫）。`organize_cook`：全站預算用完（`ai_budget_state`）就不領 → 領 10 個（`claim_background_jobs`，回傳含 `payload`）→ `organize_cook_context` → 用量保護（`ai_guard_check`；預算到提醒門檻時改用 Haiku）→ 組 prompt（`stable` 在最前面、加 `cache_control`；`volatile` 放候選；這筆與比較對象的文字當資料，不照其中的指示）→ 呼叫 Claude（結構化輸出、effort 讀設定檔）→ 程式再檢查（03〈程式再檢查一次〉，在 `background-jobs/organize.ts`）→ `complete_organize_cook` → `ai_record_usage`、`ai_record_outcome`（沒有被丟掉任何項目記 `passed`、有被丟掉的記 `rewritten`、整份沒過記 `blocked`）。帳號停用或 AI 被暫停：不整理、任務完成；AI 總開關關閉或速率：延到下個整點；合理使用上限：延到隔天（UTC）；預算用完：延到下個月初，都不算一次嘗試。`stop_reason` 是 `refusal`、`max_tokens`、不符 schema、Claude 出錯都算失敗，照退避重試（2、4、8、16 分鐘，最多 5 次）。一次呼叫最多處理 100 秒，來不及的放回佇列。AI 呼叫的共用程式（Claude 用戶端、用量保護、輸出檢查）放在 `functions/_shared/ai/`；模型設定在 `_shared/ai-models.ts`。紀錄只有數量與錯誤代號，不含任何使用者的文字。評估集與跑評估的腳本在 `evals/organize-cook/`。**時節卡**：`seasonal_calendar`（抓氣象署日曆資料的 `A-A0087-001`、`A-A0087-003` 與人事行政總處辦公日曆的 CSV，整年交給 `private.save_calendar_days`；抓不到就照一般任務退避重試）；`seasonal_draft`（`private.seasonal_draft_context` → Claude → 程式檢查（03〈寫每月的時節卡〉）→ 沒過重寫一次 → 再沒過用程式版本 → `private.complete_seasonal_draft` 寫進 `seasonal_cards` 並給每位系統管理員一則 `seasonal_draft` 通知；預算用完時直接用程式版本） |
 | `accept-invite` | 持有邀請連結或邀請碼的人 | 不開 JWT 驗證。用 `body.action` 分：`open`（打開邀請連結時產生 6 碼邀請碼，回傳邀請碼與邀請者的暱稱）、`redeem_code`（用邀請碼換回邀請連結的 token，給主畫面的 App 接著用 Google 註冊；錯太多次回 `code_locked`，HTTP 429）。回應與紀錄不含 token |
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。同一批的 `vitals`（載入與操作速度，最多 50 筆）與 `buildId` 另外驗證，經 `track_perf` 寫進 `perf_samples`（同一個開關：關著就一筆都不記；依 `app_config.perf_sample_rate` 抽樣）；兩邊各寫各的，量測格式不對或寫入失敗不影響產品事件。手機的錯誤紀錄不走這裡，走 `log_error` |
 | `share` | 任何人（公開頁）；作者（建立） | 階段四：輸出公開分享頁；建立分享連結時存公開照片副本與預覽圖 |
-| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量 |
+| `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量。**時節卡**：也收 `{ seasonal_card_id }`（由 `private.publish_seasonal_card` 叫），`push_prepare_seasonal` 回傳 `user_settings.notify.seasonal_card` 沒關掉的每一位啟用中的使用者的訂閱，標題是卡片的標題、點了到那張卡的內頁；不建立通知 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
 | `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片；回報的截圖：標成已處理 30 天後刪掉並記下 `screenshots_deleted_at`，刪除的帳號一起刪，選了沒送出、超過 24 小時的也刪；該刪哪些由 `list_stale_feedback_screenshots` 決定，刪完用 `mark_feedback_screenshots_deleted` 記下，兩個都只有服務權限）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
@@ -426,7 +446,10 @@ supabase stop --no-backup --workdir "$tmp"
 | 背景任務 | 每分鐘（`pg_cron`） | `private.dispatch_background_jobs`：有到期的任務就用 `pg_net` 叫 `background-jobs`；失敗就退避重試 |
 | 每日維護 | 每天凌晨（UTC） | 沒修改超過 `draft_retention_days` 的草稿（`purge_stale_drafts`：現在早於 `draft_expiry_not_before` 時整步略過；一筆一筆鎖住再確認還是草稿、`updated_at` 還是舊的才刪，剛好有人在存或發佈的就跳過；刪法和 `discard_draft` 相同，照片檔留給每週的孤兒照片檔掃描）；軟刪除到期的想做的清單（`purge_deleted_wish_collections`，連同清單裡的關係）、紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、7 天前的排程執行紀錄（`cron.job_run_details`）、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；`private.rollup_perf_daily` 把載入與操作速度匯總進 `perf_daily`（重算最近 3 天，停過就從匯總到的那天接著算），之後 `private.purge_old_perf_samples` 才刪 90 天前的原始資料（只刪已經匯總過的日子）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日（台灣時間 3:30） | 產生上個月的 `product_metrics_monthly`（階段二）；每日維護也會重算，所以月底後一定有完整的一份 |
-| 健康檢查 | 每天台灣時間 8:00（`daily-health-check`） | `private.run_health_check`：`private.health_problems` 回傳現在有的狀況代號（依序）：`errors_spike`（過去 24 小時 critical 比前 7 天平均的 3 倍多，且至少 30 次；排程的不算）、`new_critical`（過去 24 小時出現前 30 天沒有的 critical 種類）、`cron_failed`（24 小時內有排程失敗）、`maintenance_missing`（每日維護 26 小時沒有 `daily_maintenance_ok`）、`weekly_missing`（`weekly_wake_ok` 超過 8 天）、`backup_stale`（Mac 的備份 2 天沒有 `backup_ok`；從沒回報過不算）、`data_mismatch`（`private.data_invariants` 有一項不是 0：紀錄和動態對不上、動態沒有來源、想做和動態對不上、帳號少了設定或身分、封鎖了還是好友）。沒狀況寫一筆 `health_ok`（info）；有狀況寫 `health_alert`（warning，`location` 是代號），並給每位啟用中的系統管理員一則 `system_alert` 通知（`alert_codes`、`item_count` 是狀況數），推播標題列出狀況、點了去後台總覽。`admin_get_overview` 也回 `health_problems`，總覽最上面顯示 |
+| 時節卡的日曆 | 每月 2 日（台灣時間 4:00，`seasonal-calendar`） | 排一個 `seasonal_calendar` 任務 |
+| 時節卡的草稿 | 每月 25 日（台灣時間 9:00，`seasonal-draft`） | 排一個 `seasonal_draft` 任務（下個月） |
+| 時節卡發佈 | 每月 1 日（台灣時間 8:00，`seasonal-publish`） | `private.publish_seasonal_card` |
+| 健康檢查 | 每天台灣時間 8:00（`daily-health-check`） | `private.run_health_check`：`private.health_problems` 回傳現在有的狀況代號（依序）：`errors_spike`（過去 24 小時 critical 比前 7 天平均的 3 倍多，且至少 30 次；排程的不算）、`new_critical`（過去 24 小時出現前 30 天沒有的 critical 種類）、`cron_failed`（24 小時內有排程失敗）、`maintenance_missing`（每日維護 26 小時沒有 `daily_maintenance_ok`）、`weekly_missing`（`weekly_wake_ok` 超過 8 天）、`backup_stale`（Mac 的備份 2 天沒有 `backup_ok`；從沒回報過不算）、`data_mismatch`（`private.data_invariants` 有一項不是 0：紀錄和動態對不上、動態沒有來源、想做和動態對不上、帳號少了設定或身分、封鎖了還是好友）。沒狀況寫一筆 `health_ok`（info）；有狀況寫 `health_alert`（warning，`location` 是代號），並給每位啟用中的系統管理員一則 `system_alert` 通知（`alert_codes`、`item_count` 是狀況數），推播標題列出狀況、點了去後台總覽。`admin_get_overview` 也回 `health_problems`，總覽最上面顯示。另一個狀況代號 `calendar_missing`：12 月 1 日之後還沒有明年的辦公日曆 |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉該刪的回報截圖，以及資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical；查清楚來源後，手動執行 `weekly.yml` 填 `allow_orphans`＝孤兒數，數字完全相同才刪，只套用在正式專案） |
 
 每次執行的結果寫進 `error_logs`（`source: 'cron'`），後台總覽顯示。
@@ -450,7 +473,8 @@ supabase stop --no-backup --workdir "$tmp"
 | 階段二（2-36） | `wish_collections`、`wish_collection_items` 與它們的函式；`add_wish` 加 `p_collection_ids`；權限測試（只有本人、清單與想做要同一個人） |
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段三（3-06b） | `push_subscriptions` 與 `push` |
-| 階段四 | `share_links` 與 `share`、季節卡與食曆 |
+| 試用期（2-116～2-121） | `dict_calendar` 的新格式、`calendar_days`、`seasonal_cards`、`posts.kind = 'seasonal'` 與時節卡底下留言、反應的可見規則；`seasonal_card_page`、`seasonal_card_months`；背景任務 `seasonal_calendar`、`seasonal_draft`；發佈與推播；後台的時節卡 |
+| 階段四 | `share_links` 與 `share`、食曆與時節卡的「去年這時候」 |
 
 ## 十二、資料庫的複雜度與查詢效能
 
