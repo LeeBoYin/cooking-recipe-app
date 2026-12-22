@@ -693,10 +693,11 @@ export function RecordPage() {
   useEffect(() => () => publishAbort.current?.abort(), []);
 
   // ── 參考了、用了、做的日期 ──
-  // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）
+  // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）；菜名空著就帶入想做的菜名
   const pickWish = (wish: WishWithAncestor) => {
-    const effect = wishPickEffect(wish, { sources, continueId });
+    const effect = wishPickEffect(wish, { title, sources, continueId });
     setWishId(wish.id);
+    if (effect.title !== null) setTitle(effect.title);
     if (effect.ancestor) setSources([...sources, effect.ancestor]);
     if (effect.continueId) setContinueId(effect.continueId);
   };
