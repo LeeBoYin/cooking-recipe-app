@@ -34,6 +34,8 @@ export interface FeedCookItem extends FeedBase {
   fromWishTitle: string | null;
   // 作者發佈時請我來看（只有被請的人是 true）
   invitedMe: boolean;
+  // 這是朋友第一次分享的紀錄（自己的、不是好友的是 false）
+  firstShare: boolean;
   // 接著做的是誰的哪一道；看不到來源就是 null
   continued: { cookId: string; authorId: string; authorName: string; title: string } | null;
   // 我有沒有對得到的想做（自己的紀錄、沒對到是 null）
@@ -104,6 +106,7 @@ interface CookPayload {
   from_wish?: boolean;
   from_wish_title?: string | null;
   invited_me?: boolean;
+  first_share?: boolean;
   continued?: { cook_id: string; author_id: string; author_name: string; title: string } | null;
   my_wish?: { wish_id: string; relation: string; added_at: string } | null;
   my_cooked?: RawMyCooked | null;
@@ -206,7 +209,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     };
     if (r.kind === 'cook' && r.cook) {
       const c = r.cook as unknown as CookPayload;
-      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, continued: toContinued(c.continued), myWish: toMyWish(c.my_wish), myCooked: toMyCooked(c.my_cooked), friendsCooked: toFriendsCooked(c.friends_cooked) });
+      items.push({ ...base, kind: 'cook', title: c.title, subtitle: c.subtitle, body: c.body, cookedOn: c.cooked_on, photos: c.photos, fromWish: c.from_wish === true, fromWishTitle: c.from_wish_title ?? null, invitedMe: c.invited_me === true, firstShare: c.first_share === true, continued: toContinued(c.continued), myWish: toMyWish(c.my_wish), myCooked: toMyCooked(c.my_cooked), friendsCooked: toFriendsCooked(c.friends_cooked) });
     } else if (r.kind === 'wish' && r.wish) {
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {

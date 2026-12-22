@@ -35,7 +35,7 @@ test('動態與好友清單：大頭貼跟著資料一起來，不再各讀一�
   // 卡片出現的當下，有大頭貼的作者已經是圖，沒有的是名字的第一個字（不是晚一點才換）
   const avatarsNow = await page.getByRole('article').first().page().evaluate(() => document.querySelectorAll('article span.rounded-full img').length);
   expect(avatarsNow).toBe(2);
-  await expect(cards.filter({ hasText: '滷肉飯' }).locator('span.rounded-full').first()).toContainText('小');
+  await expect(cards.filter({ hasText: '滷肉飯' }).locator('span.rounded-full', { hasText: /^小$/ })).toBeVisible();
 
   await page.waitForTimeout(1000);
   // 三位作者不各發一次請求：直接讀 photos 的是 0 次，批次讀（自己的頭像）最多 1 次，而且沒有作者的人在裡面
