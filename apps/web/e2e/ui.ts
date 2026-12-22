@@ -103,3 +103,23 @@ export const onPhone = (page: Page) =>
     db.close();
     return rows.length ? JSON.stringify(rows) : '';
   });
+
+export type Point = { x: number; y: number };
+
+/** 兩指觸控（Playwright 只有單指，用 CDP 送）：touch(左指, 右指) 把兩指移到新位置，第一次是按下；lift() 一起放開。
+ * 瀏覽器會照順序一指一個 pointer 事件，和真機一樣 */
+export async function twoFingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  let down = false;
+  return {
+    touch: async (a: Point, b: Point) => {
+      const type = down ? 'touchMove' : 'touchStart';
+      down = true;
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ ...a, id: 1 }, { ...b, id: 2 }] });
+    },
+    lift: async () => {
+      down = false;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+  };
+}
