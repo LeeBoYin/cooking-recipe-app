@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useNavigationType } from 'react-router';
 import type { PhotoEdit, PhotoRatio } from '../../data/cooks.ts';
 import { t } from '../../i18n/index.ts';
-import { clampState, frameSize, pan, zoomAt, type CropState } from '../../photos/cropMath.ts';
+import { clampState, frameSize, pan, pinch, zoomAt, type CropState, type Fingers } from '../../photos/cropMath.ts';
 import {
   applyToAll,
   draftOf,
@@ -272,20 +272,26 @@ export function PhotoEditScreen({
   };
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<number | null>(null);
-  const distance = () => {
-    const [a, b] = [...pointers.current.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-  };
+  // 兩指手勢開始時的照片狀態與兩指位置；之後每個事件都從這裡算
+  const pinching = useRef<{ start: CropState; from: Fingers } | null>(null);
   // 縮放時以手指中點為不動點：相對框中心的畫面位置
   const anchorOf = (x: number, y: number) => {
     const r = box.current?.getBoundingClientRect();
     return r ? { x: x - (r.left + r.width / 2), y: y - (r.top + r.height / 2) } : { x: 0, y: 0 };
   };
+  const fingers = (): Fingers => {
+    const [a, b] = [...pointers.current.values()];
+    if (!a || !b) return { x: 0, y: 0, distance: 0 };
+    return { ...anchorOf((a.x + b.x) / 2, (a.y + b.y) / 2), distance: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  // 放上或放開手指：剛好兩指時（重新）記下起點
+  const restartPinch = () => {
+    pinching.current = pointers.current.size === 2 ? { start: current(), from: fingers() } : null;
+  };
   const onPointerDown = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    pinch.current = pointers.current.size === 2 ? distance() : null;
+    restartPinch();
   };
   const onPointerMove = (e: PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
@@ -293,20 +299,14 @@ export function PhotoEditScreen({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
       set(pan(pw, ph, geometry, current(), frameW, e.clientX - prev.x, e.clientY - prev.y));
-    } else if (pointers.current.size === 2 && pinch.current) {
-      const now = distance();
-      const [a, b] = [...pointers.current.values()];
-      if (!a || !b) return;
-      const mid = anchorOf((a.x + b.x) / 2, (a.y + b.y) / 2);
-      const k = now / pinch.current;
-      pinch.current = now;
-      const cur = current();
-      set(zoomAt(pw, ph, geometry, cur, frameW, cur.zoom * k, mid.x, mid.y));
+    } else if (pointers.current.size === 2 && pinching.current) {
+      const { start, from } = pinching.current;
+      set(pinch(pw, ph, geometry, start, frameW, from, fingers()));
     }
   };
   const onPointerUp = (e: PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    pinch.current = pointers.current.size === 2 ? distance() : null;
+    restartPinch();
   };
   const onWheel = (e: WheelEvent) => {
     if (frameW <= 0) return;

@@ -8,16 +8,18 @@ import {
   frameSize,
   initialState,
   pan as panGeneric,
+  pinch as pinchGeneric,
   zoomAt as zoomAtGeneric,
   type CropGeometry,
   type CropState,
+  type Fingers,
 } from './cropMath.ts';
 import type { Crop } from './sizes.ts';
 
 export const AVATAR_SIZE = 400;
 export const MAX_ZOOM = 5;
 export { MIN_ZOOM, initialState };
-export type { CropState };
+export type { CropState, Fingers };
 
 const AVATAR: CropGeometry = { aspect: 1, maxZoom: MAX_ZOOM };
 
@@ -33,6 +35,10 @@ export const clampState = (imageW: number, imageH: number, s: CropState): CropSt
 
 export const pan = (imageW: number, imageH: number, s: CropState, frame: number, dx: number, dy: number): CropState =>
   panGeneric(imageW, imageH, AVATAR, s, frame, dx, dy);
+
+// 兩指手勢：從開始時的狀態算出縮放＋平移後的狀態
+export const pinch = (imageW: number, imageH: number, start: CropState, frame: number, from: Fingers, to: Fingers): CropState =>
+  pinchGeneric(imageW, imageH, AVATAR, start, frame, from, to);
 
 // 以圓框內某一點（相對圓框中心的畫面像素）為不動點縮放
 export const zoomAt = (
