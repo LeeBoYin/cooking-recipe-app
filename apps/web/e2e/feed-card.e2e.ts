@@ -19,6 +19,7 @@ test('動態的紀錄卡：圓點跟著照片、菜名只寫一次、「看全�
   const card = page.getByRole('article').filter({ hasText: '蒜頭雞湯' });
   await expect(card.getByText('蒜頭雞湯')).toHaveCount(1);
   await expect(card.getByText(t('feed.cook.made'))).toBeVisible();
+  await expect(card.getByText(t('feed.cook.firstShare'))).toBeVisible();
 
   // 照片：右上角沒有頁碼，滑到下一張時目前的張數跟著變
   await expect(card.getByText('1 / 4')).toHaveCount(0);

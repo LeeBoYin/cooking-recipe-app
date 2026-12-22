@@ -6667,6 +6667,16 @@ begin
           select 1 from public.cook_look_invites li
           where li.cook_id = c.id and li.invitee_id = v_user and li.notified_at is not null
         ),
+        -- 朋友的第一次分享：他最早一筆朋友看得到、還在的料理紀錄。自己的、不是好友的不標。
+        -- 讀取時算（走 posts_author_feed）：第一篇刪掉或改成只有自己看時，標示移到下一篇
+        'first_share', c.visibility = 'friends'
+          and c.user_id <> v_user
+          and private.is_friend(v_user, c.user_id)
+          and not exists (
+            select 1 from public.posts fp
+            where fp.author_id = c.user_id and fp.kind = 'cook' and fp.visibility = 'friends' and fp.deleted_at is null
+              and (fp.published_at, fp.id) < (r.published_at, r.id)
+          ),
         'from_wish', c.wish_id is not null and (
           c.user_id = v_user
           or exists (
