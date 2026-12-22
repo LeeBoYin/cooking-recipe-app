@@ -14,12 +14,16 @@ import { SeenImg } from '../../ui/SeenImg.tsx';
 // 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，做的日期新的在前，每個月一條分隔線（02 資訊架構、17 畫面 9）
 export function CookWall() {
   const cooks = usePublishedCooks();
-  const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
-  const urls = usePhotoUrls(items.flatMap((i) => (i.thumb_path ? [i.thumb_path] : [])));
-
   if (cooks.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!cooks.data) return <WallSkeleton />;
-  if (items.length === 0) return <RecordEmpty />;
+  if (!cooks.data.pages.some((p) => p.items.length > 0)) return <RecordEmpty />;
+  return <CookWallGrid cooks={cooks} />;
+}
+
+// 照片牆：「我的菜」和朋友頁面的「每一次」共用
+export function CookWallGrid({ cooks }: { cooks: ReturnType<typeof usePublishedCooks> }) {
+  const items = cooks.data?.pages.flatMap((p) => p.items) ?? [];
+  const urls = usePhotoUrls(items.flatMap((i) => (i.thumb_path ? [i.thumb_path] : [])));
 
   return (
     <div className="flex flex-col gap-3">
