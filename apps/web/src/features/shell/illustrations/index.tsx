@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MONTH_ARTS, MONTH_VIEWBOX } from './months.ts';
 
 // 空畫面的插圖（12 第四節、17）：手繪感線條，線寬 2.4、圓頭圓角、不填色；
 // 主線條用 ink-muted，每張只有一個品牌色重點。顏色用 CSS 變數，深色模式自動跟著變。
@@ -8,7 +9,7 @@ export type IllustrationProps = { className?: string };
 const ink = { stroke: 'var(--c-ink-muted)' };
 const brand = { stroke: 'var(--c-brand)' };
 
-function Art({ viewBox, className, children }: { viewBox: string; className?: string; children: ReactNode }) {
+function Art({ viewBox, className, strokeWidth = 2.4, children }: { viewBox: string; className?: string; strokeWidth?: number; children: ReactNode }) {
   return (
     <svg
       viewBox={viewBox}
@@ -16,7 +17,7 @@ function Art({ viewBox, className, children }: { viewBox: string; className?: st
       focusable="false"
       className={className ?? 'w-36'}
       fill="none"
-      strokeWidth={2.4}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -205,6 +206,19 @@ export function WelcomeLineageIllustration({ className }: IllustrationProps) {
       <path {...brand} d="M114 60 c8 -1 24 1 30 0 c0 11 -6 17 -15 17 c-9 0 -15 -6 -15 -17 z M124 52 c-3 -4 3 -6 0 -10 M134 52 c-3 -4 3 -6 0 -10" />
       <path {...ink} d="M34 46 c6 -14 20 -14 26 -2 M84 46 c6 -14 20 -14 26 -2 M56 40 l4 4 l-5 3 M106 40 l4 4 l-5 3" />
       <path {...ink} d="M10 90 c46 2 94 -1 140 1" />
+    </Art>
+  );
+}
+
+// 每個月的時節卡插圖：卡片頂端的橫幅，寬度跟著卡片（路徑資料在 months.ts）
+export function MonthIllustration({ month, className }: IllustrationProps & { month: number }) {
+  const art = MONTH_ARTS.find((a) => a.month === month);
+  if (!art) return null;
+  return (
+    <Art viewBox={MONTH_VIEWBOX} className={className ?? 'w-full'} strokeWidth={2.2}>
+      <path {...ink} d={art.ink} />
+      <path {...ink} strokeWidth={1.8} d={art.detail} />
+      <path {...brand} d={art.brand} />
     </Art>
   );
 }
