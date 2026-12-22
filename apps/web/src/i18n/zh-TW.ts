@@ -410,6 +410,7 @@ export const zhTW = {
   "notifications.adopted_your_cook": "{who}也做了你的{dish}",
   "notifications.comment": "{who}在你的{dish}留言",
   "notifications.comment_reply": "{who}回覆了你在{dish}的留言",
+  "notifications.thread_reply": "{who}也在{dish}的留言裡回覆了",
   "notifications.comment_reaction": "{who}對你在{dish}的留言按了 ❤️",
   "notifications.reaction": "{who}對你的{dish}按了反應",
   "notifications.reactionWith": "{who}對你的{dish}按了 {emojis}",

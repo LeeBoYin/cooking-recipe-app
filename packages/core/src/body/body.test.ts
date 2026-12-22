@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBody, parseInline } from './body.ts';
+import { inlineText, parseBody, parseInline } from './body.ts';
 
 const t = (text: string) => ({ type: 'text' as const, text });
 const l = (url: string) => ({ type: 'link' as const, url });
@@ -130,6 +130,42 @@ describe('parseInline：連結', () => {
   it('沒有連結時就是一段文字', () => {
     expect(parseInline('')).toEqual([]);
     expect(parseInline('abc')).toEqual([t('abc')]);
+  });
+});
+
+describe('parseInline：自訂文字的連結', () => {
+  const ll = (text: string, url: string) => ({ type: 'link', url, text });
+  it('[文字](網址) 顯示文字', () => {
+    expect(parseInline('看[阿嬤的作法](https://a.com/x)，很香')).toEqual([t('看'), ll('阿嬤的作法', 'https://a.com/x'), t('，很香')]);
+    expect(parseInline('[a](https://a.com)[b](http://b.com)')).toEqual([ll('a', 'https://a.com'), ll('b', 'http://b.com')]);
+  });
+  it('網址裡可以有成對的括號', () => {
+    expect(parseInline('[蛋](https://en.wikipedia.org/wiki/Egg_(food))')).toEqual([ll('蛋', 'https://en.wikipedia.org/wiki/Egg_(food)')]);
+  });
+  it('和直接貼的網址混在一起、在清單裡都可以', () => {
+    expect(parseInline('https://b.com 和 [蛋](https://a.com)')).toEqual([l('https://b.com'), t(' 和 '), ll('蛋', 'https://a.com')]);
+    expect(parseBody('- [蛋](https://a.com)')).toEqual([{ type: 'bullets', items: [[ll('蛋', 'https://a.com')]] }]);
+  });
+  it('格式不完整、不是 http／https 的不變成自訂文字的連結', () => {
+    for (const s of ['[蛋]', '[蛋]()', '[蛋](a.com)', '[蛋](javascript:alert(1))', '[蛋](https://)']) {
+      expect(parseInline(s)).toEqual([t(s)]);
+    }
+    expect(parseInline('[](https://a.com)').some((p) => p.type === 'link' && 'text' in p)).toBe(false);
+    expect(parseInline('[ ](https://a.com)').some((p) => p.type === 'link' && 'text' in p)).toBe(false);
+  });
+  it('顯示文字是別的網域時照原樣顯示、不能點', () => {
+    for (const s of [
+      '[https://bank.com](https://evil.com)',
+      '[bank.com](https://evil.com)',
+      '[請到 www.bank.com 看](https://evil.com)',
+      '[https://bank.com](https://bank.com@evil.com/x)',
+    ]) {
+      expect(parseInline(s)).toEqual([t(s)]);
+    }
+    expect(parseInline('[a.com/x](https://www.a.com/x)')).toEqual([ll('a.com/x', 'https://www.a.com/x')]);
+  });
+  it('inlineText：只留顯示的文字', () => {
+    expect(inlineText('看[作法](https://a.com)\nhttps://b.com')).toBe('看作法\nhttps://b.com');
   });
 });
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { inlineText } from '@zhusha/core';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import type { SharedDish, SharedItem } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
@@ -107,7 +108,7 @@ function ICooked({ dish, name, urls }: CardProps) {
       <DishName dish={dish} />
       {theirs.wishText && (
         <Link to={itemPath(theirs)} className="text-caption text-ink-muted no-underline">
-          <span className="line-clamp-2 break-words">{t('person.us.theirWantText', { name, text: theirs.wishText })}</span>
+          <span className="line-clamp-2 break-words">{t('person.us.theirWantText', { name, text: inlineText(theirs.wishText) })}</span>
         </Link>
       )}
       {theirs.ancestor ? (
@@ -160,7 +161,7 @@ function TheyCooked({ dish, name, urls }: CardProps) {
           item={mine}
           thumb={<DishThumb item={mine} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
           title={t('person.us.iWantOn', { date: day(mine) })}
-          line={mine.wishText}
+          line={mine.wishText && inlineText(mine.wishText)}
         />
       </div>
     </>
@@ -187,7 +188,7 @@ function BothWant({ dish, name, urls }: CardProps) {
       item={item}
       thumb={<DishThumb item={item} urls={urls} icon="bulb" className="size-10 rounded-thumb" />}
       title={title}
-      line={item.ancestor ? (item.ancestor.site_name ?? item.ancestor.domain) : item.wishText}
+      line={item.ancestor ? (item.ancestor.site_name ?? item.ancestor.domain) : item.wishText && inlineText(item.wishText)}
     />
   );
   return (

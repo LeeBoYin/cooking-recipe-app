@@ -50,6 +50,9 @@ function usePending(postId: string, me: string | undefined): PendingComment[] {
   return (q.data ?? []).filter((r) => r.userId === me);
 }
 
+// 這則留言在哪一串：回覆只有一層，回覆別人的回覆也是接在同一則上層留言底下
+const threadIdOf = (r: CommentRow) => r.parentId ?? r.id;
+
 interface Thread {
   // 上層留言；已刪除（讀不到）時是 null，畫面顯示「這則留言已刪除」
   parentId: string;
@@ -273,7 +276,7 @@ function useComposer(postId: string, postKind: PostKind, { survivesSamePage }: {
       queryClient.getQueryData<CommentRow[]>(commentsKey(postId)) ?? [],
       queryClient.getQueryData<PendingComment[]>(pendingKey(postId)) ?? [],
     );
-    post.mutate({ id: newId(), userId: me, parentId: replyTo?.id ?? null, text: text.trim(), createdAt: pendingTime(rows, new Date()), failed: false });
+    post.mutate({ id: newId(), userId: me, parentId: replyTo ? threadIdOf(replyTo) : null, text: text.trim(), createdAt: pendingTime(rows, new Date()), failed: false });
     setText('');
     setReplyTo(null);
   };
@@ -391,8 +394,10 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
     <PendingCommentItem key={p.id} row={p} nested={nested} onRetry={() => composer.retry(p)} onDiscard={() => composer.discard(p.id)} />
   );
   const canDelete = (r: CommentRow) => r.userId === me || postAuthorId === me;
-  // 回覆時輸入列在被回覆的那則留言下面；找不到那則（剛好被刪了）就退回最後面
-  const replyHere = (th: Thread) => !!composer.replyTo && th.parent?.id === composer.replyTo.id;
+  // 回覆時輸入列在那一串的最後面，新的回覆就接在它上面；找不到那一串（剛好被刪了）就退回最後面
+  const replyHere = (th: Thread) => !!composer.replyTo && th.parent?.id === threadIdOf(composer.replyTo);
+  // 上層留言與最新一則回覆可以按「回覆」：新的回覆一定排在最後，從中間那幾則回覆會看不出在回誰
+  const latestReplyId = (th: Thread) => (th.parent ? th.replies.filter((r) => !pendingOf(r)).at(-1)?.id : undefined);
   const replyShown = threads.some(replyHere);
 
   return (
@@ -420,17 +425,13 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
             ) : (
               <p className="m-0 text-caption text-ink-muted">{t('social.deleted')}</p>
             )}
-            {replyHere(th) && (
-              <div className="ml-9">
-                <CommentComposer c={composer} focusOnMount />
-              </div>
-            )}
             {th.replies.map((r) => pendingOf(r) ? pendingItem(pendingOf(r)!, true) : (
               <CommentItem
                 key={r.id}
                 row={r}
                 nested
                 canDelete={canDelete(r)}
+                onReply={r.id === latestReplyId(th) ? () => composer.setReplyTo(r) : undefined}
                 onEdit={r.userId === me ? () => setEditing(r) : undefined}
                 onDelete={() => setDeleting(r)}
                 heart={heartOf(r)}
@@ -438,6 +439,12 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 onOpenHearters={() => openHearters(r)}
               />
             ))}
+            {replyHere(th) && (
+              // key：在同一串換一則回覆時重新長出來，才會再捲動與聚焦
+              <div key={composer.replyTo?.id} className="ml-9">
+                <CommentComposer c={composer} focusOnMount />
+              </div>
+            )}
           </div>
         ))
       )}

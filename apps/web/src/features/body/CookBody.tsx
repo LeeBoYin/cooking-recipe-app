@@ -2,7 +2,9 @@ import { parseBody, type BodyBlock, type BodyLine } from '@zhusha/core';
 import { useMemo, type ReactNode } from 'react';
 import { summaryLines } from './summary.ts';
 
-const LINK = 'break-all text-brand no-underline';
+const LINK = 'text-brand no-underline';
+// 網址沒有可以換行的地方，任何字元都能斷；自訂的文字照一般規則換行
+const linkClass = (part: { text?: string }) => `${LINK} ${part.text === undefined ? 'break-all' : 'break-words'}`;
 
 // 一行：文字與連結。連結只有 http／https（解析時已經過濾）；linkable 是 false 時（動態卡片）照樣顯示顏色但不能點
 function Inline({ line, linkable }: { line: BodyLine; linkable: boolean }) {
@@ -12,11 +14,11 @@ function Inline({ line, linkable }: { line: BodyLine; linkable: boolean }) {
         part.type === 'text' ? (
           <span key={i}>{part.text}</span>
         ) : linkable ? (
-          <a key={i} href={part.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-            {part.url}
+          <a key={i} href={part.url} target="_blank" rel="noopener noreferrer" className={linkClass(part)}>
+            {part.text ?? part.url}
           </a>
         ) : (
-          <span key={i} className={LINK}>{part.url}</span>
+          <span key={i} className={linkClass(part)}>{part.text ?? part.url}</span>
         ),
       )}
     </>

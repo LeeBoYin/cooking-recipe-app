@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { inlineText } from '@zhusha/core';
 import { Link } from 'react-router';
 import { showsCookedHint } from '../../data/myCooked.ts';
 import type { FeedCookItem, FeedItem, FeedWelcomeItem, FeedWishItem } from '../../data/feed.ts';
@@ -91,7 +92,7 @@ function PreviewLine({ comment }: { comment: PreviewComment }) {
     <span className="truncate text-ink-muted">
       <b className="text-ink">{name}</b>
       {'：'}
-      {comment.text.replace(/\s+/g, ' ')}
+      {inlineText(comment.text).replace(/\s+/g, ' ')}
     </span>
   );
 }

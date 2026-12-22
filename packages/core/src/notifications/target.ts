@@ -7,6 +7,7 @@ export type NotificationType =
   | 'adopted_your_cook'
   | 'comment'
   | 'comment_reply'
+  | 'thread_reply'
   | 'reaction'
   | 'comment_reaction'
   | 'invitee_joined'
@@ -56,6 +57,7 @@ export function notificationPath(n: NotificationTargetInput): string {
     // 留言、回覆、反應、留言的愛心：紀錄去那一筆紀錄；想做與歡迎卡片去單一動態頁。留言類直接打開留言
     case 'comment':
     case 'comment_reply':
+    case 'thread_reply':
     case 'comment_reaction':
     case 'reaction': {
       if (!n.postId) return '/';

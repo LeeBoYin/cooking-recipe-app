@@ -63,6 +63,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'adopted_your_cook': title = spaced`${w}也做了你的${dish}`; break;
     case 'comment': title = spaced`${w}在你的${dish}留言`; break;
     case 'comment_reply': title = spaced`${w}回覆了你在${dish}的留言`; break;
+    case 'thread_reply': title = spaced`${w}也在${dish}的留言裡回覆了`; break;
     case 'reaction': {
       const emojis = reactionEmojis(p.reaction_kinds ?? []);
       title = emojis ? spaced`${w}對你的${dish}按了 ${emojis}` : spaced`${w}對你的${dish}按了反應`;

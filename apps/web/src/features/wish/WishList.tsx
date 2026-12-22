@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { inlineText } from '@zhusha/core';
 import { useNavigate } from 'react-router';
 import { track } from '../../data/track.ts';
 import { useTextLimit, usePhotoUrls } from '../../data/hooks.ts';
@@ -249,7 +250,7 @@ export function WishCard({ wish, collectionId }: { wish: WishWithAncestor; colle
             // 只是預覽（最多兩行）：換行與列點符號收成一行純文字，前面接「分享到動態：」
             <p className="m-0 line-clamp-2 min-w-0 flex-1 break-words text-caption">
               {t('wish.sharedPrefix')}
-              {wish.share_text.replace(/^\s*(?:[-*]|\d+\.)\s+/gm, '').replace(/\s*\n\s*/g, ' ')}
+              {inlineText(wish.share_text).replace(/^\s*(?:[-*]|\d+\.)\s+/gm, '').replace(/\s*\n\s*/g, ' ')}
             </p>
           ) : (
             <span className="text-caption">{t('wish.shared')}</span>

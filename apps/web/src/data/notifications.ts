@@ -7,6 +7,8 @@ export type NotificationType =
   | 'adopted_your_cook'
   | 'comment'
   | 'comment_reply'
+  // 別人也回覆了我回覆過的那一串
+  | 'thread_reply'
   | 'reaction'
   | 'comment_reaction'
   | 'invitee_joined'
