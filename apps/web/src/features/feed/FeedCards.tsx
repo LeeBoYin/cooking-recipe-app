@@ -146,10 +146,10 @@ function CookHeadline({ item }: { item: FeedCookItem }) {
   return t(item.fromWishTitle ? 'feed.cook.fromWish' : 'feed.cook.made');
 }
 
-// 頭像列上方的標示：品牌色圖示＋一句話
+// 頭像列上方的標示：淡灰底膠囊，品牌色圖示＋一句話
 function CardMark({ icon, children }: { icon: 'megaphone' | 'sprout'; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1">
       <span className="flex shrink-0 text-brand">
         <Icon name={icon} size={16} />
       </span>
@@ -165,7 +165,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       {/* 頭像列和下面的內容空 16px，和細線到頭像、左右內距一樣 */}
       <span className="mb-4 flex flex-col gap-2">
         {(item.invitedMe || item.firstShare) && (
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-muted">
+          <span className="flex flex-wrap items-center gap-2 text-small text-ink-muted">
             {item.invitedMe && <CardMark icon="megaphone">{t('feed.cook.invitedMe')}</CardMark>}
             {item.firstShare && <CardMark icon="sprout">{t('feed.cook.firstShare')}</CardMark>}
           </span>
