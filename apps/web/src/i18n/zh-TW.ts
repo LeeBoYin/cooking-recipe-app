@@ -249,6 +249,7 @@ export const zhTW = {
   "friends.add": "加好友",
   "wish.companions.openCook": "看{name}做的那一筆",
   "person.tabs.label": "要看哪一部分",
+  "person.view.label": "做過的菜的看法",
   "person.tab.cooks": "做過的",
   "person.tab.wishes": "想做",
   "person.tab.us": "我們之間",

@@ -69,3 +69,50 @@ export function Tabs<T extends string>({
     </div>
   );
 }
+
+// 只有圖示的小切換：同一批內容換個排法時用（朋友頁面的「每一次／每道菜」）。
+// 左邊寫目前是哪一種，補足只看圖示猜不出意思；每顆點擊範圍 44px
+export function IconTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: { id: T; label: string; icon: IconName }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="mb-2.5 flex h-11 items-center justify-between">
+      <span aria-hidden className="text-caption text-ink-muted">
+        {items.find((item) => item.id === value)?.label}
+      </span>
+      {/* 底色長條高 40px，用 before 畫：按鈕才能維持 44px 的點擊範圍 */}
+      <div
+        role="tablist"
+        aria-label={label}
+        className="relative flex px-0.5 before:absolute before:inset-x-0 before:inset-y-0.5 before:rounded-full before:bg-surface before:content-['']"
+      >
+        {items.map((item) => {
+          const on = item.id === value;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={item.label}
+              onClick={() => onChange(item.id)}
+              className={`relative grid size-11 place-items-center border-0 bg-transparent p-0 ${on ? 'text-ink' : 'text-ink-muted'}`}
+            >
+              <span className={`grid h-8 w-10 place-items-center rounded-full ${on ? 'bg-line' : ''}`}>
+                <Icon name={item.icon} size={18} solid={on} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

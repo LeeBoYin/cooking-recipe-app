@@ -9,14 +9,16 @@ import { getPersonPage, listPersonDishes, loadPersonWishes, type PersonProfile }
 import { t } from '../../i18n/index.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
-import { DishGridSkeleton, FEED_ITEM, FeedSkeleton, MeSkeleton } from '../../ui/Skeleton.tsx';
-import { Tabs } from '../../ui/Tabs.tsx';
+import { DishGridSkeleton, FEED_ITEM, FeedSkeleton, MeSkeleton, WallSkeleton } from '../../ui/Skeleton.tsx';
+import { IconTabs, Tabs } from '../../ui/Tabs.tsx';
 import { PersonWishCard } from '../feed/FeedCards.tsx';
 import { PersonCard } from '../friends/PersonCard.tsx';
 import { PersonSheet } from '../friends/PersonSheet.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { useAvatarViewer } from '../me/useAvatarViewer.tsx';
+import { CookWallGrid } from '../mine/CookWall.tsx';
 import { DishGrid } from '../mine/MyDishes.tsx';
+import { usePublishedCooks } from '../mine/PublishedCooks.tsx';
 import { useBottomUi } from '../shell/bottomUi.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { ClocheIllustration, FridgeNoteIllustration, PotIllustration } from '../shell/illustrations/index.tsx';
@@ -27,6 +29,8 @@ import { TopBar } from '../shell/SubPage.tsx';
 import { SharedDishes } from './SharedDishes.tsx';
 
 type Section = 'cooks' | 'wishes' | 'us';
+// 「做過的」的排法
+type View = 'cooks' | 'dishes';
 
 export const personKey = (userId: string) => ['person', userId] as const;
 
@@ -58,8 +62,10 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab');
   const section: Section = tab === 'wishes' || tab === 'us' ? tab : 'cooks';
-  // 選哪一段記在網址（取代目前這一筆歷史），從內頁返回才會回到原本那一段
-  const setSection = (s: Section) => setParams(s === 'cooks' ? {} : { tab: s }, { replace: true });
+  const view: View = params.get('view') === 'dishes' ? 'dishes' : 'cooks';
+  // 選哪一段、哪種排法都記在網址（取代目前這一筆歷史），從內頁返回才會回到原本那一段
+  const show = (s: Section, v: View) =>
+    setParams({ ...(s !== 'cooks' && { tab: s }), ...(v !== 'cooks' && { view: v }) }, { replace: true });
   const name = person.displayName;
   const avatar = useAvatar(userId);
   const viewer = useAvatarViewer(avatar.data, t('person.avatar.label', { name }));
@@ -123,7 +129,7 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
           floating
           label={t('person.tabs.label')}
           value={section}
-          onChange={setSection}
+          onChange={(s) => show(s, view)}
           items={[
             { id: 'cooks', label: t('person.tab.cooks'), icon: 'recipes' },
             { id: 'wishes', label: t('person.tab.wishes'), icon: 'bulb' },
@@ -134,7 +140,7 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
       <StatusBarCover ref={statusRef} />
       <div className="pt-2">
         {section === 'cooks' ? (
-          <Cooks userId={userId} name={name} personAt={personAt} />
+          <Cooks userId={userId} name={name} personAt={personAt} view={view} onView={(v) => show('cooks', v)} />
         ) : section === 'wishes' ? (
           <Wishes userId={userId} name={name} personAt={personAt} />
         ) : (
@@ -182,13 +188,36 @@ function useUnderTopBar(ref: RefObject<HTMLElement | null>, statusRef: RefObject
 
 type SectionProps = { userId: string; name: string; personAt: number };
 
-function Cooks({ userId, name, personAt }: SectionProps) {
-  const dishes = useQuery({ queryKey: ['person-dishes', userId], queryFn: () => listPersonDishes(userId) });
-  useScreenReady('person', !!dishes.data, personAt, dishes.dataUpdatedAt);
-  if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p>;
-  if (!dishes.data) return <DishGridSkeleton />;
-  if (dishes.data.length === 0) return <EmptyState compact illustration={<PotIllustration />} body={t('person.empty.cooks', { name })} />;
-  return <DishGrid dishes={dishes.data} />;
+// 做過的：同一批紀錄的兩種排法，預設「每一次」。只讀目前這一種
+function Cooks({ userId, name, personAt, view, onView }: SectionProps & { view: View; onView: (v: View) => void }) {
+  const cooks = usePublishedCooks(userId, view === 'cooks');
+  const dishes = useQuery({ queryKey: ['person-dishes', userId], queryFn: () => listPersonDishes(userId), enabled: view === 'dishes' });
+  const shown = view === 'cooks' ? cooks : dishes;
+  useScreenReady('person', !!shown.data, personAt, shown.dataUpdatedAt);
+  const empty = view === 'cooks' ? cooks.data?.pages.every((p) => p.items.length === 0) : dishes.data?.length === 0;
+  if (empty) return <EmptyState compact illustration={<PotIllustration />} body={t('person.empty.cooks', { name })} />;
+  return (
+    <>
+      <IconTabs
+        label={t('person.view.label')}
+        value={view}
+        onChange={onView}
+        items={[
+          { id: 'cooks', label: t('mine.view.cooks'), icon: 'grid3' },
+          { id: 'dishes', label: t('mine.view.dishes'), icon: 'grid2' },
+        ]}
+      />
+      {shown.isError ? (
+        <p role="alert" className="m-0 text-caption text-error">{t('person.loadError')}</p>
+      ) : view === 'cooks' ? (
+        cooks.data ? <CookWallGrid cooks={cooks} /> : <WallSkeleton />
+      ) : dishes.data ? (
+        <DishGrid dishes={dishes.data} />
+      ) : (
+        <DishGridSkeleton />
+      )}
+    </>
+  );
 }
 
 function Wishes({ userId, name, personAt }: SectionProps) {
