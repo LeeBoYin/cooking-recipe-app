@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { CLOSE_VELOCITY } from './swipeDismiss.ts';
+import { useBackLayer } from './useBackLayer.ts';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 import { useVisualViewportFit } from './useVisualViewportFit.ts';
 
@@ -14,9 +15,9 @@ import { useVisualViewportFit } from './useVisualViewportFit.ts';
 // - 內容已經捲到最底（內容不足一屏、不用捲也算）時，手指繼續往上拉：整個抽屜跟著往上位移（有阻力，最多 PULL_MAX），放開彈回，
 //   讓人知道已經到底、沒有更多了（原生的橡皮筋被關掉了，所以自己做；捲到一半才碰到底的同一次滑動也算；減少動態時不做）。
 // 打開：抽屜從下方滑上來、遮罩淡入（reduced-motion 直接出現）。
-// 關閉（按鈕、遮罩、Escape、拖曳）一律先滑下去、遮罩淡出，動畫結束才呼叫 onClose 讓上層卸載；
+// 關閉（按鈕、遮罩、Escape、拖曳、Android 的返回）一律先滑下去、遮罩淡出，動畫結束才呼叫 onClose 讓上層卸載；
 // 內容裡的按鈕要關抽屜時，用 children 的函式形式拿到 requestClose，不要直接把上層的狀態清掉（那樣會沒有關閉動畫）。
-// locked：做事做到一半不能關（遮罩、Escape、拖曳都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
+// locked：做事做到一半不能關（遮罩、Escape、拖曳、Android 的返回都不會關）；內容裡的按鈕拿到的函式一定會關，做完自己關。
 // 內容放在可捲動的 body 裡，把手固定在上方。
 // size：固定高度的白底面板，高度跟著鍵盤上方的可見範圍，header、footer 固定不跟著捲。
 // 這兩種面板的滑動都不傳到整個網頁。tall 約 85%；half 約 60%：後面的頁面看得到，遮罩淡一點、點了不關。
@@ -118,6 +119,8 @@ export function Sheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [requestClose]);
+
+  useBackLayer('overlay', requestClose);
 
   // 打開：先放在畫面下方、遮罩全透明，下一個 frame 再滑上來
   useLayoutEffect(() => {
