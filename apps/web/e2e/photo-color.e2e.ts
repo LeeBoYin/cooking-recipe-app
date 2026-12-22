@@ -565,3 +565,41 @@ test('調色的運算檔載不到：選了濾鏡大圖照常顯示照片；草�
   await expect(img).toBeVisible();
   expect(await img.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
 });
+
+// 用手指拖（送真的觸控事件，不是直接改值）：編輯畫面擋掉整頁捲動時，拉桿與左右捲的濾鏡列不能一起被擋掉
+async function fingerDrag(page: Page, from: { x: number; y: number }, dx: number) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: from.y, id: 1 }] });
+  await send('touchStart', from.x);
+  for (let i = 1; i <= 8; i += 1) await send('touchMove', from.x + (dx * i) / 8);
+  await send('touchEnd', from.x + dx);
+  await cdp.detach();
+}
+
+test('手指拖得動濾鏡的拉桿；螢幕放不下時濾鏡列可以左右捲', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await openEditor(page);
+  await filterBtn(page, 'rich').click();
+  await expect(slider(page)).toHaveValue('50');
+  // 都畫好了再量位置，才拖得準
+  await expect(stageOf(page).locator('canvas')).toHaveCount(2);
+  await expect(editDialog(page).getByRole('radiogroup').locator('canvas')).toHaveCount(6);
+
+  const bar = (await slider(page).boundingBox()) as { x: number; y: number; width: number; height: number };
+  await fingerDrag(page, { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }, bar.width * 0.3);
+  await expect.poll(async () => Number(await slider(page).inputValue())).toBeGreaterThan(70);
+
+  const strip = editDialog(page).getByRole('radiogroup');
+  expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  // 上面點「濃郁」時已經自動捲過去了，先捲回最左邊
+  await strip.evaluate((el) => (el.scrollLeft = 0));
+  const box = (await strip.boundingBox()) as { x: number; y: number; width: number; height: number };
+  await fingerDrag(page, { x: box.x + box.width * 0.8, y: box.y + 20 }, -box.width * 0.6);
+  await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  // 捲得到最後一格，整格都在螢幕裡
+  await expect(filterBtn(page, 'rich')).toBeInViewport({ ratio: 1 });
+});

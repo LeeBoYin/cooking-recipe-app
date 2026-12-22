@@ -528,7 +528,7 @@ export function PhotoEditScreen({
       )}
 
       {/* 兩頁的控制區疊在同一格：高度一樣，切換時大圖、圓點、箭頭都不動；沒選中的看不到、也不能操作 */}
-      <div className="grid">
+      <div className="grid grid-cols-1">
         <div inert={page !== 'color'} className={`col-start-1 row-start-1 flex flex-col gap-1 px-4 pt-2 ${page === 'color' ? '' : 'invisible'}`}>
           {/* 拉桿：左弱右強，不顯示數字也不寫「強度」（只給螢幕報讀軟體）。選「原圖」「自動」時不顯示，位置留著 */}
           <div className={`flex min-h-11 items-center ${hasStrength(look.filter) ? '' : 'invisible'}`}>
@@ -542,7 +542,7 @@ export function PhotoEditScreen({
               aria-hidden={!hasStrength(look.filter)}
               tabIndex={hasStrength(look.filter) ? 0 : -1}
               onChange={(e) => setStrength(Number(e.currentTarget.value))}
-              className="m-0 w-full accent-brand"
+              className="m-0 w-full touch-none accent-brand"
             />
           </div>
           <div role="radiogroup" aria-label={t('record.photoEdit.filters')} className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
