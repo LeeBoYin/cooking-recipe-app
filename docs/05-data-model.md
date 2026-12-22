@@ -713,9 +713,10 @@ interface EquipmentType {
 }
 
 interface TaiwanCalendar {            // 台灣的日曆，只有一份（時節卡用；階段四的食曆也用）
+  schemaVersion: 1;
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 台灣 3–5 月是春
-  holidays: Holiday[];                // 節氣與節日
-  months: SeasonalMonth[];            // 1–12 月各一筆
+  holidays: Holiday[];                // 24 節氣與 13 個節日；清明、冬至既是節氣也是節日，只放節氣一筆
+  items: SeasonalItem[];              // 當季食材，每個月 8～12 樣
 }
 
 interface Holiday {
@@ -724,25 +725,23 @@ interface Holiday {
   date:                               // 規則；落在哪一天由 CalendarDay 算
     | { type: 'fixed'; month: number; day: number }       // 跨年、父親節
     | { type: 'nth_weekday'; month: number; weekday: number; n: number }   // 母親節：5 月第 2 個星期日
-    | { type: 'lunar'; month: number; day: number }       // 端午、中秋；除夕是農曆正月初一的前一天
+    | { type: 'lunar'; month: number; day: number; offsetDays?: number }   // 端午、中秋；除夕是正月初一、offsetDays: -1（臘月有時 29 天、有時 30 天）
     | { type: 'solar_term'; term: string };               // 冬至、清明
   summary: string;                    // 一段說明：意義、習俗（人寫重點、AI 潤過、人審過）
   dishIds: string[];                  // 應景菜：湯圓、粽子、月餅、烤肉；內頁只顯示名字
 }
 
-interface SeasonalMonth {
-  month: number;                      // 1–12
-  items: SeasonalItem[];              // 8～12 樣
-}
-
 interface SeasonalItem {
   name: string;                       // 台灣的說法：高麗菜、空心菜
   group: 'vegetable' | 'fruit' | 'seafood';
+  months: number[];                   // 當季的月份，可以跨年：[12, 1, 2]
   origin?: string;                    // 產地：宜蘭三星、屏東
   note: string;                       // 這時候好吃在哪，一句
   ingredientId?: string;              // 對得到食材字典時填
 }
 ```
+
+- 當季食材一樣一筆、標月份，不是每個月各列一份：同一句說明只寫一次、審一次。不同季節的產地或好吃的地方不同時（冬天平地的高麗菜、夏天高山的高麗菜），可以寫成同名的兩筆，月份不能重疊。
 
 ---
 

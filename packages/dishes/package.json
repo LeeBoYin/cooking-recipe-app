@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@zhusha/core": "workspace:*"
+    "@zhusha/core": "workspace:*",
+    "@zhusha/ingredients": "workspace:*"
   }
 }

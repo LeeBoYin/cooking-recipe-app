@@ -265,6 +265,9 @@ importers:
       '@zhusha/core':
         specifier: workspace:*
         version: link:../core
+      '@zhusha/ingredients':
+        specifier: workspace:*
+        version: link:../ingredients
 
   packages/equipment:
     devDependencies:

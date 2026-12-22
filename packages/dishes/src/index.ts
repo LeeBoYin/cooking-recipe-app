@@ -2,6 +2,7 @@
 import dishesData from '../data/dishes.json' with { type: 'json' };
 import type { DictionaryDish } from './types.ts';
 
+export * from './calendar.ts';
 export * from './types.ts';
 
 export const dishes = dishesData as DictionaryDish[];

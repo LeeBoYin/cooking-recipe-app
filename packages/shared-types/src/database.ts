@@ -327,6 +327,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dict_calendar": {
+                  Row: {
+                    "data": NonNullable<Json>,"id": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data": NonNullable<Json>,"id"?: boolean
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"id"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"dict_equipment_types": {
                   Row: {
                     "aliases": (string)[],"category": string,"deprecated": boolean,"id": string,"name": string,"replaced_by": string | null
