@@ -627,6 +627,7 @@ type NotificationType =
   | 'continued_your_cook'             // 小明做了你的紅燒肉（接著做）
   | 'comment'                         // 阿傑在你的紅燒肉留言
   | 'comment_reply'                   // 回覆了你的留言
+  | 'thread_reply'                    // 也回覆了你回覆過的那一則留言（和留言同一類開關，沒有自己的設定欄位）
   | 'reaction'                        // 阿傑對你的紅燒肉按了 😋 🥰（反應種類不存在通知裡，顯示與推播時讀現在的反應）
   | 'comment_reaction'                // 阿傑對你在紅燒肉的留言按了 ❤️（只進通知中心、不推播；和留言同一類開關）
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
