@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { backend } from './env.ts';
 import { createUser, sql, type User } from './db.ts';
-import { loginToApp, photoFile, pickPhotos } from './ui.ts';
+import { loginToApp, photoFile, pickPhotos, tab, twoFingers } from './ui.ts';
 
 const RED: [number, number, number] = [210, 40, 40];
 const BLUE: [number, number, number] = [40, 40, 210];
@@ -314,22 +314,12 @@ test('兩指縮放：拉開 1.5 倍就是 1.5 倍（兩根手指的移動事件�
   const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', half: number) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints:
-        type === 'touchEnd'
-          ? []
-          : [
-              { x: cx - half, y: cy, id: 1 },
-              { x: cx + half, y: cy, id: 2 },
-            ],
-    });
+  const fingers = await twoFingers(page);
+  const touch = (half: number) => fingers.touch({ x: cx - half, y: cy }, { x: cx + half, y: cy });
   // 兩指距離 120 → 180：每一步兩根手指各送一個 pointermove
-  await touch('touchStart', 60);
-  for (let i = 1; i <= 6; i += 1) await touch('touchMove', 60 + (i * 30) / 6);
-  await touch('touchEnd', 0);
+  await touch(60);
+  for (let i = 1; i <= 6; i += 1) await touch(60 + (i * 30) / 6);
+  await fingers.lift();
 
   await editDialog(page).getByRole('button', { name: t('record.photoEdit.done') }).click();
   await expect(editDialog(page)).toBeHidden();
@@ -399,4 +389,64 @@ test('照片還在上傳時裁切、離開再回來：裁切還在，傳完後�
   await editDialog(page).getByRole('button', { name: t('record.photoEdit.cancel') }).click();
   // 傳完之後，裁切存進資料庫的草稿
   await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 30_000 }).toContain('"zoom": 2');
+});
+
+test('兩指一起移動：照片跟著走，放大倍數不變', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, [SPLIT]);
+  await ratioTab(page, 'square').click();
+  await openEditor(page);
+
+  const stage = editDialog(page).getByRole('img', { name: t('record.photoEdit.frame') });
+  const box = (await stage.boundingBox()) as { x: number; y: number; width: number; height: number };
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await stage.dispatchEvent('wheel', { deltaY: -1500, clientX: cx, clientY: cy }); // 放大到 2 倍（上限）
+  // 兩指距離固定 120，一起往左 100px。兩指的事件分開到、距離會一下變大一下變回來，倍數不能因此越滑越小
+  const fingers = await twoFingers(page);
+  for (let i = 0; i <= 10; i += 1) {
+    const x = cx - i * 10;
+    await fingers.touch({ x: x - 60, y: cy }, { x: x + 60, y: cy });
+  }
+  await fingers.lift();
+
+  await editDialog(page).getByRole('button', { name: t('record.photoEdit.done') }).click();
+  await expect(editDialog(page)).toBeHidden();
+  await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 20_000 }).toContain('"crop"');
+  // 照片 320x240、方框在 2 倍時露出 120 個照片像素；往左 100 個畫面像素 → 中心往右移
+  const expected = 0.5 + (100 * 120) / box.width / 320;
+  expect(savedEdit(user).crop.zoom).toBe(2);
+  expect(savedEdit(user).crop.cx).toBeGreaterThan(expected - 0.02);
+  expect(savedEdit(user).crop.cx).toBeLessThan(expected + 0.02);
+});
+
+test('大頭貼裁切：兩指一起移動，照片跟著走，放大倍數不變', async ({ page }) => {
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await tab(page, t('tab.me')).click();
+  await pickPhotos(page, () => page.getByRole('button', { name: t('me.avatar.pick') }).click(), [SPLIT]);
+  const dialog = page.getByRole('dialog', { name: t('me.avatar.crop.title') });
+  const img = dialog.locator('img');
+  await expect(dialog.getByRole('button', { name: t('me.avatar.crop.use') })).toBeEnabled();
+
+  // 照片的 transform：matrix(倍率, 0, 0, 倍率, x, y)
+  const matrix = () =>
+    img.evaluate((el) => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      return { scale: m.a, x: m.e };
+    });
+  const before = await matrix();
+  const box = (await img.locator('..').boundingBox()) as { x: number; y: number; width: number; height: number };
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const fingers = await twoFingers(page);
+  for (let i = 0; i <= 8; i += 1) {
+    const x = cx + i * 5;
+    await fingers.touch({ x: x - 60, y: cy }, { x: x + 60, y: cy });
+  }
+  await fingers.lift();
+
+  await expect.poll(async () => Math.round((await matrix()).x - before.x)).toBe(40);
+  expect((await matrix()).scale).toBeCloseTo(before.scale, 5);
 });

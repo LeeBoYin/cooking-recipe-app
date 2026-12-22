@@ -7,8 +7,10 @@ import {
   cropRect,
   initialState,
   pan,
+  pinch,
   zoomAt,
   type CropState,
+  type Fingers,
 } from '../../photos/avatarCrop.ts';
 import { processAvatar } from '../../photos/process.ts';
 
@@ -34,12 +36,14 @@ export function AvatarCropper({
 
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [state, setState] = useState<CropState>({ cx: 0, cy: 0, zoom: 1 });
+  const latest = useRef(state);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [frame, setFrame] = useState(MAX_FRAME);
   const area = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<number | null>(null);
+  // 兩指手勢開始時的照片狀態與兩指位置；之後每個事件都從這裡算
+  const gesture = useRef<{ start: CropState; from: Fingers } | null>(null);
 
   useEffect(() => {
     const el = area.current;
@@ -53,7 +57,9 @@ export function AvatarCropper({
 
   const apply = (fn: (s: CropState, w: number, h: number) => CropState) => {
     if (!size) return;
-    setState((s) => fn(s, size.w, size.h));
+    // latest 立刻更新：第二根手指放上來時要拿到最新的狀態，不能等 React 重畫
+    latest.current = fn(latest.current, size.w, size.h);
+    setState(latest.current);
   };
 
   // 圓框中心在畫面上的位置，縮放時以手指中點為不動點
@@ -65,11 +71,16 @@ export function AvatarCropper({
   const onPointerDown = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    pinch.current = pointers.current.size === 2 ? distance() : null;
+    restartGesture();
   };
-  const distance = () => {
+  const fingers = (): Fingers => {
     const [a, b] = [...pointers.current.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    if (!a || !b) return { x: 0, y: 0, distance: 0 };
+    return { ...anchorOf((a.x + b.x) / 2, (a.y + b.y) / 2), distance: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  // 放上或放開手指：剛好兩指時（重新）記下起點
+  const restartGesture = () => {
+    gesture.current = pointers.current.size === 2 ? { start: latest.current, from: fingers() } : null;
   };
   const onPointerMove = (e: PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
@@ -77,19 +88,15 @@ export function AvatarCropper({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
       apply((s, w, h) => pan(w, h, s, frame, e.clientX - prev.x, e.clientY - prev.y));
-    } else if (pointers.current.size === 2 && pinch.current) {
-      const now = distance();
-      const [a, b] = [...pointers.current.values()];
-      if (!a || !b) return;
-      const mid = anchorOf((a.x + b.x) / 2, (a.y + b.y) / 2);
-      const ratio = now / pinch.current;
-      pinch.current = now;
-      apply((s, w, h) => zoomAt(w, h, s, frame, s.zoom * ratio, mid.x, mid.y));
+    } else if (pointers.current.size === 2 && gesture.current) {
+      const { start, from } = gesture.current;
+      const to = fingers();
+      apply((_, w, h) => pinch(w, h, start, frame, from, to));
     }
   };
   const onPointerUp = (e: PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    pinch.current = pointers.current.size === 2 ? distance() : null;
+    restartGesture();
   };
   const onWheel = (e: WheelEvent) => {
     const a = anchorOf(e.clientX, e.clientY);
@@ -144,7 +151,8 @@ export function AvatarCropper({
             const w = e.currentTarget.naturalWidth;
             const h = e.currentTarget.naturalHeight;
             setSize({ w, h });
-            setState(initialState(w, h));
+            latest.current = initialState(w, h);
+            setState(latest.current);
           }}
           onError={() => setFailed(true)}
           style={{

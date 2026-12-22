@@ -72,6 +72,20 @@ export function zoomAt(
   });
 }
 
+// 兩指的位置：中點（相對框中心的畫面像素）與兩指距離
+export type Fingers = { x: number; y: number; distance: number };
+
+// 兩指手勢：開始時中點底下的那一點跟著中點走；倍數＝開始的倍數 × 兩指距離的比例。
+// 一律從手勢開始時的狀態算，不逐事件累加：兩根手指的事件是分開到的，距離會一下變大一下變回來，
+// 一次一次乘上去、中間又被上下限切掉的話，倍數會越滑越偏
+export function pinch(imageW: number, imageH: number, g: CropGeometry, start: CropState, frame: number, from: Fingers, to: Fingers): CropState {
+  const s = clampState(imageW, imageH, g, start);
+  const zoom = clampZoom(g, from.distance > 0 ? (s.zoom * to.distance) / from.distance : s.zoom);
+  const before = frameSize(imageW, imageH, g, s.zoom).width / frame;
+  const after = frameSize(imageW, imageH, g, zoom).width / frame;
+  return clampState(imageW, imageH, g, { zoom, cx: s.cx + from.x * before - to.x * after, cy: s.cy + from.y * before - to.y * after });
+}
+
 // 要從照片切下來的範圍（照片像素，整數）
 export function cropRect(imageW: number, imageH: number, g: CropGeometry, s: CropState): Crop {
   const c = clampState(imageW, imageH, g, s);
