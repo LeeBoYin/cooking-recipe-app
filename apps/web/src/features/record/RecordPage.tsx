@@ -681,6 +681,8 @@ export function RecordPage() {
   };
 
   // 第二步的「‹」：還在處理照片時停下來再退回；已經送出發佈就不能停
+  // 寫內容點了哪張照片：回整理照片時大圖就停在那張
+  const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
   const backFromWrite = () => {
     if (publishing) {
       if (submitted.current) return;
@@ -879,6 +881,7 @@ export function RecordPage() {
     <>
       {stage === 'photos' ? (
         <PhotoStage
+          startId={focusPhotoId}
           items={photos.items}
           statusOf={photos.statusOf}
           onAdd={photos.add}
@@ -891,7 +894,10 @@ export function RecordPage() {
           openLarge={photos.openLarge}
           menu={firstStepMenu}
           onBack={backFromFirst}
-          onNext={() => void navigate(recordWritePath(cookId))}
+          onNext={() => {
+            setFocusPhotoId(null);
+            void navigate(recordWritePath(cookId));
+          }}
         />
       ) : (
         <WriteStage
@@ -940,7 +946,10 @@ export function RecordPage() {
           publishing={publishing}
           progress={progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
           onPublish={() => void publish()}
-          onEditPhotos={backFromWrite}
+          onEditPhotos={(id) => {
+            setFocusPhotoId(id ?? null);
+            backFromWrite();
+          }}
           onBack={backFromWrite}
         />
       )}

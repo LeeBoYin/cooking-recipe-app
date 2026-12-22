@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useNavigationType } from 'react-router';
 import type { PhotoEdit, PhotoRatio } from '../../data/cooks.ts';
@@ -23,6 +23,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { useContainTouchScroll } from '../../ui/useContainTouchScroll.ts';
+import { Tabs } from '../../ui/Tabs.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { CanvasSlot } from './CanvasSlot.tsx';
 import { isPhotoEditEntry, PHOTO_EDIT_MARK } from './photoEditNav.ts';
@@ -31,7 +32,7 @@ import { useLookLayers } from './useLookLayers.ts';
 
 // 5e 編輯照片：全螢幕，蓋在整理照片上面（17 畫面 5e、第五節〈編輯照片〉）。
 // 底部兩頁「調色」「裁切」共用上面的大圖、圓點與箭頭、取消與完成。
-type EditPage = 'color' | 'crop';
+export type EditPage = 'color' | 'crop';
 const PAGES: readonly EditPage[] = ['color', 'crop'];
 
 const HOLD_MS = 200; // 手指停在大圖這麼久才算「按住看原圖」
@@ -40,7 +41,7 @@ const SWIPE_MIN = 48; // 左右滑超過這麼多才換照片
 
 const WANT_LARGE_ZOOM = 1.001; // 開始放大才換最大的那個檔
 
-const actionClass = 'flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-body text-ink';
+const actionClass = 'flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-small text-ink-muted';
 
 export type OpenLarge = (item: PhotoItem) => Promise<{ url: string; release: () => void }>;
 
@@ -49,6 +50,7 @@ type Large = { id: string; url: string; release: () => void; shown: boolean };
 export function PhotoEditScreen({
   items,
   startId,
+  startPage,
   ratio,
   openLarge,
   onCancel,
@@ -57,6 +59,7 @@ export function PhotoEditScreen({
   // 可以編輯的照片（處理好的），順序同整理照片
   items: PhotoItem[];
   startId: string;
+  startPage: EditPage;
   ratio: PhotoRatio;
   openLarge: OpenLarge;
   onCancel: () => void;
@@ -66,7 +69,7 @@ export function PhotoEditScreen({
   const root = useRef<HTMLDivElement>(null);
   useContainTouchScroll(root);
   const [currentId, setCurrentId] = useState(startId);
-  const [page, setPage] = useState<EditPage>(PAGES[0] as EditPage);
+  const [page, setPage] = useState<EditPage>(startPage);
   // 每張照片各自記住的調整（濾鏡、強度、裁切的位置）。事件裡一律從 draftsRef 算下一步：
   // 連續的事件在 React 重畫前就到了，不能用 render 時的 state
   const [drafts, setDrafts] = useState<Drafts>(() => Object.fromEntries(items.map((p) => [p.id, draftOf(p.edit)])));
@@ -455,10 +458,12 @@ export function PhotoEditScreen({
           // 不跳出系統的圖片選單
           onContextMenu={(e) => e.preventDefault()}
           style={{ width: side, height: side }}
-          className="relative shrink-0 touch-none select-none overflow-hidden bg-surface [-webkit-touch-callout:none]"
+          className="relative shrink-0 touch-none select-none overflow-hidden bg-bg [-webkit-touch-callout:none]"
         >
           {side > 0 && (
             <>
+              {/* 照片還沒畫好時，框裡先墊 surface */}
+              <div aria-hidden="true" style={{ width: frameW, height: frameH }} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-surface" />
               {/* 照片本身的大小是原圖的尺寸、用縮放放進框裡；換圖檔時版面不變，位置不會跳。
                   有調色又還沒畫好時先不放編輯前的，免得閃一下（按住看原圖時一定放） */}
               <img
@@ -496,11 +501,11 @@ export function PhotoEditScreen({
                   )}
                 </>
               )}
-              {/* 固定的裁切框：框外蓋 scrim，框裡有三等分線 */}
+              {/* 固定的裁切框。框外用頁面底色蓋住：調色頁整個蓋掉、只看到成品；裁切頁蓋 70%，超出框的照片淡淡看得到。裁切頁框裡有三等分線 */}
               <div
                 aria-hidden="true"
-                style={{ width: frameW, height: frameH, boxShadow: '0 0 0 999px var(--color-scrim)' }}
-                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border border-solid border-white/80"
+                style={{ width: frameW, height: frameH, boxShadow: `0 0 0 999px ${page === 'crop' ? 'color-mix(in srgb, var(--color-bg) 70%, transparent)' : 'var(--color-bg)'}` }}
+                className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border border-solid ${page === 'crop' ? 'border-ink/40' : 'border-transparent'}`}
               >
                 {page === 'crop' && (
                   <>
@@ -542,10 +547,11 @@ export function PhotoEditScreen({
               aria-hidden={!hasStrength(look.filter)}
               tabIndex={hasStrength(look.filter) ? 0 : -1}
               onChange={(e) => setStrength(Number(e.currentTarget.value))}
-              className="m-0 w-full touch-none accent-brand"
+              className="slider m-0 w-full touch-none"
+              style={{ '--p': look.strength } as CSSProperties}
             />
           </div>
-          <div role="radiogroup" aria-label={t('record.photoEdit.filters')} className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="radiogroup" aria-label={t('record.photoEdit.filters')} className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {PHOTO_FILTERS.map((f) => {
               const on = look.filter === f;
               return (
@@ -568,15 +574,15 @@ export function PhotoEditScreen({
           {items.length > 1 && (
             <div className="flex items-center justify-center gap-2">
               <button type="button" data-press="fill" onClick={copyLook} className={actionClass}>
-                <Icon name="copy" size={20} />
+                <Icon name="copy" size={16} />
                 {t('record.photoEdit.copy')}
               </button>
               <button type="button" data-press="fill" disabled={!clip} onClick={pasteLook} className={`${actionClass} disabled:opacity-40`}>
-                <Icon name="paste" size={20} />
+                <Icon name="paste" size={16} />
                 {t('record.photoEdit.paste')}
               </button>
               <button type="button" data-press="fill" onClick={applyAll} className={actionClass}>
-                <Icon name="photoCheck" size={20} />
+                <Icon name="photoCheck" size={16} />
                 {t('record.photoEdit.applyAll')}
               </button>
             </div>
@@ -595,36 +601,30 @@ export function PhotoEditScreen({
         </div>
 
         <div inert={page !== 'crop'} className={`col-start-1 row-start-1 flex flex-col items-center gap-1 px-4 pt-2 ${page === 'crop' ? '' : 'invisible'}`}>
-          <p className="m-0 text-small text-ink-muted">{t('record.photoEdit.cropHint')}</p>
+          {/* 這張裁切過才出現；沒出現時位置留著（兩頁一樣高） */}
           <button
             type="button"
             data-press="fill"
-            disabled={!edited}
             onClick={reset}
-            className="flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-body text-ink disabled:opacity-40"
+            className={`${actionClass} ${edited ? '' : 'invisible'}`}
           >
-            <Icon name="undo" size={20} />
+            <Icon name="rotateCcw" size={16} />
             {t('record.photoEdit.reset')}
           </button>
         </div>
       </div>
 
-      {/* 底部固定兩頁 */}
-      <div role="tablist" aria-label={t('record.photoEdit.pages')} className="flex items-stretch justify-center gap-8 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-1">
-        {PAGES.map((pg) => (
-          <button
-            key={pg}
-            type="button"
-            role="tab"
-            aria-selected={page === pg}
-            data-press="fill"
-            onClick={() => setPage(pg)}
-            className={`flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-3 text-body ${page === pg ? 'font-bold text-ink' : 'text-ink-muted'}`}
-          >
-            <Icon name={pg === 'color' ? 'sliders' : 'crop'} size={20} />
-            {t(`record.photoEdit.page.${pg}`)}
-          </button>
-        ))}
+      {/* 底部固定兩頁：和底部分頁列同一套膠囊 */}
+      <div className="mx-auto w-60 pb-[max(env(safe-area-inset-bottom),16px)] pt-1">
+        <Tabs
+          variant="segmented"
+          floating
+          backToTopOnReselect={false}
+          label={t('record.photoEdit.pages')}
+          value={page}
+          onChange={setPage}
+          items={PAGES.map((pg) => ({ id: pg, label: t(`record.photoEdit.page.${pg}`), icon: pg === 'color' ? 'sliders' : 'crop' }))}
+        />
       </div>
 
       {asking && (

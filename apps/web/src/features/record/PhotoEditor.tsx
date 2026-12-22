@@ -8,7 +8,7 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import { Tag } from '../../ui/Tag.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { EditedImg, hasPhotoEdit } from './EditedImg.tsx';
-import { PhotoEditScreen, type OpenLarge } from './PhotoEditScreen.tsx';
+import { PhotoEditScreen, type EditPage, type OpenLarge } from './PhotoEditScreen.tsx';
 import { MAX_PHOTOS } from './model.ts';
 import { autoScrollSpeed, dropSlot, previewOrder, resolveCurrent, slotShift, STEP } from './photoDrag.ts';
 import { openPhotoPicker } from './pickPhotos.ts';
@@ -23,6 +23,8 @@ const SLIDE_MS = 200; // 點縮圖時大圖滑過去的時間
 
 export type PhotoEditorProps = {
   items: PhotoItem[];
+  // 一打開大圖停在哪張；沒給就是第一張
+  startId?: string | null;
   statusOf: (item: PhotoItem) => PhotoStatus;
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
@@ -44,6 +46,7 @@ export type PhotoEditorProps = {
 // 發紀錄的第一步（PhotoStage）與編輯紀錄（CookPage 的 EditView）共用。
 export function PhotoEditor({
   items,
+  startId,
   statusOf,
   onAdd,
   onRemove,
@@ -60,9 +63,10 @@ export function PhotoEditor({
   const first = items[0];
   const frame = ratio ? ratioFrame(ratio) : first && first.width > 0 && first.height > 0 ? ratioFrame(photoFrameRatio(first.width / first.height)) : null;
   // 目前這張用照片 ID 記；拖曳中 previewIds 是還沒定案的順序，大圖跟著它排
-  const [currentId, setCurrentId] = useState<string | null>(items[0]?.id ?? null);
+  const [currentId, setCurrentId] = useState<string | null>(startId ?? items[0]?.id ?? null);
   const [previewIds, setPreviewIds] = useState<string[] | null>(null);
-  const [editing, setEditing] = useState(false);
+  // 編輯畫面開在哪一頁；null 是沒打開
+  const [editing, setEditing] = useState<EditPage | null>(null);
   const pager = useRef<HTMLDivElement>(null);
   const lastIndex = useRef(0);
   const smooth = useRef(false);
@@ -167,26 +171,32 @@ export function PhotoEditor({
         )}
         {/* 照片處理好才出現；要有比例（沒選過比例的舊紀錄先選比例）。拖曳排序時先不放 */}
         {ratio && !locked && !previewIds && current?.processed && (
-          <button
-            type="button"
-            data-press="fill"
-            onClick={() => setEditing(true)}
-            className="absolute right-3 bottom-1 flex min-h-11 items-center gap-1.5 rounded-full border-0 bg-bg/75 px-3 text-small text-ink"
-          >
-            <Icon name="sliders" size={18} />
-            {t('record.photos.edit')}
-          </button>
+          <div className="absolute right-3 bottom-1 flex gap-2">
+            {([['color', 'sliders'], ['crop', 'crop']] as const).map(([page, icon]) => (
+              <button
+                key={page}
+                type="button"
+                data-press="fill"
+                onClick={() => setEditing(page)}
+                className="flex min-h-11 items-center gap-1.5 rounded-full border-0 bg-bg/75 px-3 text-small text-ink"
+              >
+                <Icon name={icon} size={18} />
+                {t(`record.photoEdit.page.${page}`)}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       {editing && ratio && current && (
         <PhotoEditScreen
           items={items.filter((p) => p.processed && p.width > 0)}
           startId={current.id}
+          startPage={editing}
           ratio={ratio}
           openLarge={openLarge}
-          onCancel={() => setEditing(false)}
+          onCancel={() => setEditing(null)}
           onDone={(changes) => {
-            setEditing(false);
+            setEditing(null);
             onEdits(changes);
           }}
         />
@@ -209,7 +219,7 @@ export function PhotoEditor({
         <span>{t('record.photos.count', { count: items.length, max: MAX_PHOTOS })}</span>
       </div>
 
-      <div className={`mt-4 ${locked ? 'pointer-events-none opacity-50' : ''}`}>
+      <div className={`mx-auto mt-4 w-72 ${locked ? 'pointer-events-none opacity-50' : ''}`}>
         <Tabs
           variant="segmented"
           label={t('record.photos.ratio')}
@@ -274,6 +284,16 @@ function Thumbs({
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
+  // 一打開目前這張可能在縮圖列的畫面外：捲到看得到
+  useLayoutEffect(() => {
+    const el = row.current;
+    const thumb = el?.children[items.findIndex((p) => p.id === currentId)];
+    if (!el || !thumb) return;
+    const box = el.getBoundingClientRect();
+    const at = thumb.getBoundingClientRect();
+    el.scrollLeft += at.left + at.width / 2 - (box.left + box.width / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const lastX = useRef(0);
   const startX = useRef(0); // 開始拖時手指在縮圖列內容裡的位置
   const suppressClick = useRef(false);

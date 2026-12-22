@@ -58,9 +58,8 @@ async function startRecord(page: Page, files: ReturnType<typeof photoFile>[]) {
 
 // 打開編輯畫面，這個檔的測試都在「裁切」那一頁
 async function openEditor(page: Page) {
-  await page.getByRole('button', { name: t('record.photos.edit'), exact: true }).click();
+  await page.getByRole('button', { name: t('record.photoEdit.page.crop'), exact: true }).click();
   await expect(editDialog(page)).toBeVisible();
-  await editDialog(page).getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
 }
 
 // 放大到 2 倍，再把照片往右拖到底：框對到照片的左上方
@@ -97,11 +96,11 @@ test('裁切 → 存草稿 → 重新打開還在 → 發佈後的照片是那�
   expect(saved.crop.zoom).toBe(2);
   await page.screenshot({ path: 'test-results/photo-crop-organize.png' });
 
-  // 重新打開草稿（換一個全新的頁面，等於換裝置）：編輯的樣子還在，可以接著編輯、可以還原
+  // 重新打開草稿（換一個全新的頁面，等於換裝置）：編輯的樣子還在，可以接著編輯、可以重置
   await page.reload();
   await expect(ratioTab(page, 'square')).toHaveAttribute('aria-selected', 'true');
   await openEditor(page);
-  await expect(editDialog(page).getByRole('button', { name: t('record.photoEdit.reset') })).toBeEnabled();
+  await expect(editDialog(page).getByRole('button', { name: t('record.photoEdit.reset') })).toBeVisible();
   await editDialog(page).getByRole('button', { name: t('record.photoEdit.cancel') }).click();
   await expect(editDialog(page)).toBeHidden();
 
@@ -385,7 +384,7 @@ test('照片還在上傳時裁切、離開再回來：裁切還在，傳完後�
   await page.goBack();
   await expect(ratioTab(page, 'square')).toHaveAttribute('aria-selected', 'true');
   await openEditor(page);
-  await expect(editDialog(page).getByRole('button', { name: t('record.photoEdit.reset') })).toBeEnabled();
+  await expect(editDialog(page).getByRole('button', { name: t('record.photoEdit.reset') })).toBeVisible();
   await editDialog(page).getByRole('button', { name: t('record.photoEdit.cancel') }).click();
   // 傳完之後，裁切存進資料庫的草稿
   await expect.poll(() => photos(user)[0]?.edit ?? '', { timeout: 30_000 }).toContain('"zoom": 2');

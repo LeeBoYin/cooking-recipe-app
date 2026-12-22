@@ -86,7 +86,7 @@ async function startRecord(page: Page, files: ReturnType<typeof photoFile>[]) {
 }
 
 async function openEditor(page: Page) {
-  await page.getByRole('button', { name: t('record.photos.edit'), exact: true }).click();
+  await page.getByRole('button', { name: t('record.photoEdit.page.color'), exact: true }).click();
   await expect(editDialog(page)).toBeVisible();
 }
 
@@ -488,7 +488,8 @@ for (const [width, height] of [[412, 839], [375, 667]] as const) {
       const onColor = await parts();
       expect(onColor.stage).not.toBeNull();
       await dialog.getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
-      await expect(dialog.getByRole('button', { name: t('record.photoEdit.reset') })).toBeVisible();
+      // 沒裁切過：沒有「重置」
+      await expect(dialog.getByRole('button', { name: t('record.photoEdit.reset') })).toBeHidden();
       expect(await parts()).toEqual(onColor);
       await dialog.getByRole('tab', { name: t('record.photoEdit.page.color') }).click();
       await expect(filterBtn(page, 'rich')).toBeVisible();

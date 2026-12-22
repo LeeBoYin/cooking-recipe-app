@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from 'react';
 import { t } from '../../i18n/index.ts';
 import {
   MAX_ZOOM,
@@ -181,7 +181,8 @@ export function AvatarCropper({
           disabled={!size}
           aria-label={t('me.avatar.crop.zoom')}
           onChange={(e) => apply((s, w, h) => clampState(w, h, zoomAt(w, h, s, frame, Number(e.target.value))))}
-          className="w-full max-w-xs accent-[#f2b705]"
+          className="slider w-full max-w-xs disabled:opacity-40"
+          style={{ '--p': ((state.zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)) * 100, '--slider-track': 'rgb(255 255 255 / 0.3)' } as CSSProperties}
         />
         {failed ? (
           <p role="alert" className="m-0 text-caption text-[#ffb4a8]">{t('me.avatar.crop.error')}</p>

@@ -13,6 +13,7 @@ export function Tabs<T extends string>({
   label,
   size = 'md',
   floating = false,
+  backToTopOnReselect = true,
 }: {
   items: Item<T>[];
   // null 是三段都不選（沒選過比例的舊紀錄）
@@ -25,6 +26,8 @@ export function Tabs<T extends string>({
   // 分段切換浮在捲動的內容上面時用：和底部分頁列同一套膠囊樣式、同樣高 60px。
   // 再點一次目前那一段：捲回最上面，已經在最上面時重新整理（頁面要包 RefreshPage）；這時不呼叫 onChange
   floating?: boolean;
+  // floating 時不要「再點一次回到最上面」就關掉（不能捲的全螢幕畫面，例如編輯照片）
+  backToTopOnReselect?: boolean;
 }) {
   const segmented = variant === 'segmented';
   const small = size === 'sm';
@@ -49,7 +52,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={on}
-            onClick={() => (floating && on ? backToTop({ refresh: true }) : onChange(item.id))}
+            onClick={() => (floating && backToTopOnReselect && on ? backToTop({ refresh: true }) : onChange(item.id))}
             className={`${cls} border-x-0 border-t-0 font-[inherit] ${small ? 'text-caption' : 'text-list'}`}
           >
             {item.icon ? (
