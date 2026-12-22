@@ -1,4 +1,5 @@
 // 「我的菜」「成長紀錄」的純邏輯（文字組合、排序）；畫面與資料請求不放這裡，方便測試。
+import { inlineText } from '@zhusha/core';
 import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
 import { calendarDaysBetween, t } from '../../i18n/index.ts';
 
@@ -75,7 +76,7 @@ export function oneLiner(entry: Pick<VersionHistoryEntry, 'body' | 'title'>): st
   const first = (entry.body ?? '').split('\n').find((l) => l.trim() !== '');
   // 清單行不顯示行首的符號
   const text = first?.trim().replace(/^(?:-|\d{1,3}\.)[ \t]+/, '').trim();
-  return text ? text : entry.title;
+  return text ? inlineText(text) : entry.title;
 }
 
 // 屬於同一道菜（同一組）的版本，用來在成長紀錄上切換

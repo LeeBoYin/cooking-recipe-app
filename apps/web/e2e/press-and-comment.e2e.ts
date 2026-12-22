@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { befriend, createUser, publishCook } from './db.ts';
+import { newId } from '@zhusha/core';
+import { befriend, createUser, publishCook, sql } from './db.ts';
 import { loginToApp } from './ui.ts';
 
 const DISH = '麻油雞';
@@ -124,4 +125,58 @@ test('編輯自己的留言與回覆；別人的留言沒有編輯', async ({ pa
   await page.getByRole('button', { name: '編輯', exact: true }).first().click();
   await page.getByRole('dialog').getByRole('textbox').fill('   ');
   await expect(page.getByRole('button', { name: '儲存', exact: true })).toBeDisabled();
+});
+
+test('回覆：輸入框在那一串的最後面，可以從最新一則回覆接著回', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, DISH);
+  const top = newId();
+  sql(`insert into public.comments (id, post_id, user_id, parent_comment_id, text, created_at) values
+    ('${top}', '${cook}', '${an.id}', null, '看起來好香', now() - interval '3 minutes'),
+    ('${newId()}', '${cook}', '${an.id}', '${top}', '第一則回覆', now() - interval '2 minutes'),
+    ('${newId()}', '${cook}', '${mei.id}', '${top}', '第二則回覆', now() - interval '1 minute');`);
+  await loginToApp(page, an);
+  await page.goto(`/cook/${cook}`);
+
+  const input = page.getByPlaceholder('留言⋯⋯');
+  const reply = page.getByRole('button', { name: '回覆', exact: true });
+  const y = async (text: string) => (await page.getByText(text, { exact: true }).boundingBox())!.y;
+  await expect(page.getByText('第二則回覆', { exact: true })).toBeVisible();
+  // 只有原本的留言和最新一則回覆有「回覆」
+  await expect(reply).toHaveCount(2);
+
+  // 按原本的留言：輸入框在最新一則回覆下面，已經聚焦
+  await reply.first().click();
+  await expect(page.getByText(`回覆 ${an.name}`, { exact: true })).toBeVisible();
+  await expect(input).toHaveCount(1);
+  await expect(input).toBeFocused();
+  expect((await input.boundingBox())!.y).toBeGreaterThan(await y('第二則回覆'));
+
+  // 改按最新一則回覆：打到一半的字留著、寫的是那個人，照樣聚焦
+  await input.fill('那我也要');
+  await reply.last().click();
+  await expect(page.getByText(`回覆 ${mei.name}`, { exact: true })).toBeVisible();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('那我也要');
+  await page.getByRole('button', { name: '送出', exact: true }).click();
+
+  // 接在同一串的最後，變成新的「最新一則回覆」
+  await expect(page.getByText('那我也要', { exact: true })).toBeVisible();
+  expect(await y('那我也要')).toBeGreaterThan(await y('第二則回覆'));
+  await expect.poll(() => sql(`select parent_comment_id from public.comments where post_id = '${cook}' and text = '那我也要'`)).toBe(top);
+  await expect(reply).toHaveCount(2);
+});
+
+test('自訂文字的連結：留言裡可以點，動態卡片的預覽只顯示文字', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, DISH);
+  sql(`insert into public.comments (id, post_id, user_id, text) values ('${newId()}', '${cook}', '${mei.id}', '照[阿嬤的作法](https://example.com/a)做的')`);
+  await loginToApp(page, an);
+  await expect(page.getByText('照阿嬤的作法做的')).toBeVisible();
+  await page.goto(`/cook/${cook}`);
+  await expect(page.getByRole('link', { name: '阿嬤的作法', exact: true })).toHaveAttribute('href', 'https://example.com/a');
 });

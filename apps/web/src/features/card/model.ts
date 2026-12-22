@@ -1,5 +1,6 @@
 // 料理足跡與紀錄圖卡的純邏輯（02 L〈料理足跡與紀錄圖卡〉）：挑哪些菜、日期那行字、版面尺寸、照片版型、換行。
 // 畫圖在 draw.ts。日期一律是 'YYYY-MM-DD' 字串，直接比較、直接拆，不經過 Date 以免時區位移。
+import { inlineText } from '@zhusha/core';
 
 export type Range = 'all' | 'year' | 'recent';
 export type Layout = 'grid' | 'timeline';
@@ -242,7 +243,7 @@ export function photoBoxes(count: number, area: Rect): Rect[] {
 
 // 心得畫到圖上之前：清單行首的符號換成「・」（有序清單的數字留著），頭尾的空行拿掉
 export function cardBody(body: string | null): string {
-  return (body ?? '').replace(/^[ \t]*-[ \t]+/gm, '・').trim();
+  return inlineText(body ?? '').replace(/^[ \t]*-[ \t]+/gm, '・').trim();
 }
 
 // 中文一個字一段；英文與數字整個詞一段，免得從詞中間斷開

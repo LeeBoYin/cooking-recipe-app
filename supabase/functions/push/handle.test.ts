@@ -57,6 +57,8 @@ Deno.test('點了去哪裡：和通知中心共用同一套規則', () => {
   assertEquals(url({ type: 'continued_your_cook' }), '/cook/p1'); // 舊通知沒有 target_cook_id
   assertEquals(url({ type: 'comment' }), '/cook/p1#comments');
   assertEquals(url({ type: 'comment_reply', post_kind: 'wish' }), '/post/p1#comments');
+  assertEquals(url({ type: 'thread_reply' }), '/cook/p1#comments');
+  assertEquals(buildMessage(prepared({ type: 'thread_reply', actor_names: ['小明'], actor_count: 1 }), NID)?.title, '小明也在紅燒肉的留言裡回覆了');
   assertEquals(url({ type: 'comment', post_kind: 'member_joined', post_title: null }), '/post/p1#comments');
   assertEquals(url({ type: 'reaction' }), '/cook/p1');
   assertEquals(url({ type: 'reaction', post_kind: 'wish' }), '/post/p1');
