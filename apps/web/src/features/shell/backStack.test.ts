@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasInAppBack, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
+import { hasInAppBack, isAboveFeedBelow, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 
 const isInner = (p: string) => p.startsWith('/cook/') || p.startsWith('/post/') || p.startsWith('/feedback/');
 
@@ -56,6 +56,15 @@ describe('在墊出來的那一頁返回', () => {
     // 重新整理不會把記號弄掉
     rememberFeedBelow(store, { idx: 2 }, false);
     expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(true);
+  });
+
+  it('看現在是不是停在墊出來的那一頁：只看不拿掉記號', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    expect(isAboveFeedBelow(store, { idx: 1 })).toBe(true);
+    expect(isAboveFeedBelow(store, { idx: 2 })).toBe(false);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(true);
+    expect(isAboveFeedBelow(store, { idx: 1 })).toBe(false);
   });
 
   it('沒有墊過（從主要畫面打開）：照常', () => {

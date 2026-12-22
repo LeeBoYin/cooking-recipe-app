@@ -6,13 +6,14 @@ import { t } from '../i18n/index.ts';
 import { PinchZoomImage } from './PinchZoomImage.tsx';
 import { refreshStatusBar } from './statusBar.ts';
 import { classifySwipe, dragStyle, shouldDismiss, type Direction, type DragStyle, type Sample } from './swipeDismiss.ts';
+import { useBackLayer } from './useBackLayer.ts';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 
 const ANIM_MS = 200; // 下滑關閉與彈回
 const REST: DragStyle = { x: 0, y: 0, scale: 1, fade: 1 };
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// 大頭貼放大檢視：深色全螢幕、圓形，可以兩指放大。點背景、✕、Escape、往下滑關；換頁時直接關。
+// 大頭貼放大檢視：深色全螢幕、圓形，可以兩指放大。點背景、✕、Escape、往下滑、Android 的返回關；換頁時直接關。
 // 深淺色都用同一個深色背景。只有 ✕ 能聚焦；打開時焦點移到它，關掉後還給原本的元素。
 export function AvatarViewer({ src, label, onClose }: { src: string; label: string; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
@@ -32,6 +33,7 @@ export function AvatarViewer({ src, label, onClose }: { src: string; label: stri
   const requestClose = () => {
     if (!leaving.current) closeRef.current();
   };
+  useBackLayer('overlay', requestClose);
 
   // 下滑關閉：直接改 style，不經過 React
   useEffect(() => {

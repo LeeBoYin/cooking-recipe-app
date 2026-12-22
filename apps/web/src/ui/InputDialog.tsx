@@ -5,6 +5,7 @@ import { useUnsavedEdits } from '../pwa/unsaved.ts';
 import { Button } from './Button.tsx';
 import { MultilineInput } from './MultilineInput.tsx';
 import { TextField } from './TextField.tsx';
+import { useBackLayer } from './useBackLayer.ts';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 
 // 單一欄位的短輸入（取名、改名）用這個，不要用 Sheet：
@@ -13,7 +14,7 @@ import { useContainTouchScroll } from './useContainTouchScroll.ts';
 // - 欄位標題只給讀屏軟體（畫面上有標題了）；不放 placeholder，除非呼叫端傳。
 // multiline：改成多行輸入框（可列點、貼連結），最高約 40% 的畫面，超過在框裡捲動；Enter 是換行，只能按按鈕送出。
 // 選單、清單、選擇用 Sheet；多行輸入通常也用 Sheet，只有從別的 Sheet 裡打開時才用這個，免得疊兩層底部面板。
-// 關閉（取消、遮罩、Escape）先淡出再呼叫 onClose；busy 時不能關。submit 成功後呼叫 onSubmit 拿到的 close。
+// 關閉（取消、遮罩、Escape、Android 的返回）先淡出再呼叫 onClose；busy 時不能關。submit 成功後呼叫 onSubmit 拿到的 close。
 // 換頁（網址改變）時直接關掉。prefers-reduced-motion：不放動畫。
 const ANIM_MS = 150;
 
@@ -110,6 +111,7 @@ export function InputDialog({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [requestClose]);
+  useBackLayer('overlay', requestClose);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const { key: locationKey } = useLocation();
