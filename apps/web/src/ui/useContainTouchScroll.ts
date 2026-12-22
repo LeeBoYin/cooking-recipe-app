@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
-// 手指在畫面上滑：只有「往那個方向還能捲」的區塊（訊息區、變高的輸入框）才放行，其餘一律擋下，不讓滑動傳到整個網頁。
+// 手指在畫面上滑：只有「往那個方向還能捲」的區塊（訊息區、變高的輸入框、左右捲的濾鏡列）和拉桿才放行，其餘一律擋下，
+// 不讓滑動傳到整個網頁。
 // 底部面板是 position: fixed、又追著 visualViewport，網頁一被拉動，iOS 的橡皮筋與 visual viewport 位移就讓整頁看起來反向移動。
 // 打開時 html、body 也關掉 overscroll，離開時還原。
 export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>, enabled = true) {
@@ -11,18 +12,28 @@ export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>, en
     const prev = [html.style.overscrollBehavior, document.body.style.overscrollBehavior] as const;
     html.style.overscrollBehavior = 'none';
     document.body.style.overscrollBehavior = 'none';
+    let startX = 0;
     let startY = 0;
     const onStart = (e: TouchEvent) => {
+      startX = e.touches[0]?.clientX ?? 0;
       startY = e.touches[0]?.clientY ?? 0;
     };
     const onMove = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
+      // 拉桿要靠這個 touchmove 的預設行為才拖得動
+      if (e.target instanceof HTMLInputElement && e.target.type === 'range') return;
+      const dx = (e.touches[0]?.clientX ?? 0) - startX;
       const dy = (e.touches[0]?.clientY ?? 0) - startY; // >0：手指往下，內容要往上捲（看更早的）
+      const sideways = Math.abs(dx) > Math.abs(dy);
       for (let n = e.target as HTMLElement | null; n && n !== el.parentElement; n = n.parentElement) {
-        if (n.scrollHeight <= n.clientHeight + 1) continue;
-        const oy = getComputedStyle(n).overflowY;
-        if (oy !== 'auto' && oy !== 'scroll') continue;
-        if (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return; // 還捲得動：放行
+        const size = sideways ? n.clientWidth : n.clientHeight;
+        const full = sideways ? n.scrollWidth : n.scrollHeight;
+        if (full <= size + 1) continue;
+        const style = getComputedStyle(n);
+        const overflow = sideways ? style.overflowX : style.overflowY;
+        if (overflow !== 'auto' && overflow !== 'scroll') continue;
+        const at = sideways ? n.scrollLeft : n.scrollTop;
+        if ((sideways ? dx : dy) > 0 ? at > 0 : at + size < full - 1) return; // 還捲得動：放行
       }
       if (e.cancelable) e.preventDefault();
     };
