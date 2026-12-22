@@ -4,6 +4,8 @@ import { useEffect, type RefObject } from 'react';
 // 不讓滑動傳到整個網頁。
 // 底部面板是 position: fixed、又追著 visualViewport，網頁一被拉動，iOS 的橡皮筋與 visual viewport 位移就讓整頁看起來反向移動。
 // 打開時 html、body 也關掉 overscroll，離開時還原。
+const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
+
 export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>, enabled = true) {
   useEffect(() => {
     const el = root.current;
@@ -26,14 +28,14 @@ export function useContainTouchScroll(root: RefObject<HTMLDivElement | null>, en
       const dy = (e.touches[0]?.clientY ?? 0) - startY; // >0：手指往下，內容要往上捲（看更早的）
       const sideways = Math.abs(dx) > Math.abs(dy);
       for (let n = e.target as HTMLElement | null; n && n !== el.parentElement; n = n.parentElement) {
-        const size = sideways ? n.clientWidth : n.clientHeight;
-        const full = sideways ? n.scrollWidth : n.scrollHeight;
-        if (full <= size + 1) continue;
+        // 上下還捲得動就放行；斜著滑、橫向略多一點也一樣，面板才不會整個捲不動
+        const tall = n.scrollHeight > n.clientHeight + 1;
+        const wide = sideways && n.scrollWidth > n.clientWidth + 1;
+        if (!tall && !wide) continue;
         const style = getComputedStyle(n);
-        const overflow = sideways ? style.overflowX : style.overflowY;
-        if (overflow !== 'auto' && overflow !== 'scroll') continue;
-        const at = sideways ? n.scrollLeft : n.scrollTop;
-        if ((sideways ? dx : dy) > 0 ? at > 0 : at + size < full - 1) return; // 還捲得動：放行
+        if (tall && scrolls(style.overflowY) && (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return;
+        // 左右滑：另外看這一層左右還捲不捲得動
+        if (wide && scrolls(style.overflowX) && (dx > 0 ? n.scrollLeft > 0 : n.scrollLeft + n.clientWidth < n.scrollWidth - 1)) return;
       }
       if (e.cancelable) e.preventDefault();
     };
