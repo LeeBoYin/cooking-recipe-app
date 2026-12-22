@@ -149,7 +149,7 @@ function CookHeadline({ item }: { item: FeedCookItem }) {
 // 頭像列上方的標示：淡灰底膠囊，品牌色圖示＋一句話
 function CardMark({ icon, children }: { icon: 'megaphone' | 'sprout'; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1">
+    <span className="flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1">
       <span className="flex shrink-0 text-brand">
         <Icon name={icon} size={16} />
       </span>
