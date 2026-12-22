@@ -176,6 +176,7 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         </AuthorRow>
       </span>
       <Link
+        data-press="none"
         to={`/cook/${item.postId}`}
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
         {...prefetch}

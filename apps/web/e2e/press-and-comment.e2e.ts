@@ -27,6 +27,21 @@ test('按下去會變樣子，放開恢復；手指移動就不亮', async ({ pa
   await expect(link).not.toHaveAttribute('data-pressed');
 });
 
+test('動態紀錄卡的大區塊按著不會變樣子', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, DISH);
+  await loginToApp(page, an);
+  const link = page.locator(`article a[href="/cook/${cook}"]`);
+  await link.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(300); // 超過按下後變樣子的 80ms
+  await expect(link).not.toHaveAttribute('data-pressed');
+  await page.mouse.up();
+  await expect(page).toHaveURL(new RegExp(`/cook/${cook}$`));
+});
+
 test('留言先顯示再存；沒送出時可以再試一次，不會變成兩則', async ({ page }) => {
   const mei = createUser('阿美');
   const an = createUser('小安');

@@ -81,6 +81,7 @@ function RecapTile({ cook: c, url }: { cook: FeedRecap['cooks'][number]; url: st
   return (
     <li>
       <Link
+        data-press="none"
         to={`/cook/${c.cookId}`}
         aria-label={t('feed.recap.photo', { name: c.authorName, dish: c.title })}
         onClick={() => {
