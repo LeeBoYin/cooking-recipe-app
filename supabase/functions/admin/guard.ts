@@ -39,13 +39,14 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 }
 
 export type AdminRequest =
-  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'seasonal_cards' }
+  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'list_disputed_dishes' | 'seasonal_cards' }
   | { action: 'seasonal_card_update'; cardId: string; title: string; body: string }
   | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
   | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
   | { action: 'resolve_feedback'; feedbackId: string; reply: string | null }
   | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
   | { action: 'review_dish_name'; nameKey: string; status: 'new' | 'seen' | 'skip' }
+  | { action: 'correct_dish'; name: string; dishId: string }
   | { action: 'get_ai_usage'; month: string | null }
   | { action: 'update_ai_protection'; protection: Record<string, unknown> }
   | { action: 'set_user_fair_use'; userId: string; dailyUsd: number | null; monthlyUsd: number | null; clear: boolean }
@@ -90,6 +91,7 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_product_metrics':
     case 'get_gates':
     case 'list_ai_matched_dishes':
+    case 'list_disputed_dishes':
     case 'seasonal_cards':
       return { ok: true, value: { action: b.action } };
     case 'seasonal_card_update': {
@@ -131,6 +133,10 @@ export function parseRequest(body: unknown): ParseResult {
     case 'review_dish_name':
       return typeof b.nameKey === 'string' && b.nameKey.length > 0 && b.nameKey.length <= 200 && (b.status === 'new' || b.status === 'seen' || b.status === 'skip')
         ? { ok: true, value: { action: 'review_dish_name', nameKey: b.nameKey, status: b.status } }
+        : bad;
+    case 'correct_dish':
+      return typeof b.name === 'string' && b.name.trim() !== '' && b.name.length <= 200 && typeof b.dishId === 'string' && /^[a-z0-9-]{1,80}$/.test(b.dishId)
+        ? { ok: true, value: { action: 'correct_dish', name: b.name, dishId: b.dishId } }
         : bad;
     case 'get_ai_usage': {
       // month：'YYYY-MM'（UTC 的月份），不帶就是本月

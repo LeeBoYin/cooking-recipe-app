@@ -1051,6 +1051,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"admin_correct_dish":
+{ Args: { "p_admin": string,"p_dish_id": string,"p_name": string }; Returns: undefined
+                           },
 "admin_create_invite":
 { Args: { "p_admin": string,"p_befriend_inviter"?: boolean,"p_id": string,"p_note"?: string,"p_plan"?: string }; Returns: {
               "expires_at": string,"invite_id": string,"token": string
@@ -1091,6 +1094,9 @@ isOneToOne: false
                            },
 "admin_list_audit_logs":
 { Args: { "p_admin": string,"p_before"?: string,"p_limit"?: number }; Returns: Json
+                           },
+"admin_list_disputed_dishes":
+{ Args: { "p_admin": string,"p_limit"?: number }; Returns: Json
                            },
 "admin_list_feedback":
 { Args: { "p_admin": string,"p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {

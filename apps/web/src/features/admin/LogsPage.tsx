@@ -43,6 +43,16 @@ function Detail({ log }: { log: AuditLog }) {
       befriend: t(d.befriend_inviter === true ? 'admin.logs.befriend.yes' : 'admin.logs.befriend.no'),
     });
   }
+  if (log.action === 'dish_name.review') return tOr(`admin.dict.status.${String(d.status)}`, '');
+  if (log.action === 'dish.correct') {
+    // 一個菜名原本可能對到不只一道；維持現在的時前後是同一道。null 是還沒對到
+    const from = (d.from ?? []) as ReadonlyArray<{ name: string } | null>;
+    return (
+      <>
+        {from.map((x) => x?.name ?? t('admin.logs.dish.unmatched')).join('、')} → {(d.to as { name: string }).name}
+      </>
+    );
+  }
   if (log.action === 'invite.extend') return t('admin.logs.extend', { days: Number(d.days) });
   return null;
 }

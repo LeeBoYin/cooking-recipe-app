@@ -132,6 +132,10 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_review_dish_name', { p_name_key: req.nameKey, p_status: req.status });
     case 'list_ai_matched_dishes':
       return await rpc('admin_list_ai_matched_dishes', {});
+    case 'list_disputed_dishes':
+      return await rpc('admin_list_disputed_dishes', {});
+    case 'correct_dish':
+      return await rpc('admin_correct_dish', { p_name: req.name, p_dish_id: req.dishId });
     case 'seasonal_cards':
       return await rpc('admin_list_seasonal_cards', {});
     case 'seasonal_card_update':
