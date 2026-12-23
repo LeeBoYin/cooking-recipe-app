@@ -38,10 +38,9 @@ function Detail({ log }: { log: AuditLog }) {
     return t('admin.logs.seasonal', { month: String(d.month), status: tOr(`admin.seasonal.status.${String(d.status)}`, '') });
   }
   if (log.action === 'invite.send') {
-    return t('admin.logs.inviteSend', {
-      plan: t(d.plan === 'plus' ? 'admin.plan.plus' : 'admin.plan.free'),
-      befriend: t(d.befriend_inviter === true ? 'admin.logs.befriend.yes' : 'admin.logs.befriend.no'),
-    });
+    const befriend = t(d.befriend_inviter === true ? 'admin.logs.befriend.yes' : 'admin.logs.befriend.no');
+    // 只有舊紀錄會是進階方案；免費是預設值，不寫出來
+    return d.plan === 'plus' ? t('admin.logs.inviteSendPlus', { befriend }) : befriend;
   }
   if (log.action === 'invite.extend') return t('admin.logs.extend', { days: Number(d.days) });
   return null;

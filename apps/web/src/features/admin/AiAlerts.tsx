@@ -8,7 +8,8 @@ import { btn, Card, ErrorText, field } from './ui.tsx';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 
 const PAGE = 50;
-const RESOLUTIONS: AiAlertResolution[] = ['ok', 'override_raised', 'ai_paused'];
+// 不含 override_raised：後台不能調整個人上限；舊紀錄的文字照常顯示
+const RESOLUTIONS: AiAlertResolution[] = ['ok', 'ai_paused'];
 
 function AlertRow({ alert }: { alert: AiAlert }) {
   const qc = useQueryClient();
