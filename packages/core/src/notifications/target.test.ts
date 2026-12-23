@@ -18,9 +18,8 @@ describe('通知點了去哪裡', () => {
   it('時節卡的草稿好了（給系統管理員）：後台的時節卡', () => {
     expect(notificationPath({ ...base, type: 'seasonal_draft', postId: null, postKind: null })).toBe('/admin/seasonal');
   });
-  it('時節卡的內頁；底下的回覆與愛心去單一動態頁並打開留言', () => {
+  it('時節卡的內頁', () => {
     expect(seasonalPath(2027, 1)).toBe('/seasonal/2027/1');
-    expect(notificationPath({ ...base, type: 'comment_reply', postKind: 'seasonal' })).toBe('/post/p1#comments');
   });
   it('朋友請你來看：那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'look_invite' })).toBe('/cook/p1');

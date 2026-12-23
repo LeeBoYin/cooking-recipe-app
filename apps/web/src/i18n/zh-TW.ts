@@ -405,7 +405,6 @@ export const zhTW = {
   "notifications.andOthers": "{names}等人",
   "notifications.thisDish": "這道菜",
   "notifications.thisCard": "歡迎卡片",
-  "notifications.thisSeasonal": "時節卡",
   "notifications.wish_your_cook": "{who}想做你的{dish}",
   "notifications.wish_also": "{who}也想做{dish}",
   "notifications.continued_your_cook": "{who}做了你的{dish}",

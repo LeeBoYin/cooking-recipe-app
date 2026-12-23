@@ -27,8 +27,8 @@ export interface NotificationItem {
   actorCount: number;
   itemCount: number;
   postId: string | null;
-  // cook 紀錄、wish 分享的想做、member_joined 歡迎卡片、seasonal 時節卡
-  postKind: 'cook' | 'wish' | 'member_joined' | 'seasonal' | null;
+  // cook 紀錄、wish 分享的想做、member_joined 歡迎卡片
+  postKind: 'cook' | 'wish' | 'member_joined' | null;
   postTitle: string | null;
   // 接著做、也做了：朋友新做的那一筆紀錄；舊的通知是 null
   targetCookId: string | null;

@@ -752,7 +752,7 @@ CREATE FUNCTION private.can_see_identity(p_user_id uuid) RETURNS boolean
         exists (
           select 1 from public.comments cm
           where cm.user_id = p_user_id and cm.deleted_at is null
-            and private.can_view_comment((select auth.uid()), cm.id)
+            and private.can_view_post((select auth.uid()), cm.post_id)
         )
         or exists (
           select 1 from public.friendships f
@@ -814,7 +814,6 @@ CREATE FUNCTION private.can_view_comment(p_user uuid, p_comment_id uuid) RETURNS
       and c.deleted_at is null
       and private.can_view_post(p_user, c.post_id)
       and not private.is_blocked(p_user, c.user_id)
-      and (p.kind <> 'seasonal' or private.can_view_seasonal_comment(p_user, c.id))
   );
 $$;
 
@@ -898,25 +897,6 @@ CREATE FUNCTION private.can_view_post(p_viewer uuid, p_post_id uuid) RETURNS boo
           )
         )
       )
-  );
-$$;
-
---
--- Name: can_view_seasonal_comment(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.can_view_seasonal_comment(p_viewer uuid, p_comment_id uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select exists (
-    select 1
-    from public.comments c
-    join public.comments top on top.id = coalesce(c.parent_comment_id, c.id)
-    where c.id = p_comment_id
-      and (top.user_id = p_viewer or private.is_friend(p_viewer, top.user_id))
-      and not private.is_blocked(p_viewer, c.user_id)
-      and not private.is_blocked(p_viewer, top.user_id)
   );
 $$;
 
@@ -1104,11 +1084,6 @@ begin
        select 1 from public.comments p
        where p.id = new.parent_comment_id and p.post_id = new.post_id and p.parent_comment_id is null
      ) then
-    raise exception 'comment_reply_invalid' using errcode = '23514';
-  end if;
-  if tg_op = 'INSERT' and new.parent_comment_id is not null
-     and private.is_seasonal_post(new.post_id)
-     and not private.can_view_seasonal_comment(new.user_id, new.parent_comment_id) then
     raise exception 'comment_reply_invalid' using errcode = '23514';
   end if;
   return new;
@@ -2529,17 +2504,6 @@ CREATE FUNCTION private.is_my_invitee(p_user_id uuid) RETURNS boolean
 $$;
 
 --
--- Name: is_seasonal_post(uuid); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.is_seasonal_post(p_post_id uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select exists (select 1 from public.posts p where p.id = p_post_id and p.kind = 'seasonal');
-$$;
-
---
 -- Name: is_system_admin(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3645,6 +3609,22 @@ begin
     returning 1
   )
   delete from public.unmatched_dish_names u where not exists (select 1 from agg a where a.name_key = u.name_key);
+end;
+$$;
+
+--
+-- Name: reject_seasonal_interaction(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.reject_seasonal_interaction() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if exists (select 1 from public.posts p where p.id = new.post_id and p.kind = 'seasonal') then
+    raise exception 'post_not_interactive' using errcode = '23514';
+  end if;
+  return new;
 end;
 $$;
 
@@ -4833,9 +4813,7 @@ begin
     where x.user_id is not null and x.user_id <> v_user
     order by x.user_id, x.priority
   loop
-    if not private.is_blocked(v_user, r.user_id) and private.can_view_post(r.user_id, p_post_id)
-       -- 時節卡：看不到這則回覆的人不通知（例如回覆過這一串，後來和開串的人不是好友了）
-       and (v_post.kind <> 'seasonal' or private.can_view_seasonal_comment(r.user_id, v_row.id)) then
+    if not private.is_blocked(v_user, r.user_id) and private.can_view_post(r.user_id, p_post_id) then
       perform private.notify_merge(r.user_id, r.type, p_post_id, v_user);
     end if;
   end loop;
@@ -8861,7 +8839,7 @@ $$;
 -- Name: post_card(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.post_card(p_post_id uuid) RETURNS TABLE(post_id uuid, kind text, author_id uuid, author_name text, published_at timestamp with time zone, wish jsonb, member_joined jsonb, seasonal jsonb)
+CREATE FUNCTION public.post_card(p_post_id uuid) RETURNS TABLE(post_id uuid, kind text, author_id uuid, author_name text, published_at timestamp with time zone, wish jsonb, member_joined jsonb)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -8904,15 +8882,11 @@ begin
         'relation', private.welcome_relation(v_user, p.author_id)
       )
       from public.user_identities ii where ii.user_id = p.venue_user_id
-    ) end,
-    case when p.kind = 'seasonal' then (
-      select jsonb_build_object('year', sc.year, 'month', sc.month, 'title', sc.title, 'body', sc.body)
-      from public.seasonal_cards sc where sc.id = p.id and sc.status = 'published'
     ) end
   from public.posts p
   left join public.user_identities i on i.user_id = p.author_id
   where p.id = p_post_id
-    and p.kind in ('wish', 'member_joined', 'seasonal')
+    and p.kind in ('wish', 'member_joined')
     and p.deleted_at is null
     and private.can_view_post(v_user, p.id);
 end;
@@ -8928,7 +8902,6 @@ CREATE FUNCTION public.post_reactors(p_post_id uuid) RETURNS TABLE(kind text, le
     AS $$
 declare
   v_user uuid := private.require_active_user();
-  v_seasonal boolean := private.is_seasonal_post(p_post_id);
 begin
   if not private.can_view_post(v_user, p_post_id)
      or not exists (select 1 from public.posts p where p.id = p_post_id and p.deleted_at is null) then
@@ -8949,7 +8922,6 @@ begin
     from public.reactions r
     where r.post_id = p_post_id
       and not private.is_blocked(v_user, r.user_id)
-      and (not v_seasonal or r.user_id = v_user or private.is_friend(v_user, r.user_id))
   ) x
   left join public.user_identities i on i.user_id = x.user_id and x.level <> 'anonymous'
   order by x.created_at, x.kind, x.user_id;
@@ -8972,15 +8944,8 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
     union
     select b.user_id from public.blocks b where b.blocked_user_id = (select uid from me)
   ),
-  -- 時節卡底下只算自己和好友的
-  circle as materialized (
-    select (select uid from me) as user_id
-    union all
-    select f.friend_id from private.friend_ids((select uid from me)) f(friend_id)
-  ),
   ids as (
-    select t.pid, t.ord, private.can_view_post((select uid from me), t.pid) as visible,
-      private.is_seasonal_post(t.pid) as seasonal
+    select t.pid, t.ord, private.can_view_post((select uid from me), t.pid) as visible
     from unnest(p_post_ids[1:50]) with ordinality as t(pid, ord)
   )
   select
@@ -8996,7 +8961,6 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
         where ids.visible
           and r.post_id = ids.pid
           and not exists (select 1 from blocked bl where bl.user_id = r.user_id)
-          and (not ids.seasonal or r.user_id in (select ci.user_id from circle ci))
         group by r.kind
       ) x
     ), '[]'::jsonb),
@@ -9007,12 +8971,6 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
         and c.post_id = ids.pid
         and c.deleted_at is null
         and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-        and (not ids.seasonal or exists (
-          select 1 from public.comments top
-          where top.id = coalesce(c.parent_comment_id, c.id)
-            and top.user_id in (select ci.user_id from circle ci)
-            and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-        ))
     ),
     (
       select jsonb_build_object('id', c.id, 'user_id', c.user_id, 'text', c.text, 'created_at', c.created_at)
@@ -9021,12 +8979,6 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
         and c.post_id = ids.pid
         and c.deleted_at is null
         and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-        and (not ids.seasonal or exists (
-          select 1 from public.comments top
-          where top.id = coalesce(c.parent_comment_id, c.id)
-            and top.user_id in (select ci.user_id from circle ci)
-            and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-        ))
       order by c.created_at desc, c.id desc
       limit 1
     ),
@@ -9036,7 +8988,6 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
       where ids.visible
         and r.post_id = ids.pid
         and not exists (select 1 from blocked bl where bl.user_id = r.user_id)
-        and (not ids.seasonal or r.user_id in (select ci.user_id from circle ci))
     ),
     coalesce((
       with cs as (
@@ -9053,12 +9004,6 @@ CREATE FUNCTION public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid
           and c.post_id = ids.pid
           and c.deleted_at is null
           and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-          and (not ids.seasonal or exists (
-            select 1 from public.comments top
-            where top.id = coalesce(c.parent_comment_id, c.id)
-              and top.user_id in (select ci.user_id from circle ci)
-              and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-          ))
       ),
       top as (
         select cs.id from cs
@@ -13341,6 +13286,18 @@ CREATE TRIGGER notifications_rules BEFORE INSERT ON public.notifications FOR EAC
 CREATE TRIGGER photos_before_write BEFORE INSERT OR UPDATE ON public.photos FOR EACH ROW EXECUTE FUNCTION private.photos_before_write();
 
 --
+-- Name: comments reject_seasonal_interaction; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER reject_seasonal_interaction BEFORE INSERT ON public.comments FOR EACH ROW EXECUTE FUNCTION private.reject_seasonal_interaction();
+
+--
+-- Name: reactions reject_seasonal_interaction; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER reject_seasonal_interaction BEFORE INSERT ON public.reactions FOR EACH ROW EXECUTE FUNCTION private.reject_seasonal_interaction();
+
+--
 -- Name: ancestors set_timestamps; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -14623,13 +14580,13 @@ CREATE POLICY "當事人讀好友關係" ON public.friendships FOR SELECT TO aut
 -- Name: reactions 看得到動態的人讀反應; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "看得到動態的人讀反應" ON public.reactions FOR SELECT TO authenticated USING ((private.can_view_post(( SELECT auth.uid() AS uid), post_id) AND (NOT private.is_blocked(( SELECT auth.uid() AS uid), user_id)) AND ((NOT private.is_seasonal_post(post_id)) OR (user_id = ( SELECT auth.uid() AS uid)) OR private.is_friend(( SELECT auth.uid() AS uid), user_id))));
+CREATE POLICY "看得到動態的人讀反應" ON public.reactions FOR SELECT TO authenticated USING ((private.can_view_post(( SELECT auth.uid() AS uid), post_id) AND (NOT private.is_blocked(( SELECT auth.uid() AS uid), user_id))));
 
 --
 -- Name: comments 看得到動態的人讀留言; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "看得到動態的人讀留言" ON public.comments FOR SELECT TO authenticated USING (((deleted_at IS NULL) AND private.can_view_post(( SELECT auth.uid() AS uid), post_id) AND (NOT private.is_blocked(( SELECT auth.uid() AS uid), user_id)) AND ((NOT private.is_seasonal_post(post_id)) OR private.can_view_seasonal_comment(( SELECT auth.uid() AS uid), id))));
+CREATE POLICY "看得到動態的人讀留言" ON public.comments FOR SELECT TO authenticated USING (((deleted_at IS NULL) AND private.can_view_post(( SELECT auth.uid() AS uid), post_id) AND (NOT private.is_blocked(( SELECT auth.uid() AS uid), user_id))));
 
 --
 -- Name: comment_reactions 看得到留言的人讀愛心; Type: POLICY; Schema: public; Owner: -
@@ -14864,13 +14821,6 @@ GRANT ALL ON FUNCTION private.can_view_cook(p_viewer uuid, p_cook_id uuid) TO au
 
 REVOKE ALL ON FUNCTION private.can_view_post(p_viewer uuid, p_post_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.can_view_post(p_viewer uuid, p_post_id uuid) TO authenticated;
-
---
--- Name: FUNCTION can_view_seasonal_comment(p_viewer uuid, p_comment_id uuid); Type: ACL; Schema: private; Owner: -
---
-
-REVOKE ALL ON FUNCTION private.can_view_seasonal_comment(p_viewer uuid, p_comment_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION private.can_view_seasonal_comment(p_viewer uuid, p_comment_id uuid) TO authenticated;
 
 --
 -- Name: FUNCTION can_view_version(p_viewer uuid, p_version_id uuid); Type: ACL; Schema: private; Owner: -
@@ -15169,13 +15119,6 @@ REVOKE ALL ON FUNCTION private.is_my_invitee(p_user_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.is_my_invitee(p_user_id uuid) TO authenticated;
 
 --
--- Name: FUNCTION is_seasonal_post(p_post_id uuid); Type: ACL; Schema: private; Owner: -
---
-
-REVOKE ALL ON FUNCTION private.is_seasonal_post(p_post_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION private.is_seasonal_post(p_post_id uuid) TO authenticated;
-
---
 -- Name: FUNCTION is_uuid_v7(id uuid); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15434,6 +15377,12 @@ REVOKE ALL ON FUNCTION private.refresh_match_items(p_ids uuid[]) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.refresh_unmatched_dish_names() FROM PUBLIC;
+
+--
+-- Name: FUNCTION reject_seasonal_interaction(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reject_seasonal_interaction() FROM PUBLIC;
 
 --
 -- Name: FUNCTION rematch_dishes(); Type: ACL; Schema: private; Owner: -
@@ -16416,7 +16365,6 @@ GRANT ALL ON FUNCTION public.person_wishes(p_user_id uuid, p_before_published_at
 --
 
 REVOKE ALL ON FUNCTION public.post_card(p_post_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.post_card(p_post_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.post_card(p_post_id uuid) TO authenticated;
 
 --

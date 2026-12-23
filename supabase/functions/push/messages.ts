@@ -82,8 +82,8 @@ export function buildSeasonalMessage(p: PreparedSeasonalPush, cardId: string): P
 // 回 null：不是要推播的類型
 export function buildMessage(p: PreparedPush, notificationId: string): PushMessage | null {
   const w = who(p);
-  // 歡迎卡片與時節卡沒有菜名
-  const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : p.post_kind === 'seasonal' ? '時節卡' : '這道菜');
+  // 歡迎卡片沒有菜名
+  const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
   let title: string;
   switch (p.type) {
     case 'wish_your_cook': title = p.post_kind === 'wish' ? spaced`${w}也想做${dish}` : spaced`${w}想做你的${dish}`; break;

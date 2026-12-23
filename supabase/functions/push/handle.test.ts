@@ -134,11 +134,6 @@ Deno.test('時節卡的草稿好了（給系統管理員）：哪個月；程式
   assertEquals(buildMessage(prepared({ ...base, seasonal: { year: 2027, month: 1, source: 'template' } }), NID)?.title, '1 月的時節卡草稿好了（程式寫的簡單版本）');
 });
 
-Deno.test('時節卡底下的回覆：說是時節卡', () => {
-  const m = buildMessage(prepared({ type: 'comment_reply', actor_names: ['小明'], actor_count: 1, post_kind: 'seasonal', post_title: null }), NID);
-  assertEquals([m?.title, m?.url], ['小明回覆了你在時節卡的留言', '/post/p1#comments']);
-});
-
 Deno.test('每月的時節卡：標題是卡片的標題，送給每一支手機，失效的回報', async () => {
   const sub = (id: string) => ({ id, endpoint: `https://a.test/${id}`, p256dh: 'x', auth: 'y' });
   const { rpc, calls } = fakeRpc({ year: 2027, month: 1, title: '最冷的時候', subscriptions: [sub('s1'), sub('s2')] });

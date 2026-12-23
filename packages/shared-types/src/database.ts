@@ -1480,7 +1480,7 @@ isOneToOne: false
                            },
 "post_card":
 { Args: { "p_post_id": string }; Returns: {
-              "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"seasonal": Json,"wish": Json
+              "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
             }[]
                            },
 "post_reactors":

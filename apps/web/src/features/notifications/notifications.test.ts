@@ -30,8 +30,7 @@ describe('通知文字', () => {
     expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['yummy'] })).toBe('阿傑對你的紅燒肉按了 😋');
     expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['warm', 'yummy'] })).toBe('阿傑對你的紅燒肉按了 😋 🥰');
   });
-  it('時節卡：底下的回覆，以及給管理員的草稿通知', () => {
-    expect(notificationText({ ...base, type: 'comment_reply', postKind: 'seasonal', postTitle: null })).toBe('阿傑回覆了你在時節卡的留言');
+  it('時節卡的草稿好了（給系統管理員）', () => {
     const draft = { ...base, type: 'seasonal_draft' as const, actorNames: [], actorCount: 0, postId: null, postKind: null, postTitle: null };
     expect(notificationText({ ...draft, seasonal: { year: 2027, month: 1, source: 'ai' } })).toBe('1 月的時節卡草稿好了');
     expect(notificationText({ ...draft, seasonal: { year: 2027, month: 1, source: 'template' } })).toBe('1 月的時節卡草稿好了（程式寫的簡單版本）');

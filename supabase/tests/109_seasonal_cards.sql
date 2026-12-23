@@ -1,17 +1,14 @@
 -- 時節卡的資料與可見範圍（2-118；02 G〈時節卡〉、05〈可見範圍〉）
--- V 看的人；F 是 V 的好友；G 是 F 的好友、和 V 不認識；S 誰都不認識；B 和 V 互相封鎖、是 F 的好友；N 發佈之後才加入
+-- V 看的人；F 是 V 的好友；S 誰都不認識；N 發佈之後才加入
 begin;
-select plan(66);
+select plan(44);
 
 select tests.create_user('v@zhusha.test') as v \gset
 select tests.create_user('f@zhusha.test') as f \gset
-select tests.create_user('g@zhusha.test') as g \gset
 select tests.create_user('s@zhusha.test') as s \gset
-select tests.create_user('b@zhusha.test') as b \gset
 insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
 select least(x, y), greatest(x, y), 'accepted', x, 'invite', now()
-from (values (:'v'::uuid, :'f'::uuid), (:'f', :'g'), (:'f', :'b')) t(x, y);
-insert into public.blocks (user_id, blocked_user_id) values (:'v', :'b');
+from (values (:'v'::uuid, :'f'::uuid)) t(x, y);
 
 -- 一張已發佈（2027 年 2 月）、一張草稿（3 月）、前一個月也發佈過
 delete from public.posts where kind = 'seasonal';
@@ -42,8 +39,7 @@ select throws_ok($$ update public.seasonal_cards set title = 'x' $$, '42501', nu
 select is((select f.seasonal from public.feed_page() f where f.post_id = :'card'),
   '{"year": 2027, "month": 2, "title": "年快到了", "body": "立春過後就是年。"}'::jsonb, '動態帶年月、標題、短文');
 select is((select array_agg(f.kind) from public.feed_page() f), array['seasonal', 'seasonal'], '沒有朋友的人，動態裡是每一張發佈過的');
-select is((select p.seasonal ->> 'month' from public.post_card(:'card') p), '2', '單一動態也帶年月');
-select is((select count(*)::int from public.post_card(:'draft')), 0, '草稿沒有動態');
+select ok(not private.can_view_post(:'s', :'draft'), '草稿沒有動態');
 select tests.logout();
 
 select tests.create_user('n@zhusha.test') as n \gset
@@ -90,104 +86,16 @@ select tests.logout();
 select ok((select feed_seen_at < now() from public.user_settings where user_id = :'v'), '看到時節卡不推進看到的位置');
 select is(private.feed_recap_data(:'s', now() - interval '60 days'), null, '近況卡片不算時節卡');
 
--- 留言：只看得到自己和好友開的那幾串 ----------------------------------------
-select private.uuid_v7() as cf \gset
-select private.uuid_v7() as cs \gset
-select private.uuid_v7() as cb \gset
-select private.uuid_v7() as cv \gset
-select private.uuid_v7() as rg \gset
-select private.uuid_v7() as rb \gset
-select private.uuid_v7() as rf_on_g \gset
-select private.uuid_v7() as cg \gset
-select tests.login_as(:'f');
-select public.add_comment(:'cf', :'card', '朋友：想煮湯圓');
-select public.toggle_reaction(:'card', 'want_to_learn');
-select tests.login_as(:'s');
-select public.add_comment(:'cs', :'card', '陌生人的留言');
-select public.toggle_reaction(:'card', 'want_to_learn');
-select public.toggle_reaction(:'card', 'fire');
-select tests.login_as(:'g');
-select public.add_comment(:'cg', :'card', 'G 自己開一串');
-select public.add_comment(:'rg', :'card', 'G 回覆朋友', :'cf');
-select tests.login_as(:'b');
-select public.add_comment(:'cb', :'card', '封鎖的人的留言');
-select public.add_comment(:'rb', :'card', '封鎖的人回覆朋友', :'cf');
-select public.toggle_reaction(:'card', 'yummy');
-select tests.login_as(:'f');
-select public.add_comment(:'rf_on_g', :'card', '朋友回覆 G', :'cg');
+-- 只用來看：不能留言、按反應 ----------------------------------------------
 select tests.login_as(:'v');
-select public.add_comment(:'cv', :'card', '我的留言');
-select public.toggle_reaction(:'card', 'yummy');
-
-select set_eq($$ select id from public.comments $$, array[:'cf', :'rg', :'cv']::uuid[],
-  '看得到自己的、好友的、好友那則底下不認識的人的回覆；陌生人的、封鎖的人的、好友在陌生人那一串的回覆看不到');
-select set_eq(format($$ select user_id from public.reactions where post_id = %L $$, :'card'), array[:'v', :'f']::uuid[], '反應只看得到自己和好友的');
-select is((select reactor_count from public.post_social(array[:'card']::uuid[])), 2, '「N 人按了」只算自己和好友');
-select is((select comment_count from public.post_social(array[:'card']::uuid[])), 3, '留言數和看得到的一樣');
-select is((select jsonb_agg(r ->> 'kind' order by r ->> 'kind') from public.post_social(array[:'card']::uuid[]) p, jsonb_array_elements(p.reactions) r),
-  '["want_to_learn", "yummy"]'::jsonb, '反應的種類不含陌生人按的');
-select is((select array_agg(distinct p.user_id) from public.post_reactors(:'card') p) @> array[:'v', :'f']::uuid[]
-  and (select count(distinct p.person) from public.post_reactors(:'card') p) = 2, true, '誰按了只列自己和好友，沒有匿名的人');
-select ok((select bool_and(c ->> 'text' not in ('陌生人的留言', '封鎖的人的留言', '封鎖的人回覆朋友', 'G 自己開一串', '朋友回覆 G'))
-  from public.post_social(array[:'card']::uuid[]) p, jsonb_array_elements(p.preview_comments) c), '卡片上的留言預覽也是');
-
--- 身分：在時節卡留言不會讓所有人看到自己的暱稱
-select is((select count(*)::int from public.user_identities where user_id = :'s'), 0, '看不到陌生人的暱稱');
-select is((select count(*)::int from public.user_identities where user_id = :'g'), 1, '回覆了好友的人看得到暱稱（和一般動態一樣）');
-select tests.login_as(:'s');
-select is((select count(*)::int from public.user_identities where user_id in (:'v', :'f', :'g')), 0, '陌生人也看不到我們的');
-select set_eq($$ select id from public.comments $$, array[:'cs']::uuid[], '陌生人只看得到自己的留言');
-select is((select reactor_count from public.post_social(array[:'card']::uuid[])), 1, '陌生人只算到自己的反應');
-
--- 回覆、按愛心：看不到的留言當作不存在
-select tests.login_as(:'v');
-select throws_ok(format($$ select public.add_comment(private.uuid_v7(), %L, '偷回', %L) $$, :'card', :'cs'), '23514', 'comment_reply_invalid', '不能回覆看不到的留言');
-select throws_ok(format($$ select public.toggle_comment_reaction(%L) $$, :'cs'), 'P0002', 'comment_not_found', '不能對看不到的留言按愛心');
-select throws_ok(format($$ select public.comment_reactors(%L) $$, :'cs'), 'P0002', 'comment_not_found', '不能問看不到的留言誰按了愛心');
-select ok(public.toggle_comment_reaction(:'rg'), '好友那一串裡不認識的人的回覆可以按愛心');
-select is((select count from public.comment_hearts(:'card') where comment_id = :'rg'), 1, '愛心數');
-select throws_ok(format($$ select public.delete_comment(%L) $$, :'cf'), '42501', 'comment_forbidden', '沒有作者，所以只有留言的人能刪');
-
--- 通知：沒有「在你的動態留言」；回覆與愛心照常
+select throws_ok(format($$ select public.add_comment(private.uuid_v7(), %L, '想煮湯圓') $$, :'card'), '23514', 'post_not_interactive', '不能留言');
+select throws_ok(format($$ select public.toggle_reaction(%L, 'yummy') $$, :'card'), '23514', 'post_not_interactive', '不能按反應');
+select lives_ok(format($$ select public.add_comment(private.uuid_v7(), %L, '好香') $$, :'newer'), '一般動態照常留言');
+select ok(public.toggle_reaction(:'newer', 'yummy'), '一般動態照常按反應');
+select is((select count(*)::int from public.post_card(:'card')), 0, '單一動態頁沒有時節卡（從內頁看）');
 select tests.logout();
-select is((select count(*)::int from public.notifications where post_id = :'card' and type in ('comment', 'reaction')), 0, '時節卡沒有作者，留言與反應不通知任何人');
-select ok(exists (select 1 from public.notifications where post_id = :'card' and type = 'comment_reply' and user_id = :'f'), '回覆照常通知');
-select ok(exists (select 1 from public.notifications where post_id = :'card' and type = 'comment_reaction' and user_id = :'g'), '留言的愛心照常通知');
-select tests.login_as(:'f');
-select is((select post_kind from public.my_notifications() where type = 'comment_reply'), 'seasonal', '通知中心看得到，而且知道是時節卡');
-
--- 好友刪掉開頭那則：底下的回覆照樣跟著他算
-select public.delete_comment(:'cf');
-select tests.login_as(:'v');
-select ok(exists (select 1 from public.comments where id = :'rg'), '開頭那則刪掉了，回覆還看得到');
--- 解除好友之後
-select public.remove_friend(:'f');
-select set_eq($$ select id from public.comments $$, array[:'cv']::uuid[], '解除好友後只剩自己的');
-select is((select comment_count from public.post_social(array[:'card']::uuid[])), 1, '留言數跟著變');
-select tests.logout();
-
--- 同一串的新回覆（thread_reply）：只通知看得到那則回覆的人 ------------------------
-select private.uuid_v7() as t1 \gset
-select tests.login_as(:'f');
-select public.add_comment(:'t1', :'card', '這個月想煮什麼');
-select tests.login_as(:'g');
-select public.add_comment(private.uuid_v7(), :'card', 'G 回覆', :'t1');
-select tests.logout();
-delete from public.notifications where post_id = :'card';
-select tests.login_as(:'b');
-select public.add_comment(private.uuid_v7(), :'card', 'B 回覆', :'t1');
-select tests.logout();
-select set_eq(format($$ select user_id, type from public.notifications where post_id = %L $$, :'card'),
-  format($$ values (%L::uuid, 'comment_reply'), (%L, 'thread_reply') $$, :'f', :'g'), '開串的人與回覆過的人各收到一則');
-select tests.login_as(:'g');
-select public.remove_friend(:'f');
-select tests.logout();
-delete from public.notifications where post_id = :'card';
-select tests.login_as(:'b');
-select public.add_comment(private.uuid_v7(), :'card', 'B 再回覆', :'t1');
-select tests.logout();
-select ok(not exists (select 1 from public.notifications where post_id = :'card' and user_id = :'g'), '和開串的人不是好友了，看不到新回覆，也不通知');
-select ok(exists (select 1 from public.notifications where post_id = :'card' and user_id = :'f' and type = 'comment_reply'), '開串的人照常收到');
+select is((select count(*)::int from public.comments where post_id = :'card') + (select count(*)::int from public.reactions where post_id = :'card'), 0, '什麼都沒寫進去');
+select is((select count(*)::int from public.notifications where post_id = :'card'), 0, '也沒有通知');
 
 -- 內頁：節日落在哪天、連假 ---------------------------------------------------
 insert into public.dict_calendar (id, data) values (true, '{

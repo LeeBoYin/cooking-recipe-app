@@ -1,5 +1,5 @@
 -- 時節卡：資料與可見範圍（2-118；02 G〈時節卡〉、05 SeasonalCard 與〈可見範圍〉、16 第三～五節）
--- 每個月一張、所有人共用、沒有作者。每個人只看得到自己和好友的留言與反應；回覆跟著它回的那則留言。
+-- 每個月一張、所有人共用、沒有作者；只用來看，不能留言、按反應。
 -- 這裡只有資料、可見規則與讀取；草稿、發佈與推播在 2-119。
 
 ---------------------------------------------------------------------------
@@ -35,42 +35,8 @@ alter table public.posts add constraint posts_seasonal_check
   check (kind <> 'seasonal' or (author_id is null and venue_user_id is null and visibility = 'friends'));
 
 ---------------------------------------------------------------------------
--- 2. 可見範圍
+-- 2. 可見範圍與互動
 ---------------------------------------------------------------------------
-create function private.is_seasonal_post(p_post_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (select 1 from public.posts p where p.id = p_post_id and p.kind = 'seasonal');
-$$;
-revoke execute on function private.is_seasonal_post(uuid) from public, anon;
-grant execute on function private.is_seasonal_post(uuid) to authenticated;
-
--- 時節卡底下的留言：開這一串的人是我或好友；回覆跟著它回的那則（那則刪掉了也照它的作者算）。
--- 和寫這則留言的人互相封鎖的看不到。只管時節卡的規則，看不看得到動態由呼叫的地方判斷。
-create function private.can_view_seasonal_comment(p_viewer uuid, p_comment_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.comments c
-    join public.comments top on top.id = coalesce(c.parent_comment_id, c.id)
-    where c.id = p_comment_id
-      and (top.user_id = p_viewer or private.is_friend(p_viewer, top.user_id))
-      and not private.is_blocked(p_viewer, c.user_id)
-      and not private.is_blocked(p_viewer, top.user_id)
-  );
-$$;
-revoke execute on function private.can_view_seasonal_comment(uuid, uuid) from public, anon;
-grant execute on function private.can_view_seasonal_comment(uuid, uuid) to authenticated;
-
 -- 時節卡：所有啟用中的使用者，包括發佈之後才加入的
 create or replace function private.can_view_post(p_viewer uuid, p_post_id uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
@@ -119,341 +85,28 @@ create or replace function private.can_view_post(p_viewer uuid, p_post_id uuid) 
   );
 $$;
 
-create or replace function private.can_view_comment(p_user uuid, p_comment_id uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select exists (
-    select 1 from public.comments c
-    join public.posts p on p.id = c.post_id and p.deleted_at is null
-    where c.id = p_comment_id
-      and c.deleted_at is null
-      and private.can_view_post(p_user, c.post_id)
-      and not private.is_blocked(p_user, c.user_id)
-      and (p.kind <> 'seasonal' or private.can_view_seasonal_comment(p_user, c.id))
-  );
-$$;
-
--- 「在我看得到的動態留過言，就看得到他的暱稱與大頭貼」要照留言看不看得到算：
--- 時節卡人人看得到，只看動態的話，陌生人留一次言就等於對所有人公開身分
-create or replace function private.can_see_identity(p_user_id uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  select private.identity_level((select auth.uid()), p_user_id) <> 'anonymous'
-    or (
-      not private.is_blocked((select auth.uid()), p_user_id)
-      and (
-        exists (
-          select 1 from public.comments cm
-          where cm.user_id = p_user_id and cm.deleted_at is null
-            and private.can_view_comment((select auth.uid()), cm.id)
-        )
-        or exists (
-          select 1 from public.friendships f
-          where f.status = 'pending'
-            and f.user_low_id = least((select auth.uid()), p_user_id)
-            and f.user_high_id = greatest((select auth.uid()), p_user_id)
-        )
-        or exists (
-          select 1 from public.friend_request_waiting w
-          where w.requester_id = (select auth.uid()) and w.target_id = p_user_id and w.expires_at > now()
-        )
-      )
-    );
-$$;
-
-drop policy "看得到動態的人讀留言" on public.comments;
-create policy "看得到動態的人讀留言" on public.comments for select to authenticated
-  using (
-    deleted_at is null
-    and private.can_view_post((select auth.uid()), post_id)
-    and not private.is_blocked((select auth.uid()), user_id)
-    and (not private.is_seasonal_post(post_id) or private.can_view_seasonal_comment((select auth.uid()), id))
-  );
-
-drop policy "看得到動態的人讀反應" on public.reactions;
-create policy "看得到動態的人讀反應" on public.reactions for select to authenticated
-  using (
-    private.can_view_post((select auth.uid()), post_id)
-    and not private.is_blocked((select auth.uid()), user_id)
-    and (
-      not private.is_seasonal_post(post_id)
-      or user_id = (select auth.uid())
-      or private.is_friend((select auth.uid()), user_id)
-    )
-  );
-
--- 時節卡底下只能回覆看得到的留言（不知道是誰的、猜 ID 也不行）
-create or replace function private.comments_before_write() RETURNS trigger
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
+-- 時節卡只用來看，不開放留言與反應：寫入在這裡一起擋，讀取的規則就不用有例外
+create function private.reject_seasonal_interaction()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
 begin
-  perform private.assert_text_limit('comment', new.text);
-  if new.parent_comment_id is not null
-     and (tg_op = 'INSERT' or new.parent_comment_id is distinct from old.parent_comment_id)
-     and not exists (
-       select 1 from public.comments p
-       where p.id = new.parent_comment_id and p.post_id = new.post_id and p.parent_comment_id is null
-     ) then
-    raise exception 'comment_reply_invalid' using errcode = '23514';
-  end if;
-  if tg_op = 'INSERT' and new.parent_comment_id is not null
-     and private.is_seasonal_post(new.post_id)
-     and not private.can_view_seasonal_comment(new.user_id, new.parent_comment_id) then
-    raise exception 'comment_reply_invalid' using errcode = '23514';
+  if exists (select 1 from public.posts p where p.id = new.post_id and p.kind = 'seasonal') then
+    raise exception 'post_not_interactive' using errcode = '23514';
   end if;
   return new;
 end;
 $$;
-
--- 通知：和 2-124 的版本只差迴圈裡時節卡的那個條件
-create or replace function public.add_comment(p_id uuid, p_post_id uuid, p_text text, p_parent_id uuid DEFAULT NULL::uuid) RETURNS public.comments
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-declare
-  v_user uuid := private.require_active_user();
-  v_row public.comments;
-  v_post public.posts;
-  v_parent public.comments;
-  r record;
-begin
-  -- 重送：ID 已經是自己的留言就直接回傳
-  select * into v_row from public.comments c where c.id = p_id;
-  if found then
-    if v_row.user_id is distinct from v_user or v_row.post_id <> p_post_id then
-      raise exception 'comment_exists' using errcode = '23505';
-    end if;
-    return v_row;
-  end if;
-
-  if not private.can_view_post(v_user, p_post_id) then
-    raise exception 'post_not_found' using errcode = 'P0002';
-  end if;
-  select * into v_post from public.posts p where p.id = p_post_id and p.deleted_at is null;
-  if not found then
-    raise exception 'post_not_found' using errcode = 'P0002';
-  end if;
-
-  if p_parent_id is not null then
-    -- 回覆只能一層、在同一則、上層還在（觸發器再檢查一次）
-    select * into v_parent from public.comments c
-      where c.id = p_parent_id and c.post_id = p_post_id and c.parent_comment_id is null and c.deleted_at is null;
-    if not found then
-      raise exception 'comment_reply_invalid' using errcode = '23514';
-    end if;
-  end if;
-
-  insert into public.comments (id, post_id, user_id, parent_comment_id, text)
-  values (p_id, p_post_id, v_user, p_parent_id, btrim(p_text))
-  returning * into v_row;
-
-  -- 通知：留言通知動態的作者（comment）。回覆通知三種人，每人最多一則，照這個順序取第一個：
-  -- 被回覆的人（comment_reply）、回覆過同一串的人（thread_reply；回覆都刪掉的不算）、動態的作者（comment）。
-  -- 自己不通知自己、對方看不到這則動態或互相封鎖的不通知；和開這一串的人互相封鎖的，也不通知他「這一串有新回覆」。
-  -- 依收件人排序：同時有兩則回覆時，更新通知的順序一樣，不會互相卡住
-  for r in
-    select distinct on (x.user_id) x.user_id, x.type
-    from (
-      select v_parent.user_id, 'comment_reply'::text as type, 1 as priority where p_parent_id is not null
-      union all
-      select c.user_id, 'thread_reply', 2
-      from public.comments c
-      where p_parent_id is not null and c.parent_comment_id = p_parent_id and c.deleted_at is null
-        and (v_parent.user_id is null or not private.is_blocked(c.user_id, v_parent.user_id))
-      union all
-      select v_post.author_id, 'comment', 3
-    ) x
-    where x.user_id is not null and x.user_id <> v_user
-    order by x.user_id, x.priority
-  loop
-    if not private.is_blocked(v_user, r.user_id) and private.can_view_post(r.user_id, p_post_id)
-       -- 時節卡：看不到這則回覆的人不通知（例如回覆過這一串，後來和開串的人不是好友了）
-       and (v_post.kind <> 'seasonal' or private.can_view_seasonal_comment(r.user_id, v_row.id)) then
-      perform private.notify_merge(r.user_id, r.type, p_post_id, v_user);
-    end if;
-  end loop;
-  return v_row;
-end;
-$$;
+revoke execute on function private.reject_seasonal_interaction() from public, anon, authenticated;
+create trigger reject_seasonal_interaction before insert on public.comments
+  for each row execute function private.reject_seasonal_interaction();
+create trigger reject_seasonal_interaction before insert on public.reactions
+  for each row execute function private.reject_seasonal_interaction();
 
 ---------------------------------------------------------------------------
--- 3. 讀留言與反應的函式（SECURITY DEFINER，不經過上面的政策，規則要寫一樣的）
----------------------------------------------------------------------------
-create or replace function public.post_reactors(p_post_id uuid) RETURNS TABLE(kind text, level text, person integer, user_id uuid, display_name text, created_at timestamp with time zone)
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-declare
-  v_user uuid := private.require_active_user();
-  v_seasonal boolean := private.is_seasonal_post(p_post_id);
-begin
-  if not private.can_view_post(v_user, p_post_id)
-     or not exists (select 1 from public.posts p where p.id = p_post_id and p.deleted_at is null) then
-    raise exception 'post_not_found' using errcode = 'P0002';
-  end if;
-
-  return query
-  select
-    x.kind,
-    x.level,
-    (dense_rank() over (order by x.first_at, x.user_id))::integer,
-    case when x.level <> 'anonymous' then x.user_id end,
-    case when x.level <> 'anonymous' then i.display_name end,
-    x.created_at
-  from (
-    select r.kind, r.user_id, r.created_at, private.identity_level(v_user, r.user_id) as level,
-      min(r.created_at) over (partition by r.user_id) as first_at
-    from public.reactions r
-    where r.post_id = p_post_id
-      and not private.is_blocked(v_user, r.user_id)
-      and (not v_seasonal or r.user_id = v_user or private.is_friend(v_user, r.user_id))
-  ) x
-  left join public.user_identities i on i.user_id = x.user_id and x.level <> 'anonymous'
-  order by x.created_at, x.kind, x.user_id;
-end;
-$$;
-
--- 時節卡：反應只算自己和好友的；留言照 can_view_seasonal_comment（99_post_social_same_as_rls.sql 會和政策比對）
-create or replace function public.post_social(p_post_ids uuid[]) RETURNS TABLE(post_id uuid, reactions jsonb, comment_count integer, latest_comment jsonb, reactor_count integer, preview_comments jsonb)
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  with me as (
-    select (select auth.uid()) as uid
-  ),
-  blocked as (
-    select b.blocked_user_id as user_id from public.blocks b where b.user_id = (select uid from me)
-    union
-    select b.user_id from public.blocks b where b.blocked_user_id = (select uid from me)
-  ),
-  -- 時節卡底下只算自己和好友的
-  circle as materialized (
-    select (select uid from me) as user_id
-    union all
-    select f.friend_id from private.friend_ids((select uid from me)) f(friend_id)
-  ),
-  ids as (
-    select t.pid, t.ord, private.can_view_post((select uid from me), t.pid) as visible,
-      private.is_seasonal_post(t.pid) as seasonal
-    from unnest(p_post_ids[1:50]) with ordinality as t(pid, ord)
-  )
-  select
-    ids.pid,
-    coalesce((
-      select jsonb_agg(
-        jsonb_build_object('kind', x.kind, 'count', x.n, 'mine', x.mine)
-        order by x.n desc, x.first_at
-      )
-      from (
-        select r.kind, count(*)::int as n, bool_or(r.user_id = (select uid from me)) as mine, min(r.created_at) as first_at
-        from public.reactions r
-        where ids.visible
-          and r.post_id = ids.pid
-          and not exists (select 1 from blocked bl where bl.user_id = r.user_id)
-          and (not ids.seasonal or r.user_id in (select ci.user_id from circle ci))
-        group by r.kind
-      ) x
-    ), '[]'::jsonb),
-    (
-      select count(*)::int
-      from public.comments c
-      where ids.visible
-        and c.post_id = ids.pid
-        and c.deleted_at is null
-        and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-        and (not ids.seasonal or exists (
-          select 1 from public.comments top
-          where top.id = coalesce(c.parent_comment_id, c.id)
-            and top.user_id in (select ci.user_id from circle ci)
-            and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-        ))
-    ),
-    (
-      select jsonb_build_object('id', c.id, 'user_id', c.user_id, 'text', c.text, 'created_at', c.created_at)
-      from public.comments c
-      where ids.visible
-        and c.post_id = ids.pid
-        and c.deleted_at is null
-        and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-        and (not ids.seasonal or exists (
-          select 1 from public.comments top
-          where top.id = coalesce(c.parent_comment_id, c.id)
-            and top.user_id in (select ci.user_id from circle ci)
-            and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-        ))
-      order by c.created_at desc, c.id desc
-      limit 1
-    ),
-    (
-      select count(distinct r.user_id)::int
-      from public.reactions r
-      where ids.visible
-        and r.post_id = ids.pid
-        and not exists (select 1 from blocked bl where bl.user_id = r.user_id)
-        and (not ids.seasonal or r.user_id in (select ci.user_id from circle ci))
-    ),
-    coalesce((
-      with cs as (
-        select c.id, c.user_id, c.text, c.created_at,
-          (
-            select count(*)::int
-            from public.comment_reactions cr
-            where cr.comment_id = c.id
-              and not exists (select 1 from blocked bl where bl.user_id = cr.user_id)
-          ) as hearts,
-          row_number() over (order by c.created_at desc, c.id desc) as recency
-        from public.comments c
-        where ids.visible
-          and c.post_id = ids.pid
-          and c.deleted_at is null
-          and not exists (select 1 from blocked bl where bl.user_id = c.user_id)
-          and (not ids.seasonal or exists (
-            select 1 from public.comments top
-            where top.id = coalesce(c.parent_comment_id, c.id)
-              and top.user_id in (select ci.user_id from circle ci)
-              and not exists (select 1 from blocked bl where bl.user_id = top.user_id)
-          ))
-      ),
-      top as (
-        select cs.id from cs
-        where cs.recency > 1 and cs.hearts >= 2
-        order by cs.hearts desc, cs.created_at desc, cs.id desc
-        limit 1
-      ),
-      picked as (
-        select cs.* from cs
-        where cs.recency = 1
-          or cs.id = (select top.id from top)
-          or (cs.recency = 2 and not exists (select 1 from top))
-      )
-      select jsonb_agg(
-        jsonb_build_object(
-          'id', p.id,
-          'text', p.text,
-          'created_at', p.created_at,
-          'hearts', p.hearts,
-          'level', case
-            when p.user_id is null then 'gone'
-            when p.user_id = (select uid from me) then 'self'
-            when i.display_name is not null then 'named'
-            else 'anonymous'
-          end,
-          'display_name', i.display_name
-        )
-        order by p.created_at, p.id
-      )
-      from picked p
-      left join public.user_identities i on i.user_id = p.user_id
-    ), '[]'::jsonb)
-  from ids
-  order by ids.ord;
-$$;
-
----------------------------------------------------------------------------
--- 4. 動態：照發佈時間排進時節卡；新動態紅點不算它
+-- 3. 動態：照發佈時間排進時節卡；新動態紅點不算它
 ---------------------------------------------------------------------------
 create or replace function private.feed_candidates(p_user uuid, p_before_published_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid) RETURNS TABLE(id uuid, kind text, author_id uuid, published_at timestamp with time zone, dish_id text)
     LANGUAGE sql STABLE
@@ -824,69 +477,9 @@ $$;
 revoke execute on function public.feed_page(timestamptz, uuid, integer) from public, anon;
 grant execute on function public.feed_page(timestamptz, uuid, integer) to authenticated;
 
--- 單一動態：回覆的通知點進來時，知道是哪個月的時節卡
-drop function public.post_card(uuid);
-create function public.post_card(p_post_id uuid) RETURNS TABLE(post_id uuid, kind text, author_id uuid, author_name text, published_at timestamp with time zone, wish jsonb, member_joined jsonb, seasonal jsonb)
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-declare
-  v_user uuid := private.require_active_user();
-begin
-  return query
-  select
-    p.id, p.kind, p.author_id, i.display_name, p.published_at,
-    case when p.kind = 'wish' then (
-      select jsonb_build_object(
-        'title', w.title,
-        'share_text', w.share_text,
-        'ancestor', case when a.id is null then null else to_jsonb(a) end,
-        'cooked_cook_id', case when private.can_view_cook(v_user, w.cooked_cook_id) then w.cooked_cook_id end,
-        'cooked_title', case when private.can_view_cook(v_user, w.cooked_cook_id) then ck.title end,
-        'source_cook_id', case when private.can_view_cook(v_user, w.source_cook_id) then w.source_cook_id end,
-        'also_count', coalesce(ws.also_count, 0),
-        'also_name', ws.also_name,
-        'also_user_ids', to_jsonb(coalesce(ws.also_user_ids, '{}')),
-        'cooked_count', coalesce(ws.cooked_count, 0),
-        'cooked_name', ws.cooked_name,
-        'cooked_user_ids', to_jsonb(coalesce(ws.cooked_user_ids, '{}')),
-        'already_mine', coalesce(ws.already_mine, false),
-        'also_names', to_jsonb(coalesce(ws.also_names, '{}')),
-        'cooked_names', to_jsonb(coalesce(ws.cooked_names, '{}')),
-        'you_also', coalesce(ws.you_also, false),
-        'you_cooked', coalesce(ws.you_cooked, false)
-      ) || private.wish_origin(v_user, w.id)
-      from public.wishes w
-      left join public.ancestors a on a.id = w.ancestor_id
-      left join public.cooks ck on ck.id = w.cooked_cook_id
-      left join private.wish_social(v_user, array[p.id]) ws on ws.wish_id = w.id
-      where w.id = p.id
-    ) end,
-    case when p.kind = 'member_joined' then (
-      select jsonb_build_object(
-        'inviter_id', p.venue_user_id,
-        'inviter_name', ii.display_name,
-        'relation', private.welcome_relation(v_user, p.author_id)
-      )
-      from public.user_identities ii where ii.user_id = p.venue_user_id
-    ) end,
-    case when p.kind = 'seasonal' then (
-      select jsonb_build_object('year', sc.year, 'month', sc.month, 'title', sc.title, 'body', sc.body)
-      from public.seasonal_cards sc where sc.id = p.id and sc.status = 'published'
-    ) end
-  from public.posts p
-  left join public.user_identities i on i.user_id = p.author_id
-  where p.id = p_post_id
-    and p.kind in ('wish', 'member_joined', 'seasonal')
-    and p.deleted_at is null
-    and private.can_view_post(v_user, p.id);
-end;
-$$;
-revoke execute on function public.post_card(uuid) from public, anon;
-grant execute on function public.post_card(uuid) to authenticated;
 
 ---------------------------------------------------------------------------
--- 5. 節日落在哪天、連假（內頁與 2-119 的草稿共用）
+-- 4. 節日落在哪天、連假（內頁與 2-119 的草稿共用）
 ---------------------------------------------------------------------------
 -- 字典只寫規則（05 Holiday），日期照每天的日曆算。閏月不算節日。
 create function private.calendar_holidays(p_from date, p_to date)
@@ -952,7 +545,7 @@ $$;
 revoke execute on function private.calendar_long_weekends(date, date) from public, anon, authenticated, service_role;
 
 ---------------------------------------------------------------------------
--- 6. 內頁與所有月份
+-- 5. 內頁與所有月份
 ---------------------------------------------------------------------------
 -- 沒發佈的月份回零列。節氣節日的說明、應景菜與當季食材由 App 讀 dict_calendar。
 create function public.seasonal_card_page(p_year integer, p_month integer)
@@ -1027,7 +620,7 @@ revoke execute on function public.seasonal_card_months() from public, anon;
 grant execute on function public.seasonal_card_months() to authenticated;
 
 ---------------------------------------------------------------------------
--- 7. 資料一致性：發佈了沒有動態，或動態沒有對到已發佈的時節卡
+-- 6. 資料一致性：發佈了沒有動態，或動態沒有對到已發佈的時節卡
 ---------------------------------------------------------------------------
 create or replace function private.data_invariants() RETURNS jsonb
     LANGUAGE sql STABLE SECURITY DEFINER

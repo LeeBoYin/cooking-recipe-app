@@ -24,8 +24,8 @@ export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'
 
 export function notificationText(n: NotificationItem): string {
   const who = actorLabel(n);
-  // 歡迎卡片與時節卡沒有菜名
-  const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : n.postKind === 'seasonal' ? 'notifications.thisSeasonal' : 'notifications.thisDish');
+  // 歡迎卡片沒有菜名
+  const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : 'notifications.thisDish');
   switch (n.type) {
     // 想做的動態有人按「我也想做」：post_kind 是 wish；有人想做你的紀錄：post_kind 是 cook
     case 'wish_your_cook': return t(n.postKind === 'wish' ? 'notifications.wish_also' : 'notifications.wish_your_cook', { who, dish });

@@ -180,7 +180,6 @@ supabase stop --no-backup --workdir "$tmp"
 | `mutual_friends(p_viewer, p_others)` | 我和每一個人的共同好友：最多兩位的 ID 與暱稱（順序相同）、還有沒有更多；停用的、和任一方有封鎖的不列，沒有可以列的人就沒有那一列。和我有最多共同好友的在前，一樣多時照暱稱。`my_friend_requests`、`my_sent_friend_requests`、`friend_suggestions`、`mutual_friends_preview` 共用 |
 | `can_view_cook(viewer, cook)` | 階段一只有作者本人；階段二起：作者本人；或者：已發佈、`visibility = 'friends'`、沒刪除、沒變墓碑、沒有和作者互相封鎖，而且 viewer 是作者的好友、場地主人的好友，或場地主人本人 |
 | `can_view_post(viewer, post)` | 紀錄的照 `can_view_cook`；想做的：作者本人，或作者的好友且 `visibility = 'friends'`；都要沒和作者互相封鎖。時節卡：所有啟用中的使用者 |
-| `can_view_seasonal_comment(viewer, comment)` | 時節卡底下的留言：留言的人是 viewer 本人或好友、沒有互相封鎖；回覆看它回的那則留言 |
 | `identity_level(viewer, user)` | `self`／`named`（好友、朋友的朋友）／`anonymous`（更遠或互相封鎖）。族譜與留言顯示名字前都經它 |
 
 所有寫入另外檢查帳號狀態是「啟用中」。
@@ -188,7 +187,7 @@ supabase stop --no-backup --workdir "$tmp"
 | 資料表 | 讀 | 新增 | 修改 | 刪除 |
 |-------|----|------|------|------|
 | `user_settings` | 本人 | 註冊時 | 本人 | — |
-| `user_identities` | `identity_level` 不是 `anonymous` 的人；在看的人看得到的動態底下留言（沒刪除）的人，那則留言也要看得到（時節卡底下只有自己和好友的，陌生人看不到名字）。互相封鎖一律看不到 | 註冊時 | 本人 | — |
+| `user_identities` | `identity_level` 不是 `anonymous` 的人；在看的人看得到的動態底下留言（沒刪除）的人。互相封鎖一律看不到 | 註冊時 | 本人 | — |
 | `dishes` | 所有已登入的人 | 字典匯入；`emerged` 由函式 | — | — |
 | `versions` | 本人；看得到它任何一筆紀錄的人 | 函式（`publish_cook`） | 函式（`star_cook`、`set_version_label`） | 函式 |
 | `cooks` | `can_view_cook`；草稿只有作者 | 函式（`save_cook`） | 函式（`save_cook`、`update_cook`） | 函式（`delete_cook` 軟刪除） |
@@ -202,9 +201,9 @@ supabase stop --no-backup --workdir "$tmp"
 | `cook_diffs` | 看得到那筆紀錄的人 | 函式（只給 `service_role`） | 同新增 | 連動 |
 | `dish_change_stats` | 所有已登入的人 | 排程 | 排程 | 排程 |
 | `posts` | `can_view_post` | 函式 | 函式 | 函式 |
-| `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」）；時節卡底下另外要 `can_view_seasonal_comment` | 看得到那則動態的人（經 `add_comment`） | 函式（`update_comment`：留言的人本人） | 函式（`delete_comment`：留言的人、動態的作者） |
+| `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`；時節卡不行） | 函式（`update_comment`：留言的人本人） | 函式（`delete_comment`：留言的人、動態的作者） |
 | `seasonal_cards` | 所有已登入的人，只讀已發佈的 | 函式（背景工作） | 函式（`admin`） | — |
-| `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應；時節卡只讀自己和好友的） | 看得到那則動態的人（經 `toggle_reaction`） | — | 本人（經 `toggle_reaction`） |
+| `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`；時節卡不行） | — | 本人（經 `toggle_reaction`） |
 | `comment_reactions` | 看得到那則留言的人（不含和自己互相封鎖的人按的） | 看得到那則留言的人（經 `toggle_comment_reaction`） | — | 本人（經 `toggle_comment_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
 | `cook_look_invites` | 紀錄的作者；被請的人只讀 `notified_at` 有值的自己那幾列 | 函式（`save_cook`） | — | 函式（`save_cook`；發佈後不能改） |
@@ -312,7 +311,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `respond_friend_request` | 收到邀請的人 | 確認（成為好友，`accepted_at`）或刪除（直接刪掉，對方不會收到通知；對方可以再送；`via = 'suggestion'` 的邀請被刪除時記一筆 `friend_request_declines`）；找不到、已處理、自己送出的、有封鎖都回 `gone` |
 | `remove_friend`、`set_friend_muted`、`set_friend_look_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態與不收請你來看；不是好友回 `not_friends`）、不看動態、不收他的「請你來看」（都只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
-| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`、`seasonal`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值；算法在 `private.notification_reaction_kinds`，`push_prepare` 共用）、`seasonal`（只有 `seasonal_draft` 有：年、月、`source`；`push_prepare` 也給）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
+| `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值；算法在 `private.notification_reaction_kinds`，`push_prepare` 共用）、`seasonal`（只有 `seasonal_draft` 有：年、月、`source`；`push_prepare` 也給）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
 | `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
 | `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
@@ -331,8 +330,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 
 - `feed_page` 把時節卡照發佈時間排進動態；`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
-- 讀留言、`post_reactors`、反應人數的函式，在時節卡底下只回 `can_view_seasonal_comment` 的；寫留言、按反應照一般規則（看得到動態就能寫）。
-- 時節卡底下的留言不通知「動態的作者」（沒有作者）；`comment_reply`、`comment_reaction` 照常；`thread_reply` 只通知看得到這則回覆的人（`can_view_seasonal_comment`）。
+- 時節卡不能留言、按反應：`comments` 與 `reactions` 共用新增前的觸發器 `reject_seasonal_interaction`，遇到時節卡回 `post_not_interactive`。讀取的規則不必有例外，`post_card` 也不回時節卡。
 
 ### 一道菜的頁面（階段三）
 
@@ -474,7 +472,7 @@ supabase stop --no-backup --workdir "$tmp"
 | 階段二（2-36） | `wish_collections`、`wish_collection_items` 與它們的函式；`add_wish` 加 `p_collection_ids`；權限測試（只有本人、清單與想做要同一個人） |
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段三（3-06b） | `push_subscriptions` 與 `push` |
-| 試用期（2-116～2-121） | `dict_calendar` 的新格式、`calendar_days`、`seasonal_cards`、`posts.kind = 'seasonal'` 與時節卡底下留言、反應的可見規則；`seasonal_card_page`、`seasonal_card_months`；背景任務 `seasonal_calendar`、`seasonal_draft`；發佈與推播；後台的時節卡 |
+| 試用期（2-116～2-121） | `dict_calendar` 的新格式、`calendar_days`、`seasonal_cards`、`posts.kind = 'seasonal'` 與可見規則；`seasonal_card_page`、`seasonal_card_months`；背景任務 `seasonal_calendar`、`seasonal_draft`；發佈與推播；後台的時節卡 |
 | 階段四 | `share_links` 與 `share`、食曆與時節卡的「去年這時候」 |
 
 ## 十二、資料庫的複雜度與查詢效能
