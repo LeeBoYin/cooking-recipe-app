@@ -1,5 +1,5 @@
 -- 2-132 字典審查看得到更多、改得了（02 N〈字典審查〉；05 VersionDishObjection、UnmatchedDishName；16 admin_*）。
--- 和前一版 App、舊版 Edge Function 相容：只加一張表和兩支函式，現有函式的簽名不變；
+-- 和前一版 App、舊版 Edge Function 相容：只加一張表和幾支函式，現有函式的簽名不變；
 -- 清單的回傳拿掉人數與筆數，其他欄位照舊。
 
 ---------------------------------------------------------------------------
@@ -191,6 +191,20 @@ begin
 end;
 $$;
 
+-- 「字典裡沒有的菜名」可以列哪些：條件只寫在這裡，清單、標記，以及之後要算有幾個待審的都從這裡讀。
+-- 目前是兩個人以上寫過的。人數只給排序用，不能回給後台
+create function private.reviewable_dish_names()
+returns table (name_key text, name text, last_seen_at timestamptz, review_status text, user_count integer)
+language sql
+stable
+set search_path = ''
+as $$
+  select u.name_key, u.name, u.last_seen_at, u.review_status, u.user_count
+  from public.unmatched_dish_names u
+  where u.user_count >= 2
+$$;
+revoke execute on function private.reviewable_dish_names() from public, anon, authenticated, service_role;
+
 -- 不回人數與筆數，只照人數排序
 create or replace function public.admin_list_unmatched_dishes(p_admin uuid, p_status text default 'new') returns jsonb
 language plpgsql
@@ -207,9 +221,29 @@ begin
     select jsonb_agg(jsonb_build_object(
       'name_key', u.name_key, 'name', u.name, 'last_seen_at', u.last_seen_at, 'review_status', u.review_status
     ) order by u.user_count desc, u.last_seen_at desc, u.name_key)
-    from public.unmatched_dish_names u
-    where u.user_count >= 2 and (p_status = 'all' or u.review_status = p_status)
+    from private.reviewable_dish_names() u
+    where p_status = 'all' or u.review_status = p_status
   ), '[]'::jsonb);
+end;
+$$;
+
+-- 看得到的才能標記
+create or replace function public.admin_review_dish_name(p_admin uuid, p_name_key text, p_status text) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.assert_admin(p_admin);
+  if p_status not in ('new', 'seen', 'skip') then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  update public.unmatched_dish_names u set review_status = p_status, updated_at = now()
+    where u.name_key = p_name_key and exists (select 1 from private.reviewable_dish_names() r where r.name_key = u.name_key);
+  if not found then
+    raise exception 'dish_name_not_found' using errcode = 'P0002';
+  end if;
+  perform private.audit_admin(p_admin, 'dish_name.review', 'dish_name', p_name_key, jsonb_build_object('status', p_status));
 end;
 $$;
 

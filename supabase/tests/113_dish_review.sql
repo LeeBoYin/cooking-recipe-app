@@ -1,6 +1,6 @@
 -- 2-132 字典審查（02 N〈字典審查〉）：AI 不同意的、沒對到的想做、修正一道菜，以及只列兩個人以上寫過的、不回人數
 begin;
-select plan(55);
+select plan(56);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -218,6 +218,7 @@ select tests.logout();
 set local role service_role;
 select throws_ok($$select * from private.version_dish_objections$$, '42501', null, 'service_role 也不能直接讀');
 select throws_ok($$select * from private.shared_cook_titles()$$, '42501', null, 'service_role 也拿不到人數');
+select throws_ok($$select * from private.reviewable_dish_names()$$, '42501', null, 'service_role 也不能直接讀可以列的菜名');
 reset role;
 
 select * from finish();
