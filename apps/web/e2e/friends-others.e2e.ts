@@ -13,6 +13,7 @@ test('送出的邀請與可能認識的人：「我和朋友」頁一列入口�
   befriend(jie, viewer);
   befriend(mei, known);
   befriend(jie, known);
+  befriend(mei, asked);
   sql(`insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
 values (least('${viewer.id}'::uuid, '${asked.id}'::uuid), greatest('${viewer.id}'::uuid, '${asked.id}'::uuid), 'pending', '${viewer.id}', 'friend_code');`);
 
@@ -26,7 +27,22 @@ values (least('${viewer.id}'::uuid, '${asked.id}'::uuid), greatest('${viewer.id}
   await page.getByRole('button', { name: t('friends.others.both') }).click();
   await expect(page).toHaveURL(/\/add-friend$/);
   await expect(page.getByText(asked.name)).toBeInViewport();
+  // 送出的邀請也寫出共同好友，點了開個人小卡
+  const sentCard = page.getByRole('button', { name: new RegExp(`^${asked.name}`) });
+  await expect(sentCard).toContainText(t('friends.suggestions.mutual', { names: mei.name }));
+  await expect(page.getByText(t('friends.sent.hint'))).toBeVisible();
+  await sentCard.click();
+  const person = page.getByRole('dialog', { name: asked.name });
+  await expect(person.getByText(t('friends.suggestions.sent'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(person).toHaveCount(0);
   await expect(page.getByText(known.name, { exact: true })).toBeInViewport();
+  // 兩位一樣多時照暱稱排，名字有亂數尾碼，所以只看「的朋友」那一行有這兩個人
+  const card = page.getByRole('button', { name: new RegExp(`^${known.name}`) });
+  await expect(card).toContainText(mei.name);
+  await expect(card).toContainText(jie.name);
+  await page.getByRole('button', { name: t('friends.suggestions.dismiss', { name: known.name }) }).click();
+  await expect(page.getByText(known.name, { exact: true })).toHaveCount(0);
 
   await page.goto('/settings');
   await page.getByRole('button', { name: t('settings.install') }).click();

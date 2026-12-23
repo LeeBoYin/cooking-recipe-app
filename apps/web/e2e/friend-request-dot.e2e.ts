@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { createUser, sendFriendRequest } from './db.ts';
+import { befriend, createUser, sendFriendRequest } from './db.ts';
 import { loginToApp, tab } from './ui.ts';
 
 // 底部列「我和朋友」的好友邀請紅點（02 I〈收到的好友邀請〉）
@@ -43,4 +43,35 @@ test('邀請那一列只有「確認」，「選項」裡可以刪除邀請，�
   await expect(page.getByText(t('friends.requests.declined'))).toBeVisible();
   await expect(page.getByRole('heading', { name: t('friends.requests.title') })).toHaveCount(0);
   await expect(page.getByTestId('requests-dot')).toHaveCount(0);
+});
+
+test('邀請寫出共同好友，和我圈子重疊最多的在前；點名字開小卡，在小卡確認', async ({ page }) => {
+  const an = createUser('小安');
+  const hua = createUser('阿華');
+  const mei = createUser('阿美');
+  const jie = createUser('阿傑');
+  const ming = createUser('小明');
+  const stranger = createUser('Amy');
+  for (const f of [hua, mei, jie]) befriend(f, an);
+  befriend(jie, mei);
+  befriend(jie, ming);
+  befriend(hua, ming);
+  sendFriendRequest(ming, an);
+  sendFriendRequest(stranger, an);
+  await loginToApp(page, an);
+  await tab(page, t('tab.meRequests')).click();
+
+  const line = t('friends.suggestions.mutual', { names: `${jie.name}、${hua.name}` });
+  await expect(page.getByText(line)).toBeVisible();
+  // 沒有共同好友的那一位
+  await expect(page.getByText(t('friends.requests.hint'))).toHaveCount(1);
+
+  await page.getByRole('button', { name: line }).click();
+  const card = page.getByRole('dialog', { name: ming.name });
+  await expect(card.getByText(line)).toBeVisible();
+  await expect(card.getByRole('button', { name: t('friends.suggestions.add') })).toHaveCount(0);
+  await card.getByRole('button', { name: t('friends.requests.accept') }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText(t('friends.requests.accepted', { name: ming.name }))).toBeVisible();
+  await expect(page.getByRole('button', { name: line })).toHaveCount(0);
 });

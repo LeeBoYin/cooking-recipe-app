@@ -77,11 +77,24 @@ export function toFriendCardLine(r: RawFriendCardLine): FriendCardLine {
   };
 }
 
+// 共同好友：畫面上是小頭像與暱稱
+export interface MutualFriend {
+  userId: string;
+  name: string;
+}
+
+// 資料庫給的兩個陣列順序相同
+const toMutuals = (ids: string[], names: string[]): MutualFriend[] => ids.map((userId, i) => ({ userId, name: names[i] ?? '' }));
+
 export interface FriendRequest {
   friendshipId: string;
   userId: string;
   displayName: string;
   createdAt: string;
+  // 最多兩位共同好友，和我有最多共同好友的在前；沒有共同好友是空的
+  mutuals: MutualFriend[];
+  // 共同好友不只兩位：畫面寫「等人」，不給人數
+  moreMutuals: boolean;
 }
 
 export interface BlockedUser {
@@ -128,6 +141,9 @@ export async function listFriendRequests(): Promise<FriendRequest[]> {
     userId: r.user_id,
     displayName: r.display_name,
     createdAt: r.created_at,
+    // 前端比資料庫先部署的那幾分鐘還沒有這幾欄
+    mutuals: toMutuals(r.mutual_ids ?? [], r.mutual_names ?? []),
+    moreMutuals: r.more_mutuals ?? false,
   }));
 }
 
@@ -179,8 +195,8 @@ export async function respondFriendRequest(friendshipId: string, accept: boolean
 export interface FriendSuggestion {
   userId: string;
   displayName: string;
-  // 最多兩位共同好友的暱稱
-  mutualNames: string[];
+  // 最多兩位共同好友，順序同好友邀請
+  mutuals: MutualFriend[];
   // 共同好友不只兩位：畫面寫「等人」，不給人數
   moreMutuals: boolean;
 }
@@ -191,7 +207,8 @@ export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
   return data.map((r) => ({
     userId: r.user_id,
     displayName: r.display_name,
-    mutualNames: r.mutual_names,
+    // 前端比資料庫先部署的那幾分鐘沒有 mutual_ids
+    mutuals: toMutuals(r.mutual_ids ?? [], r.mutual_names),
     moreMutuals: r.more_mutuals,
   }));
 }
@@ -199,13 +216,22 @@ export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
 export interface SentFriendRequest {
   userId: string;
   displayName: string;
+  // 同好友邀請
+  mutuals: MutualFriend[];
+  moreMutuals: boolean;
 }
 
 // 我送出、還在等回覆的好友邀請（被刪除的也會繼續列一段時間，由資料庫決定）
 export async function listSentFriendRequests(): Promise<SentFriendRequest[]> {
   const { data, error } = await supabase().rpc('my_sent_friend_requests');
   if (error) throw error;
-  return data.map((r) => ({ userId: r.user_id, displayName: r.display_name }));
+  return data.map((r) => ({
+    userId: r.user_id,
+    displayName: r.display_name,
+    // 前端比資料庫先部署的那幾分鐘還沒有這幾欄
+    mutuals: toMutuals(r.mutual_ids ?? [], r.mutual_names ?? []),
+    moreMutuals: r.more_mutuals ?? false,
+  }));
 }
 
 export interface MutualFriends {

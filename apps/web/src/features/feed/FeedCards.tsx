@@ -481,7 +481,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
   );
 }
 
-// 不認識（02 G）：和「可能認識的人」的 × 共用名單。這張卡片從動態拿掉；單一動態頁重讀後不再問
+// 不認識（02 G）：和「可能認識的人」的「不認識」共用名單。這張卡片從動態拿掉；單一動態頁重讀後不再問
 function useDismissWelcome(item: FeedWelcomeItem) {
   const toast = useToast();
   const queryClient = useQueryClient();
