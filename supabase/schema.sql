@@ -5469,6 +5469,31 @@ end;
 $$;
 
 --
+-- Name: admin_list_seasonal_cards(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_list_seasonal_cards(p_admin uuid) RETURNS TABLE(id uuid, year smallint, month smallint, status text, source text, title text, body text, edited_at timestamp with time zone, published_at timestamp with time zone, holidays jsonb, long_weekends jsonb)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.assert_admin(p_admin);
+  return query
+  select c.id, c.year, c.month, c.status, c.source, c.title, c.body, c.edited_at, c.published_at,
+    coalesce((
+      select jsonb_agg(jsonb_build_object('id', h.holiday_id, 'date', h.date) order by h.date, h.holiday_id)
+      from private.calendar_holidays(make_date(c.year, c.month, 1), (make_date(c.year, c.month, 1) + interval '1 month')::date - 1) h
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('start', w.start_date, 'end', w.end_date, 'notes', to_jsonb(w.notes)) order by w.start_date)
+      from private.calendar_long_weekends(make_date(c.year, c.month, 1), (make_date(c.year, c.month, 1) + interval '1 month')::date - 1) w
+    ), '[]'::jsonb)
+  from public.seasonal_cards c
+  order by c.year desc, c.month desc;
+end;
+$$;
+
+--
 -- Name: admin_list_unmatched_dishes(uuid, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -5851,6 +5876,36 @@ begin
     'ai_enabled', v_new.ai_enabled, 'ai_monthly_budget_usd', v_new.ai_monthly_budget_usd);
 end;
 $$;
+
+--
+-- Name: admin_update_seasonal_card(uuid, uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_update_seasonal_card(p_admin uuid, p_id uuid, p_title text, p_body text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare
+  v_row public.seasonal_cards;
+  v_title text := regexp_replace(coalesce(p_title, ''), '^\s+|\s+$', '', 'g');
+  v_body text := regexp_replace(coalesce(p_body, ''), '^\s+|\s+$', '', 'g');
+begin
+  perform private.assert_admin(p_admin);
+  if v_title = '' or char_length(v_title) > 20 or v_body = '' or char_length(v_body) > 150 then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  select * into v_row from public.seasonal_cards c where c.id = p_id for update;
+  if not found then
+    raise exception 'seasonal_card_not_found' using errcode = 'P0002';
+  end if;
+  if v_row.title = v_title and v_row.body = v_body then
+    return;
+  end if;
+  update public.seasonal_cards c set title = v_title, body = v_body, edited_at = now() where c.id = p_id;
+  perform private.audit_admin(p_admin, 'seasonal_card.update', 'seasonal_card', p_id::text,
+    jsonb_build_object('month', v_row.year || '-' || lpad(v_row.month::text, 2, '0'), 'status', v_row.status));
+end;
+$_$;
 
 --
 -- Name: ai_budget_state(); Type: FUNCTION; Schema: public; Owner: -
@@ -15741,6 +15796,13 @@ REVOKE ALL ON FUNCTION public.admin_list_invites(p_admin uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_list_invites(p_admin uuid) TO service_role;
 
 --
+-- Name: FUNCTION admin_list_seasonal_cards(p_admin uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_list_seasonal_cards(p_admin uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_list_seasonal_cards(p_admin uuid) TO service_role;
+
+--
 -- Name: FUNCTION admin_list_unmatched_dishes(p_admin uuid, p_status text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -15830,6 +15892,13 @@ GRANT ALL ON FUNCTION public.admin_update_ai_protection(p_admin uuid, p_protecti
 
 REVOKE ALL ON FUNCTION public.admin_update_config(p_admin uuid, p_max_users integer, p_soft_delete_retention_days integer, p_ai_enabled boolean, p_ai_monthly_budget_usd numeric, p_invite_quota integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_update_config(p_admin uuid, p_max_users integer, p_soft_delete_retention_days integer, p_ai_enabled boolean, p_ai_monthly_budget_usd numeric, p_invite_quota integer) TO service_role;
+
+--
+-- Name: FUNCTION admin_update_seasonal_card(p_admin uuid, p_id uuid, p_title text, p_body text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_update_seasonal_card(p_admin uuid, p_id uuid, p_title text, p_body text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_update_seasonal_card(p_admin uuid, p_id uuid, p_title text, p_body text) TO service_role;
 
 --
 -- Name: FUNCTION ai_budget_state(); Type: ACL; Schema: public; Owner: -

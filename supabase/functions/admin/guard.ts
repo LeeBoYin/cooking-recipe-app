@@ -39,7 +39,8 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 }
 
 export type AdminRequest =
-  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' }
+  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'seasonal_cards' }
+  | { action: 'seasonal_card_update'; cardId: string; title: string; body: string }
   | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
   | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
   | { action: 'resolve_feedback'; feedbackId: string; reply: string | null }
@@ -89,7 +90,16 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_product_metrics':
     case 'get_gates':
     case 'list_ai_matched_dishes':
+    case 'seasonal_cards':
       return { ok: true, value: { action: b.action } };
+    case 'seasonal_card_update': {
+      // 長度上限和資料表一樣
+      const title = typeof b.title === 'string' ? b.title.trim() : '';
+      const body = typeof b.body === 'string' ? b.body.trim() : '';
+      return id(b.cardId) && title !== '' && [...title].length <= 20 && body !== '' && [...body].length <= 150
+        ? { ok: true, value: { action: 'seasonal_card_update', cardId: b.cardId, title, body } }
+        : bad;
+    }
     case 'get_perf': {
       const days = b.days === undefined ? 7 : b.days;
       const platform = b.platform ?? null;
@@ -224,6 +234,7 @@ const DB_ERRORS: ReadonlyArray<readonly [string, number]> = [
   ['alert_not_found', 404],
   ['dish_name_not_found', 404],
   ['feedback_not_found', 404],
+  ['seasonal_card_not_found', 404],
   ['feedback_handled', 409],
 ];
 

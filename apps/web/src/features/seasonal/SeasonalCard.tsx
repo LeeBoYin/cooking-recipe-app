@@ -35,6 +35,21 @@ function useTrackShown(postId: string) {
   return ref;
 }
 
+// 卡片上看到的東西：動態與後台的預覽共用
+export function SeasonalCardFace({ month, title, body }: { month: number; title: string; body: string }) {
+  return (
+    <>
+      <MonthIllustration month={month} />
+      <h2 className="m-0 break-words text-title font-bold">{title}</h2>
+      <p className="m-0 whitespace-pre-line break-words text-body">{body}</p>
+      <span className="flex min-h-11 items-center justify-end gap-1 text-caption text-ink-muted">
+        {t('seasonal.readMore')}
+        <Icon name="right" size={16} />
+      </span>
+    </>
+  );
+}
+
 // 動態裡的時節卡（02 G）：插圖、標題、短文、靠右的「繼續閱讀 ›」。沒有作者、反應列和留言
 export function SeasonalCard({ item }: { item: FeedSeasonalItem }) {
   const ref = useTrackShown(item.postId);
@@ -47,13 +62,7 @@ export function SeasonalCard({ item }: { item: FeedSeasonalItem }) {
         onClick={() => track('seasonal.opened', { entry: 'feed' })}
         className="flex flex-col gap-2 text-ink no-underline"
       >
-        <MonthIllustration month={item.month} />
-        <h2 className="m-0 break-words text-title font-bold">{item.title}</h2>
-        <p className="m-0 whitespace-pre-line break-words text-body">{item.body}</p>
-        <span className="flex min-h-11 items-center justify-end gap-1 text-caption text-ink-muted">
-          {t('seasonal.readMore')}
-          <Icon name="right" size={16} />
-        </span>
+        <SeasonalCardFace month={item.month} title={item.title} body={item.body} />
       </Link>
     </article>
   );
