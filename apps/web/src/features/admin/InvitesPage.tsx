@@ -20,10 +20,9 @@ function useInviteMessage() {
 function CreateForm({ onCreated }: { onCreated: (shown: Shown) => void }) {
   const qc = useQueryClient();
   const [note, setNote] = useState('');
-  const [plan, setPlan] = useState<'free' | 'plus'>('free');
   const [befriend, setBefriend] = useState(true);
   const create = useMutation({
-    mutationFn: () => adminApi.createInvite({ note, plan, befriendInviter: befriend }),
+    mutationFn: () => adminApi.createInvite({ note, befriendInviter: befriend }),
     onSuccess: (r) => {
       onCreated({ url: inviteUrl(publicOrigin(), r.token), expiresAt: r.expires_at });
       setNote('');
@@ -48,13 +47,6 @@ function CreateForm({ onCreated }: { onCreated: (shown: Shown) => void }) {
             placeholder={t('admin.invite.notePlaceholder')}
             className={field}
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-caption font-bold">{t('admin.invite.plan')}</span>
-          <select value={plan} onChange={(e) => setPlan(e.target.value as 'free' | 'plus')} className={field}>
-            <option value="free">{t('admin.plan.free')}</option>
-            <option value="plus">{t('admin.plan.plus')}</option>
-          </select>
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-body">
           <input type="checkbox" checked={befriend} onChange={(e) => setBefriend(e.target.checked)} className="size-5" />
@@ -94,7 +86,6 @@ function InviteRow({ invite, onLink }: { invite: AdminInvite; onLink: (shown: Sh
         <span className={`rounded-full px-2 py-0.5 text-small font-bold ${invite.state === 'pending' ? 'bg-brand-soft' : invite.state === 'accepted' ? 'bg-surface-2 text-ink-muted' : 'bg-divider text-ink-muted'}`}>
           {t(`admin.invite.state.${invite.state}`)}
         </span>
-        <span className="text-small text-ink-muted">{t(`admin.plan.${invite.plan}`)}</span>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink-muted">
         <span>{t('admin.invite.createdAt', { date: formatDate(invite.created_at, { dateStyle: 'medium' }) })}</span>

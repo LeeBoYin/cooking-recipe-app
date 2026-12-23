@@ -1,13 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import {
-  blockedRate,
-  fairUseIssue,
-  inviteUrl,
-  protectionIssue,
-  toAdminError,
-  usageMonths,
-  type AiProtection,
-} from './admin.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { adminApi, blockedRate, inviteUrl, isConsoleHardCap, toAdminError, usageMonths, type AiProtection } from './admin.ts';
+
+const invoke = vi.hoisted(() => vi.fn());
+vi.mock('./supabase.ts', () => ({ supabase: () => ({ functions: { invoke } }) }));
 
 const DEFAULT_PROTECTION: AiProtection = {
   schemaVersion: 1,
@@ -44,30 +39,32 @@ describe('AI 用量頁的小工具', () => {
     expect(blockedRate({ passed: 0, rewritten: 0, blocked: 0 })).toBeNull();
     expect(blockedRate({ passed: 6, rewritten: 3, blocked: 1 })).toBe(0.1);
   });
+});
 
-  it('保護數值：預設值合格', () => {
-    expect(protectionIssue(DEFAULT_PROTECTION)).toBeNull();
+describe('Console 硬上限', () => {
+  afterEach(() => invoke.mockReset());
+
+  it('儲存時只換硬上限，不顯示的數值照資料庫現在的值原樣送回', async () => {
+    invoke.mockResolvedValueOnce({ data: { data: { protection: DEFAULT_PROTECTION } }, error: null });
+    invoke.mockResolvedValueOnce({ data: { data: null }, error: null });
+    await adminApi.updateConsoleHardCap(35);
+    expect(invoke.mock.calls.map((c) => c[1].body)).toEqual([
+      { action: 'get_ai_protection' },
+      { action: 'update_ai_protection', protection: { ...DEFAULT_PROTECTION, consoleHardCapUsd: 35 } },
+    ]);
   });
 
-  it('保護數值：和資料庫一樣的規則', () => {
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, perMinute: 0 })).toBe('perMinute');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, perMinute: 1.5 })).toBe('perMinute');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, perMinute: 61 })).toBe('perHourBelowMinute');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, perHour: 6001 })).toBe('perHour');
-    const lowMonthly = { ...DEFAULT_PROTECTION, fairUse: { ...DEFAULT_PROTECTION.fairUse, plus: { dailyUsd: 3, monthlyUsd: 2 } } };
-    expect(protectionIssue(lowMonthly)).toBe('fairUseMonthlyBelowDaily');
-    const negative = { ...DEFAULT_PROTECTION, fairUse: { ...DEFAULT_PROTECTION.fairUse, free: { dailyUsd: -1, monthlyUsd: 5 } } };
-    expect(protectionIssue(negative)).toBe('fairUse');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, anomaly: { ...DEFAULT_PROTECTION.anomaly, oversizedRatio: 0.4 } })).toBe('anomaly');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, anomaly: { ...DEFAULT_PROTECTION.anomaly, burstDevices: 1 } })).toBe('anomaly');
-    expect(protectionIssue({ ...DEFAULT_PROTECTION, consoleHardCapUsd: Number.NaN })).toBe('consoleHardCapUsd');
+  it('讀不到現在的數值就不送出修改', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('offline') });
+    await expect(adminApi.updateConsoleHardCap(35)).rejects.toThrow('network');
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
-  it('個人覆寫：至少填一邊、每月不低於每日', () => {
-    expect(fairUseIssue(null, null)).toBe('empty');
-    expect(fairUseIssue(-1, null)).toBe('range');
-    expect(fairUseIssue(5, 3)).toBe('monthlyBelowDaily');
-    expect(fairUseIssue(2, null)).toBeNull();
-    expect(fairUseIssue(2, 10)).toBeNull();
+  it('範圍和資料庫一樣', () => {
+    expect(isConsoleHardCap(0)).toBe(true);
+    expect(isConsoleHardCap(100000)).toBe(true);
+    expect(isConsoleHardCap(-1)).toBe(false);
+    expect(isConsoleHardCap(100001)).toBe(false);
+    expect(isConsoleHardCap(Number.NaN)).toBe(false);
   });
 });

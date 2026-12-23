@@ -349,53 +349,14 @@ export interface AiProtectionInfo {
   console: { hard_cap_usd: number; budget_usd: number; margin_usd: number; budget_within_cap: boolean };
 }
 
-// 前端先擋掉資料庫會拒絕的值（`ai_protection_valid`，見 16），回傳第一個不合格欄位的代號；都合格回 null。
-// 欄位的範圍和資料庫的 JSON Schema 一致；資料庫仍是最後一道。
-export type ProtectionIssue =
-  | 'perMinute'
-  | 'perHour'
-  | 'perHourBelowMinute'
-  | 'fairUse'
-  | 'fairUseMonthlyBelowDaily'
-  | 'anomaly'
-  | 'consoleHardCapUsd';
-
-function inRange(v: unknown, min: number, max: number, integer: boolean): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!integer || Number.isInteger(v));
+// 後台只改得到 Console 硬上限；其他用量保護的數值（03〈用量保護〉）不顯示，原樣送回。
+// 範圍和資料庫的 ai_protection_valid 一致。
+export function isConsoleHardCap(v: number): boolean {
+  return Number.isFinite(v) && v >= 0 && v <= 100000;
 }
 
-export function protectionIssue(p: AiProtection): ProtectionIssue | null {
-  if (!inRange(p.perMinute, 1, 600, true)) return 'perMinute';
-  if (!inRange(p.perHour, 1, 6000, true)) return 'perHour';
-  if (p.perHour < p.perMinute) return 'perHourBelowMinute';
-  for (const plan of ['free', 'plus'] as const) {
-    const l = p.fairUse[plan];
-    if (!inRange(l.dailyUsd, 0, 100000, false) || !inRange(l.monthlyUsd, 0, 100000, false)) return 'fairUse';
-    if (l.monthlyUsd < l.dailyUsd) return 'fairUseMonthlyBelowDaily';
-  }
-  const a = p.anomaly;
-  if (
-    !inRange(a.rateBlockAlerts, 1, 10000, true) ||
-    !inRange(a.repeatedInputCount, 2, 10000, true) ||
-    !inRange(a.oversizedStreak, 2, 1000, true) ||
-    !inRange(a.oversizedRatio, 0.5, 1, false) ||
-    !inRange(a.burstCalls, 2, 10000, true) ||
-    !inRange(a.burstDevices, 2, 100, true) ||
-    !inRange(a.burstWindowMinutes, 1, 1440, true)
-  ) {
-    return 'anomaly';
-  }
-  if (!inRange(p.consoleHardCapUsd, 0, 100000, false)) return 'consoleHardCapUsd';
-  return null;
-}
-
-// 個人覆寫的檢查：至少填一邊、不能是負數；兩邊都填時每月不低於每日
-export type FairUseIssue = 'empty' | 'range' | 'monthlyBelowDaily';
-export function fairUseIssue(daily: number | null, monthly: number | null): FairUseIssue | null {
-  if (daily === null && monthly === null) return 'empty';
-  if ((daily !== null && !inRange(daily, 0, 100000, false)) || (monthly !== null && !inRange(monthly, 0, 100000, false))) return 'range';
-  if (daily !== null && monthly !== null && monthly < daily) return 'monthlyBelowDaily';
-  return null;
+export function withConsoleHardCap(protection: AiProtection, consoleHardCapUsd: number): AiProtection {
+  return { ...protection, consoleHardCapUsd };
 }
 
 // 用量頁可選的月份：本月加前 12 個月，新的在前（UTC，和後端算月份的方式一樣）
@@ -435,7 +396,7 @@ export const adminApi = {
   users: () => adminCall<AdminUser[]>({ action: 'list_users' }),
   invites: () => adminCall<AdminInvite[]>({ action: 'list_invites' }),
   auditLogs: (before?: string) => adminCall<AuditLog[]>({ action: 'list_audit_logs', limit: 50, before }),
-  createInvite: (input: { note: string; plan: 'free' | 'plus'; befriendInviter: boolean }) =>
+  createInvite: (input: { note: string; befriendInviter: boolean }) =>
     adminCall<{ invite_id: string; token: string; expires_at: string }>({ action: 'create_invite', ...input }),
   regenerateInvite: (inviteId: string) =>
     adminCall<{ invite_id: string; token: string; expires_at: string }>({ action: 'regenerate_invite', inviteId }),
@@ -447,12 +408,13 @@ export const adminApi = {
     adminCall<AiAlert[]>({ action: 'list_ai_alerts', status, limit: 50, before }),
   resolveAiAlert: (alertId: string, resolution: AiAlertResolution) => adminCall<null>({ action: 'resolve_ai_alert', alertId, resolution }),
   setUserAiPaused: (userId: string, paused: boolean) => adminCall<null>({ action: 'set_user_ai_paused', userId, paused }),
-  setUserFairUse: (userId: string, input: { dailyUsd?: number | null; monthlyUsd?: number | null; clear?: boolean }) =>
-    adminCall<{ daily_usd?: number; monthly_usd?: number } | null>({ action: 'set_user_fair_use', userId, ...input }),
   aiProtection: () => adminCall<AiProtectionInfo>({ action: 'get_ai_protection' }),
-  updateAiProtection: (protection: AiProtection) => adminCall<AiProtection>({ action: 'update_ai_protection', protection }),
+  // 送出前重讀一次，其他數值用資料庫現在的值（頁面開著的期間可能被 migration 改過）
+  updateConsoleHardCap: async (usd: number) => {
+    const { protection } = await adminCall<AiProtectionInfo>({ action: 'get_ai_protection' });
+    return adminCall<AiProtection>({ action: 'update_ai_protection', protection: withConsoleHardCap(protection, usd) });
+  },
   aiModels: () => adminCall<AiModelRow[]>({ action: 'get_ai_models' }),
-  setUserPlan: (userId: string, plan: Plan) => adminCall<null>({ action: 'set_user_plan', userId, plan }),
   updateConfig: (input: { maxUsers?: number; inviteQuota?: number; softDeleteRetentionDays?: number; aiEnabled?: boolean; aiMonthlyBudgetUsd?: number }) =>
     adminCall<{ max_users: number; invite_quota: number; soft_delete_retention_days: number; ai_enabled: boolean; ai_monthly_budget_usd: number }>({
       action: 'update_config',
