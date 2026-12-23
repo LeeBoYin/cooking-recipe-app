@@ -25,6 +25,11 @@ export default defineConfig({
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
   },
+  // 時節卡所有人都看得到，會影響數動態卡片的測試：其他都跑完才跑
+  projects: [
+    { name: 'main', testIgnore: '**/seasonal.e2e.ts' },
+    { name: 'seasonal', testMatch: '**/seasonal.e2e.ts', dependencies: ['main'] },
+  ],
   webServer: {
     // 建置後的版本比開發伺服器接近正式環境；另外輸出到 dist-e2e，不蓋掉一般的建置
     command: `pnpm exec vite build --outDir dist-e2e && pnpm exec vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,

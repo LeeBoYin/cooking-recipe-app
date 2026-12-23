@@ -22,7 +22,9 @@ export function PushOpenHost() {
   const [asking, setAsking] = useState<PushOpen | null>(null);
 
   const opened = (path: string, id: string | null, start: 'cold' | 'warm') => {
-    track('push.open', { screen: screenOf(path), start });
+    const screen = screenOf(path);
+    track('push.open', { screen, start });
+    if (screen === 'seasonal') track('seasonal.opened', { entry: 'push' });
     if (id) markRead.mutate([id]);
   };
 

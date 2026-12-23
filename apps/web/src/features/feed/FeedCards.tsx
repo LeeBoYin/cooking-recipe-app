@@ -33,6 +33,7 @@ import { WishCompanionLines } from '../wish/WishCompanions.tsx';
 import { FriendsCookedHint, MyCookedHint } from './MyCookedHint.tsx';
 import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
+import { SeasonalCard } from '../seasonal/SeasonalCard.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { FROM_FEED, feedPlaceKey } from '../../ui/photoPlace.ts';
@@ -54,6 +55,8 @@ export function FeedCard({ item, urls, inPage }: { item: FeedItem; urls: Urls; i
       return <WishCard item={item} inPage={inPage} />;
     case 'member_joined':
       return <WelcomeCard item={item} inPage={inPage} />;
+    case 'seasonal':
+      return <SeasonalCard item={item} />;
   }
 }
 

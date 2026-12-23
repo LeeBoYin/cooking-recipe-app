@@ -1,0 +1,53 @@
+// 時節卡的內頁與所有月份（02 G〈時節卡〉）。資料庫只回那一張卡片、那個月的日子與落點；
+// 節氣節日的說明、應景菜與當季食材讀字典（dict_calendar）。
+import type { TaiwanCalendar } from '@zhusha/dishes';
+import { supabase } from './supabase.ts';
+
+export interface SeasonalPageData {
+  title: string;
+  body: string;
+  // 節氣與節日落在哪天，照日期排
+  holidays: { id: string; date: string }[];
+  longWeekends: { start: string; end: string; notes: string[] }[];
+  hasPrev: boolean;
+  hasNext: boolean;
+}
+
+// 那個月沒有已發佈的時節卡是 null
+export async function loadSeasonalPage(year: number, month: number): Promise<SeasonalPageData | null> {
+  const { data, error } = await supabase().rpc('seasonal_card_page', { p_year: year, p_month: month });
+  if (error) throw error;
+  const r = data[0];
+  if (!r) return null;
+  return {
+    title: r.title,
+    body: r.body,
+    holidays: r.holidays as unknown as SeasonalPageData['holidays'],
+    longWeekends: r.long_weekends as unknown as SeasonalPageData['longWeekends'],
+    hasPrev: r.has_prev,
+    hasNext: r.has_next,
+  };
+}
+
+// 已發佈的月份，新的在前
+export async function loadSeasonalMonths(): Promise<{ year: number; month: number }[]> {
+  const { data, error } = await supabase().rpc('seasonal_card_months');
+  if (error) throw error;
+  return data.map((r) => ({ year: r.year, month: r.month }));
+}
+
+export interface CalendarDictionary {
+  calendar: TaiwanCalendar;
+  // 應景菜的名字：一道菜的 ID → 菜名
+  dishNames: Record<string, string>;
+}
+
+export async function loadCalendarDictionary(): Promise<CalendarDictionary> {
+  const { data, error } = await supabase().from('dict_calendar').select('data').single();
+  if (error) throw error;
+  const calendar = data.data as unknown as TaiwanCalendar;
+  const ids = [...new Set(calendar.holidays.flatMap((h) => h.dishIds))];
+  const dishes = await supabase().from('dishes').select('id, name').in('id', ids);
+  if (dishes.error) throw dishes.error;
+  return { calendar, dishNames: Object.fromEntries(dishes.data.map((d) => [d.id, d.name])) };
+}

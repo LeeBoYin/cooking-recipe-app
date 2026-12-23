@@ -39,6 +39,8 @@ export function FeedPage() {
   const unread = useUnreadDot(ready);
   const friends = useQuery(friendsQueryOptions);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  // 時節卡每個人都有：只有它的時候，空畫面的入口照樣顯示
+  const hasPosts = items.some((i) => i.kind !== 'seasonal');
   const urls = usePhotoUrls(items.flatMap((i) => (i.kind === 'cook' ? i.photos.map((p) => p.feed_path) : [])));
   const hasFriends = (friends.data?.length ?? 0) > 0;
   // 近況卡片與邀請朋友卡片不擋骨架：動態畫出來那一刻有回來的才放，晚到的不插進已經看得到的內容
@@ -68,8 +70,22 @@ export function FeedPage() {
     : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複
   const showAddFriend = !friends.isPending && !hasFriends && !cards.invite;
-  const finished = !!feed.data && !stale && items.length > 0 && !feed.hasNextPage && hasFriends;
+  const finished = !!feed.data && !stale && hasPosts && !feed.hasNextPage && hasFriends;
   useTrackEndReached(finished);
+
+  const emptyState = (
+    <EmptyState
+      illustration={<FeedIllustration />}
+      title={hasFriends ? undefined : t('feed.empty.title')}
+      body={hasFriends ? t('feed.empty.friends') : undefined}
+      action={
+        <div className="flex flex-col items-center gap-2">
+          <Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>
+          {showAddFriend && <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>}
+        </div>
+      }
+    />
+  );
 
   return (
     <section>
@@ -132,17 +148,7 @@ export function FeedPage() {
       ) : items.length === 0 ? (
         <>
         {card}
-        <EmptyState
-          illustration={<FeedIllustration />}
-          title={hasFriends ? undefined : t('feed.empty.title')}
-          body={hasFriends ? t('feed.empty.friends') : undefined}
-          action={
-            <div className="flex flex-col items-center gap-2">
-              <Button variant="secondary" onClick={() => startRecord(navigate)}>{t('add.record')}</Button>
-              {showAddFriend && <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>}
-            </div>
-          }
-        />
+        {emptyState}
         </>
       ) : (
         <div className="flex flex-col gap-6 pt-2">
@@ -157,8 +163,9 @@ export function FeedPage() {
             ))}
           </ul>
           <LoadMore query={feed} />
+          {!hasPosts && !feed.hasNextPage && emptyState}
           {finished && <p className="m-0 py-4 text-center text-caption text-ink-muted">{t('feed.end')}</p>}
-          {showAddFriend && (
+          {showAddFriend && hasPosts && (
             <Button variant="secondary" onClick={() => void navigate('/add-friend')}>{t('feed.invite')}</Button>
           )}
         </div>

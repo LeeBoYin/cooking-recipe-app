@@ -74,8 +74,17 @@ export interface FeedWelcomeItem extends FeedBase {
   relation: WelcomeRelation;
 }
 
+// 每個月的時節卡：沒有作者（authorId、authorName 是空字串），不能按反應、留言
+export interface FeedSeasonalItem extends FeedBase {
+  kind: 'seasonal';
+  year: number;
+  month: number;
+  title: string;
+  body: string;
+}
+
 // 之後加新的 kind 就在這裡多一種，畫面依 kind 選卡片
-export type FeedItem = FeedCookItem | FeedWishItem | FeedWelcomeItem;
+export type FeedItem = FeedCookItem | FeedWishItem | FeedWelcomeItem | FeedSeasonalItem;
 
 export interface FeedCursor {
   publishedAt: string;
@@ -203,7 +212,7 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
     Object.assign(avatars, r.avatars as Record<string, string | null> | null);
     const base = {
       postId: r.post_id,
-      authorId: r.author_id,
+      authorId: r.author_id ?? '',
       authorName: r.author_name ?? '',
       publishedAt: r.published_at,
     };
@@ -214,6 +223,9 @@ export async function loadFeedPage(cursor: FeedCursor | null, limit = FEED_PAGE_
       items.push(toWishItem(base, r.wish as unknown as WishPayload));
     } else if (r.kind === 'member_joined' && r.member_joined) {
       items.push(toWelcomeItem(base, r.member_joined as unknown as WelcomePayload));
+    } else if (r.kind === 'seasonal' && r.seasonal) {
+      const s = r.seasonal as unknown as { year: number; month: number; title: string; body: string };
+      items.push({ ...base, kind: 'seasonal', year: s.year, month: s.month, title: s.title, body: s.body });
     }
   }
 

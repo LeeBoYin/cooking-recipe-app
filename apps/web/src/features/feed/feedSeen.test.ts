@@ -20,6 +20,11 @@ describe('unseenNewest', () => {
     expect(unseenNewest([item('p2', 3)], 'me', seen)).toBeUndefined();
     expect(unseenNewest([item('p4', 3), item('p5', 3)], 'me', seen)?.postId).toBe('p5');
   });
+
+  it('時節卡不算新動態', () => {
+    const card = { kind: 'seasonal', postId: 's', authorId: '', publishedAt: '2026-12-09T00:00:00+00:00' } as FeedItem;
+    expect(unseenNewest([card], 'me', { publishedAt: '2026-12-01T00:00:00+00:00', id: 'a' })).toBeUndefined();
+  });
 });
 
 describe('seenPoint', () => {

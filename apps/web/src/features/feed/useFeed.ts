@@ -60,7 +60,7 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   const page = await loadFeedPage(cursor);
   primeAvatars(queryClient, page.avatars);
   await Promise.all([
-    primeSocial(queryClient, page.items.map((i) => i.postId)),
+    primeSocial(queryClient, page.items.filter((i) => i.kind !== 'seasonal').map((i) => i.postId)),
     signPhotoUrls(feedPagePhotoPaths(page)).catch(() => undefined),
   ]);
   return page;

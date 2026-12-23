@@ -199,6 +199,9 @@ importers:
       '@zhusha/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@zhusha/dishes':
+        specifier: workspace:*
+        version: link:../../packages/dishes
       '@zhusha/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types

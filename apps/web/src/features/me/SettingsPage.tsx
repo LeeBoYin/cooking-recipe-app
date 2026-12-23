@@ -107,7 +107,7 @@ export function SettingsPage() {
   const showSuggestions = s?.show_suggestions !== false;
   const suggestOff = Number(!suggestMe) + Number(!showSuggestions);
   const notify = (s?.notify ?? { schemaVersion: 1 }) as NotifyMap;
-  const notifyOff = notifyOffCount(notify);
+  const notifyOff = notifyOffCount(notify) + Number(notify.seasonal_card === false);
 
   return (
     <SubPage title={t('settings.title')}>
@@ -240,6 +240,15 @@ export function SettingsPage() {
                       update.mutate({ notify: next });
                       track('settings.changed', { key: 'notify' });
                     }}
+                  />
+                  {/* 只管推播：時節卡不進通知中心，推播說明面板也不列 */}
+                  <Checkbox
+                    checked={notify.seasonal_card !== false}
+                    onChange={(v) => {
+                      update.mutate({ notify: { ...notify, schemaVersion: 1, seasonal_card: v } });
+                      track('settings.changed', { key: 'notify' });
+                    }}
+                    label={t('settings.notify.seasonalCard')}
                   />
                   <p className="m-0 pb-2 pt-1 text-small text-ink-muted">{t('settings.notify.hint')}</p>
                 </div>
