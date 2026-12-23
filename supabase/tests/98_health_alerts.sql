@@ -32,7 +32,7 @@ select pg_temp.log('cron', 'daily_maintenance_ok', 'info', interval '5 hours');
 -- 沒狀況
 select is(pg_temp.problems(), '{}'::text[], '沒有狀況是空的');
 select is((select count(*) from jsonb_each_text(private.data_invariants()) x where x.value::int <> 0), 0::bigint, '資料一致性全是 0');
-select is((select count(*) from jsonb_object_keys(private.data_invariants())), 6::bigint, '資料一致性有 6 項');
+select is((select count(*) from jsonb_object_keys(private.data_invariants())), 7::bigint, '資料一致性有 7 項');
 
 -- 每天的維護
 delete from public.error_logs where kind = 'daily_maintenance_ok';

@@ -70,16 +70,16 @@ export interface ClaudeResponse {
 export class UpstreamError extends Error {}
 
 export interface Deps {
-  getContext(userId: string): Promise<AiContext | null>;
+  getContext(userId: string | null): Promise<AiContext | null>;
   claude(req: ClaudeRequest): Promise<ClaudeResponse>;
   tasks: Partial<Record<TaskName, TaskDefinition<never>>>;
   // 【掛載點】速率限制、合理使用上限、每月預算降級／停用都在這裡檢查：
   // 回傳錯誤代號就擋下（rate_limited／over_limit／budget_exhausted），回傳 null 放行。
   // 也可以改寫這次用的設定（例如預算快用完時把改用 Haiku）。
-  guard?(call: { userId: string; task: TaskName; ctx: AiContext; config: TaskConfig }): Promise<AiErrorCode | { config: TaskConfig } | null>;
+  guard?(call: { userId: string | null; task: TaskName; ctx: AiContext; config: TaskConfig }): Promise<AiErrorCode | { config: TaskConfig } | null>;
   // 每次呼叫 Claude 之後（成功或失敗）把用量交出去寫紀錄；inputHash 與 inputRatio 給異常偵測，不含輸入內容
   onUsage?(record: {
-    userId: string;
+    userId: string | null;
     task: TaskName;
     model: string;
     usage: Usage;
@@ -103,7 +103,8 @@ export async function hashInput(raw: unknown): Promise<string> {
 
 const fail = (error: AiErrorCode): AiResult => ({ ok: false, error });
 
-export async function runAi(deps: Deps, userId: string, rawTask: unknown, rawInput: unknown): Promise<AiResult> {
+// userId 是 null：不是為哪一個人做的任務（時節卡），只看全站預算、只算全站花費
+export async function runAi(deps: Deps, userId: string | null, rawTask: unknown, rawInput: unknown): Promise<AiResult> {
   // 1. 帳號
   const ctx = await deps.getContext(userId);
   if (!ctx || ctx.status !== 'active') return fail('account_inactive');

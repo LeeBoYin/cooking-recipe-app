@@ -24,8 +24,8 @@ export function actorLabel(n: Pick<NotificationItem, 'actorNames' | 'actorCount'
 
 export function notificationText(n: NotificationItem): string {
   const who = actorLabel(n);
-  // 歡迎卡片沒有菜名
-  const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : 'notifications.thisDish');
+  // 歡迎卡片與時節卡沒有菜名
+  const dish = n.postTitle ?? t(n.postKind === 'member_joined' ? 'notifications.thisCard' : n.postKind === 'seasonal' ? 'notifications.thisSeasonal' : 'notifications.thisDish');
   switch (n.type) {
     // 想做的動態有人按「我也想做」：post_kind 是 wish；有人想做你的紀錄：post_kind 是 cook
     case 'wish_your_cook': return t(n.postKind === 'wish' ? 'notifications.wish_also' : 'notifications.wish_your_cook', { who, dish });
@@ -45,6 +45,7 @@ export function notificationText(n: NotificationItem): string {
     case 'feedback_reply': return t('notifications.feedback_reply');
     // 只給系統管理員：幾件事，點了去後台總覽看是哪幾件
     case 'system_alert': return t('notifications.system_alert', { count: n.itemCount });
+    case 'seasonal_draft': return t(n.seasonal?.source === 'template' ? 'notifications.seasonal_draft_template' : 'notifications.seasonal_draft', { month: n.seasonal?.month ?? '' });
   }
 }
 
@@ -63,7 +64,7 @@ export function NotificationsPage() {
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
   // 12 第三節：第一次看到朋友的回應，問要不要開推播（系統給的通知不算）
-  const hasFriendActivity = items.some((n) => n.type !== 'feedback_reply' && n.type !== 'system_alert');
+  const hasFriendActivity = items.some((n) => n.type !== 'feedback_reply' && n.type !== 'system_alert' && n.type !== 'seasonal_draft');
   const hasCookActivity = items.some((n) => n.type === 'wish_your_cook' || n.type === 'continued_your_cook' || n.type === 'adopted_your_cook');
   useEffect(() => {
     if (hasFriendActivity) void requestPushAsk(hasCookActivity ? 'cook_activity' : 'friend_activity');

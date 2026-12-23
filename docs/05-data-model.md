@@ -880,8 +880,8 @@ interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不
 
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;
-  userId: string;
-  task: string;                       // 'organize_cook' | 'compare_versions'（見 03）
+  userId?: string;                    // 沒有＝不是為哪一個人做的（時節卡），只算進全站的累計
+  task: string;                       // 'organize_cook' | 'compare_versions' | 'seasonal_card'（見 03）
   model: string;
   inputTokens: number;
   outputTokens: number;

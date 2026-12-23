@@ -1,10 +1,10 @@
-// push（02 K、16 第七節）：把一則通知用 Web Push 送到使用者的裝置。
-// 只有資料庫（建立通知後的觸發器 → pg_net）呼叫，要帶 BACKGROUND_JOBS_TOKEN（和 background-jobs 共用，Vault 裡是 background_jobs_token）。
+// push（02 K、16 第七節）：把一則通知（notification_id）或每月的時節卡（seasonal_card_id）用 Web Push 送到使用者的裝置。
+// 只有資料庫（建立通知後的觸發器、發佈時節卡 → pg_net）呼叫，要帶 BACKGROUND_JOBS_TOKEN（和 background-jobs 共用，Vault 裡是 background_jobs_token）。
 // 需要的環境變數：BACKGROUND_JOBS_TOKEN、VAPID_PUBLIC_KEY、VAPID_PRIVATE_KEY（Supabase 的 secrets，不進儲存庫）；
 // 選填 VAPID_SUBJECT（聯絡方式，預設 https://tsu-siann.today）。沒設齊就回 not_configured，通知照常留在 App 內。
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { safeEqual } from '../_shared/safe-equal.ts';
-import { runPush } from './handle.ts';
+import { type PushDeps, runPush, runSeasonalPush } from './handle.ts';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   const subject = Deno.env.get('VAPID_SUBJECT')?.trim() || 'https://tsu-siann.today';
   const client = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  let body: { notification_id?: unknown };
+  let body: { notification_id?: unknown; seasonal_card_id?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -33,13 +33,16 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const summary = await runPush(body.notification_id, {
+    const deps: PushDeps = {
       rpc: async (fn, args) => {
         const { data, error } = await client.rpc(fn, args);
         return { data, error: error ? { code: error.code } : null };
       },
       keys: { publicKey, privateKey, subject },
-    });
+    };
+    const summary = body.seasonal_card_id !== undefined
+      ? await runSeasonalPush(body.seasonal_card_id, deps)
+      : await runPush(body.notification_id, deps);
     console.log('push:', JSON.stringify(summary));
     return json(summary);
   } catch (e) {

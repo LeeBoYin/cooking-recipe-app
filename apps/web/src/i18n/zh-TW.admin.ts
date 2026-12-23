@@ -236,6 +236,7 @@ export const zhTWAdmin = {
   "admin.settings.ai.models.thinkingOff": "不思考",
   "admin.settings.ai.task.organize_cook": "整理一筆紀錄",
   "admin.settings.ai.task.compare_versions": "比較兩個版本",
+  "admin.settings.ai.task.seasonal_card": "寫時節卡",
   "admin.logs.title": "操作紀錄",
   "admin.logs.hint": "管理員的每個操作都會留下紀錄，不能修改或刪除。紀錄裡不會有 email 或連結。",
   "admin.logs.empty": "還沒有操作紀錄。",

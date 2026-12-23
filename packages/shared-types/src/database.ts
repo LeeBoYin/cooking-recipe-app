@@ -81,14 +81,14 @@ export type Database = {
                   ]
                 },"ai_usage_records": {
                   Row: {
-                    "cache_read_tokens": number,"cache_write_tokens": number,"cost_usd": number,"created_at": string,"id": string,"input_hash": string | null,"input_ratio": number | null,"input_tokens": number,"latency_ms": number | null,"model": string,"ok": boolean,"outcome": string | null,"output_tokens": number,"session_id": string | null,"task": string,"user_id": string
+                    "cache_read_tokens": number,"cache_write_tokens": number,"cost_usd": number,"created_at": string,"id": string,"input_hash": string | null,"input_ratio": number | null,"input_tokens": number,"latency_ms": number | null,"model": string,"ok": boolean,"outcome": string | null,"output_tokens": number,"session_id": string | null,"task": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd": number,"created_at"?: string,"id"?: string,"input_hash"?: string | null,"input_ratio"?: number | null,"input_tokens"?: number,"latency_ms"?: number | null,"model": string,"ok": boolean,"outcome"?: string | null,"output_tokens"?: number,"session_id"?: string | null,"task": string,"user_id": string
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd": number,"created_at"?: string,"id"?: string,"input_hash"?: string | null,"input_ratio"?: number | null,"input_tokens"?: number,"latency_ms"?: number | null,"model": string,"ok": boolean,"outcome"?: string | null,"output_tokens"?: number,"session_id"?: string | null,"task": string,"user_id"?: string | null
                   }
                   Update: {
-                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd"?: number,"created_at"?: string,"id"?: string,"input_hash"?: string | null,"input_ratio"?: number | null,"input_tokens"?: number,"latency_ms"?: number | null,"model"?: string,"ok"?: boolean,"outcome"?: string | null,"output_tokens"?: number,"session_id"?: string | null,"task"?: string,"user_id"?: string
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"cost_usd"?: number,"created_at"?: string,"id"?: string,"input_hash"?: string | null,"input_ratio"?: number | null,"input_tokens"?: number,"latency_ms"?: number | null,"model"?: string,"ok"?: boolean,"outcome"?: string | null,"output_tokens"?: number,"session_id"?: string | null,"task"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -625,14 +625,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_count": number,"actor_ids": (string)[],"alert_codes": (string)[] | null,"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
+                    "actor_count": number,"actor_ids": (string)[],"alert_codes": (string)[] | null,"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"seasonal_card_id": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"seasonal_card_id"?: string | null,"target_cook_id"?: string | null,"type": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
+                    "actor_count"?: number,"actor_ids"?: (string)[],"alert_codes"?: (string)[] | null,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"item_count"?: number,"post_id"?: string | null,"push_due_at"?: string | null,"read_at"?: string | null,"seasonal_card_id"?: string | null,"target_cook_id"?: string | null,"type"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -646,6 +646,12 @@ isOneToOne: false
       columns: ["post_id"]
 isOneToOne: false
       referencedRelation: "posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_seasonal_card_id_fkey"
+      columns: ["seasonal_card_id"]
+isOneToOne: false
+      referencedRelation: "seasonal_cards"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_target_cook_id_fkey"
@@ -798,6 +804,20 @@ isOneToOne: false
       referencedRelation: "posts"
       referencedColumns: ["id"]
     }
+                  ]
+                },"seasonal_cards": {
+                  Row: {
+                    "body": string,"created_at": string,"edited_at": string | null,"id": string,"month": number,"published_at": string | null,"source": string,"status": string,"title": string,"updated_at": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"month": number,"published_at"?: string | null,"source": string,"status"?: string,"title": string,"updated_at"?: string,"year": number
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"month"?: number,"published_at"?: string | null,"source"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"unmatched_dish_names": {
                   Row: {
@@ -1175,6 +1195,9 @@ isOneToOne: false
 "complete_organize_cook":
 { Args: { "p_job": string,"p_result"?: Json }; Returns: string
                            },
+"complete_seasonal_draft":
+{ Args: { "p_body"?: string,"p_job": string,"p_title"?: string }; Returns: string
+                           },
 "cook_also_cooked_list":
 { Args: { "p_before_id"?: string,"p_before_on"?: string,"p_cook_id": string,"p_limit"?: number }; Returns: {
               "display_name": string,"entry_id": string,"entry_kind": string,"has_more": boolean,"on_date": string,"thumb_path": string,"title": string,"user_id": string,"who": string
@@ -1257,7 +1280,7 @@ isOneToOne: false
                            },
 "feed_page":
 { Args: { "p_before_id"?: string,"p_before_published_at"?: string,"p_limit"?: number }; Returns: {
-              "author_id": string,"author_name": string,"avatars": Json,"cook": Json,"has_more": boolean,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
+              "author_id": string,"author_name": string,"avatars": Json,"cook": Json,"has_more": boolean,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"seasonal": Json,"wish": Json
             }[]
                            },
 "feed_recap":
@@ -1424,7 +1447,7 @@ isOneToOne: false
                            },
 "my_notifications":
 { Args: { "p_before_id"?: string,"p_before_updated_at"?: string,"p_limit"?: number }; Returns: {
-              "actor_count": number,"actor_names": (string)[],"feedback_id": string,"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"target_cook_id": string,"type": string,"updated_at": string
+              "actor_count": number,"actor_names": (string)[],"feedback_id": string,"id": string,"item_count": number,"post_id": string,"post_kind": string,"post_title": string,"reaction_kinds": (string)[],"read_at": string,"seasonal": Json,"target_cook_id": string,"type": string,"updated_at": string
             }[]
                            },
 "my_sent_friend_requests":
@@ -1457,7 +1480,7 @@ isOneToOne: false
                            },
 "post_card":
 { Args: { "p_post_id": string }; Returns: {
-              "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"wish": Json
+              "author_id": string,"author_name": string,"kind": string,"member_joined": Json,"post_id": string,"published_at": string,"seasonal": Json,"wish": Json
             }[]
                            },
 "post_reactors":
@@ -1478,6 +1501,9 @@ isOneToOne: false
                            },
 "push_prepare":
 { Args: { "p_notification_id": string }; Returns: Json
+                           },
+"push_prepare_seasonal":
+{ Args: { "p_card_id": string }; Returns: Json
                            },
 "push_report":
 { Args: { "p_results": Json }; Returns: undefined
@@ -1618,6 +1644,19 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"seasonal_card_months":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"month": number,"year": number
+            }[]
+                           },
+"seasonal_card_page":
+{ Args: { "p_month": number,"p_year": number }; Returns: {
+              "body": string,"days": Json,"has_next": boolean,"has_prev": boolean,"holidays": Json,"long_weekends": Json,"month": number,"post_id": string,"published_at": string,"title": string,"year": number
+            }[]
+                           },
+"seasonal_draft_context":
+{ Args: { "p_job": string }; Returns: Json
+                           },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: string
                            },

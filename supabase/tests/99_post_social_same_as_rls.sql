@@ -3,7 +3,7 @@
 -- 以後改了反應、留言、留言愛心、暱稱的可見規則而 post_social 沒跟上，這裡會失敗。
 -- A 起頭；好友 A–B、A–C、A–E、A–F、B–C；D 誰都不認識；E 之後封鎖 C；F 留言後刪帳號。
 begin;
-select plan(8);
+select plan(10);
 
 -- 原本照 RLS 讀的寫法（20261209000119_comment_hearts.sql 的 post_social），只在這個交易裡
 create function public.post_social_rls_reference(p_post_ids uuid[])
@@ -133,6 +133,30 @@ select public.add_comment(private.uuid_v7(), :'w1', 'A 自己的想做');
 select public.toggle_reaction(:'cp', 'yummy');
 select tests.logout();
 
+-- 時節卡：沒有作者、人人看得到；只有自己和好友的留言與反應。B、D 各開一串，底下有不是好友的人的回覆
+select private.uuid_v7() as sc \gset
+select private.uuid_v7() as s1 \gset
+select private.uuid_v7() as s2 \gset
+select private.uuid_v7() as s3 \gset
+select private.uuid_v7() as s4 \gset
+insert into public.seasonal_cards (id, year, month, status, source, title, body, published_at)
+  values (:'sc', 2099, 1, 'published', 'ai', '一月', '小寒、大寒。', now() - interval '4 days');
+insert into public.posts (id, kind, visibility, published_at) values (:'sc', 'seasonal', 'friends', now() - interval '4 days');
+select tests.login_as(:'b');
+select public.add_comment(:'s1', :'sc', 'B 開一串');
+select public.toggle_reaction(:'sc', 'want_to_learn');
+select tests.login_as(:'d');
+select public.toggle_reaction(:'sc', 'want_to_learn');
+select public.add_comment(:'s2', :'sc', 'D 開一串');
+select tests.login_as(:'f');
+select public.toggle_reaction(:'sc', 'fire');
+select tests.logout();
+-- 不是好友不能回覆；直接放進去，等於回覆之後才解除好友
+alter table public.comments disable trigger comments_before_write;
+insert into public.comments (id, post_id, user_id, parent_comment_id, text) values
+  (:'s3', :'sc', :'d', :'s1', 'D 回覆 B'), (:'s4', :'sc', :'c', :'s2', 'C 回覆 D');
+alter table public.comments enable trigger comments_before_write;
+
 -- 留言時間分開，排序才穩定
 alter table public.comments disable trigger set_timestamps;
 update public.comments set created_at = now() - interval '60 minutes' where id = :'m1';
@@ -141,6 +165,10 @@ update public.comments set created_at = now() - interval '40 minutes' where id i
 update public.comments set created_at = now() - interval '30 minutes' where id = :'m4';
 update public.comments set created_at = now() - interval '20 minutes' where id = :'m5';
 update public.comments set created_at = now() - interval '10 minutes' where id = :'m6';
+update public.comments set created_at = now() - interval '9 minutes' where id = :'s1';
+update public.comments set created_at = now() - interval '8 minutes' where id = :'s2';
+update public.comments set created_at = now() - interval '7 minutes' where id = :'s3';
+update public.comments set created_at = now() - interval '6 minutes' where id = :'s4';
 alter table public.comments enable trigger set_timestamps;
 
 -- 留言愛心：C 的那則有 B、E、C 按（E 之後封鎖 C），B 的那則有 A、C 按
@@ -161,7 +189,7 @@ select public.block_user(:'c');
 select tests.logout();
 delete from auth.users where id = :'f';
 
-select array[:'ca', :'cp', :'cc', :'w1', private.uuid_v7()]::uuid[] as ids \gset
+select array[:'ca', :'cp', :'cc', :'w1', :'sc', private.uuid_v7()]::uuid[] as ids \gset
 
 select tests.login_as(:'a');
 select is((tests.social_diff(:'ids'))->'new', (tests.social_diff(:'ids'))->'rls', 'A（作者）看到的和照 RLS 讀的一樣');
@@ -190,6 +218,15 @@ select tests.login_as(:'b');
 select is(
   (select count(*)::int from public.post_social(array[:'ca', :'cp', :'cc', :'w1']::uuid[])),
   4, '每則動態一列，看不到的也回'
+);
+select is(
+  (select array[s.comment_count, s.reactor_count] from public.post_social(array[:'sc']::uuid[]) s),
+  array[2, 1], 'B 看時節卡：自己那一串（含 D 的回覆）與自己的反應；D 開的那一串和底下 C 的回覆都不算'
+);
+select tests.login_as(:'d');
+select is(
+  (select array[s.comment_count, s.reactor_count] from public.post_social(array[:'sc']::uuid[]) s),
+  array[2, 1], 'D 看時節卡：自己那一串（含 C 的回覆）與自己的反應；自己回覆 B 的跟著 B 那則，看不到'
 );
 select tests.logout();
 

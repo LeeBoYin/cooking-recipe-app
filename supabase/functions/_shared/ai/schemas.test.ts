@@ -4,6 +4,7 @@
 // 與 type／properties 放在同一層的 anyOf、additionalProperties 以外的值。這些限制改由各任務的 check.ts 或輸出驗證做。
 import { assert } from 'jsr:@std/assert@1';
 import { OUTPUT_SCHEMA as ORGANIZE_COOK_SCHEMA } from '../../background-jobs/organize.ts';
+import { OUTPUT_SCHEMA as SEASONAL_CARD_SCHEMA } from '../../background-jobs/seasonal.ts';
 import { badRequestDetail } from './claude.ts';
 
 const FORBIDDEN = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'maxItems', 'uniqueItems', 'oneOf', 'not', 'patternProperties', 'minProperties', 'maxProperties', '$ref', '$defs', 'definitions'];
@@ -40,4 +41,8 @@ Deno.test('400 的細節：類型與訊息，訊息只留前 300 字', () => {
 
 Deno.test('organize_cook 的輸出格式沒有不支援的關鍵字', () => {
   assert(unsupported(ORGANIZE_COOK_SCHEMA).length === 0, unsupported(ORGANIZE_COOK_SCHEMA).join('\n'));
+});
+
+Deno.test('seasonal_card 的輸出格式沒有不支援的關鍵字', () => {
+  assert(unsupported(SEASONAL_CARD_SCHEMA).length === 0, unsupported(SEASONAL_CARD_SCHEMA).join('\n'));
 });

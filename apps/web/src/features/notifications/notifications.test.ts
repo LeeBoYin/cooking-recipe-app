@@ -6,7 +6,7 @@ import { actorLabel, notificationTarget, notificationText } from './Notification
 const base: NotificationItem = {
   id: 'n1', type: 'comment', actorNames: ['阿傑'], actorCount: 1, itemCount: 1,
   postId: 'p1', postKind: 'cook', postTitle: '紅燒肉', targetCookId: null, reactionKinds: [],
-  feedbackId: null, read: false, updatedAt: '2026-12-03T00:00:00Z',
+  feedbackId: null, seasonal: null, read: false, updatedAt: '2026-12-03T00:00:00Z',
 };
 
 describe('通知文字', () => {
@@ -29,6 +29,12 @@ describe('通知文字', () => {
     expect(notificationText({ ...base, type: 'reaction', postKind: 'member_joined', postTitle: null })).toBe('阿傑對你的歡迎卡片按了反應');
     expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['yummy'] })).toBe('阿傑對你的紅燒肉按了 😋');
     expect(notificationText({ ...base, type: 'reaction', reactionKinds: ['warm', 'yummy'] })).toBe('阿傑對你的紅燒肉按了 😋 🥰');
+  });
+  it('時節卡：底下的回覆，以及給管理員的草稿通知', () => {
+    expect(notificationText({ ...base, type: 'comment_reply', postKind: 'seasonal', postTitle: null })).toBe('阿傑回覆了你在時節卡的留言');
+    const draft = { ...base, type: 'seasonal_draft' as const, actorNames: [], actorCount: 0, postId: null, postKind: null, postTitle: null };
+    expect(notificationText({ ...draft, seasonal: { year: 2027, month: 1, source: 'ai' } })).toBe('1 月的時節卡草稿好了');
+    expect(notificationText({ ...draft, seasonal: { year: 2027, month: 1, source: 'template' } })).toBe('1 月的時節卡草稿好了（程式寫的簡單版本）');
   });
   it('反應的 emoji：照反應列的順序、不認得的略過、太多收尾', () => {
     expect(reactionEmojis(['warm', 'yummy'])).toBe('😋 🥰');

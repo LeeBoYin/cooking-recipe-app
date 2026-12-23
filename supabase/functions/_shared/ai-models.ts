@@ -12,6 +12,8 @@ export interface TaskConfig {
   thinking: 'adaptive' | 'off';
   // max_tokens：輸出（含思考）的上限
   maxOutputTokens: number;
+  // false：全站預算用到提醒門檻時不降級（預設會改用 Haiku）
+  degrade?: false;
 }
 
 // 任務名稱就是白名單；沒列在這裡的任務一律拒絕。AI 只在背景工作裡呼叫。
@@ -20,6 +22,8 @@ export const AI_TASKS = {
   organize_cook: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1000 },
   // 比較兩個版本（階段三）
   compare_versions: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1000 },
+  // 每月時節卡的標題與短文：一個月一次，不降級
+  seasonal_card: { model: 'claude-sonnet-5-5', effort: 'medium', thinking: 'adaptive', maxOutputTokens: 1500, degrade: false },
 } as const satisfies Record<string, TaskConfig>;
 
 export type TaskName = keyof typeof AI_TASKS;
@@ -71,7 +75,7 @@ export function costUsd(model: string, usage: TokenUsage): number {
   return Math.round(total * 1e8) / 1e8;
 }
 
-// 全站預算用到提醒門檻（預設 80%）時的降級（03〈換模型的規則〉）：所有任務改用 Haiku 5.5。
+// 全站預算用到提醒門檻（預設 80%）時的降級（03〈換模型的規則〉）：改用 Haiku 5.5；設定了 degrade: false 的任務維持原樣。
 export function degradeConfig(config: TaskConfig): TaskConfig {
-  return { ...config, model: 'claude-haiku-5-5', thinking: 'off' };
+  return config.degrade === false ? config : { ...config, model: 'claude-haiku-5-5', thinking: 'off' };
 }

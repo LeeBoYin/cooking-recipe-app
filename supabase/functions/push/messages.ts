@@ -2,7 +2,7 @@
 // 改的時候兩邊一起改；點了去哪裡和通知中心共用 packages/core 的 notificationPath。
 // 只放類型文案、看得到身分的人的暱稱與菜名，不放任何留言或內文。
 // 名字、菜名和中文之間的空格和 App 內一樣，用 packages/core 的 spaced。
-import { notificationPath, reactionEmojis, spaced } from '../../../packages/core/src/index.ts';
+import { notificationPath, reactionEmojis, seasonalPath, spaced } from '../../../packages/core/src/index.ts';
 
 export interface PreparedPush {
   type: string;
@@ -19,7 +19,24 @@ export interface PreparedPush {
   reaction_kinds?: string[] | null;
   // 煮啥有狀況（只給系統管理員）：哪幾件；其他類型是 null，舊版資料庫沒有這個欄位
   alert_codes?: string[] | null;
-  subscriptions: { id: string; endpoint: string; p256dh: string; auth: string }[];
+  // 時節卡的草稿好了（只給系統管理員）：哪個月、是不是程式版本；其他類型是 null
+  seasonal?: { year: number; month: number; source: string } | null;
+  subscriptions: PushSubscriptionRow[];
+}
+
+export interface PushSubscriptionRow {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+// 每月 1 號的時節卡：不是通知，送給每一個沒關掉的人
+export interface PreparedSeasonalPush {
+  year: number;
+  month: number;
+  title: string;
+  subscriptions: PushSubscriptionRow[];
 }
 
 export interface PushMessage {
@@ -52,11 +69,21 @@ function who(p: PreparedPush): string {
   return p.actor_count > p.actor_names.length ? spaced`${names}等人` : names;
 }
 
+// 時節卡的草稿：month 沒有時（不該發生）只說草稿好了
+function draftTitle(s: PreparedPush['seasonal']): string {
+  if (!s) return '時節卡的草稿好了';
+  return `${s.month} 月的時節卡草稿好了${s.source === 'template' ? '（程式寫的簡單版本）' : ''}`;
+}
+
+export function buildSeasonalMessage(p: PreparedSeasonalPush, cardId: string): PushMessage {
+  return { title: p.title, body: '', url: seasonalPath(p.year, p.month), tag: cardId };
+}
+
 // 回 null：不是要推播的類型
 export function buildMessage(p: PreparedPush, notificationId: string): PushMessage | null {
   const w = who(p);
-  // 歡迎卡片沒有菜名
-  const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : '這道菜');
+  // 歡迎卡片與時節卡沒有菜名
+  const dish = p.post_title ?? (p.post_kind === 'member_joined' ? '歡迎卡片' : p.post_kind === 'seasonal' ? '時節卡' : '這道菜');
   let title: string;
   switch (p.type) {
     case 'wish_your_cook': title = p.post_kind === 'wish' ? spaced`${w}也想做${dish}` : spaced`${w}想做你的${dish}`; break;
@@ -75,6 +102,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'look_invite': title = spaced`${w}做了${dish}，請你來看看`; break;
     case 'feedback_reply': title = '煮啥回覆了你的回報'; break;
     case 'system_alert': title = alertTitle(p.alert_codes ?? []); break;
+    case 'seasonal_draft': title = draftTitle(p.seasonal); break;
     default: return null;
   }
   const url = notificationPath({
