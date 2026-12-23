@@ -754,7 +754,7 @@ interface SeasonalItem {
 ### 帳號、邀請與設定
 
 ```ts
-interface Entitlement {               // 方案；前端唯讀自己的
+interface Entitlement {               // 方案；前端唯讀自己的。目前全部使用者視為 free，後台不顯示也不能改
   userId: string;
   plan: 'free' | 'plus';
   validUntil?: Instant;
@@ -797,7 +797,7 @@ interface WaitlistEntry {
   createdAt: Instant;
 }
 
-interface AppConfig {                 // 在管理後台的「系統設定」修改
+interface AppConfig {                 // 人數上限與邀請名額在後台的「朋友」頁改；AI 總開關、每月預算、Console 硬上限、復原天數在「系統 → 設定」改；其他用 migration 改
   registrationMode: 'invite_only' | 'waitlist' | 'open';
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
   inviteQuota: number;                // 每人的邀請名額，預設 5
@@ -826,15 +826,15 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   aiBudgetAlertRatio: number;         // 提醒門檻，預設 0.8
   aiProtection: {                     // 用量保護；pg_jsonschema 檢查。各數值的意思見 03〈用量保護〉
     schemaVersion: 1;
-    perMinute: number;
+    perMinute: number;                // 沒有作用：AI 只在背景執行，只看 perHour
     perHour: number;
     fairUse: Record<'free' | 'plus', { dailyUsd: number; monthlyUsd: number }>;
     anomaly: {
-      rateBlockAlerts: number;
+      rateBlockAlerts: number;        // 沒有作用：背景工作不會被速率擋下，只會延後
       repeatedInputCount: number;
       oversizedStreak: number;
       oversizedRatio: number;
-      burstCalls: number;
+      burstCalls: number;             // burst* 沒有作用：背景工作沒有裝置可以分辨
       burstDevices: number;
       burstWindowMinutes: number;
     };
@@ -877,7 +877,7 @@ interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不
   firstSeenAt: Instant;
   lastSeenAt: Instant;
 }
-// 只有一個人寫過的菜名不顯示在後台（userCount ≥ 2 才列出），避免從菜名看出某個人的生活
+// 只有一個人寫過的，後台只列 AI 給的通用菜名、不顯示原文，沒有通用菜名的不列；人數只用來排序，不回傳，避免從菜名看出某個人的生活
 
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;
@@ -1181,7 +1181,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **排程維護**
 
-通知超過 90 天刪除、30 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
+通知超過 90 天刪除、30 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台的錯誤紀錄頁顯示上次成功的時間。
 
 ## 索引設計（Postgres）
 
@@ -1247,7 +1247,6 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 發佈後改接到另一個版本 | 擴充 | 有人接錯版本時 | 只能改到自己同一組的版本；接著做的來源只在第一筆，改版本時要重新檢查 |
 | 族譜的查詢速度 | 優化 | 紀錄到幾千筆、遞迴查詢變慢時（見 06 技術驗證） | 加存每筆紀錄的祖先路徑（materialized path）或另開一張祖先關係表 |
 | 「大家常改的地方」的人數門檻 | 檢討 | 階段三上線後 | 3 人會不會太高（顯示不出東西）或太低（能反推是誰） |
-| 字典審查的人數門檻 | 檢討 | 階段二上線後 | 只有一個人寫過的菜名不給管理員看，會不會漏掉該加進字典的菜 |
 | 動態的排序分數 | 擴充 | 階段二決定排序方式時 | 需要 AI 的分數時在 `Post` 加欄位，或另開一張表 |
 | 一道菜的頁面上任選兩個版本比較 | 擴充 | 階段三上線後 | 先看「我的 vs 朋友的」比較有沒有人看；要做時改成使用者按了才算（要等），或只事先算朋友圈內的組合 |
 | 其他語言或地區 | 擴充 | 目標使用者不只台灣人時 | 字典的名稱改成分語言存、加回語言與地區的設定、日曆改成依地區；舊資料不用搬（見〈設計備註〉） |
