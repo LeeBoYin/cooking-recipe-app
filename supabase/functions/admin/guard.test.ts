@@ -130,3 +130,16 @@ Deno.test('效能：天數、平台、有沒有裝到主畫面', () => {
   assertEquals(parseRequest({ action: 'get_perf', platform: 'windows' }).ok, false);
   assertEquals(parseRequest({ action: 'get_perf', installed: 'yes' }).ok, false);
 });
+
+Deno.test('時節卡：標題與短文的長度', () => {
+  const card = '01890000-0000-7000-8000-000000000001';
+  assertEquals(parseRequest({ action: 'seasonal_cards' }), { ok: true, value: { action: 'seasonal_cards' } });
+  assertEquals(parseRequest({ action: 'seasonal_card_update', cardId: card, title: ' 冬至 ', body: ' 吃湯圓 ' }), {
+    ok: true,
+    value: { action: 'seasonal_card_update', cardId: card, title: '冬至', body: '吃湯圓' },
+  });
+  assertEquals(parseRequest({ action: 'seasonal_card_update', cardId: card, title: '  ', body: 'x' }).ok, false);
+  assertEquals(parseRequest({ action: 'seasonal_card_update', cardId: card, title: '字'.repeat(21), body: 'x' }).ok, false);
+  assertEquals(parseRequest({ action: 'seasonal_card_update', cardId: card, title: 'x', body: '字'.repeat(151) }).ok, false);
+  assertEquals(mapDbError('seasonal_card_not_found'), { error: 'seasonal_card_not_found', status: 404 });
+});

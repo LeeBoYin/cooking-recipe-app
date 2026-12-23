@@ -1100,6 +1100,11 @@ isOneToOne: false
 "admin_list_invites":
 { Args: { "p_admin": string }; Returns: Json
                            },
+"admin_list_seasonal_cards":
+{ Args: { "p_admin": string }; Returns: {
+              "body": string,"edited_at": string,"holidays": Json,"id": string,"long_weekends": Json,"month": number,"published_at": string,"source": string,"status": string,"title": string,"year": number
+            }[]
+                           },
 "admin_list_unmatched_dishes":
 { Args: { "p_admin": string,"p_status"?: string }; Returns: Json
                            },
@@ -1140,6 +1145,9 @@ isOneToOne: false
                            },
 "admin_update_config":
 { Args: { "p_admin": string,"p_ai_enabled"?: boolean,"p_ai_monthly_budget_usd"?: number,"p_invite_quota"?: number,"p_max_users"?: number,"p_soft_delete_retention_days"?: number }; Returns: Json
+                           },
+"admin_update_seasonal_card":
+{ Args: { "p_admin": string,"p_body": string,"p_id": string,"p_title": string }; Returns: undefined
                            },
 "ai_budget_state":
 { Args: Record<PropertyKey, never>; Returns: string

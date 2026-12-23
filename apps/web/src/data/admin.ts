@@ -21,6 +21,7 @@ export type AdminError =
   | 'dish_name_not_found'
   | 'feedback_not_found'
   | 'feedback_handled'
+  | 'seasonal_card_not_found'
   | 'network'
   | 'server_error';
 
@@ -42,6 +43,7 @@ const KNOWN: ReadonlySet<string> = new Set<AdminError>([
   'dish_name_not_found',
   'feedback_not_found',
   'feedback_handled',
+  'seasonal_card_not_found',
   'server_error',
 ]);
 
@@ -116,6 +118,21 @@ export interface AdminOverview {
   critical_errors_7d: number;
   // 現在的狀況（和每天早上的檢查同一個判斷，有就會推播給管理員）；舊版資料庫沒有這個欄位
   health_problems?: string[];
+}
+
+export interface AdminSeasonalCard {
+  id: string;
+  year: number;
+  month: number;
+  status: 'draft' | 'published';
+  source: 'ai' | 'template'; // AI 寫的，或程式照固定句型排的
+  title: string;
+  body: string;
+  edited_at: string | null;
+  published_at: string | null;
+  // 內頁預覽用：和 seasonal_card_page 回的一樣
+  holidays: { id: string; date: string }[];
+  long_weekends: { start: string; end: string; notes: string[] }[];
 }
 
 export type FeedbackStatus = 'new' | 'done';
@@ -408,6 +425,9 @@ export const adminApi = {
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),
   feedback: (status: FeedbackStatus, limit: number, cursor?: { before: string; beforeId: string }) =>
     adminCall<AdminFeedback[]>({ action: 'list_feedback', status, limit, ...cursor }),
+  seasonalCards: () => adminCall<AdminSeasonalCard[]>({ action: 'seasonal_cards' }),
+  updateSeasonalCard: (cardId: string, title: string, body: string) =>
+    adminCall<null>({ action: 'seasonal_card_update', cardId, title, body }),
   resolveFeedback: (feedbackId: string, reply: string | null) => adminCall<null>({ action: 'resolve_feedback', feedbackId, reply }),
   unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
   reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),

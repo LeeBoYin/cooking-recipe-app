@@ -13,6 +13,7 @@ import { FeedbackPage } from './FeedbackPage.tsx';
 import { MetricsPage } from './MetricsPage.tsx';
 import { OverviewPage } from './OverviewPage.tsx';
 import { PerfPage } from './PerfPage.tsx';
+import { SeasonalCardsPage } from './SeasonalCardsPage.tsx';
 import { AiUsagePage } from './AiUsagePage.tsx';
 import { InvitesPage } from './InvitesPage.tsx';
 import { LogsPage } from './LogsPage.tsx';
@@ -53,6 +54,7 @@ const NAV = [
   { to: '/admin/users', end: false, id: 'admin.nav.users' },
   { to: '/admin/metrics', end: false, id: 'admin.nav.metrics' },
   { to: '/admin/perf', end: false, id: 'admin.nav.perf' },
+  { to: '/admin/seasonal', end: false, id: 'admin.nav.seasonal' },
   { to: '/admin/dictionary', end: false, id: 'admin.nav.dictionary' },
   { to: '/admin/ai', end: false, id: 'admin.nav.ai' },
   { to: '/admin/settings', end: false, id: 'admin.nav.settings' },
@@ -144,6 +146,7 @@ export function AdminApp() {
             <Route path="invites" element={<InvitesPage />} />
             <Route path="metrics" element={<MetricsPage />} />
             <Route path="perf" element={<PerfPage />} />
+            <Route path="seasonal" element={<SeasonalCardsPage />} />
             <Route path="dictionary" element={<DictionaryPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="ai" element={<AiUsagePage />} />

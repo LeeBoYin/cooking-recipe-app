@@ -34,6 +34,9 @@ function Detail({ log }: { log: AuditLog }) {
       </>
     );
   }
+  if (log.action === 'seasonal_card.update') {
+    return t('admin.logs.seasonal', { month: String(d.month), status: tOr(`admin.seasonal.status.${String(d.status)}`, '') });
+  }
   if (log.action === 'invite.send') {
     return t('admin.logs.inviteSend', {
       plan: t(d.plan === 'plus' ? 'admin.plan.plus' : 'admin.plan.free'),
