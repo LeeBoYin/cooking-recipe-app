@@ -56,6 +56,9 @@ jobs:
         run: |
           node scripts/dictionaries-sql.ts > "$RUNNER_TEMP/dictionaries.sql"
           supabase db query --file "$RUNNER_TEMP/dictionaries.sql"
+      # 認對變少或認錯變多就擋（evals/dish-titles/baseline.json）；不叫 AI
+      - name: 菜名考題
+        run: node evals/dish-titles/run.ts
       - name: 權限測試（pgTAP）
         run: supabase test db
       - name: 型別要和 migration 一致（改了資料表就要跑 pnpm gen:types）

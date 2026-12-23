@@ -19,6 +19,18 @@ const SITE_METRICS = [
   'ai_cost_usd',
 ] as const;
 
+// 菜名怎麼對到一道菜（14〈AI 整理〉）：顯示筆數，不換成比例（試用期筆數少，比例會誤導）
+const DISH_MATCH_METRICS = [
+  'cooks_dish_exact',
+  'cooks_dish_suffix',
+  'cooks_dish_ai',
+  'cooks_dish_none',
+  'wishes_dish_exact',
+  'wishes_dish_suffix',
+  'wishes_dish_other',
+  'wishes_dish_none',
+] as const;
+
 // 漏斗：發紀錄、想做、新手引導
 const FUNNELS: ReadonlyArray<{ id: string; events: readonly string[] }> = [
   { id: 'cook', events: ['cook.start', 'cook.photos_picked', 'cook.publish'] },
@@ -178,6 +190,10 @@ export function MetricsPage() {
       </Card>
       {months.length > 0 && (
         <>
+          <Card title={t('admin.metrics.dishMatch.title')}>
+            <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.metrics.dishMatch.hint')}</p>
+            <Table months={months} rows={DISH_MATCH_METRICS.map((m) => ({ key: m, metric: m, segment: '', label: t(`admin.metrics.name.${m}`) }))} />
+          </Card>
           {FUNNELS.map((f) => (
             <Card key={f.id} title={tOr(`admin.metrics.funnel.${f.id}`, f.id)}>
               <Table months={months} rows={funnelRows(f.events)} />

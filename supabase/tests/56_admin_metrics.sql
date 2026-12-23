@@ -1,6 +1,6 @@
 -- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
 begin;
-select plan(30);
+select plan(33);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -97,6 +97,22 @@ insert into public.cook_sources (cook_id, kind, source_cook_id) values (:'c_cont
 select private.rollup_product_metrics('2026-10');
 select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'continue_cooks'), 1::numeric, '接著做一次、自己又做兩次，continue_cooks 只算 1');
 select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'adopt_cooks'), 0::numeric, '沒有收下改法時 adopt_cooks 是 0');
+
+-- 菜名怎麼對到一道菜：四種各算各的，紀錄加起來等於發佈的紀錄；想做用菜名回推
+insert into public.dishes (id, origin, name, aliases, match_terms) values ('zz-metric-stew', 'dictionary', '測試怪燉菜', '{}', '{測試怪燉菜}');
+update public.versions set dish_id = 'zz-metric-stew', dish_matched_by = 'suffix' where id = :'v5';
+insert into public.wishes (id, user_id, title, dish_id, created_at) values
+  (private.uuid_v7(), :'a', '測試怪燉菜', 'zz-metric-stew', '2026-10-03T01:00:00Z'),
+  (private.uuid_v7(), :'a', '週末的測試怪燉菜', 'zz-metric-stew', '2026-10-03T01:00:00Z'),
+  (private.uuid_v7(), :'a', '別的名字', 'zz-metric-stew', '2026-10-03T01:00:00Z'),
+  (private.uuid_v7(), :'a', '沒對到的', null, '2026-10-03T01:00:00Z');
+select private.rollup_product_metrics('2026-10');
+select results_eq($$select metric, value from public.product_metrics_monthly where month = '2026-10' and metric like 'cooks\_dish\_%' order by 1$$,
+  $$values ('cooks_dish_ai', 0::numeric), ('cooks_dish_exact', 0), ('cooks_dish_none', 0), ('cooks_dish_suffix', 3)$$, '紀錄：沒有的種類也有一列 0');
+select results_eq($$select metric, value from public.product_metrics_monthly where month = '2026-10' and metric like 'wishes\_dish\_%' order by 1$$,
+  $$values ('wishes_dish_exact', 1::numeric), ('wishes_dish_none', 1), ('wishes_dish_other', 1), ('wishes_dish_suffix', 1)$$, '想做：完全相同、結尾、跟著來源、沒對到各一則');
+select is((select sum(value) from public.product_metrics_monthly where month = '2026-10' and metric like 'cooks\_dish\_%'),
+  (select value from public.product_metrics_monthly where month = '2026-10' and metric = 'cooks_published'), '各種加起來等於發佈的紀錄');
 
 -- 刪除排在匯總之後：2025-01 的事件超過 13 個月，但那個月還沒匯總（匯總表最新是 2026-10 → 之前的月份算已匯總）
 delete from public.product_metrics_monthly;
