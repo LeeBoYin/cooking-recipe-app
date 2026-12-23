@@ -204,7 +204,7 @@ export const organizeCookTask: TaskDefinition<OrganizeContext> = {
 export interface CheckedOutput {
   // null：沒有可寫的一道菜（版本已經有、AI 認不出來、或 ID 不在候選裡）
   dishId: string | null;
-  // AI 認不出來時它覺得的通用菜名（只給後台的字典審查）；沒有或不合格是 null
+  // AI 認不出來時它覺得的通用菜名（資料庫再查一次字典，查不到就給後台的字典審查）；沒有或不合格是 null
   suggestedName: string | null;
   changes: Change[];
   distance: Distance | null;
