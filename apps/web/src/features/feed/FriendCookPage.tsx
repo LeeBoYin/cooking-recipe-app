@@ -70,7 +70,7 @@ export function FriendCookPage({ cook }: { cook: Cook }) {
           </button>
         }
       />
-      <Carousel photos={photos} />
+      <Carousel cookId={cook.id} photos={photos} />
       <div className="mt-3 flex h-9 items-center gap-2.5">
         <PersonTap userId={who ? authorId : null} name={who} label={who || undefined} className="flex shrink-0 rounded-full">
           <Avatar photo={avatar.data} name={who || '?'} size={36} />

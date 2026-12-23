@@ -22,6 +22,9 @@ import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { scrollToPhoto } from '../../ui/photoDots.ts';
+import { cookPlaceKey } from '../../ui/photoPlace.ts';
+import { isImageSeen, markImageSeen, seenImageAttrs } from '../../ui/seenImage.ts';
+import { usePhotoPlace } from '../../ui/usePhotoPlace.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -191,7 +194,7 @@ export function OwnCookPage() {
           </button>
         }
       />
-      <Carousel photos={photos} />
+      <Carousel cookId={id} photos={photos} />
       <div className="mt-3 flex h-9 items-center gap-2.5">
         <PersonTap userId={identity.data?.user_id} name={name} label={name || undefined} className="flex shrink-0 rounded-full">
           <Avatar photo={avatar.data} name={name || '?'} size={36} />
@@ -278,10 +281,9 @@ export function CookLoading() {
   );
 }
 
-export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
+export function Carousel({ cookId, photos }: { cookId: string; photos: CarouselPhoto[] }) {
   const urls = usePhotoUrls(photos.flatMap((p) => [p.feed_path, p.thumb_path]));
-  const [index, setIndex] = useState(0);
-  const scroller = useRef<HTMLDivElement>(null);
+  const { scroller, index, onScroll } = usePhotoPlace<HTMLDivElement>(cookPlaceKey(cookId, useLocation()), photos.map((p) => p.feed_path));
   const first = photos[0];
   if (!first) return null;
   const natural = first.width && first.height ? first.width / first.height : photoRatio(first.feed_path) ?? 1;
@@ -290,15 +292,14 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
     <div className="-mx-4">
       <div
         ref={scroller}
-        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        // overflowAnchor：照片順序換了（編輯存好後）也停在第一張，不讓瀏覽器為了留住原本那張而往旁邊捲
+        onScroll={onScroll}
+        // overflowAnchor：照片順序換了（編輯存好後）由 usePhotoPlace 決定停在哪一張，不讓瀏覽器自己往旁邊捲
         style={{ aspectRatio: ratio, touchAction: 'pan-x pan-y', overflowAnchor: 'none' }}
         className="flex snap-x snap-mandatory overflow-x-auto bg-surface [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {photos.map((p, i) => (
           <CarouselSlide
             key={p.id}
-            path={p.feed_path}
             alt={t('cook.photoOf', { index: i + 1, total: photos.length })}
             src={urls.data?.[p.feed_path]}
             thumb={urls.data?.[p.thumb_path]}
@@ -310,20 +311,20 @@ export function Carousel({ photos }: { photos: CarouselPhoto[] }) {
   );
 }
 
-// 這次開啟 App 期間載入過的大圖：頁面從「暫時的頂端」換成完整頁（Carousel 重新掛上）時，
-// 不再回到模糊縮圖加淡入，避免照片閃一下
-const loadedFull = new Set<string>();
-
-function CarouselSlide({ path, src, thumb, alt }: { path: string; src: string | undefined; thumb: string | undefined; alt: string }) {
-  const [loaded, setLoadedState] = useState(() => loadedFull.has(path));
-  const setLoaded = (v: boolean) => {
-    if (v) loadedFull.add(path);
-    setLoadedState(v);
+// 這次開啟 App 期間載入過的大圖（動態的卡片載過、或頁面從「暫時的頂端」換成完整頁）：
+// 不再先放模糊縮圖加淡入，避免照片閃一下
+function CarouselSlide({ src, thumb, alt }: { src: string | undefined; thumb: string | undefined; alt: string }) {
+  const [loadedNow, setLoadedNow] = useState(false);
+  const loaded = loadedNow || isImageSeen(src);
+  const onLoaded = () => {
+    markImageSeen(src);
+    setLoadedNow(true);
   };
   const box = useRef<HTMLDivElement>(null);
   // 圖片在快取裡、onLoad 比掛上去還早時，補查一次
   useEffect(() => {
-    if (box.current?.querySelector<HTMLImageElement>('img[data-full]')?.complete) setLoaded(true);
+    if (box.current?.querySelector<HTMLImageElement>('img[data-full]')?.complete) onLoaded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
   return (
     <div ref={box} className="relative size-full min-w-full snap-center overflow-hidden">
@@ -333,7 +334,8 @@ function CarouselSlide({ path, src, thumb, alt }: { path: string; src: string | 
           data-full=""
           src={src}
           alt={alt}
-          onLoad={() => setLoaded(true)}
+          {...seenImageAttrs(src, false)}
+          onLoad={onLoaded}
           className={`relative size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       )}

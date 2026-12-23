@@ -6,6 +6,10 @@ export function markImageSeen(src: string | undefined): void {
   if (src) seen.add(src);
 }
 
+export function isImageSeen(src: string | undefined): boolean {
+  return !!src && seen.has(src);
+}
+
 // lazy=false：第一次載入也立刻載入（一進畫面就要看到的圖）
 export function seenImageAttrs(
   src: string | undefined,
