@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"draft_expiry_not_before": string,"draft_retention_days": number,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1232,6 +1232,11 @@ isOneToOne: false
                            },
 "dismiss_friend_suggestion":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"draft_expiry":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "draft_expiry_not_before": string,"draft_retention_days": number
+            }[]
                            },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined

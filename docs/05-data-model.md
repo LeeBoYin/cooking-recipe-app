@@ -800,7 +800,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
   inviteQuota: number;                // 每人的邀請名額，預設 5
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
-  draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，90
+  draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，30
   draftExpiryNotBefore: Instant;      // 這個時間之前不刪草稿；功能上線時設成 14 天後，讓已經有的舊草稿也有時間處理；後台不能改
   maxPhotosPerCook: number;           // 10
   textLimits: {                       // 資料庫與 API 都檢查
@@ -1159,7 +1159,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 | 刪除的東西 | 怎麼處理 |
 |-----------|---------|
-| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪。`AppConfig.draftRetentionDays`（90 天）沒修改的草稿由每日排程自動刪除，刪法相同；從 `updatedAt` 算，但不早於 `AppConfig.draftExpiryNotBefore` |
+| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪。`AppConfig.draftRetentionDays`（30 天）沒修改的草稿由每日排程自動刪除，刪法相同；從 `updatedAt` 算，但不早於 `AppConfig.draftExpiryNotBefore` |
 | 紀錄 | 軟刪除，`AppConfig.softDeleteRetentionDays`（預設 30 天）內可以從「最近刪除」復原；期間 `Post` 一起隱藏，族譜裡顯示「已刪除的紀錄」。到期後：**沒有人參考**（沒有別人的 `CookSource`、`Wish`、`TryLater` 指向它）就整筆刪除，連同照片、`Post`、留言、反應、`CookDiff`；**有人參考**就留下墓碑：清掉菜名、內容、照片、留言與反應，填上 `purgedAt`，保留 `id`、版本與血緣，族譜才不會斷 |
 | 版本 | 不能單獨刪除；最後一筆紀錄真正刪除時跟著刪除（墓碑也算還在） |
 | 想做 | 軟刪除，保留期限同上；到期後連同 `Post`、留言、反應、在清單裡的關係刪除。軟刪除期間清單裡的關係保留（不顯示、不算數量），復原時回到原本的清單 |
@@ -1179,7 +1179,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **排程維護**
 
-通知超過 90 天刪除、90 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
+通知超過 90 天刪除、30 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
 
 ## 索引設計（Postgres）
 

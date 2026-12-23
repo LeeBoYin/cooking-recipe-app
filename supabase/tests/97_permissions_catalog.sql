@@ -49,6 +49,7 @@ select set_eq(
     'delete_wish(uuid)',
     'deletion_retention_days()',
     'discard_draft(uuid,timestamp with time zone)',
+    'draft_expiry()',
     'dish_name_in_text(text)',
     'dismiss_friend_suggestion(uuid)',
     'feed_page(timestamp with time zone,uuid,integer)',

@@ -236,7 +236,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `update_cook` | 作者 | 發佈後補寫：`p_fields`（`title` 不能清空、`subtitle`、`body`、`cooked_on`、`visibility`、`distance`、`photo_ratio`）、`p_sources`（參考連結與「用了」的完整清單，規則同 `save_cook`；朋友的來源（`continue`、`adopt`）不能改）與 `p_photos`（完整的照片清單，格式與路徑規則同 `save_cook`，不能帶 `edit`；帶了照片或改了 `photo_ratio` 時，照片要符合比例、長邊不超過 1600px（沒選過比例的紀錄也檢查長邊），否則 `photo_edits_pending`，發佈後至少 1 張、最多 10 張，否則 `cook_incomplete`／`photo_limit_reached`；別人的照片 ID 回 `photo_id_taken`；`null` 是不動，舊版 App 不帶也能存）；文字、來源、照片在同一個交易裡一起存好。一定要帶 `updated_at`，不一致回 `cook_conflict`（只改照片也會更新 `updated_at`，兩個畫面同時存，後存的被擋）。拿掉的照片只刪資料列，檔案留給每週的孤兒照片檔掃描；不改 `published_at`、`edited_at`（只改照片不算補寫文字），動態上的位置不變。菜名或文字改了才填 `edited_at`、把 `cook_diffs.stale` 設成真，並呼叫 `private.enqueue_organize_cook`（延後 5 分鐘，同一筆只排一個）；階段二起同步更新 `posts`。已刪除、墓碑、草稿回 `cook_not_editable` |
 | `star_cook` | 作者 | `p_version`、`p_cook`（不帶或 `null` 是拿掉星）；紀錄要屬於這個版本、已發佈、沒刪除（否則 `cook_not_in_version`） |
 | `set_version_label` | 作者 | 改版本名稱（去頭尾空白；空字串或 `null` 是拿掉名稱）；另開的版本不能改成空的（`version_label_required`） |
-| `discard_draft` | 作者 | 丟棄草稿（`p_id`、`p_expected_updated_at`）：只刪還是草稿的紀錄，已經發佈的（含最近刪除）回 `cook_not_draft`；帶了 `updated_at` 而不一致回 `cook_conflict`。刪法和 `delete_cook` 刪草稿相同。草稿畫面與草稿列表都用這個。90 天沒修改的由每日維護刪（`private.purge_stale_drafts`） |
+| `discard_draft` | 作者 | 丟棄草稿（`p_id`、`p_expected_updated_at`）：只刪還是草稿的紀錄，已經發佈的（含最近刪除）回 `cook_not_draft`；帶了 `updated_at` 而不一致回 `cook_conflict`。刪法和 `delete_cook` 刪草稿相同。草稿畫面與草稿列表都用這個。30 天沒修改的由每日維護刪（`private.purge_stale_drafts`） |
 | `delete_cook`、`restore_cook` | 作者 | 已發佈的紀錄軟刪除與復原（`app_config.soft_delete_retention_days` 內才能復原，否則 `cook_not_restorable`；重送沒有影響）；階段二起 `posts` 一起隱藏與恢復。**草稿直接真正刪除**（不進最近刪除）：照片資料列由觸發器一起刪，沒有其他紀錄的新版本也一起刪 |
 | `my_dishes` | 本人 | 我的菜：只算已發佈、沒刪除的紀錄，依 `coalesce(dish_id, branched_from_version_id, id)` 分組（`group_key`）。每組回傳：`dish_name`（字典的菜名，對不到是空的）、代表照（標星那一筆的第一張，沒有星就是最近一筆；`cover_cook_id`、`cover_photo_id`、`cover_thumb_path`）、最近一次（`last_cook_id`、`last_cooked_on`、`last_title`）、`first_cooked_on`、`cook_count`、各版本 `versions`（`version_id`、`label`、`name`＝label，沒有就用標星那筆的菜名，沒有星就用最近一筆的菜名、`starred`、`cook_count`、`branched`）。依最近一次由新到舊 |
 | `version_history` | 看得到的人 | 成長紀錄：一個版本已發佈、沒刪除的紀錄（`can_view_cook`），依 `cooked_on` 由新到舊；每筆帶副標題、代表照（第一張）與張數、是不是標星、`sources`（階段一只有連結的卡片欄位；階段二起朋友的名字經 `identity_level`）、`diff`（`cook_diffs` 的標籤 `labels`、`ai_distance`、`stale`；還沒整理出來是 `null`） |
@@ -246,7 +246,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `dish_name_in_text` | 已登入的人 | `p_text`。收進想做時從祖先的標題找菜名：正規化後，找出 `match_terms` 有哪一個詞出現在文字裡，取最長的那個詞的字典菜，回傳 `dishes.name`；沒有就回 `null`。不含淘汰的，不叫 AI |
 | `avatar_paths` | 已登入的人 | 一次讀好幾個人的大頭貼縮圖路徑：`p_user_ids`（一次最多 100 個，多的忽略）；回傳 `user_id`、`thumb_path`；沒有大頭貼或看不到的人不在結果裡。`SECURITY INVOKER`，可見範圍照 `photos` 的 RLS（本人、`can_see_identity`、我邀請的人）；前端同一瞬間要的好幾個頭像合成一次請求 |
 | `set_avatar` | 本人 | 換大頭貼：400px 的檔案要已經在 `users/{userId}/avatar/`；同一個交易刪掉舊的頭像資料列。傳 `null` 拿掉大頭貼 |
-| `draft_expiry` | 登入的人 | 回傳 `app_config` 的 `draft_retention_days` 與 `draft_expiry_not_before`；草稿列表用它算哪一天之後會刪：`updated_at` 加 90 天和 `draft_expiry_not_before` 取比較晚的 |
+| `draft_expiry` | 登入的人 | 回傳 `app_config` 的 `draft_retention_days` 與 `draft_expiry_not_before`；草稿列表用它算哪一天之後會刪：`updated_at` 加保留天數（30）和 `draft_expiry_not_before` 取比較晚的 |
 | `deletion_retention_days` | 登入的人 | 回傳 `app_config.soft_delete_retention_days`（App 不能直接讀 `app_config`），最近刪除用它算到期日 |
 | `text_limits` | 登入的人 | 回傳 `app_config.text_limits`（App 不能直接讀 `app_config`），多行輸入框用它取字數上限（`body`、`wish_note`、`wish_share_text`），清單名稱的輸入框取 `wish_collection_name` |
 
