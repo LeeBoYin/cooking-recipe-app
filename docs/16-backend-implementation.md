@@ -142,12 +142,12 @@ supabase stop --no-backup --workdir "$tmp"
 | `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉；時節卡是重寫後才過）／`blocked`。`user_id` 可以是空的：不是為哪一個人做的任務（時節卡），只算進全站的花費，不看個人的上限與異常 |
 | `private.match_items` | 二 | 判斷兩筆是不是同一道菜要用的資料，每筆發佈的紀錄、每則想做一列（`cook_id` 或 `wish_id`）：`title_key`（菜名拿掉空白、標點）、`title_dish`（菜名完全等於哪一道菜的名稱或別名）、`source_keys`（自己的版本或想做，加上一路追到源頭的版本、想做、祖先的 ID，GIN 索引）、`has_source`（追得到網址或別人的紀錄、想做）。放在 `private`：來源會追到看的人看不到的紀錄；不加在 `cooks`、`wishes` 上，重算才不會動到 `updated_at`。只由觸發器與字典匯入寫，任何 API 角色都不能讀寫 |
 | `private.version_suggested_names` | 二 | AI 認不出一道菜時的通用菜名，一個版本一列。放在 `private`：`versions` 看得到紀錄的朋友讀得到整列。只由 `complete_organize_cook` 寫、每日匯總讀，任何 API 角色都不能存取 |
-| `unmatched_dish_names` | 二 | 後台字典審查用：每天從沒有 `dish_id` 的版本的已發佈紀錄，依版本的通用菜名、沒有就用紀錄的菜名（去頭尾空白、轉小寫）匯總寫入人數與筆數，不存是誰寫的；`review_status`（`new`、`seen`、`skip`）由管理員標記，重新匯總時保留。只由每日排程寫，`admin_*` 讀（只回 `user_count >= 2` 的） |
+| `unmatched_dish_names` | 二 | 後台字典審查用：每天從沒有 `dish_id` 的版本的已發佈紀錄，依版本的通用菜名、沒有就用紀錄的菜名（去頭尾空白、轉小寫）匯總寫入人數與筆數，不存是誰寫的；`review_status`（`new`、`seen`、`skip`）由管理員標記，重新匯總時保留。只由每日排程寫，`admin_*` 讀（只有一個人寫過、又沒有通用菜名的不回；不回人數與筆數） |
 | `calendar_days` | 二 | 每天的日曆（05 `CalendarDay`），主鍵 `date`。只經 `save_calendar_days` 寫、`seasonal_card_page` 與背景工作讀 |
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
-| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用、菜名怎麼對到一道菜（`cooks_dish_*`、`wishes_dish_*`，只有筆數；想做沒有記是怎麼對到的，匯總時用比對函式回推），以及每個產品事件的次數與人數），不含任何內容 |
+| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；新手引導另外拆成每一步的開始、完成、跳過（`step:{步驟}:{動作}`，全站次數，一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用、菜名怎麼對到一道菜（`cooks_dish_*`、`wishes_dish_*`，只有筆數；想做沒有記是怎麼對到的，匯總時用比對函式回推），以及每個產品事件的次數與人數），不含任何內容 |
 | `perf_samples`、`perf_daily` | 二 | 載入與操作速度的原始資料（90 天）與每天的匯總（欄位見 05 `PerfSample`、`PerfDaily`，指標見 14 第三節）。沒有 RLS 政策、不授權給任何 API 角色：只經 `track_perf` 寫、`admin_get_perf` 讀。評等的門檻只寫在 `private.perf_rating` |
 | `feedback` | 二 | 回報問題／給建議（欄位見 05 `Feedback`）。`user_id` 連動 `auth.users`。只經 `submit_feedback`、`my_feedback` 與 `admin_*` 存取 |
 | `announcements` | 三 | |
@@ -375,7 +375,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `hook_before_user_created` | 只有 Supabase Auth | 見第六節末 |
 | `submit_feedback` | 本人（啟用中） | 送出回報（`p_id`、`p_kind`、`p_message`、`p_screenshot_count`、`p_app_version`、`p_platform`、`p_installed`）。檢查類型、長度（1–1,000 字）與張數（0–3），截圖的檔案都已在 Storage 才建立；同一個人 24 小時內最多 10 則，超過回 `rate_limited`；同一個 `p_id` 重送算成功 |
 | `my_feedback` | 本人 | 「你的回報」頁：回傳自己那一則的類型、文字、送出時間、回覆；不是自己的回 `not_found` |
-| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）只回傳兩個人以上寫過的菜名；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計（總覽多回新的回饋則數）；`admin_get_perf`（天數 7 或 30、平台、有沒有裝到主畫面）只回效能的匯總，p75 每次從原始資料算；回饋收件匣（`admin_list_feedback`：依狀態分頁，回暱稱、頭像與回饋的欄位，截圖的簽名網址由 `admin` 函式另外產生；`admin_resolve_feedback`：標成已處理、存回覆，有回覆時建立 `feedback_reply` 通知並推播，同一個交易寫 `admin_audit_logs`，`action` 是 `feedback.resolve`）讀得到使用者主動送出的回饋，這是 02 N 列出的例外 |
+| `admin_*` | 只有服務權限（`admin` Edge Function） | 後台的讀取與操作。第一個參數是管理員的 ID，每個函式先確認它是啟用中的系統管理員。寫入函式在同一個交易裡檢查、操作、寫 `admin_audit_logs`。讀取只回傳帳號資料與統計，不回傳任何紀錄、想做、留言的內容。字典審查（`admin_list_unmatched_dishes`、`admin_review_dish_name`）依 02 N〈字典審查〉的規則回傳菜名，不回人數與筆數；`admin_list_ai_matched_dishes` 是 AI 對應的抽查（同一個菜名對到哪一道菜，同樣只列兩個人以上寫過的）；`admin_get_overview`、`admin_get_product_metrics` 只回統計（總覽多回待處理的項目：狀況代號、新的回饋則數、待發佈而且沒改過的時節卡、待審的菜名數、待處理的 AI 異常數，以及人數、照片、資料庫、AI 費用的目前值與上限）；`admin_list_errors`（天數 7 或 30、是否只看嚴重的）把 `error_logs` 的 `warning` 與 `critical` 依來源、種類、位置、版本、平台合併，回次數、第一次與最近一次的時間，最多 100 列，另外回每日維護、每週喚醒、備份上次成功的時間，不回 `analytics_id`；`admin_get_perf`（天數 7 或 30、平台、有沒有裝到主畫面）只回效能的匯總，p75 每次從原始資料算；回饋收件匣（`admin_list_feedback`：依狀態分頁，回暱稱、頭像與回饋的欄位，截圖的簽名網址由 `admin` 函式另外產生；`admin_resolve_feedback`：標成已處理、存回覆，有回覆時建立 `feedback_reply` 通知並推播，同一個交易寫 `admin_audit_logs`，`action` 是 `feedback.resolve`）讀得到使用者主動送出的回饋，這是 02 N 列出的例外 |
 | `delete_account` | 本人 | 依 05〈刪除〉處理：有人參考的紀錄變墓碑、`user_id` 設空；其他內容刪除；別人版本的 `venue_user_id` 改成空；排照片清理 |
 
 ## 六、Edge Functions
@@ -448,10 +448,10 @@ supabase stop --no-backup --workdir "$tmp"
 | 時節卡的日曆 | 每月 2 日（台灣時間 4:00，`seasonal-calendar`） | `private.enqueue_seasonal_calendar` 排一個 `seasonal_calendar` 任務；上線時 migration 也排一次 |
 | 時節卡的草稿 | 每月 25 日（台灣時間 9:00，`seasonal-draft`） | `private.enqueue_seasonal_draft` 排一個 `seasonal_draft` 任務（台灣時間的下個月；已經有那一張就不排） |
 | 時節卡發佈 | 每月 1 日（台灣時間 8:00，`seasonal-publish`） | `private.publish_seasonal_card` |
-| 健康檢查 | 每天台灣時間 8:00（`daily-health-check`） | `private.run_health_check`：`private.health_problems` 回傳現在有的狀況代號（依序）：`errors_spike`（過去 24 小時 critical 比前 7 天平均的 3 倍多，且至少 30 次；排程的不算）、`new_critical`（過去 24 小時出現前 30 天沒有的 critical 種類）、`cron_failed`（24 小時內有排程失敗）、`maintenance_missing`（每日維護 26 小時沒有 `daily_maintenance_ok`）、`weekly_missing`（`weekly_wake_ok` 超過 8 天）、`backup_stale`（Mac 的備份 2 天沒有 `backup_ok`；從沒回報過不算）、`data_mismatch`（`private.data_invariants` 有一項不是 0：紀錄和動態對不上、動態沒有來源、想做和動態對不上、時節卡和動態對不上、帳號少了設定或身分、封鎖了還是好友）。沒狀況寫一筆 `health_ok`（info）；有狀況寫 `health_alert`（warning，`location` 是代號），並給每位啟用中的系統管理員一則 `system_alert` 通知（`alert_codes`、`item_count` 是狀況數），推播標題列出狀況、點了去後台總覽。`admin_get_overview` 也回 `health_problems`，總覽最上面顯示。另一個狀況代號 `calendar_missing`（排在最後）：台灣時間 12 月，`calendar_days` 裡明年還沒有任何放假資料 |
+| 健康檢查 | 每天台灣時間 8:00（`daily-health-check`） | `private.run_health_check`：`private.health_problems` 回傳現在有的狀況代號（依序）：`errors_spike`（過去 24 小時 critical 比前 7 天平均的 3 倍多，且至少 30 次；排程的不算）、`new_critical`（過去 24 小時出現前 30 天沒有的 critical 種類）、`cron_failed`（24 小時內有排程失敗）、`maintenance_missing`（每日維護 26 小時沒有 `daily_maintenance_ok`）、`weekly_missing`（`weekly_wake_ok` 超過 8 天）、`backup_stale`（Mac 的備份 2 天沒有 `backup_ok`；從沒回報過不算）、`data_mismatch`（`private.data_invariants` 有一項不是 0：紀錄和動態對不上、動態沒有來源、想做和動態對不上、時節卡和動態對不上、帳號少了設定或身分、封鎖了還是好友）。沒狀況寫一筆 `health_ok`（info）；有狀況寫 `health_alert`（warning，`location` 是代號），並給每位啟用中的系統管理員一則 `system_alert` 通知（`alert_codes`、`item_count` 是狀況數），推播標題列出狀況、點了去後台總覽。`admin_get_overview` 也回 `health_problems`，列在總覽的「待處理」。另一個狀況代號 `calendar_missing`（排在最後）：台灣時間 12 月，`calendar_days` 裡明年還沒有任何放假資料 |
 | 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉該刪的回報截圖，以及資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical；查清楚來源後，手動執行 `weekly.yml` 填 `allow_orphans`＝孤兒數，數字完全相同才刪，只套用在正式專案） |
 
-每次執行的結果寫進 `error_logs`（`source: 'cron'`），後台總覽顯示。
+每次執行的結果寫進 `error_logs`（`source: 'cron'`），後台的錯誤紀錄頁顯示。
 
 ## 十、共用套件的限制
 
