@@ -140,7 +140,6 @@ export const zhTWAdmin = {
   "admin.retry": "再試一次",
   "admin.signOut": "登出",
   "admin.save": "儲存",
-  "admin.cancel": "取消",
   "admin.feedback.title": "回饋收件匣",
   "admin.feedback.filter": "狀態",
   "admin.feedback.status.new": "新的",

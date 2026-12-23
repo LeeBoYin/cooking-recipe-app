@@ -2671,25 +2671,33 @@ end;
 $$;
 
 --
--- Name: match_dish_suffix(text); Type: FUNCTION; Schema: private; Owner: -
+-- Name: match_dish_ending(text); Type: FUNCTION; Schema: private; Owner: -
 --
 
-CREATE FUNCTION private.match_dish_suffix(p_title text) RETURNS text
+CREATE FUNCTION private.match_dish_ending(p_text text) RETURNS TABLE(dish_id text, term_length integer)
     LANGUAGE plpgsql STABLE
     SET search_path TO ''
     AS $$
 declare
-  v_title text := private.clean_dish_title(p_title);
+  -- 拉丁字母（含越南文等加符號的）
+  c_latin constant text := '[a-z\u00df-\u024f\u1e00-\u1eff]';
+  -- 標點與表情符號換成空白，才看得出英文的字從哪裡開始
+  v_text text := btrim(regexp_replace(lower(normalize(coalesce(p_text, ''), NFKC)), '[^[:alnum:]]+', ' ', 'g'));
   v_id text;
+  v_length integer;
   v_next text;
   v_hops integer := 0;
 begin
-  select d.id into v_id
-    from generate_series(1, char_length(v_title)) n
-    join public.dishes d on d.match_terms @> array[right(v_title, n)]
-    where (n >= 3 or private.normalize_term(d.name) = right(v_title, n))
+  select d.id, char_length(t.term) into v_id, v_length
+    from generate_series(1, char_length(v_text)) i
+    cross join lateral (select replace(substr(v_text, i), ' ', '') as term) t
+    join public.dishes d on d.match_terms @> array[t.term]
+    where substr(v_text, i, 1) <> ' '
+      -- 前一個字也是字母：在英文字的中間（pan|cake），不算
+      and not (i > 1 and substr(v_text, i, 1) ~ c_latin and substr(v_text, i - 1, 1) ~ c_latin)
+      and (char_length(t.term) >= 3 or private.normalize_term(d.name) = t.term)
       and (not d.deprecated or d.replaced_by is not null)
-    order by n desc, d.deprecated, d.id
+    order by char_length(t.term) desc, d.deprecated, d.id
     limit 1;
   while v_id is not null and v_hops < 5 loop
     select d.replaced_by into v_next from public.dishes d
@@ -2698,9 +2706,66 @@ begin
     v_id := v_next;
     v_hops := v_hops + 1;
   end loop;
-  return (select d.id from public.dishes d where d.id = v_id and not d.deprecated);
+  return query select d.id, v_length from public.dishes d where d.id = v_id and not d.deprecated;
 end;
 $$;
+
+--
+-- Name: match_dish_suffix(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.match_dish_suffix(p_title text) RETURNS text
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $_$
+declare
+  c_symbol constant text := '[[:punct:]|+~=<>×→^`$]+';
+  v_title text := lower(normalize(coalesce(p_title, ''), NFKC));
+  v_bare text := regexp_replace(v_title, '\([^()]*\)|\[[^][]*\]|\{[^{}]*\}|【[^【】]*】|〔[^〔〕]*〕', ' ', 'g');
+  v_text text;
+  v_segments text[];
+  v_segment text;
+  v_id text;
+  v_length integer;
+  v_ids text[];
+begin
+  -- 先看括號外面；外面沒有菜名（「晚餐（滷肉飯）」）才把括號當成一般的符號，連裡面一起看
+  foreach v_text in array case when v_bare = v_title then array[v_title] else array[v_bare, v_title] end loop
+    v_segments := array(
+      select s.segment from regexp_split_to_table(v_text, c_symbol) with ordinality s(segment, n)
+      where s.segment ~ '[[:alnum:]]' order by s.n);
+    continue when cardinality(v_segments) = 0;
+
+    -- 對到的詞跨過符號（「戚風-蛋糕」是戚風蛋糕）：切開反而會認錯，照整個菜名的結尾
+    select e.dish_id, e.term_length into v_id, v_length from private.match_dish_ending(v_text) e;
+    if v_length > char_length(private.clean_dish_title(v_segments[cardinality(v_segments)])) then
+      return v_id;
+    end if;
+
+    v_ids := '{}';
+    foreach v_segment in array v_segments loop
+      v_id := (select d.id from public.dishes d where d.id = private.match_dish(v_segment) and not d.deprecated);
+      if v_id is null then
+        select e.dish_id into v_id from private.match_dish_ending(v_segment) e;
+      end if;
+      if v_id is not null then
+        v_ids := v_ids || v_id;
+      else
+        -- 整段的結尾對不到，再依空白切（「滷肉飯 v3」「番茄炒蛋 第二次挑戰」）；英文字之間的空白不切
+        v_ids := v_ids || array(
+          select e.dish_id
+          from regexp_split_to_table(regexp_replace(v_segment, '([a-z0-9])\s+(?=[a-z0-9])', '\1_', 'g'), '\s+') w(word)
+          cross join lateral private.match_dish_ending(w.word) e);
+      end if;
+    end loop;
+    v_ids := array(select distinct x.id from unnest(v_ids) x(id));
+    if cardinality(v_ids) > 0 then
+      return case when cardinality(v_ids) = 1 then v_ids[1] end; -- 兩道以上：分不出主角，留給 AI
+    end if;
+  end loop;
+  return null;
+end;
+$_$;
 
 --
 -- Name: match_has_source(uuid[], uuid); Type: FUNCTION; Schema: private; Owner: -
@@ -3665,6 +3730,22 @@ begin
   get diagnostics v_n = row_count;
   v_count := v_count + v_n;
 
+  -- 菜名還是對不到、但有 AI 給的通用菜名：完全等於字典的名稱或別名就補上，記 ai（和 complete_organize_cook 一樣），不用再叫 AI。
+  -- 原版和它另開的版本一起補；原版自己的通用菜名優先
+  with named as (
+    select distinct on (r.id) r.id as root_id, d.id as dish_id
+    from private.version_suggested_names s
+    join public.versions v on v.id = s.version_id and v.dish_id is null
+    join public.versions r on r.id = coalesce(v.branched_from_version_id, v.id) and r.dish_id is null
+    join public.dishes d on d.id = private.match_dish(s.name) and not d.deprecated
+    order by r.id, (v.id = r.id) desc, v.id
+  )
+  update public.versions v set dish_id = n.dish_id, dish_matched_by = 'ai'
+    from named n
+    where v.dish_id is null and (v.id = n.root_id or v.branched_from_version_id = n.root_id);
+  get diagnostics v_n = row_count;
+  v_count := v_count + v_n;
+
   -- 另開的版本跟著原版（自己是 ai、admin 的不動）
   update public.versions b set dish_id = a.dish_id, dish_matched_by = a.dish_matched_by
     from public.versions a
@@ -3748,6 +3829,46 @@ begin
     where n.user_id = p_target and n.type = 'friend_request' and n.actor_ids = array[p_requester];
   insert into public.notifications (user_id, type, actor_ids) values (p_target, 'friend_request', array[p_requester]);
   return 'requested';
+end;
+$$;
+
+--
+-- Name: requeue_unmatched_cooks(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.requeue_unmatched_cooks(p_before timestamp with time zone) RETURNS integer
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_cook uuid;
+  v_count integer := 0;
+begin
+  for v_cook in
+    select f.id from (
+      select distinct on (v.id) c.id, c.published_at
+      from public.versions v
+      join public.cooks c on c.version_id = v.id and c.status = 'published' and c.deleted_at is null and c.purged_at is null
+      where v.dish_id is null and c.user_id is not null
+        and not exists (select 1 from private.version_suggested_names s where s.version_id = v.id)
+      order by v.id, c.published_at, c.id
+    ) f
+    where not exists (select 1 from public.cook_diffs d where d.cook_id = f.id and d.computed_at >= p_before)
+      and not exists (
+        select 1 from public.background_jobs j
+        where j.kind = 'organize_cook' and j.dedupe_key = f.id::text and j.status in ('pending', 'running'))
+    order by f.published_at, f.id
+  loop
+    -- 晚一點才跑：等同一次部署的 Edge Functions 與字典都更新好
+    perform private.enqueue_organize_cook(v_cook, interval '15 minutes');
+    if exists (
+      select 1 from public.background_jobs j
+      where j.kind = 'organize_cook' and j.dedupe_key = v_cook::text and j.status = 'pending'
+    ) then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return v_count;
 end;
 $$;
 
@@ -6550,6 +6671,13 @@ begin
           model = excluded.model, computed_at = excluded.computed_at, stale = false;
 
   v_dish := p_result ->> 'dish_id';
+  -- AI 沒選候選、但給了通用菜名：再查一次字典，完全相同才採用。
+  -- 只補還空著的版本；結尾對到的照舊保留（AI 回 null 不改 suffix）
+  if v_dish is null and p_result ? 'suggested_name'
+     and exists (select 1 from public.versions v where v.id = v_cook.version_id and v.dish_id is null) then
+    v_dish := (select d.id from public.dishes d
+      where d.id = private.match_dish(p_result ->> 'suggested_name') and not d.deprecated);
+  end if;
   if v_dish is not null then
     if not exists (select 1 from public.dishes d where d.id = v_dish and not d.deprecated) then
       raise exception 'invalid_dictionary_id' using errcode = '22023';
@@ -15260,6 +15388,12 @@ REVOKE ALL ON FUNCTION private.match_children(p_ids uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.match_dish(p_title text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION match_dish_ending(p_text text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.match_dish_ending(p_text text) FROM PUBLIC;
+
+--
 -- Name: FUNCTION match_dish_suffix(p_title text); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15493,6 +15627,12 @@ REVOKE ALL ON FUNCTION private.rematch_dishes() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.request_friend(p_requester uuid, p_target uuid, p_via text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION requeue_unmatched_cooks(p_before timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.requeue_unmatched_cooks(p_before timestamp with time zone) FROM PUBLIC;
 
 --
 -- Name: FUNCTION require_active_user(); Type: ACL; Schema: private; Owner: -

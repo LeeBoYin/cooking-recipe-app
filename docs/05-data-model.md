@@ -104,7 +104,7 @@ interface Dish {
 ```ts
 interface Version extends UserEntity {
   dishId?: string;                    // 是哪一道菜；對不到字典時先空著，等 AI 補
-  dishMatchedBy?: 'dictionary' | 'suffix' | 'ai' | 'admin';   // dictionary：發佈時菜名和字典的名稱或別名完全相同；suffix：發佈時菜名的結尾對到（背景整理可以改）；ai：背景整理認出來；admin：後台字典審查時修正
+  dishMatchedBy?: 'dictionary' | 'suffix' | 'ai' | 'admin';   // dictionary：發佈時菜名和字典的名稱或別名完全相同；suffix：發佈時菜名的結尾、或去掉括號與切段後對到（背景整理可以改）；ai：背景整理認出來，或 AI 給的通用菜名和字典完全相同；admin：後台字典審查時修正
   label?: string;                     // 版本名稱，例「快速版」「媽媽的做法」，1–20 字；預設的版本沒有名稱
   branchedFromVersionId?: string;     // 另開的版本：從自己的哪個版本開出來（一律指向最早那個版本）
   starredCookId?: string;             // 標星的那一筆；版本以它為準
@@ -866,7 +866,8 @@ interface VersionSuggestedName {      // AI 認不出一道菜時給的通用菜
   versionId: string;
   name: string;                       // 10 字以內
 }
-// 只給字典審查分組用，使用者（包含本人）讀不到，也不拿來比對。
+// 使用者（包含本人）讀不到。用途有兩個：字典審查分組；查字典，完全等於一道菜的名稱或別名就當成那一道（dishMatchedBy = 'ai'），
+// 字典更新時也再查一次。「也想做」「做過」不看它。
 // 版本還沒有一道菜時，背景整理每次寫入最新的一個，這次沒有就刪掉；版本之後有了一道菜，匯總不再看它
 
 interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不到字典的菜名
@@ -1213,8 +1214,8 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 欄位 | 來源 | 何時重算 |
 |------|------|---------|
 | `Version.continuedFromCookId`、`venueUserId` | 版本第一筆紀錄的 `continue` 來源與它的作者 | 第一筆紀錄發佈時；來源作者刪除帳號時把 `venueUserId` 改成空 |
-| `Version.dishId`（`dictionary`、`suffix`） | 菜名和字典的名稱或別名完全相同；或菜名的結尾對到 | 版本的第一筆紀錄發佈時；字典更新時重算（結果是空的時保留原本的） |
-| `Version.dishId`（`ai`） | 背景整理認出來的；可以改掉 `suffix` | `organize_cook` 完成時；同一組另開的版本一起更新 |
+| `Version.dishId`（`dictionary`、`suffix`） | 菜名和字典的名稱或別名完全相同；或菜名的結尾、去掉括號與切段後對到 | 版本的第一筆紀錄發佈時；字典更新時重算（結果是空的時保留原本的） |
+| `Version.dishId`（`ai`） | 背景整理認出來的，可以改掉 `suffix`；或版本還空著時，通用菜名和字典完全相同 | `organize_cook` 完成時；字典更新時（只看通用菜名，只補空的）；同一組另開的版本一起更新 |
 | `Post` 的 `authorId`、`venueUserId`、`visibility`、`dishId`、`deletedAt` | 紀錄（與它的版本）或想做 | 本體或版本改變時，在同一個交易裡更新 |
 | `Wish.dishId` | 來源紀錄的版本的 `dishId`；沒有來源紀錄（或來源版本還沒有）時照菜名比對字典 | 建立時；來源版本的 `dishId` 改變時；照菜名比對的，字典更新時重算（結果是空的時保留原本的） |
 | `TryLater.dishId` | 來源紀錄的版本的 `dishId` | 建立時；來源版本的 `dishId` 改變時 |
