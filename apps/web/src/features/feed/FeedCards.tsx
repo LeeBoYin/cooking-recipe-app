@@ -35,6 +35,7 @@ import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
+import { FROM_FEED, feedPlaceKey } from '../../ui/photoPlace.ts';
 import { CommentsSheet } from '../social/Comments.tsx';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
@@ -178,11 +179,12 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
       <Link
         data-press="none"
         to={`/cook/${item.postId}`}
+        state={FROM_FEED}
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
         {...prefetch}
         className="flex flex-col gap-2 text-ink no-underline"
       >
-        <PhotoSwiper photos={item.photos} urls={urls} />
+        <PhotoSwiper placeKey={feedPlaceKey(item.postId)} photos={item.photos} urls={urls} />
         <span className="flex flex-col gap-1">
           <span className="break-words">
             <b className="text-card-title">{item.title}</b>
