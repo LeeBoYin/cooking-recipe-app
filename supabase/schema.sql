@@ -3912,6 +3912,34 @@ begin
   on conflict (month, metric, segment) do update
     set value = excluded.value, sample_size = excluded.sample_size, updated_at = now();
 
+  -- 菜名怎麼對到一道菜（14〈AI 整理〉）：這個月發佈的紀錄、收進的想做各有幾筆。只有筆數，不含菜名
+  insert into public.product_metrics_monthly (month, metric, segment, value, sample_size)
+  select p_month, m.metric, '', m.value, v_users
+  from (
+    select 'cooks_dish_' || k.by as metric, count(c.by)::numeric as value
+    from (values ('exact'), ('suffix'), ('ai'), ('none')) k(by)
+    left join (
+      select case coalesce(v.dish_matched_by, 'none') when 'dictionary' then 'exact' else coalesce(v.dish_matched_by, 'none') end as by
+      from public.cooks c left join public.versions v on v.id = c.version_id
+      where c.status = 'published' and c.published_at >= v_start and c.published_at < v_end
+    ) c on c.by = k.by
+    group by k.by
+    union all
+    -- 想做沒有記是怎麼對到的，用同一套比對函式回推；other 是跟著來源或從一道菜的頁面收的
+    select 'wishes_dish_' || k.by, count(w.by)
+    from (values ('exact'), ('suffix'), ('other'), ('none')) k(by)
+    left join (
+      select case when w.dish_id is null then 'none'
+                  when private.match_dish(w.title) = w.dish_id then 'exact'
+                  when private.match_dish_suffix(w.title) = w.dish_id then 'suffix'
+                  else 'other' end as by
+      from public.wishes w where w.created_at >= v_start and w.created_at < v_end
+    ) w on w.by = k.by
+    group by k.by
+  ) m
+  on conflict (month, metric, segment) do update
+    set value = excluded.value, sample_size = excluded.sample_size, updated_at = now();
+
   -- 每個事件：次數與有幾個分析 ID 做過（全站一律產生）
   insert into public.product_metrics_monthly (month, metric, segment, value, sample_size)
   select p_month, 'event:' || e.name, '', count(*), count(distinct e.analytics_id)
