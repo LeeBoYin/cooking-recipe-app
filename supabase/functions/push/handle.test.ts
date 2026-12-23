@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
-import { runPush, type Rpc } from './handle.ts';
+import { runPush, runSeasonalPush, type Rpc } from './handle.ts';
 import { buildMessage, type PreparedPush } from './messages.ts';
 
 const NID = '0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
@@ -24,7 +24,7 @@ function fakeRpc(data: unknown) {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const rpc: Rpc = (fn, args) => {
     calls.push({ fn, args });
-    return Promise.resolve({ data: fn === 'push_prepare' ? data : null, error: null });
+    return Promise.resolve({ data: fn.startsWith('push_prepare') ? data : null, error: null });
   };
   return { rpc, calls };
 }
@@ -121,6 +121,36 @@ Deno.test('煮啥有狀況（給系統管理員）：列出哪幾件，點了去
     tag: NID,
   });
   assertEquals(buildMessage(prepared({ ...base, alert_codes: null }), NID)?.title, '煮啥有狀況要你看一下');
+});
+
+Deno.test('時節卡的草稿好了（給系統管理員）：哪個月；程式版本要註明；點了去後台的時節卡', () => {
+  const base = { type: 'seasonal_draft', actor_names: [], actor_count: 0, post_id: null, post_kind: null, post_title: null };
+  assertEquals(buildMessage(prepared({ ...base, seasonal: { year: 2027, month: 1, source: 'ai' } }), NID), {
+    title: '1 月的時節卡草稿好了',
+    body: '',
+    url: '/admin/seasonal',
+    tag: NID,
+  });
+  assertEquals(buildMessage(prepared({ ...base, seasonal: { year: 2027, month: 1, source: 'template' } }), NID)?.title, '1 月的時節卡草稿好了（程式寫的簡單版本）');
+});
+
+Deno.test('每月的時節卡：標題是卡片的標題，送給每一支手機，失效的回報', async () => {
+  const sub = (id: string) => ({ id, endpoint: `https://a.test/${id}`, p256dh: 'x', auth: 'y' });
+  const { rpc, calls } = fakeRpc({ year: 2027, month: 1, title: '最冷的時候', subscriptions: [sub('s1'), sub('s2')] });
+  const payloads: unknown[] = [];
+  const summary = await runSeasonalPush(NID, { rpc, keys, send: (t, p) => { payloads.push(p); return Promise.resolve(t.endpoint.endsWith('s2') ? 'gone' : 'ok'); } });
+  assertEquals(summary, { sent: 1, gone: 1, failed: 0 });
+  assertEquals(payloads[0], { title: '最冷的時候', body: '', url: '/seasonal/2027/1', tag: NID });
+  assertEquals(calls.map((c) => c.fn), ['push_prepare_seasonal', 'push_report']);
+});
+
+Deno.test('每月的時節卡：還沒發佈、沒有人要收就不送；編號不對就拒絕', async () => {
+  for (const data of [null, { year: 2027, month: 1, title: 'x', subscriptions: [] }]) {
+    const { rpc, calls } = fakeRpc(data);
+    assertEquals((await runSeasonalPush(NID, { rpc, keys })).skipped, 'nothing_to_send');
+    assertEquals(calls.length, 1);
+  }
+  await assertRejects(() => runSeasonalPush('nope', { rpc: fakeRpc(null).rpc, keys }), Error, 'bad_request');
 });
 
 Deno.test('回報的回覆：固定一句話，點了去「你的回報」', () => {

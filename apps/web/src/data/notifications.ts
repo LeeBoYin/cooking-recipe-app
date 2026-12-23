@@ -15,7 +15,9 @@ export type NotificationType =
   | 'friend_request'
   | 'look_invite'
   | 'feedback_reply'
-  | 'system_alert';
+  | 'system_alert'
+  // 只給系統管理員：下個月的時節卡草稿好了
+  | 'seasonal_draft';
 
 export interface NotificationItem {
   id: string;
@@ -34,6 +36,8 @@ export interface NotificationItem {
   reactionKinds: string[];
   // 只有 feedback_reply：點了去「你的回報」頁
   feedbackId: string | null;
+  // 只有 seasonal_draft：哪個月、AI 寫的還是程式的簡單版本
+  seasonal: { year: number; month: number; source: 'ai' | 'template' } | null;
   read: boolean;
   updatedAt: string;
 }
@@ -52,6 +56,7 @@ interface Row {
   target_cook_id: string | null;
   reaction_kinds: string[] | null;
   feedback_id: string | null;
+  seasonal: unknown;
   read_at: string | null;
   updated_at: string;
 }
@@ -75,6 +80,7 @@ export async function listNotifications(before?: { updatedAt: string; id: string
     targetCookId: r.target_cook_id,
     reactionKinds: r.reaction_kinds ?? [],
     feedbackId: r.feedback_id ?? null,
+    seasonal: (r.seasonal as NotificationItem['seasonal']) ?? null,
     read: r.read_at !== null,
     updatedAt: r.updated_at,
   }));

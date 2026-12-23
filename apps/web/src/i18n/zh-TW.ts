@@ -422,6 +422,8 @@ export const zhTW = {
   "notifications.look_invite": "{who}做了{dish}，請你來看看",
   "notifications.feedback_reply": "煮啥回覆了你的回報",
   "notifications.system_alert": "煮啥有 {count} 件事要你看一下",
+  "notifications.seasonal_draft": "{month} 月的時節卡草稿好了",
+  "notifications.seasonal_draft_template": "{month} 月的時節卡草稿好了（程式寫的簡單版本）",
   "feedback.title": "回報問題／給建議",
   "feedback.kind.label": "類型",
   "feedback.kind.bug": "有問題",

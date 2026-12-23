@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationPath, type NotificationTargetInput } from './target.ts';
+import { notificationPath, type NotificationTargetInput, seasonalPath } from './target.ts';
 
 const base: NotificationTargetInput = { type: 'comment', postId: 'p1', postKind: 'cook', targetCookId: null };
 
@@ -14,6 +14,12 @@ describe('通知點了去哪裡', () => {
   });
   it('煮啥有狀況（給系統管理員）：後台總覽', () => {
     expect(notificationPath({ ...base, type: 'system_alert', postId: null, postKind: null })).toBe('/admin');
+  });
+  it('時節卡的草稿好了（給系統管理員）：後台的時節卡', () => {
+    expect(notificationPath({ ...base, type: 'seasonal_draft', postId: null, postKind: null })).toBe('/admin/seasonal');
+  });
+  it('時節卡的內頁', () => {
+    expect(seasonalPath(2027, 1)).toBe('/seasonal/2027/1');
   });
   it('朋友請你來看：那一筆紀錄', () => {
     expect(notificationPath({ ...base, type: 'look_invite' })).toBe('/cook/p1');

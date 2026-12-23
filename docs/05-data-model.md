@@ -277,7 +277,7 @@ interface TryLater extends UserEntity {
 
 ### Post — 動態（階段二）
 
-每一筆發佈的紀錄、每一則分享出去的想做、每一位用邀請連結加入的新朋友、每個月的時節卡，各有一筆 `Post`。留言、反應、通知都指向它。
+每一筆發佈的紀錄、每一則分享出去的想做、每一位用邀請連結加入的新朋友、每個月的時節卡，各有一筆 `Post`。留言、反應、通知都指向它（時節卡除外，它沒有留言與反應）。
 
 ```ts
 interface Post {
@@ -295,7 +295,7 @@ interface Post {
 - `Post` 上的欄位都是從本體抄過來的（見〈衍生欄位〉），App 不能直接寫：紀錄、版本、想做的觸發器在同一個交易裡建立、更新、刪除 `Post`（發佈時建立；改可見範圍、刪除、復原、版本的場地或一道菜改變時跟著改；墓碑與真正刪除時連同留言、反應、通知一起刪）。
 - 看不看得到一則 `Post` 不讀它自己的欄位，而是回頭問本體（紀錄照 `can_view_cook`，想做讀 `Wish`），所以封鎖、解除好友不必搬資料。
 - **歡迎卡片**（`member_joined`）沒有本體：`complete_google_signup` 在新朋友和邀請者成為好友時建立（邀請者沒有要成為好友時不建），`visibility = 'friends'`，`publishedAt` 是加入的時間。看得到的人：新朋友、邀請者、邀請者的朋友（和新朋友或邀請者有封鎖的除外）。新朋友可以拿掉（整筆刪除，連同留言、反應、通知）；新朋友刪除帳號時一起刪除。之後兩人解除好友，卡片照樣留著。
-- **時節卡**（`seasonal`）沒有作者與場地：每月 1 號發佈時由 `private.publish_seasonal_card` 建立，`id` 等於 `SeasonalCard.id`，`visibility = 'friends'`（不使用），`publishedAt` 是發佈時間。每一位啟用中的使用者都看得到，包括發佈之後才加入的；底下的留言與反應另有規則（見〈可見範圍〉）。不刪除。
+- **時節卡**（`seasonal`）沒有作者與場地：每月 1 號發佈時由 `private.publish_seasonal_card` 建立，`id` 等於 `SeasonalCard.id`，`visibility = 'friends'`（不使用），`publishedAt` 是發佈時間。每一位啟用中的使用者都看得到，包括發佈之後才加入的。只用來看，不能留言、按反應：資料庫在寫入時擋下，讀取的規則沒有例外。它仍然是一筆 `Post`，才能和其他動態一起排序、分頁。不刪除。
 - 「做出來了」不是新的 `Post`：想做的 `Post` 透過 `Wish.cookedCookId` 接上新的紀錄。
 - 「接著做」「收下了誰的改法」也不是另外的 `Post`：它們是紀錄的 `Post`，畫面依 `CookSource` 顯示成不同的樣子。
 - 動態的排序（階段二）先用程式的規則在查詢時算，不存分數，見 [03](03-ai-design.md#排序與挑時機程式的規則)。
@@ -425,7 +425,7 @@ interface Reaction {
 ```
 
 - 每人對每則動態，每種反應最多一個；不同反應可以同時按。
-- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻，時節卡是 `want_to_learn` 🤩。
+- 一直顯示的反應：紀錄是 `yummy` 😋，想做是 `drooling` 🤤（還沒煮出來，說好好吃不對），歡迎卡片是 `cheers` 🍻。
 - 反應列顯示「N 人按了」（人數，不是反應數）。點開的名單由資料庫函式 `post_reactors` 照身分規則回傳：好友與朋友的朋友顯示暱稱與頭像，更遠的人只標成匿名，不回傳 `userId`；和看的人互相封鎖的人不出現。
 
 ### CommentReaction — 留言的愛心（階段二）
@@ -880,8 +880,8 @@ interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不
 
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;
-  userId: string;
-  task: string;                       // 'organize_cook' | 'compare_versions'（見 03）
+  userId?: string;                    // 沒有＝不是為哪一個人做的（時節卡），只算進全站的累計
+  task: string;                       // 'organize_cook' | 'compare_versions' | 'seasonal_card'（見 03）
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -1092,7 +1092,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 |---|---|
 | 一筆紀錄、它的照片、`CookDiff` | 作者；或者紀錄已發佈、`visibility = 'friends'`、沒有刪除，而且看的人是作者的朋友、場地主人（`venueUserId`）的朋友，或場地主人本人 |
 | 分享出去的想做 | 作者與作者的朋友（菜名、動態的話、祖先；備註只有作者） |
-| 留言、反應 | 看得到那則 `Post` 的人；時節卡底下的例外：只有自己和好友的留言與反應，回覆跟著它回的那則留言（看得到那則，就看得到底下所有的回覆） |
+| 留言、反應 | 看得到那則 `Post` 的人（時節卡沒有留言與反應） |
 | 已發佈的時節卡 | 所有啟用中的使用者 |
 | 族譜的節點 | 「有誰」對所有參與的人都看得到；名字與頭像只給二層內（朋友、朋友的朋友），更遠的是匿名節點；內容照上面第一列 |
 | 版本之間的比較 | 兩個版本的主人，而且兩人還是好友（或同一個人）、沒有封鎖 |

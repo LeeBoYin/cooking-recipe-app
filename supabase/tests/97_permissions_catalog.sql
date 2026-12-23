@@ -99,6 +99,8 @@ select set_eq(
     'restore_wish(uuid)',
     'revoke_invite(uuid)',
     'save_cook(uuid,timestamp with time zone,jsonb,jsonb,jsonb,jsonb,uuid[])',
+    'seasonal_card_months()',
+    'seasonal_card_page(integer,integer)',
     'send_friend_request_by_code(text)',
     'send_friend_request(uuid)',
     'set_avatar(uuid)',

@@ -56,7 +56,7 @@ export function createProtection(rpc: Rpc): Pick<Deps, 'guard' | 'onUsage'> {
 // 輸出檢查的結果：passed 第一次就過、rewritten 重寫後過、blocked 沒過（invalid_output）。
 // 只有代號；寫不進去不影響使用者拿到的回應，只留錯誤代號。
 export type OutputOutcome = 'passed' | 'rewritten' | 'blocked';
-export async function recordOutcome(rpc: Rpc, userId: string, task: TaskName, outcome: OutputOutcome): Promise<void> {
+export async function recordOutcome(rpc: Rpc, userId: string | null, task: TaskName, outcome: OutputOutcome): Promise<void> {
   try {
     const { error } = await rpc('ai_record_outcome', { p_user: userId, p_task: task, p_outcome: outcome });
     if (error) console.error('ai: record outcome failed', error.code);

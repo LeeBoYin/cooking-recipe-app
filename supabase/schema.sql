@@ -486,6 +486,67 @@ CREATE FUNCTION private.body_excerpt(p_body text) RETURNS text
 $$;
 
 --
+-- Name: calendar_holidays(date, date); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.calendar_holidays(p_from date, p_to date) RETURNS TABLE(holiday_id text, date date, solar_term_at text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with h as (
+    select x ->> 'id' as id, x -> 'date' as rule
+    from public.dict_calendar c, jsonb_array_elements(c.data -> 'holidays') x
+  ),
+  hit as (
+    select h.id, d.date, d.solar_term_at
+    from h join public.calendar_days d on d.solar_term = h.rule ->> 'term'
+    where h.rule ->> 'type' = 'solar_term'
+    union all
+    -- offsetDays：除夕是正月初一的前一天，可能落在前一個月
+    select h.id, d.date + coalesce((h.rule ->> 'offsetDays')::integer, 0), null
+    from h join public.calendar_days d
+      on d.lunar_month = (h.rule ->> 'month')::integer and d.lunar_day = (h.rule ->> 'day')::integer and not d.lunar_leap
+    where h.rule ->> 'type' = 'lunar'
+    union all
+    select h.id, g.day::date, null
+    from h cross join generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') g(day)
+    where extract(month from g.day) = (h.rule ->> 'month')::integer
+      and (
+        (h.rule ->> 'type' = 'fixed' and extract(day from g.day) = (h.rule ->> 'day')::integer)
+        or (h.rule ->> 'type' = 'nth_weekday'
+          and extract(dow from g.day) = (h.rule ->> 'weekday')::integer
+          and ceil(extract(day from g.day) / 7.0) = (h.rule ->> 'n')::integer)
+      )
+  )
+  select hit.id, hit.date, hit.solar_term_at from hit
+  where hit.date between p_from and p_to
+  order by hit.date, hit.id;
+$$;
+
+--
+-- Name: calendar_long_weekends(date, date); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.calendar_long_weekends(p_from date, p_to date) RETURNS TABLE(start_date date, end_date date, notes text[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with off as (
+    select d.date, d.note, d.date - (row_number() over (order by d.date))::integer as run
+    from public.calendar_days d
+    where d.day_off and d.date between p_from - 20 and p_to + 20
+  )
+  select min(o.date), max(o.date), coalesce((
+    select array_agg(n.note order by n.first_date)
+    from (select o2.note, min(o2.date) as first_date from off o2 where o2.run = o.run and o2.note is not null group by o2.note) n
+  ), '{}')
+  from off o
+  group by o.run
+  having count(*) >= 3 and max(o.date) >= p_from and min(o.date) <= p_to
+  order by 1;
+$$;
+
+--
 -- Name: calendar_missing(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -594,6 +655,34 @@ CREATE FUNCTION private.calendar_valid(p jsonb) RETURNS boolean
     p
   );
 $_$;
+
+--
+-- Name: call_push(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.call_push(p_body jsonb) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_url text;
+  v_token text;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'push_url';
+  select decrypted_secret into v_token from vault.decrypted_secrets where name = 'background_jobs_token';
+  if v_url is null or v_token is null then
+    return;
+  end if;
+  perform net.http_post(
+    url := v_url,
+    headers := jsonb_build_object('content-type', 'application/json', 'authorization', 'Bearer ' || v_token),
+    body := p_body,
+    timeout_milliseconds := 10000
+  );
+exception when others then
+  null;
+end;
+$$;
 
 --
 -- Name: can_access_photo_path(text, boolean); Type: FUNCTION; Schema: private; Owner: -
@@ -797,6 +886,14 @@ CREATE FUNCTION private.can_view_post(p_viewer uuid, p_post_id uuid) RETURNS boo
           and (
             p_viewer in (p.author_id, p.venue_user_id)
             or private.is_friend(p_viewer, p.venue_user_id)
+          )
+        )
+        or (
+          p.kind = 'seasonal'
+          and p.deleted_at is null
+          and exists (
+            select 1 from public.user_profiles u
+            where u.user_id = p_viewer and u.status = 'active'
           )
         )
       )
@@ -1381,6 +1478,11 @@ CREATE FUNCTION private.data_invariants() RETURNS jsonb
         and (p.id is null
           or (p.author_id, p.visibility, p.dish_id, p.deleted_at)
              is distinct from (w.user_id, 'friends', w.dish_id, w.deleted_at))),
+    'seasonal_post_mismatch', (
+      select count(*) from public.seasonal_cards s
+      full join (select p.id, p.published_at from public.posts p where p.kind = 'seasonal') p on p.id = s.id
+      where (s.status = 'published' or p.id is not null)
+        and (s.id is null or p.id is null or p.published_at is distinct from s.published_at)),
     -- 帳號少了設定或公開身分
     'user_missing_rows', (
       select count(*) from public.user_profiles u
@@ -1643,6 +1745,27 @@ CREATE FUNCTION private.enqueue_seasonal_calendar() RETURNS void
 $$;
 
 --
+-- Name: enqueue_seasonal_draft(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.enqueue_seasonal_draft(p_now timestamp with time zone DEFAULT now()) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_next date := (date_trunc('month', p_now at time zone 'Asia/Taipei') + interval '1 month')::date;
+begin
+  insert into public.background_jobs (kind, dedupe_key, payload)
+  select 'seasonal_draft', to_char(v_next, 'YYYY-MM'),
+    jsonb_build_object('year', extract(year from v_next)::integer, 'month', extract(month from v_next)::integer)
+  where not exists (
+    select 1 from public.seasonal_cards c
+    where c.year = extract(year from v_next) and c.month = extract(month from v_next))
+  on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+end;
+$$;
+
+--
 -- Name: feed_candidates(uuid, timestamp with time zone, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1682,6 +1805,7 @@ CREATE FUNCTION private.feed_candidates(p_user uuid, p_before_published_at times
           or p.venue_user_id = p_user
         )
       )
+      or p.kind = 'seasonal'
     )
 $$;
 
@@ -2429,7 +2553,7 @@ CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with
     SET search_path TO ''
     AS $$
   select max(n.updated_at) from public.notifications n
-  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert');
+  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft');
 $$;
 
 --
@@ -3179,6 +3303,37 @@ end;
 $$;
 
 --
+-- Name: publish_seasonal_card(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.publish_seasonal_card(p_now timestamp with time zone DEFAULT now()) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_year integer := extract(year from p_now at time zone 'Asia/Taipei');
+  v_month integer := extract(month from p_now at time zone 'Asia/Taipei');
+  v_card public.seasonal_cards;
+begin
+  insert into public.seasonal_cards (year, month, status, source, title, body)
+    select v_year, v_month, 'draft', 'template', t.title, t.body
+    from private.seasonal_template(v_year, v_month) t
+    where not exists (select 1 from public.seasonal_cards c where c.year = v_year and c.month = v_month)
+    on conflict (year, month) do nothing;
+
+  select * into v_card from public.seasonal_cards c
+    where c.year = v_year and c.month = v_month for update;
+  if v_card.status = 'published' then
+    return;
+  end if;
+  update public.seasonal_cards set status = 'published', published_at = p_now where id = v_card.id;
+  insert into public.posts (id, kind, visibility, published_at)
+    values (v_card.id, 'seasonal', 'friends', p_now);
+  perform private.call_push(jsonb_build_object('seasonal_card_id', v_card.id));
+end;
+$$;
+
+--
 -- Name: purge_background_jobs(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3454,6 +3609,22 @@ begin
     returning 1
   )
   delete from public.unmatched_dish_names u where not exists (select 1 from agg a where a.name_key = u.name_key);
+end;
+$$;
+
+--
+-- Name: reject_seasonal_interaction(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.reject_seasonal_interaction() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if exists (select 1 from public.posts p where p.id = new.post_id and p.kind = 'seasonal') then
+    raise exception 'post_not_interactive' using errcode = '23514';
+  end if;
+  return new;
 end;
 $$;
 
@@ -3833,6 +4004,58 @@ end;
 $$;
 
 --
+-- Name: seasonal_template(integer, integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text) RETURNS record
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_first date := make_date(p_year, p_month, 1);
+  v_last date := (v_first + interval '1 month')::date - 1;
+  v_dict jsonb;
+  v_terms text[];
+  v_days text[];
+  v_items text[];
+begin
+  select c.data into v_dict from public.dict_calendar c;
+
+  -- 節氣進標題；節氣與節日依日期排，最多 5 個進短文
+  select array_agg(d.name order by d.n) filter (where d.is_term),
+         array_agg(d.day || ' 日的' || d.name order by d.n) filter (where d.n <= 5)
+    into v_terms, v_days
+  from (
+    select x ->> 'name' as name, extract(day from h.date)::integer as day, h.solar_term_at is not null as is_term,
+      row_number() over (order by h.date, h.holiday_id) as n
+    from private.calendar_holidays(v_first, v_last) h
+    join jsonb_array_elements(v_dict -> 'holidays') x on x ->> 'id' = h.holiday_id
+  ) d;
+
+  -- 蔬菜 3 樣、水果 2 樣、海鮮 1 樣，照字典的順序
+  select array_agg(i.name order by i.grp, i.ord) into v_items
+  from (
+    select x.item ->> 'name' as name, x.ord,
+      array_position(array['vegetable', 'fruit', 'seafood'], x.item ->> 'group') as grp,
+      row_number() over (partition by x.item ->> 'group' order by x.ord) as n
+    from jsonb_array_elements(v_dict -> 'items') with ordinality as x(item, ord)
+    where x.item -> 'months' @> to_jsonb(p_month)
+  ) i
+  where i.n <= case i.grp when 1 then 3 when 2 then 2 else 1 end;
+
+  title := case when v_terms is null then p_month || ' 月的當季食材'
+                else p_month || ' 月，' || array_to_string(v_terms, '和') end;
+  body := coalesce('這個月有 ' || array_to_string(v_days, '、') || '。', '')
+       || coalesce('市場上，' || array_to_string(v_items, '、') || '正好。', '');
+  if body = '' then
+    body := p_month || ' 月到了。';
+  end if;
+  title := left(title, 20);
+  body := left(body, 150);
+end;
+$$;
+
+--
 -- Name: second_time_moment(uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3893,27 +4116,10 @@ $$;
 --
 
 CREATE FUNCTION private.send_push_request(p_notification_id uuid) RETURNS void
-    LANGUAGE plpgsql SECURITY DEFINER
+    LANGUAGE sql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare
-  v_url text;
-  v_token text;
-begin
-  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'push_url';
-  select decrypted_secret into v_token from vault.decrypted_secrets where name = 'background_jobs_token';
-  if v_url is null or v_token is null then
-    return;
-  end if;
-  perform net.http_post(
-    url := v_url,
-    headers := jsonb_build_object('content-type', 'application/json', 'authorization', 'Bearer ' || v_token),
-    body := jsonb_build_object('notification_id', p_notification_id),
-    timeout_milliseconds := 10000
-  );
-exception when others then
-  null;
-end;
+  select private.call_push(jsonb_build_object('notification_id', p_notification_id));
 $$;
 
 --
@@ -4201,12 +4407,14 @@ CREATE TABLE public.notifications (
     push_due_at timestamp with time zone,
     feedback_id uuid,
     alert_codes text[],
+    seasonal_card_id uuid,
     CONSTRAINT notifications_actor_count_check CHECK ((actor_count >= 0)),
     CONSTRAINT notifications_actor_ids_check CHECK ((cardinality(actor_ids) <= 3)),
     CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text, 'calendar_missing'::text]))))),
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
-    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text])))
+    CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
+    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text])))
 );
 
 --
@@ -5778,7 +5986,7 @@ begin
      set outcome = p_outcome
    where id = (
      select r.id from public.ai_usage_records r
-      where r.user_id = p_user and r.task = p_task and r.outcome is null
+      where r.user_id is not distinct from p_user and r.task = p_task and r.outcome is null
         and r.created_at > now() - interval '10 minutes'
       order by r.created_at desc
       limit 1
@@ -5811,10 +6019,13 @@ begin
     values (p_user, p_task, p_model, p_input_tokens, p_output_tokens, p_cache_read_tokens, p_cache_write_tokens,
       p_cost_usd, p_ok, p_latency_ms, p_input_hash, p_input_ratio, p_session_id, p_now);
 
-  insert into public.ai_spend_monthly as m (month, scope, user_id, total_usd, call_count, updated_at)
-    values (v_month, 'user', p_user, p_cost_usd, 1, p_now)
-    on conflict (month, scope, user_id) do update
-      set total_usd = m.total_usd + excluded.total_usd, call_count = m.call_count + 1, updated_at = p_now;
+  -- 沒有使用者的任務（時節卡）只算進全站的花費
+  if p_user is not null then
+    insert into public.ai_spend_monthly as m (month, scope, user_id, total_usd, call_count, updated_at)
+      values (v_month, 'user', p_user, p_cost_usd, 1, p_now)
+      on conflict (month, scope, user_id) do update
+        set total_usd = m.total_usd + excluded.total_usd, call_count = m.call_count + 1, updated_at = p_now;
+  end if;
   insert into public.ai_spend_monthly as m (month, scope, user_id, total_usd, call_count, updated_at)
     values (v_month, 'global', null, p_cost_usd, 1, p_now)
     on conflict (month, scope, user_id) do update
@@ -5827,6 +6038,11 @@ begin
   end if;
   if v_budget ->> 'state' = 'exhausted' then
     perform private.ai_raise_alert(null, 'budget_100', 'budget_100:' || v_month, v_budget - 'state', p_now);
+  end if;
+
+  -- 以下的異常偵測都是看「同一個人」
+  if p_user is null then
+    return;
   end if;
 
   -- 異常一：同樣的輸入一小時內重複很多次
@@ -6265,6 +6481,53 @@ begin
 
   update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
   return 'done';
+end;
+$$;
+
+--
+-- Name: complete_seasonal_draft(uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.complete_seasonal_draft(p_job uuid, p_title text DEFAULT NULL::text, p_body text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_payload jsonb;
+  v_year integer;
+  v_month integer;
+  v_title text := p_title;
+  v_body text := p_body;
+  v_source text := 'ai';
+  v_card uuid;
+begin
+  select j.payload into v_payload from public.background_jobs j
+    where j.id = p_job and j.kind = 'seasonal_draft' and j.status = 'running' for update;
+  if not found then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+  v_year := (v_payload ->> 'year')::integer;
+  v_month := (v_payload ->> 'month')::integer;
+
+  if v_title is null or v_body is null then
+    select t.title, t.body into v_title, v_body from private.seasonal_template(v_year, v_month) t;
+    v_source := 'template';
+  end if;
+  insert into public.seasonal_cards (year, month, status, source, title, body)
+    values (v_year, v_month, 'draft', v_source, v_title, v_body)
+    on conflict (year, month) do nothing
+    returning id into v_card;
+
+  update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
+  if v_card is null then
+    return 'exists';
+  end if;
+
+  insert into public.notifications (user_id, type, actor_ids, actor_count, item_count, seasonal_card_id)
+  select p.user_id, 'seasonal_draft', '{}', 0, 1, v_card
+  from public.user_profiles p
+  where p.role = 'system_admin' and p.status = 'active';
+  return v_source;
 end;
 $$;
 
@@ -6819,7 +7082,7 @@ $$;
 -- Name: feed_page(timestamp with time zone, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.feed_page(p_before_published_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 20) RETURNS TABLE(post_id uuid, kind text, author_id uuid, author_name text, published_at timestamp with time zone, has_more boolean, cook jsonb, wish jsonb, member_joined jsonb, avatars jsonb)
+CREATE FUNCTION public.feed_page(p_before_published_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 20) RETURNS TABLE(post_id uuid, kind text, author_id uuid, author_name text, published_at timestamp with time zone, has_more boolean, cook jsonb, wish jsonb, member_joined jsonb, avatars jsonb, seasonal jsonb)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7053,7 +7316,11 @@ begin
       where mp.id = r.id
     ) end,
     -- 這張卡片上的人的大頭貼路徑：user_id → 路徑（沒有大頭貼或看不到是 null）
-    (select coalesce(jsonb_object_agg(u::text, pm.m -> (u::text)), '{}'::jsonb) from unnest(ai.uids) u)
+    (select coalesce(jsonb_object_agg(u::text, pm.m -> (u::text)), '{}'::jsonb) from unnest(ai.uids) u),
+    case when r.kind = 'seasonal' then (
+      select jsonb_build_object('year', sc.year, 'month', sc.month, 'title', sc.title, 'body', sc.body)
+      from public.seasonal_cards sc where sc.id = r.id and sc.status = 'published'
+    ) end
   from ranked r
   cross join pm
   left join ids ai on ai.post_id = r.id
@@ -7179,6 +7446,7 @@ begin
   with cand as materialized (
     select c.id, c.author_id, c.published_at
     from private.feed_candidates(v_user) c
+    where c.kind <> 'seasonal'
     order by c.published_at desc, c.id desc
   ),
   latest as (
@@ -7723,6 +7991,7 @@ begin
   from private.feed_candidates(v_user) c
   where s.user_id = v_user
     and c.id = p_post_id
+    and c.kind <> 'seasonal'
     and c.author_id is distinct from v_user
     and (c.published_at, c.id) > (v_at, v_id)
     and private.can_view_post(v_user, c.id);
@@ -8225,7 +8494,7 @@ $$;
 -- Name: my_notifications(timestamp with time zone, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_notifications(p_before_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 30) RETURNS TABLE(id uuid, type text, actor_names text[], actor_count integer, item_count integer, post_id uuid, post_kind text, post_title text, target_cook_id uuid, read_at timestamp with time zone, updated_at timestamp with time zone, reaction_kinds text[], feedback_id uuid)
+CREATE FUNCTION public.my_notifications(p_before_updated_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 30) RETURNS TABLE(id uuid, type text, actor_names text[], actor_count integer, item_count integer, post_id uuid, post_kind text, post_title text, target_cook_id uuid, read_at timestamp with time zone, updated_at timestamp with time zone, reaction_kinds text[], feedback_id uuid, seasonal jsonb)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -8248,11 +8517,13 @@ begin
     n.read_at, n.updated_at,
     case when n.type = 'reaction' and n.post_id is not null
       then private.notification_reaction_kinds(v_user, n.post_id, n.actor_ids) end,
-    n.feedback_id
+    n.feedback_id,
+    case when s.id is not null then jsonb_build_object('year', s.year, 'month', s.month, 'source', s.source) end
   from private.visible_notifications(v_user) n
   left join public.posts p on p.id = n.post_id
   left join public.cooks ck on ck.id = n.post_id and p.kind = 'cook'
   left join public.wishes w on w.id = n.post_id and p.kind = 'wish'
+  left join public.seasonal_cards s on s.id = n.seasonal_card_id
   where p_before_updated_at is null
      or (n.updated_at, n.id) < (p_before_updated_at, coalesce(p_before_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid))
   order by n.updated_at desc, n.id desc
@@ -9042,9 +9313,39 @@ begin
     'reaction_kinds', to_jsonb(v_reactions),
     'feedback_id', n.feedback_id,
     'alert_codes', to_jsonb(n.alert_codes),
+    'seasonal', (
+      select jsonb_build_object('year', s.year, 'month', s.month, 'source', s.source)
+      from public.seasonal_cards s where s.id = n.seasonal_card_id),
     'subscriptions', v_subs
   );
 end;
+$$;
+
+--
+-- Name: push_prepare_seasonal(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.push_prepare_seasonal(p_card_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'year', c.year, 'month', c.month, 'title', c.title,
+    'subscriptions', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth_secret))
+      from public.push_subscriptions s
+      join public.user_profiles p on p.user_id = s.user_id and p.status = 'active'
+      left join public.user_settings u on u.user_id = s.user_id
+      where coalesce((u.notify ->> 'seasonal_card')::boolean, true)
+        -- 和 push_prepare 同一個條件：那次登入還在才送
+        and exists (
+          select 1 from auth.sessions a
+          where a.user_id = s.user_id
+            and (s.session_id is null or a.id = s.session_id)
+            and (a.not_after is null or a.not_after > now()))
+    ), '[]'::jsonb))
+  from public.seasonal_cards c
+  where c.id = p_card_id and c.status = 'published';
 $$;
 
 --
@@ -9693,6 +9994,150 @@ begin
   return v_cook;
 end;
 $_$;
+
+--
+-- Name: seasonal_card_months(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.seasonal_card_months() RETURNS TABLE(id uuid, year integer, month integer)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.require_active_user();
+  return query
+  select c.id, c.year::integer, c.month::integer from public.seasonal_cards c
+  where c.status = 'published'
+  order by c.year desc, c.month desc;
+end;
+$$;
+
+--
+-- Name: seasonal_card_page(integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.seasonal_card_page(p_year integer, p_month integer) RETURNS TABLE(post_id uuid, year integer, month integer, title text, body text, published_at timestamp with time zone, days jsonb, holidays jsonb, long_weekends jsonb, has_prev boolean, has_next boolean)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_card public.seasonal_cards;
+  v_first date;
+  v_last date;
+begin
+  perform private.require_active_user();
+  select * into v_card from public.seasonal_cards c
+    where c.year = p_year and c.month = p_month and c.status = 'published';
+  if not found then
+    return;
+  end if;
+  v_first := make_date(v_card.year, v_card.month, 1);
+  v_last := (v_first + interval '1 month')::date - 1;
+
+  return query
+  select
+    v_card.id, v_card.year::integer, v_card.month::integer, v_card.title, v_card.body, v_card.published_at,
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'date', d.date, 'solar_term', d.solar_term, 'solar_term_at', d.solar_term_at,
+          'lunar_month', d.lunar_month, 'lunar_day', d.lunar_day, 'lunar_leap', d.lunar_leap,
+          'day_off', d.day_off, 'note', d.note) order by d.date)
+      from public.calendar_days d where d.date between v_first and v_last
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('id', h.holiday_id, 'date', h.date, 'solar_term_at', h.solar_term_at) order by h.date, h.holiday_id)
+      from private.calendar_holidays(v_first, v_last) h
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(jsonb_build_object('start', w.start_date, 'end', w.end_date, 'notes', to_jsonb(w.notes)) order by w.start_date)
+      from private.calendar_long_weekends(v_first, v_last) w
+    ), '[]'::jsonb),
+    exists (
+      select 1 from public.seasonal_cards c where c.status = 'published'
+        and make_date(c.year, c.month, 1) = (v_first - interval '1 month')::date),
+    exists (
+      select 1 from public.seasonal_cards c where c.status = 'published'
+        and make_date(c.year, c.month, 1) = (v_first + interval '1 month')::date);
+end;
+$$;
+
+--
+-- Name: seasonal_draft_context(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.seasonal_draft_context(p_job uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_payload jsonb;
+  v_year integer;
+  v_month integer;
+  v_first date;
+  v_last date;
+  v_dict jsonb;
+begin
+  select j.payload into v_payload from public.background_jobs j
+    where j.id = p_job and j.kind = 'seasonal_draft' and j.status = 'running';
+  if not found then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+  v_year := (v_payload ->> 'year')::integer;
+  v_month := (v_payload ->> 'month')::integer;
+  if exists (select 1 from public.seasonal_cards c where c.year = v_year and c.month = v_month) then
+    return jsonb_build_object('exists', true);
+  end if;
+  v_first := make_date(v_year, v_month, 1);
+  v_last := (v_first + interval '1 month')::date - 1;
+  select c.data into v_dict from public.dict_calendar c;
+
+  return jsonb_build_object(
+    'exists', false,
+    'year', v_year,
+    'month', v_month,
+    'ai_enabled', (select c.ai_enabled from public.app_config c),
+    'holidays', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'name', x ->> 'name', 'date', h.date, 'summary', x ->> 'summary',
+          'dishes', coalesce((
+            select jsonb_agg(d.name order by i.ord)
+            from jsonb_array_elements_text(x -> 'dishIds') with ordinality as i(id, ord)
+            join public.dishes d on d.id = i.id
+          ), '[]'::jsonb)) order by h.date, h.holiday_id)
+      from private.calendar_holidays(v_first, v_last) h
+      join jsonb_array_elements(v_dict -> 'holidays') x on x ->> 'id' = h.holiday_id
+    ), '[]'::jsonb),
+    'long_weekends', coalesce((
+      select jsonb_agg(jsonb_build_object('start', w.start_date, 'end', w.end_date, 'notes', to_jsonb(w.notes)) order by w.start_date)
+      from private.calendar_long_weekends(v_first, v_last) w
+    ), '[]'::jsonb),
+    'items', coalesce((
+      select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+          'name', x.item ->> 'name', 'group', x.item ->> 'group', 'origin', x.item ->> 'origin', 'note', x.item ->> 'note')) order by x.ord)
+      from jsonb_array_elements(v_dict -> 'items') with ordinality as x(item, ord)
+      where x.item -> 'months' @> to_jsonb(v_month)
+    ), '[]'::jsonb),
+    'previous', (
+      select jsonb_build_object('title', c.title, 'body', c.body)
+      from public.seasonal_cards c
+      where make_date(c.year, c.month, 1) < v_first
+      order by c.year desc, c.month desc
+      limit 1),
+    'known_terms', (
+      select coalesce(jsonb_agg(distinct t.term), '[]'::jsonb)
+      from (
+        select unnest(i.name || i.aliases) from public.dict_ingredients i
+        union all
+        select unnest(d.name || d.aliases) from public.dishes d where not d.deprecated
+        union all
+        select x ->> 'name' from jsonb_array_elements(v_dict -> 'items') x
+        union all
+        select x ->> 'name' from jsonb_array_elements(v_dict -> 'holidays') x
+      ) t(term)
+      where char_length(t.term) >= 2)
+  );
+end;
+$$;
 
 --
 -- Name: send_friend_request(uuid); Type: FUNCTION; Schema: public; Owner: -
@@ -10892,7 +11337,7 @@ CREATE TABLE public.ai_usage_alerts (
 
 CREATE TABLE public.ai_usage_records (
     id uuid DEFAULT private.uuid_v7() NOT NULL,
-    user_id uuid NOT NULL,
+    user_id uuid,
     task text NOT NULL,
     model text NOT NULL,
     input_tokens integer DEFAULT 0 NOT NULL,
@@ -11011,7 +11456,7 @@ CREATE TABLE public.background_jobs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT background_jobs_dedupe_key_check CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 60))),
-    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text]))),
+    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text, 'seasonal_draft'::text]))),
     CONSTRAINT background_jobs_last_error_check CHECK ((char_length(last_error) <= 40)),
     CONSTRAINT background_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'dead'::text])))
 );
@@ -11584,7 +12029,8 @@ CREATE TABLE public.posts (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT posts_id_check CHECK (((kind = 'member_joined'::text) OR private.is_uuid_v7(id))),
-    CONSTRAINT posts_kind_check CHECK ((kind = ANY (ARRAY['cook'::text, 'wish'::text, 'member_joined'::text]))),
+    CONSTRAINT posts_kind_check CHECK ((kind = ANY (ARRAY['cook'::text, 'wish'::text, 'member_joined'::text, 'seasonal'::text]))),
+    CONSTRAINT posts_seasonal_check CHECK (((kind <> 'seasonal'::text) OR ((author_id IS NULL) AND (venue_user_id IS NULL) AND (visibility = 'friends'::text)))),
     CONSTRAINT posts_visibility_check CHECK ((visibility = ANY (ARRAY['friends'::text, 'private'::text])))
 );
 
@@ -11678,6 +12124,32 @@ CREATE TABLE public.reactions (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT reactions_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT reactions_kind_check CHECK ((kind = ANY (ARRAY['yummy'::text, 'want_to_learn'::text, 'amazing'::text, 'fire'::text, 'drooling'::text, 'heart_eyes'::text, 'love'::text, 'warm'::text, 'chef_kiss'::text, 'perfect_score'::text, 'thumbs_up'::text, 'wow'::text, 'lol'::text, 'pretty'::text, 'cheers'::text, 'goes_with_rice'::text, 'spicy'::text, 'want_to_eat'::text, 'comfort_food'::text, 'bento'::text, 'hug'::text, 'well_done'::text, 'thanks'::text, 'cool'::text])))
+);
+
+--
+-- Name: seasonal_cards; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.seasonal_cards (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    year smallint NOT NULL,
+    month smallint NOT NULL,
+    status text DEFAULT 'draft'::text NOT NULL,
+    source text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    edited_at timestamp with time zone,
+    published_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT seasonal_cards_body_check CHECK (((btrim(body) <> ''::text) AND (char_length(body) <= 150))),
+    CONSTRAINT seasonal_cards_check CHECK (((status = 'published'::text) = (published_at IS NOT NULL))),
+    CONSTRAINT seasonal_cards_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT seasonal_cards_month_check CHECK (((month >= 1) AND (month <= 12))),
+    CONSTRAINT seasonal_cards_source_check CHECK ((source = ANY (ARRAY['ai'::text, 'template'::text]))),
+    CONSTRAINT seasonal_cards_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text]))),
+    CONSTRAINT seasonal_cards_title_check CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 20))),
+    CONSTRAINT seasonal_cards_year_check CHECK (((year >= 2026) AND (year <= 2100)))
 );
 
 --
@@ -11783,7 +12255,8 @@ CREATE TABLE public.user_settings (
         "friend_request": { "type": "boolean" },
         "try_later_your_cook": { "type": "boolean" },
         "adopted_your_cook": { "type": "boolean" },
-        "look_invite": { "type": "boolean" }
+        "look_invite": { "type": "boolean" },
+        "seasonal_card": { "type": "boolean" }
       }
     }'::json, notify)),
     CONSTRAINT user_settings_prompt_cards_check CHECK (extensions.jsonb_matches_schema('{
@@ -12251,6 +12724,20 @@ ALTER TABLE ONLY public.reactions
     ADD CONSTRAINT reactions_user_id_post_id_kind_key UNIQUE (user_id, post_id, kind);
 
 --
+-- Name: seasonal_cards seasonal_cards_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seasonal_cards
+    ADD CONSTRAINT seasonal_cards_pkey PRIMARY KEY (id);
+
+--
+-- Name: seasonal_cards seasonal_cards_year_month_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seasonal_cards
+    ADD CONSTRAINT seasonal_cards_year_month_key UNIQUE (year, month);
+
+--
 -- Name: unmatched_dish_names unmatched_dish_names_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12559,6 +13046,12 @@ CREATE INDEX notifications_post ON public.notifications USING btree (post_id) WH
 CREATE INDEX notifications_push_due ON public.notifications USING btree (push_due_at) WHERE (push_due_at IS NOT NULL);
 
 --
+-- Name: notifications_seasonal_card; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_seasonal_card ON public.notifications USING btree (seasonal_card_id) WHERE (seasonal_card_id IS NOT NULL);
+
+--
 -- Name: notifications_unread; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -12793,6 +13286,18 @@ CREATE TRIGGER notifications_rules BEFORE INSERT ON public.notifications FOR EAC
 CREATE TRIGGER photos_before_write BEFORE INSERT OR UPDATE ON public.photos FOR EACH ROW EXECUTE FUNCTION private.photos_before_write();
 
 --
+-- Name: comments reject_seasonal_interaction; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER reject_seasonal_interaction BEFORE INSERT ON public.comments FOR EACH ROW EXECUTE FUNCTION private.reject_seasonal_interaction();
+
+--
+-- Name: reactions reject_seasonal_interaction; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER reject_seasonal_interaction BEFORE INSERT ON public.reactions FOR EACH ROW EXECUTE FUNCTION private.reject_seasonal_interaction();
+
+--
 -- Name: ancestors set_timestamps; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -12833,6 +13338,12 @@ CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.friend_preferences FOR EAC
 --
 
 CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.posts FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
+
+--
+-- Name: seasonal_cards set_timestamps; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.seasonal_cards FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
 
 --
 -- Name: user_identities set_timestamps; Type: TRIGGER; Schema: public; Owner: -
@@ -13354,6 +13865,13 @@ ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.posts(id) ON DELETE CASCADE;
 
 --
+-- Name: notifications notifications_seasonal_card_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_seasonal_card_id_fkey FOREIGN KEY (seasonal_card_id) REFERENCES public.seasonal_cards(id) ON DELETE CASCADE;
+
+--
 -- Name: notifications notifications_target_cook_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13865,6 +14383,12 @@ ALTER TABLE public.reaction_notices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: seasonal_cards; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.seasonal_cards ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: unmatched_dish_names; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -13961,6 +14485,12 @@ CREATE POLICY "已登入的人可以讀" ON public.dict_version FOR SELECT TO au
 --
 
 CREATE POLICY "已登入的人可以讀" ON public.dishes FOR SELECT TO authenticated USING (true);
+
+--
+-- Name: seasonal_cards 已登入的人讀已發佈的時節卡; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "已登入的人讀已發佈的時節卡" ON public.seasonal_cards FOR SELECT TO authenticated USING ((status = 'published'::text));
 
 --
 -- Name: notifications 本人刪自己的通知; Type: POLICY; Schema: public; Owner: -
@@ -14209,6 +14739,18 @@ REVOKE ALL ON FUNCTION private.befriend_from_invite(p_inviter uuid, p_user uuid)
 REVOKE ALL ON FUNCTION private.body_excerpt(p_body text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION calendar_holidays(p_from date, p_to date); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.calendar_holidays(p_from date, p_to date) FROM PUBLIC;
+
+--
+-- Name: FUNCTION calendar_long_weekends(p_from date, p_to date); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.calendar_long_weekends(p_from date, p_to date) FROM PUBLIC;
+
+--
 -- Name: FUNCTION calendar_missing(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14219,6 +14761,12 @@ REVOKE ALL ON FUNCTION private.calendar_missing(p_now timestamp with time zone) 
 --
 
 REVOKE ALL ON FUNCTION private.calendar_valid(p jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION call_push(p_body jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.call_push(p_body jsonb) FROM PUBLIC;
 
 --
 -- Name: FUNCTION can_access_photo_path(p_name text, p_write boolean); Type: ACL; Schema: private; Owner: -
@@ -14448,6 +14996,12 @@ REVOKE ALL ON FUNCTION private.enqueue_organize_cook(p_cook_id uuid, p_delay int
 --
 
 REVOKE ALL ON FUNCTION private.enqueue_seasonal_calendar() FROM PUBLIC;
+
+--
+-- Name: FUNCTION enqueue_seasonal_draft(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.enqueue_seasonal_draft(p_now timestamp with time zone) FROM PUBLIC;
 
 --
 -- Name: FUNCTION feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid); Type: ACL; Schema: private; Owner: -
@@ -14735,6 +15289,12 @@ GRANT ALL ON FUNCTION private.photo_edit_schema() TO service_role;
 REVOKE ALL ON FUNCTION private.prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean) FROM PUBLIC;
 
 --
+-- Name: FUNCTION publish_seasonal_card(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.publish_seasonal_card(p_now timestamp with time zone) FROM PUBLIC;
+
+--
 -- Name: FUNCTION purge_background_jobs(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14819,6 +15379,12 @@ REVOKE ALL ON FUNCTION private.refresh_match_items(p_ids uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.refresh_unmatched_dish_names() FROM PUBLIC;
 
 --
+-- Name: FUNCTION reject_seasonal_interaction(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reject_seasonal_interaction() FROM PUBLIC;
+
+--
 -- Name: FUNCTION rematch_dishes(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14883,6 +15449,12 @@ REVOKE ALL ON FUNCTION private.run_daily_maintenance() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.run_health_check() FROM PUBLIC;
+
+--
+-- Name: FUNCTION seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text) FROM PUBLIC;
 
 --
 -- Name: FUNCTION second_time_moment(p_cook_id uuid); Type: ACL; Schema: private; Owner: -
@@ -15355,6 +15927,13 @@ REVOKE ALL ON FUNCTION public.complete_organize_cook(p_job uuid, p_result jsonb)
 GRANT ALL ON FUNCTION public.complete_organize_cook(p_job uuid, p_result jsonb) TO service_role;
 
 --
+-- Name: FUNCTION complete_seasonal_draft(p_job uuid, p_title text, p_body text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.complete_seasonal_draft(p_job uuid, p_title text, p_body text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.complete_seasonal_draft(p_job uuid, p_title text, p_body text) TO service_role;
+
+--
 -- Name: FUNCTION cook_also_cooked_list(p_cook_id uuid, p_before_on date, p_before_id uuid, p_limit integer); Type: ACL; Schema: public; Owner: -
 --
 
@@ -15494,6 +16073,7 @@ GRANT ALL ON FUNCTION public.fail_background_job(p_id uuid, p_code text, p_retry
 --
 
 REVOKE ALL ON FUNCTION public.feed_page(p_before_published_at timestamp with time zone, p_before_id uuid, p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.feed_page(p_before_published_at timestamp with time zone, p_before_id uuid, p_limit integer) TO service_role;
 GRANT ALL ON FUNCTION public.feed_page(p_before_published_at timestamp with time zone, p_before_id uuid, p_limit integer) TO authenticated;
 
 --
@@ -15735,6 +16315,7 @@ GRANT ALL ON FUNCTION public.my_invites() TO authenticated;
 --
 
 REVOKE ALL ON FUNCTION public.my_notifications(p_before_updated_at timestamp with time zone, p_before_id uuid, p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.my_notifications(p_before_updated_at timestamp with time zone, p_before_id uuid, p_limit integer) TO service_role;
 GRANT ALL ON FUNCTION public.my_notifications(p_before_updated_at timestamp with time zone, p_before_id uuid, p_limit integer) TO authenticated;
 
 --
@@ -15820,6 +16401,13 @@ GRANT ALL ON FUNCTION public.publish_cook(p_id uuid, p_expected_updated_at times
 
 REVOKE ALL ON FUNCTION public.push_prepare(p_notification_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.push_prepare(p_notification_id uuid) TO service_role;
+
+--
+-- Name: FUNCTION push_prepare_seasonal(p_card_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.push_prepare_seasonal(p_card_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.push_prepare_seasonal(p_card_id uuid) TO service_role;
 
 --
 -- Name: FUNCTION push_report(p_results jsonb); Type: ACL; Schema: public; Owner: -
@@ -15925,6 +16513,29 @@ GRANT ALL ON FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid) TO ser
 
 REVOKE ALL ON FUNCTION public.save_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_fields jsonb, p_version jsonb, p_photos jsonb, p_sources jsonb, p_look_invites uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.save_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_fields jsonb, p_version jsonb, p_photos jsonb, p_sources jsonb, p_look_invites uuid[]) TO authenticated;
+
+--
+-- Name: FUNCTION seasonal_card_months(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.seasonal_card_months() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.seasonal_card_months() TO service_role;
+GRANT ALL ON FUNCTION public.seasonal_card_months() TO authenticated;
+
+--
+-- Name: FUNCTION seasonal_card_page(p_year integer, p_month integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.seasonal_card_page(p_year integer, p_month integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.seasonal_card_page(p_year integer, p_month integer) TO service_role;
+GRANT ALL ON FUNCTION public.seasonal_card_page(p_year integer, p_month integer) TO authenticated;
+
+--
+-- Name: FUNCTION seasonal_draft_context(p_job uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.seasonal_draft_context(p_job uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.seasonal_draft_context(p_job uuid) TO service_role;
 
 --
 -- Name: FUNCTION send_friend_request(p_user_id uuid); Type: ACL; Schema: public; Owner: -
@@ -16344,6 +16955,13 @@ GRANT SELECT(created_at) ON TABLE public.push_subscriptions TO authenticated;
 --
 
 GRANT SELECT ON TABLE public.reactions TO authenticated;
+
+--
+-- Name: TABLE seasonal_cards; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.seasonal_cards TO service_role;
+GRANT SELECT ON TABLE public.seasonal_cards TO authenticated;
 
 --
 -- Name: TABLE user_identities; Type: ACL; Schema: public; Owner: -

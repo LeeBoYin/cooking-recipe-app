@@ -47,6 +47,12 @@ Deno.test('guard：預算 80% 時套用降級', async () => {
   assertEquals(typeof next === 'object' && next !== null && next.config.model, 'claude-haiku-5-5');
 });
 
+Deno.test('guard：時節卡在預算 80% 時不降級', async () => {
+  const g = createProtection(fakeRpc({ verdict: 'ok', degraded: true })).guard!;
+  const config = AI_TASKS.seasonal_card;
+  assertEquals(await g({ userId: null, ctx: OK_CTX, task: 'seasonal_card', config }), { config });
+});
+
 Deno.test('guard：資料庫出錯就不放行', async () => {
   const g = createProtection(() => Promise.resolve({ data: null, error: { code: 'XX000' } })).guard!;
   await assertRejects(() => g(CALL));
