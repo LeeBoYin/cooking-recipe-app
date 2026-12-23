@@ -177,6 +177,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `is_friend(a, b)` | 已接受的好友 |
 | `is_blocked(a, b)` | 任一方封鎖了另一方 |
 | `is_friend_of_friend(a, b)` | 不是好友，但有一位共同的好友（不算被任一方封鎖的人） |
+| `mutual_friends(p_viewer, p_others)` | 我和每一個人的共同好友：最多兩位的 ID 與暱稱（順序相同）、還有沒有更多；停用的、和任一方有封鎖的不列，沒有可以列的人就沒有那一列。和我有最多共同好友的在前，一樣多時照暱稱。`my_friend_requests`、`my_sent_friend_requests`、`friend_suggestions`、`mutual_friends_preview` 共用 |
 | `can_view_cook(viewer, cook)` | 階段一只有作者本人；階段二起：作者本人；或者：已發佈、`visibility = 'friends'`、沒刪除、沒變墓碑、沒有和作者互相封鎖，而且 viewer 是作者的好友、場地主人的好友，或場地主人本人 |
 | `can_view_post(viewer, post)` | 紀錄的照 `can_view_cook`；想做的：作者本人，或作者的好友且 `visibility = 'friends'`；都要沒和作者互相封鎖。時節卡：所有啟用中的使用者 |
 | `can_view_seasonal_comment(viewer, comment)` | 時節卡底下的留言：留言的人是 viewer 本人或好友、沒有互相封鎖；回覆看它回的那則留言 |
@@ -293,15 +294,15 @@ supabase stop --no-backup --workdir "$tmp"
 | `post_reactors` | 看得到動態的人 | 一則動態的反應名單（「誰按了」）：每筆按下的反應一列（`kind`、`created_at`），帶 `person`（這份名單裡同一個人的編號，依第一次按的時間排，只在這次呼叫內有意義）與 `level`：`self`（自己）、`named`（`identity_level` 是好友或朋友的朋友，帶 `user_id` 與暱稱）、`anonymous`（更遠的人，`user_id` 與暱稱都是空的，只能顯示「一位朋友的朋友」）；和呼叫者互相封鎖的人不回傳；看不到這則動態回 `post_not_found`（`P0002`） |
 | `my_friends` | 已登入的人 | 好友清單：`friend_id`、暱稱、`muted`（我有沒有設不看動態）、`look_muted`（我有沒有設不收他的請你來看）、`latest_cook_title`（好友最新一筆我看得到的已發佈紀錄的菜名；不給日期與次數）；`avatar_path`（好友的大頭貼縮圖路徑，沒有是 `null`，由 `private.avatar_map` 算）；新加的在前 |
 | `my_friend_cards` | 已登入的人 | 「我和朋友」頁的朋友卡片（02 I〈朋友卡片〉），一位好友一列，已排好順序：`friend_id`、`display_name`、`bio`、`avatar_path`、`muted`、`look_muted`、`lines`、`joined_at`（加入煮啥的時間，沒寫自我介紹時顯示）。只列 `can_open_person` 的好友（封鎖、停用的不列）。`lines` 是 0～2 行有順序的 `jsonb` 陣列，是他最近的兩件事（看得到的已發佈紀錄、分享中的想做），照他那一邊的時間排，兩行用 `private.match_pairs` 比不是同一道菜（只拿第 1 行那一筆去比，第 2 行是不同道的下一筆）。每行有 `kind`（和我有關時是 `shared_dishes` 的四種，否則 `cooked`、`wants`；只看這一行的這一筆，我這邊算我全部的紀錄與想做，做過優先於想做）、`dish_name`（他那一筆的菜名）、`their_cook_id`／`their_wish_id`、`my_cook_id`／`my_wish_id`（和那一筆同一道的我最近一筆，和我無關時沒有）、`their_thumb_path`／`their_thumb_url`、`my_thumb_path`／`my_thumb_url`（第一張照片的路徑，沒有照片才給祖先的縮圖網址）、`at`（他那一筆的時間：發佈、標成做過了、分享到動態）。他寫出的紀錄看不到時只給那則想做，不給紀錄的 ID 與時間。不回備註 |
-| `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
-| `my_sent_friend_requests` | 已登入的人 | 送出、還在等回覆的好友邀請：對方、暱稱（和我有封鎖的不列），新的在前。包含還沒確認的邀請，加上 `friend_request_waiting` 裡還沒過期的：邀請被刪除（`respond_friend_request` 寫入，任何來源都寫）或照常回已送出但沒有建立（`send_friend_request`）的，繼續列 30 天。成為好友、對方反過來邀請、封鎖時由觸發器清掉。這段期間送的人仍看得到對方的暱稱與頭像（`can_see_identity`） |
+| `my_friend_requests` | 已登入的人 | 收到的、還沒確認的好友邀請：邀請 ID、對方、暱稱（和我有封鎖的不列）、`mutual_ids`、`mutual_names`、`more_mutuals`（見 `private.mutual_friends`；沒有共同好友時是空的陣列）。底部列的紅點每分鐘查一次，沒有邀請時不算共同好友。有還沒接受的邀請時，兩邊都看得到對方的暱稱與頭像（`can_see_identity`） |
+| `my_sent_friend_requests` | 已登入的人 | 送出、還在等回覆的好友邀請：對方、暱稱（和我有封鎖的不列）、`mutual_ids`、`mutual_names`、`more_mutuals`（同 `my_friend_requests`；被刪除後照常給），新的在前。包含還沒確認的邀請，加上 `friend_request_waiting` 裡還沒過期的：邀請被刪除（`respond_friend_request` 寫入，任何來源都寫）或照常回已送出但沒有建立（`send_friend_request`）的，繼續列 30 天。成為好友、對方反過來邀請、封鎖時由觸發器清掉。這段期間送的人仍看得到對方的暱稱與頭像（`can_see_identity`） |
 | `my_blocks` | 已登入的人 | 封鎖清單（含暱稱；封鎖之後看不到對方的公開身分，所以名字由這個函式給） |
 | `my_friend_code`、`regenerate_friend_code` | 本人 | 好友代號：存在 `friend_codes`（每人一列，RLS 只讓本人讀自己的，寫入只經這兩個函式），沒有就產生，撞號就重抽；重新產生時舊的立刻失效，已經送出的邀請不受影響 |
 | `find_by_friend_code` | 已登入的人 | 用完整的代號找人（去掉空白、轉大寫後完全相同才算）：`ok`（附 `user_id`、暱稱、頭像）、`self`、`friends`、`pending_sent`、`pending_received`、`not_found`（代號不存在、已換新、對方停用、有封鎖，一律 `not_found`，不讓人從結果猜出封鎖）、`rate_limited`（每人每小時 20 次，記在 `friend_code_lookups`，不存查的代號） |
 | `send_friend_request_by_code` | 已登入的人 | 用代號送好友邀請：再查一次代號（不信任手機給的 `user_id`），建立 `pending`（`via = 'friend_code'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友（`befriended`）。結果代碼和 `send_friend_request` 一樣，`not_found` 時不留下任何資料；不受「30 天內被刪除過」的限制 |
-| `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；至少 2 位共同好友才列；依共同好友數排序（人數不回傳）。對方 `suggest_me` 關掉就不列；呼叫的人 `show_suggestions` 關掉時回空。排除規則見 05 `FriendSuggestionDismissal` |
+| `friend_suggestions` | 已登入的人 | 可能認識的人，最多 10 位：`user_id`、暱稱、最多兩位共同好友的 `mutual_ids` 與 `mutual_names`、`more_mutuals`（還有沒有更多共同好友，畫面寫「等人」，不給人數）；至少 2 位共同好友才列（停用的不算）；依共同好友數排序（人數不回傳）。對方 `suggest_me` 關掉就不列；呼叫的人 `show_suggestions` 關掉時回空。排除規則見 05 `FriendSuggestionDismissal` |
 | `send_friend_request` | 已登入的人 | 對朋友的朋友直接送好友邀請：建立 `pending`（`via = 'suggestion'`）並通知對方（`friend_request`，同一個人只留最新一則）；對方已經邀請過我時直接成為好友。結果代碼（`requested`、`befriended`、`already_friends`、`already_requested`、`self`、`invalid`）；不是朋友的朋友、有封鎖、對方停用回 `invalid`。30 天內被對方刪除過時回 `requested` 但什麼都不做；對方 `suggest_me` 關掉時同樣回 `requested` 但什麼都不做；自己送出、還沒被確認的邀請超過 20 個時回 `too_many_pending` |
-| `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按 ×；重複按不會出錯 |
+| `dismiss_friend_suggestion` | 已登入的人 | 「可能認識的人」按「不認識」；重複按不會出錯 |
 | `mutual_friends_preview` | 已登入的人 | 個人小卡的「阿美、阿華的朋友」：最多兩位共同好友的暱稱、`more_mutuals`（還有沒有更多，畫面寫「等人」，不給人數）。停用的、和任一方有封鎖的共同好友不列。只對朋友的朋友回：好友、自己、彼此有封鎖、對方帳號停用、沒有可以列的人都回零列 |
 | `person_page` | 好友 | 朋友的頁面的頂端：暱稱、一句自我介紹、`muted`（我有沒有設不看動態）、`look_muted`；頭像另外拿。不是好友（含朋友的朋友）、彼此有封鎖、帳號停用都回零列，畫面改開個人小卡或點不開 |
 | `person_dishes` | 好友 | 朋友的頁面「做過的」：和 `my_dishes` 同一種分組與欄位，但只算這個人已發佈、沒刪除、呼叫者 `can_view_cook` 的紀錄；封面是標星那一筆（看不到時用看得到的最近一筆）。不是好友回零列 |

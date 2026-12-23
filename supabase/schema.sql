@@ -2722,6 +2722,40 @@ CREATE FUNCTION private.moment_name(p_viewer uuid, p_user uuid) RETURNS text
 $$;
 
 --
+-- Name: mutual_friends(uuid, uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.mutual_friends(p_viewer uuid, p_others uuid[]) RETURNS TABLE(other_id uuid, mutual_ids uuid[], mutual_names text[], more_mutuals boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with pairs as materialized (
+    select o.id as other_id, mf.id as mutual_id
+    from (select distinct x from unnest(p_others) x) o(id)
+    cross join lateral private.friend_ids(o.id) mf(id)
+    where private.is_friend(p_viewer, mf.id)
+      and not private.is_blocked(p_viewer, mf.id)
+      and not private.is_blocked(o.id, mf.id)
+      and exists (select 1 from public.user_profiles up where up.user_id = mf.id and up.status = 'active')
+  ),
+  ranked as materialized (
+    select m.mutual_id,
+           (select count(*)
+            from private.friend_ids(m.mutual_id) ff(id)
+            where ff.id in (select private.friend_ids(p_viewer))) as shared
+    from (select distinct p.mutual_id from pairs p) m
+  )
+  select p.other_id,
+         (array_agg(i.user_id order by r.shared desc, i.display_name, i.user_id))[1:2],
+         (array_agg(i.display_name order by r.shared desc, i.display_name, i.user_id))[1:2],
+         count(*) > 2
+  from pairs p
+  join ranked r on r.mutual_id = p.mutual_id
+  join public.user_identities i on i.user_id = p.mutual_id
+  group by p.other_id;
+$$;
+
+--
 -- Name: new_friend_code(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -7163,7 +7197,7 @@ $$;
 -- Name: friend_suggestions(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.friend_suggestions() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean)
+CREATE FUNCTION public.friend_suggestions() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7180,13 +7214,13 @@ begin
     select mf.friend_id as mutual_id,
            case when f.user_low_id = mf.friend_id then f.user_high_id else f.user_low_id end as cand_id
     from private.friend_ids(v_user) mf(friend_id)
+    join public.user_profiles mp on mp.user_id = mf.friend_id and mp.status = 'active'
     join public.friendships f
       on f.status = 'accepted' and mf.friend_id in (f.user_low_id, f.user_high_id)
   ),
-  cand as (
-    select p.cand_id, p.mutual_id, mi.display_name as mutual_name
+  picked as materialized (
+    select p.cand_id, count(*) as n
     from pairs p
-    join public.user_identities mi on mi.user_id = p.mutual_id
     where p.cand_id <> v_user
       and not exists (
         select 1 from public.friendships f
@@ -7204,21 +7238,17 @@ begin
       and exists (select 1 from public.user_profiles up where up.user_id = p.cand_id and up.status = 'active')
       -- 對方不想被列進別人的「可能認識的人」
       and coalesce((select s.suggest_me from public.user_settings s where s.user_id = p.cand_id), true)
-  ),
-  grouped as (
-    select c.cand_id,
-           count(*) as n,
-           (array_agg(c.mutual_name order by c.mutual_name, c.mutual_id))[1:2] as names
-    from cand c
-    group by c.cand_id
+    group by p.cand_id
     -- 至少 2 位共同好友：只有 1 位時，多半只是「某位朋友認識很多人」
     having count(*) >= 2
+    order by count(*) desc, p.cand_id
+    limit 10
   )
-  select g.cand_id, ci.display_name, g.names, g.n > 2
-  from grouped g
-  join public.user_identities ci on ci.user_id = g.cand_id
-  order by g.n desc, g.cand_id
-  limit 10;
+  select k.cand_id, ci.display_name, m.mutual_names, m.more_mutuals, m.mutual_ids
+  from picked k
+  join public.user_identities ci on ci.user_id = k.cand_id
+  join private.mutual_friends(v_user, (select array_agg(q.cand_id) from picked q)) m on m.other_id = k.cand_id
+  order by k.n desc, k.cand_id;
 end;
 $$;
 
@@ -7701,14 +7731,7 @@ begin
   end if;
 
   return query
-  select (array_agg(i.display_name order by i.display_name, i.user_id))[1:2], count(*) > 2
-  from private.friend_ids(v_user) mf(friend_id)
-  join public.user_identities i on i.user_id = mf.friend_id
-  join public.user_profiles up on up.user_id = mf.friend_id and up.status = 'active'
-  where private.is_friend(mf.friend_id, p_user_id)
-    and not private.is_blocked(v_user, mf.friend_id)
-    and not private.is_blocked(p_user_id, mf.friend_id)
-  having count(*) > 0;
+  select m.mutual_names, m.more_mutuals from private.mutual_friends(v_user, array[p_user_id]) m;
 end;
 $$;
 
@@ -7967,7 +7990,7 @@ $$;
 -- Name: my_friend_requests(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_friend_requests() RETURNS TABLE(friendship_id uuid, user_id uuid, display_name text, created_at timestamp with time zone)
+CREATE FUNCTION public.my_friend_requests() RETURNS TABLE(friendship_id uuid, user_id uuid, display_name text, created_at timestamp with time zone, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7975,14 +7998,20 @@ declare
   v_user uuid := private.require_active_user();
 begin
   return query
-  select f.id, f.requested_by, i.display_name, f.created_at
-  from public.friendships f
-  join public.user_identities i on i.user_id = f.requested_by
-  where f.status = 'pending'
-    and f.requested_by <> v_user
-    and v_user in (f.user_low_id, f.user_high_id)
-    and not private.is_blocked(v_user, f.requested_by)
-  order by f.created_at desc, f.id desc;
+  with req as materialized (
+    select f.id, f.requested_by, f.created_at
+    from public.friendships f
+    where f.status = 'pending'
+      and f.requested_by <> v_user
+      and v_user in (f.user_low_id, f.user_high_id)
+      and not private.is_blocked(v_user, f.requested_by)
+  )
+  select r.id, r.requested_by, i.display_name, r.created_at,
+         coalesce(m.mutual_names, '{}'::text[]), coalesce(m.more_mutuals, false), coalesce(m.mutual_ids, '{}'::uuid[])
+  from req r
+  join public.user_identities i on i.user_id = r.requested_by
+  left join private.mutual_friends(v_user, (select array_agg(q.requested_by) from req q)) m on m.other_id = r.requested_by
+  order by r.created_at desc, r.id desc;
 end;
 $$;
 
@@ -8142,7 +8171,7 @@ $$;
 -- Name: my_sent_friend_requests(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_sent_friend_requests() RETURNS TABLE(user_id uuid, display_name text, created_at timestamp with time zone)
+CREATE FUNCTION public.my_sent_friend_requests() RETURNS TABLE(user_id uuid, display_name text, created_at timestamp with time zone, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -8150,8 +8179,7 @@ declare
   v_user uuid := private.require_active_user();
 begin
   return query
-  select t.other_id, i.display_name, t.requested_at
-  from (
+  with sent as materialized (
     select distinct on (x.other_id) x.other_id, x.requested_at
     from (
       select case when f.user_low_id = v_user then f.user_high_id else f.user_low_id end as other_id,
@@ -8163,10 +8191,14 @@ begin
         from public.friend_request_waiting w
         where w.requester_id = v_user and w.expires_at > now()
     ) x
+    where not private.is_blocked(v_user, x.other_id)
     order by x.other_id, x.source
-  ) t
+  )
+  select t.other_id, i.display_name, t.requested_at,
+         coalesce(m.mutual_names, '{}'::text[]), coalesce(m.more_mutuals, false), coalesce(m.mutual_ids, '{}'::uuid[])
+  from sent t
   join public.user_identities i on i.user_id = t.other_id
-  where not private.is_blocked(v_user, t.other_id)
+  left join private.mutual_friends(v_user, (select array_agg(q.other_id) from sent q)) m on m.other_id = t.other_id
   order by t.requested_at desc, t.other_id;
 end;
 $$;
@@ -14447,6 +14479,12 @@ REVOKE ALL ON FUNCTION private.moment_cover(p_cook_id uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.moment_name(p_viewer uuid, p_user uuid) FROM PUBLIC;
 
 --
+-- Name: FUNCTION mutual_friends(p_viewer uuid, p_others uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.mutual_friends(p_viewer uuid, p_others uuid[]) FROM PUBLIC;
+
+--
 -- Name: FUNCTION new_friend_code(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15507,7 +15545,6 @@ GRANT ALL ON FUNCTION public.my_notifications(p_before_updated_at timestamp with
 --
 
 REVOKE ALL ON FUNCTION public.my_sent_friend_requests() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO service_role;
 GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO authenticated;
 
 --

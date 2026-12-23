@@ -1281,7 +1281,7 @@ isOneToOne: false
                            },
 "friend_suggestions":
 { Args: Record<PropertyKey, never>; Returns: {
-              "display_name": string,"more_mutuals": boolean,"mutual_names": (string)[],"user_id": string
+              "display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "has_unread_notifications":
@@ -1387,7 +1387,7 @@ isOneToOne: false
                            },
 "my_friend_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"display_name": string,"friendship_id": string,"user_id": string
+              "created_at": string,"display_name": string,"friendship_id": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "my_friends":
@@ -1410,7 +1410,7 @@ isOneToOne: false
                            },
 "my_sent_friend_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"display_name": string,"user_id": string
+              "created_at": string,"display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "my_wish_collections":

@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAvatar, usePhotoUrls } from '../../data/hooks.ts';
-import { listFriendSuggestions, listSentFriendRequests, respondFriendRequest, type FriendCard, type FriendCardLine, type FriendRequest } from '../../data/friends.ts';
+import { listFriendSuggestions, listSentFriendRequests, type FriendCard, type FriendCardLine, type FriendRequest } from '../../data/friends.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
@@ -12,11 +12,13 @@ import { DishThumb } from '../shell/DishThumb.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { FriendsIllustration } from '../shell/illustrations/index.tsx';
-import { useToast } from '../shell/Toast.tsx';
+import { AskCard } from './AskCard.tsx';
+import { PersonCard } from './PersonCard.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { joinedText, lineMeta, linePath, lineThumb } from './friendCardLines.ts';
+import { useAcceptFriendRequest } from './useAcceptFriendRequest.ts';
 import { useFriendRequests } from './useFriendRequests.ts';
-import { FRIENDS_KEY, friendCardsQueryOptions, REQUESTS_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
+import { friendCardsQueryOptions, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './queries.ts';
 
 type Target = { userId: string; friendshipId?: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
@@ -51,15 +53,16 @@ export function FriendsSection() {
             <span className="text-brand"><Icon name="bell" size={16} /></span>
             {t('friends.requests.title')}
           </h3>
-          <ListGroup>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {requests.data.map((r) => (
-              <RequestRow
-                key={r.friendshipId}
-                request={r}
-                onMore={() => setTarget({ userId: r.userId, friendshipId: r.friendshipId, name: r.displayName, kind: 'request', muted: false, lookMuted: false })}
-              />
+              <li key={r.friendshipId}>
+                <RequestCard
+                  request={r}
+                  onMore={() => setTarget({ userId: r.userId, friendshipId: r.friendshipId, name: r.displayName, kind: 'request', muted: false, lookMuted: false })}
+                />
+              </li>
             ))}
-          </ListGroup>
+          </ul>
         </div>
       )}
 
@@ -160,37 +163,35 @@ function CardLine({ name, line, urls }: { name: string; line: FriendCardLine; ur
   );
 }
 
-function RequestRow({ request, onMore }: { request: FriendRequest; onMore: () => void }) {
-  const avatar = useAvatar(request.userId);
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const respond = useMutation({
-    mutationFn: () => respondFriendRequest(request.friendshipId, true),
-    onSuccess: (result) => {
-      toast(t(result === 'accepted' ? 'friends.requests.accepted' : 'friends.requests.gone', { name: request.displayName }));
-      void queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
-      void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
-    },
-    onError: () => toast(t('friends.actionFailed')),
-  });
+function RequestCard({ request, onMore }: { request: FriendRequest; onMore: () => void }) {
+  const accept = useAcceptFriendRequest();
+  const [card, setCard] = useState(false);
   return (
-    <div className="flex min-h-[64px] items-center gap-3 pl-3">
-      <Avatar photo={avatar.data} name={request.displayName} size={44} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
-        <b className="truncate text-list">{request.displayName}</b>
-        <span className="text-small text-ink-muted">{t('friends.requests.hint')}</span>
-      </div>
-      <Button variant="outline" disabled={respond.isPending} onClick={() => respond.mutate()}>
-        {t('friends.requests.accept')}
-      </Button>
-      <button
-        type="button"
-        aria-label={t('friends.more', { name: request.displayName })}
-        onClick={onMore}
-        className="grid size-12 shrink-0 place-items-center border-0 bg-transparent text-ink"
-      >
-        <Icon name="more" size={22} />
-      </button>
-    </div>
+    <>
+      <AskCard
+        userId={request.userId}
+        name={request.displayName}
+        mutuals={request.mutuals}
+        more={request.moreMutuals}
+        hint={t('friends.requests.hint')}
+        onOpen={() => setCard(true)}
+        corner={
+          <button
+            type="button"
+            aria-label={t('friends.more', { name: request.displayName })}
+            onClick={onMore}
+            className="grid size-12 shrink-0 place-items-center border-0 bg-transparent text-ink"
+          >
+            <Icon name="more" size={22} />
+          </button>
+        }
+        actions={
+          <Button variant="outline" disabled={accept.isPending} onClick={() => accept.mutate(request)}>
+            {t('friends.requests.accept')}
+          </Button>
+        }
+      />
+      {card && <PersonCard userId={request.userId} name={request.displayName} onClose={() => setCard(false)} />}
+    </>
   );
 }
