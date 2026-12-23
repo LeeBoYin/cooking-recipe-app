@@ -425,7 +425,6 @@ export const zhTW = {
   "settings.notify.seasonalCard": "每個月的時節卡",
   "seasonal.readMore": "繼續閱讀",
   "seasonal.heading": "{year} 年 {month} 月",
-  "seasonal.pageTitle": "時節卡",
   "seasonal.prev": "上個月",
   "seasonal.next": "下個月",
   "seasonal.allMonths": "所有月份",

@@ -39,16 +39,16 @@ function MonthPage({ year, month }: YearMonth) {
     void navigate(`/seasonal/${next.year}/${next.month}`, { replace: true });
   };
 
-  const switcher = (by: number, shown: boolean | undefined, label: string) => (
+  // 沒有那個月（或還在讀）：變淡、不能按，位置留著，連按時按鈕不會跑
+  const barButton = (icon: 'arrowLeft' | 'calendar' | 'arrowRight', label: string, onClick: () => void, enabled = true) => (
     <button
       type="button"
-      onClick={() => go(shiftMonth({ year, month }, by), 'switch')}
-      // 沒有那個月：位置留著，中間的年月不會跑
-      className={`flex min-h-11 items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-caption text-ink ${shown ? '' : 'invisible'}`}
+      aria-label={label}
+      disabled={!enabled}
+      onClick={onClick}
+      className="flex size-11 shrink-0 items-center justify-center rounded-card border-0 bg-transparent p-0 text-ink disabled:opacity-30"
     >
-      {by < 0 && <Icon name="back" size={16} />}
-      {label}
-      {by > 0 && <Icon name="right" size={16} />}
+      <Icon name={icon} size={22} />
     </button>
   );
 
@@ -62,23 +62,15 @@ function MonthPage({ year, month }: YearMonth) {
 
   return (
     <SubPage
-      srTitle={t('seasonal.pageTitle')}
+      title={t('seasonal.heading', { year, month })}
       right={
-        <button
-          type="button"
-          onClick={() => setPicking(true)}
-          className="flex min-h-11 items-center border-0 bg-transparent px-1 font-[inherit] text-caption font-bold text-ink"
-        >
-          {t('seasonal.allMonths')}
-        </button>
+        <div className="flex">
+          {barButton('arrowLeft', t('seasonal.prev'), () => go(shiftMonth({ year, month }, -1), 'switch'), !!data?.hasPrev)}
+          {barButton('calendar', t('seasonal.allMonths'), () => setPicking(true))}
+          {barButton('arrowRight', t('seasonal.next'), () => go(shiftMonth({ year, month }, 1), 'switch'), !!data?.hasNext)}
+        </div>
       }
     >
-      <div className="flex items-center justify-between gap-2">
-        {switcher(-1, data?.hasPrev, t('seasonal.prev'))}
-        <span className="text-caption text-ink-muted">{t('seasonal.heading', { year, month })}</span>
-        {switcher(1, data?.hasNext, t('seasonal.next'))}
-      </div>
-
       {page.isError || dictionary.isError ? (
         <p role="alert" className="m-0 pt-4 text-caption text-error">{t('seasonal.loadError')}</p>
       ) : page.isPending || dictionary.isPending ? (
@@ -86,7 +78,8 @@ function MonthPage({ year, month }: YearMonth) {
       ) : !data ? (
         <p className="m-0 pt-6 text-center text-caption text-ink-muted">{t('seasonal.empty')}</p>
       ) : (
-        <div className="flex flex-col gap-8 pt-2 pb-4">
+        // 插圖直接接在頂端列下面
+        <div className="-mt-3 flex flex-col gap-8 pb-4">
           <header className="flex flex-col gap-2">
             <MonthIllustration month={month} />
             <h2 className="m-0 break-words text-title font-bold">{data.title}</h2>
