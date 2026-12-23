@@ -284,7 +284,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應 |
 | `toggle_reaction` | 看得到動態的人 | 按或取消一種反應；第一次按（這個人對這則動態從沒通知過）時通知動態的作者（`reaction`，依 `notification_merge_minutes` 合併進還沒讀的同一則）；自己按自己的、有封鎖、作者看不到、作者關掉這一類時不通知（關掉期間不記下，打開之後再按仍會通知） |
 | `post_card` | 已登入的人 | 單一動態頁：一則分享的想做或一張歡迎卡片，欄位和 `feed_page` 的 `wish`、`member_joined` 相同；看不到（刪除、不分享了、封鎖）、不存在、是紀錄都回零列（畫面顯示「這則動態看不到了」） |
-| `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則；通知動態的作者（`comment`，依 `notification_merge_minutes` 合併進還沒讀的同一則）或被回覆的人（`comment_reply`）；自己留言不通知自己 |
+| `add_comment` | 看得到動態的人 | 回覆只能一層、要在同一則。留言通知動態的作者（`comment`）；回覆依序通知被回覆的人（`comment_reply`）、回覆過同一串而且還有沒刪除的回覆的人（`thread_reply`）、動態的作者（`comment`），每人最多一則、取第一個符合的。都依 `notification_merge_minutes` 合併進還沒讀的同一則；不通知自己、互相封鎖的、看不到動態的；和開那一串的人互相封鎖的不收 `thread_reply`。`thread_reply` 的開關看 `comment_reply` |
 | `update_comment` | 留言的人本人（動態的作者也不行） | 只改 `text`（去空白；空白、超過字數上限照新增時擋）；已刪除或看不到的留言回 `comment_not_found`，別人的回 `comment_forbidden`；不發通知、不動 `created_at`、不留版本記錄 |
 | `delete_comment` | 留言的人；動態的作者 | 軟刪除，記 `deleted_by` |
 | `toggle_comment_reaction` | 看得到那則留言的人 | 按或取消留言的愛心；留言已刪除、和留言的人互相封鎖時擋下。第一次按（這個人對這則留言從沒通知過）時通知留言的人（`comment_reaction`，依 `notification_merge_minutes` 合併進同一則動態還沒讀的那則）；自己按自己的、留言的人看不到那則動態、關掉「留言與回覆」時不通知 |
@@ -332,7 +332,7 @@ supabase stop --no-backup --workdir "$tmp"
 
 - `feed_page` 把時節卡照發佈時間排進動態；`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
 - 讀留言、`post_reactors`、反應人數的函式，在時節卡底下只回 `can_view_seasonal_comment` 的；寫留言、按反應照一般規則（看得到動態就能寫）。
-- 時節卡底下的留言不通知「動態的作者」（沒有作者）；`comment_reply`、`comment_reaction` 照常。
+- 時節卡底下的留言不通知「動態的作者」（沒有作者）；`comment_reply`、`comment_reaction` 照常；`thread_reply` 只通知看得到這則回覆的人（`can_view_seasonal_comment`）。
 
 ### 一道菜的頁面（階段三）
 
