@@ -714,9 +714,10 @@ interface EquipmentType {
 }
 
 interface TaiwanCalendar {            // 台灣的日曆，只有一份（時節卡用；階段四的食曆也用）
+  schemaVersion: 1;
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 台灣 3–5 月是春
-  holidays: Holiday[];                // 節氣與節日
-  months: SeasonalMonth[];            // 1–12 月各一筆
+  holidays: Holiday[];                // 24 節氣與 13 個節日；清明、冬至既是節氣也是節日，只放節氣一筆
+  items: SeasonalItem[];              // 當季食材，每個月 8～12 樣
 }
 
 interface Holiday {
@@ -725,25 +726,23 @@ interface Holiday {
   date:                               // 規則；落在哪一天由 CalendarDay 算
     | { type: 'fixed'; month: number; day: number }       // 跨年、父親節
     | { type: 'nth_weekday'; month: number; weekday: number; n: number }   // 母親節：5 月第 2 個星期日
-    | { type: 'lunar'; month: number; day: number }       // 端午、中秋；除夕是農曆正月初一的前一天
+    | { type: 'lunar'; month: number; day: number; offsetDays?: number }   // 端午、中秋；除夕是正月初一、offsetDays: -1（臘月有時 29 天、有時 30 天）
     | { type: 'solar_term'; term: string };               // 冬至、清明
   summary: string;                    // 一段說明：意義、習俗（人寫重點、AI 潤過、人審過）
   dishIds: string[];                  // 應景菜：湯圓、粽子、月餅、烤肉；內頁只顯示名字
 }
 
-interface SeasonalMonth {
-  month: number;                      // 1–12
-  items: SeasonalItem[];              // 8～12 樣
-}
-
 interface SeasonalItem {
   name: string;                       // 台灣的說法：高麗菜、空心菜
   group: 'vegetable' | 'fruit' | 'seafood';
+  months: number[];                   // 當季的月份，可以跨年：[12, 1, 2]
   origin?: string;                    // 產地：宜蘭三星、屏東
   note: string;                       // 這時候好吃在哪，一句
   ingredientId?: string;              // 對得到食材字典時填
 }
 ```
+
+- 當季食材一樣一筆、標月份，不是每個月各列一份：同一句說明只寫一次、審一次。不同季節的產地或好吃的地方不同時（冬天平地的高麗菜、夏天高山的高麗菜），可以寫成同名的兩筆，月份不能重疊。
 
 ---
 
@@ -802,7 +801,7 @@ interface AppConfig {                 // 在管理後台的「系統設定」修
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
   inviteQuota: number;                // 每人的邀請名額，預設 5
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
-  draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，90
+  draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，30
   draftExpiryNotBefore: Instant;      // 這個時間之前不刪草稿；功能上線時設成 14 天後，讓已經有的舊草稿也有時間處理；後台不能改
   maxPhotosPerCook: number;           // 10
   textLimits: {                       // 資料庫與 API 都檢查
@@ -941,7 +940,7 @@ interface CalendarDay {
 }
 ```
 
-- 背景工作每月重抓氣象署的日曆資料與人事行政總處的辦公日曆，有的年份整年覆寫（辦公日曆年中才公布明年，公布後也可能修正）。
+- 背景工作每月重抓氣象署的日曆資料與人事行政總處的辦公日曆，有的年份整年覆寫（辦公日曆年中才公布明年，公布後也可能修正）。只收氣象署有發布節氣的年份；這次沒有放假資料的日子保留原本的，資料集頁面拿掉舊年份時不會清掉。
 - App 讀不到這張表，只經 `seasonal_card_page` 讀那個月的日子；連假（連續 3 天以上放假）在查詢時算，不存。
 
 ### 營運、事件與錯誤
@@ -1161,7 +1160,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 | 刪除的東西 | 怎麼處理 |
 |-----------|---------|
-| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪。`AppConfig.draftRetentionDays`（90 天）沒修改的草稿由每日排程自動刪除，刪法相同；從 `updatedAt` 算，但不早於 `AppConfig.draftExpiryNotBefore` |
+| 草稿 | 直接真正刪除（不進最近刪除）：照片資料列一起刪，沒有其他紀錄的新版本也一起刪。`AppConfig.draftRetentionDays`（30 天）沒修改的草稿由每日排程自動刪除，刪法相同；從 `updatedAt` 算，但不早於 `AppConfig.draftExpiryNotBefore` |
 | 紀錄 | 軟刪除，`AppConfig.softDeleteRetentionDays`（預設 30 天）內可以從「最近刪除」復原；期間 `Post` 一起隱藏，族譜裡顯示「已刪除的紀錄」。到期後：**沒有人參考**（沒有別人的 `CookSource`、`Wish`、`TryLater` 指向它）就整筆刪除，連同照片、`Post`、留言、反應、`CookDiff`；**有人參考**就留下墓碑：清掉菜名、內容、照片、留言與反應，填上 `purgedAt`，保留 `id`、版本與血緣，族譜才不會斷 |
 | 版本 | 不能單獨刪除；最後一筆紀錄真正刪除時跟著刪除（墓碑也算還在） |
 | 想做 | 軟刪除，保留期限同上；到期後連同 `Post`、留言、反應、在清單裡的關係刪除。軟刪除期間清單裡的關係保留（不顯示、不算數量），復原時回到原本的清單 |
@@ -1181,7 +1180,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **排程維護**
 
-通知超過 90 天刪除、90 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
+通知超過 90 天刪除、30 天沒修改的草稿刪除、原始產品事件與 AI 用量明細 13 個月後刪除（只留月加總）、軟刪除到期後真正刪除或留墓碑、`DishChangeStat` 與 `UnmatchedDishName` 重新匯總、孤兒照片清理、`AiSpendMonthly` 每月對帳。全部用同一個每日排程執行，並在後台總覽顯示上次執行結果。
 
 ## 索引設計（Postgres）
 

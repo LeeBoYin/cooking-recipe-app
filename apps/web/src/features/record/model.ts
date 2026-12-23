@@ -197,12 +197,14 @@ export function defaultCookedOn(takenAts: readonly (string | null | undefined)[]
 export const wishIsDone = (w: { cooked: unknown }): boolean => w.cooked !== null;
 
 // 挑了一則想做之後，草稿要跟著帶進來的來源：那則想做的網址（連結），以及來自朋友紀錄的接著做。
-// 已經有的不重複加；已經做過了的（再做一次）不再帶接著做；原本就挑了朋友的就不換掉
+// 已經有的不重複加；已經做過了的（再做一次）不再帶接著做；原本就挑了朋友的就不換掉。
+// 菜名還沒填（只有空白也算）時帶入想做的菜名；填了的不動
 export function wishPickEffect(
-  wish: { ancestors: Ancestor | null; source_cook_id: string | null; cooked: unknown },
-  current: { sources: readonly Ancestor[]; continueId: string | null },
-): { ancestor: Ancestor | null; continueId: string | null } {
+  wish: { title: string; ancestors: Ancestor | null; source_cook_id: string | null; cooked: unknown },
+  current: { title: string; sources: readonly Ancestor[]; continueId: string | null },
+): { title: string | null; ancestor: Ancestor | null; continueId: string | null } {
   const ancestor = wish.ancestors && !current.sources.some((s) => s.id === wish.ancestors?.id) ? wish.ancestors : null;
   const continueId = current.continueId === null && !wishIsDone(wish) ? wish.source_cook_id : null;
-  return { ancestor, continueId };
+  const title = current.title.trim() === '' ? wish.title : null;
+  return { title, ancestor, continueId };
 }

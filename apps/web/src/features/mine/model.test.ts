@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
-import { cookOrdinal, dayLabel, dishSubtitle, dishSummary, findGroupByVersion, oneLiner, pickFeatured, groupByMonth, monthLabel } from './model.ts';
+import { cookOrdinal, dayLabel, draftExpiryDay, dishSubtitle, dishSummary, findGroupByVersion, oneLiner, pickFeatured, groupByMonth, monthLabel } from './model.ts';
 
 const now = new Date(2026, 11, 2);
 const dish = (over: Partial<MyDish> = {}): MyDish => ({
@@ -90,5 +90,23 @@ describe('groupByMonth', () => {
       ['2026-11', 1],
       ['2025-12', 1],
     ]);
+  });
+});
+
+describe('draftExpiryDay', () => {
+  // 上線很久了：只看最後修改加 30 天
+  const expiry = { retentionDays: 30, notBefore: new Date(2026, 0, 1).toISOString() };
+  const at = new Date(2026, 11, 23, 12);
+  const daysAgo = (n: number) => new Date(at.getTime() - n * 86_400_000).toISOString();
+
+  it('剩 14 天以內才寫出日期', () => {
+    expect(draftExpiryDay(daysAgo(15), expiry, at)).toBeNull();
+    expect(draftExpiryDay(daysAgo(16), expiry, at)).toBe('1 月 6 日');
+    expect(draftExpiryDay(daysAgo(29), expiry, at)).toBe('12 月 24 日');
+  });
+
+  it('功能剛上線：不早於開始刪的時間', () => {
+    const launch = { retentionDays: 30, notBefore: new Date(2027, 0, 6, 12).toISOString() };
+    expect(draftExpiryDay(daysAgo(200), launch, at)).toBe('1 月 6 日');
   });
 });

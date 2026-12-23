@@ -27,7 +27,7 @@ export function CookRoute() {
     return (
       <section className="pb-28">
         <TopBar className="" title={hint.title} />
-        <Carousel photos={hintToPhotos(hint)} />
+        <Carousel cookId={id} photos={hintToPhotos(hint)} />
         <div className="mt-3">
           <CookSkeleton photo={hint.photos.length === 0} />
         </div>

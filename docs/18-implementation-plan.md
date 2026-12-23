@@ -97,9 +97,9 @@
 | [x] 2-112 | **編輯照片：調色**：底部加上「調色」「裁切」兩頁；滑動換照片、濾鏡預覽、拉桿、按住看原圖、複製貼上、全部套用與復原；草稿的照片顯示調色後的樣子，發佈與儲存時套用 | Sonnet・high | 2-110、2-111；02 H〈編輯照片〉；17 畫面 5e、第五節〈編輯照片〉 |
 | [x] 2-113 | **好友邀請紅點**：底部列「我和朋友」有收到、還沒處理的好友邀請時亮紅點，處理掉才熄；「好友邀請」小標題最左邊加品牌色鈴鐺；共用 `my_friend_requests` 的快取，每分鐘與回到 App 時查一次，不動資料庫 | Sonnet・high | 2-106；02 I〈好友邀請紅點〉；17 第四節 |
 | [x] 2-114 | **草稿的照片存 3200px**：排在 2-109 之後、2-110 之前。草稿的原圖長邊改成 3200px，裁切放大後才清楚；輸出縮成 1600px，超過 1600px 的照片一律輸出；`publish_cook`、`update_cook` 擋下超過 1600px 的照片；超過 bucket 上限時改用 2400px。測試涵蓋新舊草稿、沒編輯過的照片、舊版 App 發佈新草稿被擋下、編輯紀錄加新照片。用 `.local/filter-photos/` 量轉檔時間，iPhone 真機的速度與記憶體記進 08〈待補驗〉 | Sonnet・high | 2-109；04 ADR-06 第 2、6 點；05 `Photo`；16 `publish_cook`、`update_cook` |
-| [ ] 2-115 | **草稿 90 天自動刪除**：不用等別段。`app_config` 加兩個欄位、`draft_expiry`、每日維護加 `purge_stale_drafts`；草稿列表寫出規則，剩 14 天以內的寫出日期；隱私權政策的〈刪除與匯出〉補上草稿 90 天。測試涵蓋剛好滿 90 天前後、改過就重算、上線 14 天內不刪、已發佈的不動、刪到一半有人在存。先在測試專案跑過一次每日維護，再看正式專案 | Sonnet・high | 02 A〈草稿的期限〉；05〈刪除〉、`AppConfig`；16〈每日維護〉、`draft_expiry`；17 畫面 5d |
-| [ ] 2-116 | **時節卡：當季食材的字典**：`calendar.json` 改成新格式（節氣與節日的說明、應景菜、每月 8～12 樣當季食材）與匯入檢查（`dict_calendar`、`scripts/dictionaries-sql.ts`）；和使用者分四輪挑當季食材（`scripts/seasonal-sources.ts` 每月先排 15～20 個候選，一次看三個月），說明文字由人寫重點、AI 潤過、人審過。可以和 2-117 同時做 | Opus・medium | 07 第四節；05 `TaiwanCalendar`；16 第三節〈字典〉 |
-| [ ] 2-117 | **時節卡：每年的日曆**：`calendar_days`、`private.save_calendar_days`、背景任務 `seasonal_calendar`（抓氣象署與人事行政總處的 CSV，解析放進 `_shared` 加單元測試）、每月 2 日的排程、健康檢查的 `calendar_missing`；先在測試專案跑一次，確認抓得到、資料對得上（2026 年春節 2/17、端午 6/19、中秋 9/25） | Sonnet・high | 05 `CalendarDay`；16 第三、六、九節；`spikes/README.md` 17 |
+| [x] 2-115 | **草稿 30 天自動刪除**：不用等別段。`app_config` 加兩個欄位、`draft_expiry`、每日維護加 `purge_stale_drafts`；草稿列表寫出規則，剩 14 天以內的寫出日期；隱私權政策的〈刪除與匯出〉補上草稿 30 天。測試涵蓋剛好滿 30 天前後、改過就重算、上線 14 天內不刪、已發佈的不動、刪到一半有人在存。先在測試專案跑過一次每日維護，再看正式專案 | Sonnet・high | 02 A〈草稿的期限〉；05〈刪除〉、`AppConfig`；16〈每日維護〉、`draft_expiry`；17 畫面 5d |
+| [x] 2-116 | **時節卡：當季食材的字典**：`calendar.json`（節氣與節日的說明、應景菜、當季食材一樣一筆標月份，每月 8～12 樣）與匯入檢查（`dict_calendar`、`scripts/dictionaries-sql.ts`）；和使用者分四輪挑當季食材（`scripts/seasonal-sources.ts` 每月先排 15～20 個候選，一次看三個月），說明文字由人寫重點、AI 潤過、人審過。可以和 2-117 同時做 | Opus・medium | 07 第四節；05 `TaiwanCalendar`；16 第三節〈字典〉 |
+| [x] 2-117 | **時節卡：每年的日曆**：`calendar_days`、`save_calendar_days`、背景任務 `seasonal_calendar`（抓氣象署與人事行政總處的 CSV，解析放進 `_shared` 加單元測試）、每月 2 日的排程、健康檢查的 `calendar_missing`；先在測試專案跑一次，確認抓得到、資料對得上（2026 年春節 2/17、端午 6/19、中秋 9/25） | Sonnet・high | 05 `CalendarDay`；16 第三、六、九節；`spikes/README.md` 17 |
 | [ ] 2-118 | **時節卡：資料與可見範圍**：`seasonal_cards`、`posts.kind = 'seasonal'`、`can_view_post` 與 `can_view_seasonal_comment`；讀留言、反應、`post_reactors` 的函式在時節卡底下只回自己和好友的；`feed_page` 排進時節卡、新動態紅點與近況卡片不算；`seasonal_card_page`、`seasonal_card_months`。權限測試涵蓋：陌生人的留言與反應看不到、回覆跟著它回的那則、封鎖、新加入的人看得到以前的、草稿讀不到 | Opus・high | 02 G〈時節卡〉、I、J；05 `SeasonalCard`、Post、〈可見範圍〉；16 第三～五節 |
 | [ ] 2-119 | **時節卡：每月的草稿與發佈**：背景任務 `seasonal_draft`（送什麼、拿回什麼、程式檢查、重寫一次、程式版本）與 `ai-models.ts` 的 `seasonal_card`；`complete_seasonal_draft` 與給管理員的 `seasonal_draft` 通知；`publish_seasonal_card`（沒有草稿先用程式版本）、`push` 的時節卡推播與 `notify.seasonal_card`；25 日與 1 日的排程。程式檢查要有單元測試（編造的食材、催促的字眼、超過字數） | Opus・high | 03〈寫每月的時節卡〉、〈模型選擇〉；02 K；05 Notification、UserSettings；16 第六、九節 |
 | [ ] 2-120 | **時節卡：畫面**：動態裡的卡片（插圖、標題、短文、靠右的「繼續閱讀 ›」、反應與留言）、內頁（開頭、這個月的日子、當季食材、朋友在聊；上個月、下個月）、所有月份（每年一組、一排三格、縮圖的線條不跟著變細、目前這個月加框）；設定的「每個月的時節卡」；點推播進內頁；事件 | Sonnet・medium | 02 G〈時節卡〉、K；17〈時節卡的插圖〉；14 時節卡；`features/shell/illustrations/months.ts` |
@@ -107,6 +107,11 @@
 | [x] 2-122 | **動態標出朋友的第一次分享**：`feed_page` 的紀錄多 `first_share`；卡片上和「特地請你來看」同一行，嫩芽圖示，樣式相同 | Sonnet・high | 02 G〈第一次分享〉；16 `feed_page` |
 | [x] 2-123 | **回覆接在留言串最後、自訂文字的連結**：回覆的輸入列移到那一串的最後面，最新一則回覆也有「回覆」；內文格式支援 `[文字](網址)`，只顯示純文字的地方只留文字；通知中心與推播先認得 `thread_reply`（2-124 才開始發，先後順序不能反，舊版 App 會顯示空白的通知） | Opus・low | 02 A〈內文格式〉、J；17〈留言的輸入列〉 |
 | [x] 2-124 | **回覆的通知也給參與那一串的人**：2-123 上線後做。`add_comment` 多通知回覆過同一串的人（`thread_reply`）與動態的作者（`comment`）；開關跟著「留言與回覆」；權限測試 | Opus・low | 02 K；16 `add_comment` |
+| [x] 2-125 | **Android 的返回**：返回先關最上面的面板；其他分頁先回動態；從推播或連結打開的內頁回動態。用 `CloseWatcher`，只在 Android 啟用 | Opus・low | 17〈切換分頁〉〈底部面板〉〈從外面直接打開內頁〉 |
+| [x] 2-126 | **朋友的頁面看每一次**：「做過的」用圖示切換「每一次｜每道菜」，預設「每一次」；照片牆和「我的菜」共用，讀取用 `listPublishedCooks`，看得到哪些由 RLS 判斷 | Opus・low | 02 I〈朋友的頁面〉；17 畫面 11c、〈分頁切換〉 |
+| [x] 2-127 | **啟動檔案變小、CI 量到真正的大小**：所有內頁合成一包，畫面空下來才在背景載入；CI 的建置帶假的 Supabase 設定，沒帶時 `pnpm check:size` 直接失敗；js 上限 275 KB | Opus・low | 04 ADR-09 |
+| [x] 2-128 | **照片位置接得上**：動態與一筆紀錄頁共用看到哪一張（`ui/photoPlace.ts`、`ui/usePhotoPlace.ts`），點進去與返回都停在同一張；其他入口從第一張開始 | Opus・low | 17〈照片位置接得上〉 |
+| [x] 2-129 | **好友邀請看得到共同好友**：`my_friend_requests` 多 `mutual_ids`、`mutual_names`、`more_mutuals`，`my_sent_friend_requests` 也多這三欄，`friend_suggestions` 多 `mutual_ids`；收到與送出的邀請、可能認識的人改成一人一張卡片（`AskCard`）：共同好友的小頭像與「阿美、阿華的朋友」、靠右的小按鈕；邀請點了開個人小卡，小卡的按鈕是「確認」；三個地方共用 `private.mutual_friends`，和我有最多共同好友的人排前面 | Opus・low | 02 I〈收到的好友邀請〉〈共同好友的名字〉；16 `my_friend_requests` |
 
 **2-111 的測試照片**
 
@@ -332,8 +337,8 @@
 | 階段 | 段數 |
 |------|------|
 | 階段一 | 28 |
-| 階段二（含試用期的 2-45～2-124） | 122 |
+| 階段二（含試用期的 2-45～2-129） | 127 |
 | 階段三（含 3-06c、3-07） | 10 |
-| **合計** | **160** |
+| **合計** | **165** |
 
 數字是目前的切法，不是承諾；做到一半發現太大就拆，有些段落合併就併。

@@ -486,6 +486,116 @@ CREATE FUNCTION private.body_excerpt(p_body text) RETURNS text
 $$;
 
 --
+-- Name: calendar_missing(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.calendar_missing(p_now timestamp with time zone DEFAULT now()) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select extract(month from p_now at time zone 'Asia/Taipei') = 12
+    and not exists (
+      select 1 from public.calendar_days c
+      where c.day_off is not null
+        and extract(year from c.date) = extract(year from p_now at time zone 'Asia/Taipei') + 1);
+$$;
+
+--
+-- Name: calendar_valid(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.calendar_valid(p jsonb) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  select extensions.jsonb_matches_schema(
+    '{
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "enum": [1] },
+        "seasons": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "enum": ["spring", "summer", "autumn", "winter"] },
+              "months": { "$ref": "#/$defs/months" }
+            },
+            "required": ["key", "months"],
+            "additionalProperties": false
+          }
+        },
+        "holidays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "name": { "$ref": "#/$defs/text" },
+              "date": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": { "type": { "const": "fixed" }, "month": { "$ref": "#/$defs/month" }, "day": { "type": "integer", "minimum": 1, "maximum": 31 } },
+                    "required": ["type", "month", "day"], "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": { "type": { "const": "nth_weekday" }, "month": { "$ref": "#/$defs/month" }, "weekday": { "type": "integer", "minimum": 0, "maximum": 6 }, "n": { "type": "integer", "minimum": 1, "maximum": 5 } },
+                    "required": ["type", "month", "weekday", "n"], "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": { "type": { "const": "lunar" }, "month": { "$ref": "#/$defs/month" }, "day": { "type": "integer", "minimum": 1, "maximum": 30 }, "offsetDays": { "type": "integer", "minimum": -30, "maximum": 30 } },
+                    "required": ["type", "month", "day"], "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": { "const": "solar_term" },
+                      "term": { "enum": ["小寒", "大寒", "立春", "雨水", "驚蟄", "春分", "清明", "穀雨", "立夏", "小滿", "芒種", "夏至", "小暑", "大暑", "立秋", "處暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"] }
+                    },
+                    "required": ["type", "term"], "additionalProperties": false
+                  }
+                ]
+              },
+              "summary": { "$ref": "#/$defs/text" },
+              "dishIds": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+            },
+            "required": ["id", "name", "date", "summary", "dishIds"],
+            "additionalProperties": false
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "group": { "enum": ["vegetable", "fruit", "seafood"] },
+              "months": { "$ref": "#/$defs/months" },
+              "origin": { "$ref": "#/$defs/text" },
+              "note": { "$ref": "#/$defs/text" },
+              "ingredientId": { "type": "string" }
+            },
+            "required": ["name", "group", "months", "note"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["schemaVersion", "seasons", "holidays", "items"],
+      "additionalProperties": false,
+      "$defs": {
+        "text": { "type": "string", "pattern": "\\S" },
+        "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "months": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/month" } }
+      }
+    }'::json,
+    p
+  );
+$_$;
+
+--
 -- Name: can_access_photo_path(text, boolean); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1520,6 +1630,19 @@ end;
 $$;
 
 --
+-- Name: enqueue_seasonal_calendar(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.enqueue_seasonal_calendar() RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  insert into public.background_jobs (kind, dedupe_key)
+  values ('seasonal_calendar', 'calendar')
+  on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+$$;
+
+--
 -- Name: feed_candidates(uuid, timestamp with time zone, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1812,6 +1935,11 @@ begin
     v_problems := v_problems || 'data_mismatch'::text;
   end if;
 
+  -- 12 月了還沒有明年的辦公日曆
+  if private.calendar_missing() then
+    v_problems := v_problems || 'calendar_missing'::text;
+  end if;
+
   return v_problems;
 end;
 $$;
@@ -1834,6 +1962,70 @@ CREATE FUNCTION private.identity_level(p_viewer uuid, p_user uuid) RETURNS text
 $$;
 
 --
+-- Name: import_calendar(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.import_calendar(p_calendar jsonb) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_bad text;
+begin
+  insert into public.dict_calendar (id, data) values (true, p_calendar)
+  on conflict (id) do update set data = excluded.data;
+
+  select string_agg(distinct d.id, ', ') into v_bad
+  from jsonb_array_elements(p_calendar -> 'holidays') h, jsonb_array_elements_text(h -> 'dishIds') d (id)
+  where d.id not in (select x.id from public.dishes x where x.origin = 'dictionary');
+  if v_bad is not null then
+    raise exception 'calendar_unknown_dish: %', v_bad using errcode = '23503';
+  end if;
+
+  select string_agg(distinct i ->> 'ingredientId', ', ') into v_bad
+  from jsonb_array_elements(p_calendar -> 'items') i
+  where i ? 'ingredientId' and i ->> 'ingredientId' not in (select x.id from public.dict_ingredients x);
+  if v_bad is not null then
+    raise exception 'calendar_unknown_ingredient: %', v_bad using errcode = '23503';
+  end if;
+
+  select string_agg(h.id, ', ') into v_bad
+  from (
+    select h ->> 'id' as id from jsonb_array_elements(p_calendar -> 'holidays') h group by 1 having count(*) > 1
+  ) h;
+  if v_bad is not null then
+    raise exception 'calendar_holiday_duplicated: %', v_bad using errcode = '23505';
+  end if;
+
+  -- 格式已經限定是 24 個名稱之一，所以「24 筆、都不同」就是齊全
+  if (select count(*) <> 24 or count(distinct h #>> '{date,term}') <> 24
+      from jsonb_array_elements(p_calendar -> 'holidays') h where h #>> '{date,type}' = 'solar_term') then
+    raise exception 'calendar_solar_terms_incomplete' using errcode = '23514', hint = '24 節氣要各一筆';
+  end if;
+
+  select string_agg(m::text, ', ' order by m) into v_bad
+  from generate_series(1, 12) m
+  where not exists (
+    select 1 from jsonb_array_elements(p_calendar -> 'items') i where i -> 'months' @> to_jsonb(m)
+  );
+  if v_bad is not null then
+    raise exception 'calendar_month_empty: %', v_bad using errcode = '23514', hint = '每個月都要有當季食材';
+  end if;
+
+  select string_agg(format('%s（%s 月）', t.name, t.month), '、') into v_bad
+  from (
+    select i ->> 'name' as name, m.month
+    from jsonb_array_elements(p_calendar -> 'items') i, jsonb_array_elements_text(i -> 'months') m (month)
+    group by 1, 2
+    having count(*) > 1
+  ) t;
+  if v_bad is not null then
+    raise exception 'calendar_item_overlap: %', v_bad using errcode = '23505', hint = '同名食材的月份不能重疊';
+  end if;
+end;
+$$;
+
+--
 -- Name: import_dictionaries(jsonb); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1845,6 +2037,9 @@ declare
   v_version text;
 begin
   v_version := private.import_dictionaries_core(p_data);
+  if p_data ? 'calendar' then
+    perform private.import_calendar(p_data -> 'calendar');
+  end if;
   perform private.rematch_dishes();
   return v_version;
 end;
@@ -2560,6 +2755,40 @@ CREATE FUNCTION private.moment_name(p_viewer uuid, p_user uuid) RETURNS text
 $$;
 
 --
+-- Name: mutual_friends(uuid, uuid[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.mutual_friends(p_viewer uuid, p_others uuid[]) RETURNS TABLE(other_id uuid, mutual_ids uuid[], mutual_names text[], more_mutuals boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with pairs as materialized (
+    select o.id as other_id, mf.id as mutual_id
+    from (select distinct x from unnest(p_others) x) o(id)
+    cross join lateral private.friend_ids(o.id) mf(id)
+    where private.is_friend(p_viewer, mf.id)
+      and not private.is_blocked(p_viewer, mf.id)
+      and not private.is_blocked(o.id, mf.id)
+      and exists (select 1 from public.user_profiles up where up.user_id = mf.id and up.status = 'active')
+  ),
+  ranked as materialized (
+    select m.mutual_id,
+           (select count(*)
+            from private.friend_ids(m.mutual_id) ff(id)
+            where ff.id in (select private.friend_ids(p_viewer))) as shared
+    from (select distinct p.mutual_id from pairs p) m
+  )
+  select p.other_id,
+         (array_agg(i.user_id order by r.shared desc, i.display_name, i.user_id))[1:2],
+         (array_agg(i.display_name order by r.shared desc, i.display_name, i.user_id))[1:2],
+         count(*) > 2
+  from pairs p
+  join ranked r on r.mutual_id = p.mutual_id
+  join public.user_identities i on i.user_id = p.mutual_id
+  group by p.other_id;
+$$;
+
+--
 -- Name: new_friend_code(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3101,6 +3330,45 @@ CREATE FUNCTION private.purge_old_product_events() RETURNS void
 $$;
 
 --
+-- Name: purge_stale_drafts(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.purge_stale_drafts() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_days integer;
+  v_not_before timestamptz;
+  v_cutoff timestamptz;
+  v_id uuid;
+  v_cook public.cooks;
+  v_count integer := 0;
+begin
+  select a.draft_retention_days, a.draft_expiry_not_before into v_days, v_not_before from public.app_config a;
+  if now() < v_not_before then
+    return 0;
+  end if;
+  v_cutoff := now() - make_interval(days => v_days);
+
+  for v_id in
+    select c.id from public.cooks c where c.status = 'draft' and c.updated_at <= v_cutoff
+  loop
+    select * into v_cook from public.cooks c
+      where c.id = v_id and c.status = 'draft' and c.updated_at <= v_cutoff
+      for update skip locked;
+    continue when not found;
+    delete from public.cooks c where c.id = v_cook.id;
+    if v_cook.version_id is not null then
+      perform private.drop_version_if_empty(v_cook.version_id);
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+--
 -- Name: purge_unclaimed_accounts(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3518,9 +3786,10 @@ declare
   v_step text;
   v_failed boolean := false;
 begin
-  -- 想做先處理：到期被刪掉之後，它參考的紀錄才可能真正刪除；匯總一定在刪除原始資料之前（產品事件、效能）
+  -- 草稿與想做先處理：它們刪掉之後，參考的紀錄才可能真正刪除；匯總一定在刪除原始資料之前（產品事件、效能）
   foreach v_step in array array[
     'purge_old_error_logs', 'purge_old_ai_usage', 'purge_old_notifications',
+    'purge_stale_drafts',
     'purge_deleted_wish_collections', 'purge_deleted_wishes', 'purge_deleted_cooks', 'purge_unclaimed_accounts',
     'refresh_unmatched_dish_names', 'rollup_recent_product_metrics', 'purge_old_product_events',
     'rollup_perf_daily', 'purge_old_perf_samples',
@@ -3934,7 +4203,7 @@ CREATE TABLE public.notifications (
     alert_codes text[],
     CONSTRAINT notifications_actor_count_check CHECK ((actor_count >= 0)),
     CONSTRAINT notifications_actor_ids_check CHECK ((cardinality(actor_ids) <= 3)),
-    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text]))))),
+    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text, 'calendar_missing'::text]))))),
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
     CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text])))
@@ -6520,6 +6789,17 @@ end;
 $$;
 
 --
+-- Name: draft_expiry(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.draft_expiry() RETURNS TABLE(draft_retention_days integer, draft_expiry_not_before timestamp with time zone)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select a.draft_retention_days, a.draft_expiry_not_before from public.app_config a;
+$$;
+
+--
 -- Name: fail_background_job(uuid, text, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -7010,7 +7290,7 @@ $$;
 -- Name: friend_suggestions(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.friend_suggestions() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean)
+CREATE FUNCTION public.friend_suggestions() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7027,13 +7307,13 @@ begin
     select mf.friend_id as mutual_id,
            case when f.user_low_id = mf.friend_id then f.user_high_id else f.user_low_id end as cand_id
     from private.friend_ids(v_user) mf(friend_id)
+    join public.user_profiles mp on mp.user_id = mf.friend_id and mp.status = 'active'
     join public.friendships f
       on f.status = 'accepted' and mf.friend_id in (f.user_low_id, f.user_high_id)
   ),
-  cand as (
-    select p.cand_id, p.mutual_id, mi.display_name as mutual_name
+  picked as materialized (
+    select p.cand_id, count(*) as n
     from pairs p
-    join public.user_identities mi on mi.user_id = p.mutual_id
     where p.cand_id <> v_user
       and not exists (
         select 1 from public.friendships f
@@ -7051,21 +7331,17 @@ begin
       and exists (select 1 from public.user_profiles up where up.user_id = p.cand_id and up.status = 'active')
       -- 對方不想被列進別人的「可能認識的人」
       and coalesce((select s.suggest_me from public.user_settings s where s.user_id = p.cand_id), true)
-  ),
-  grouped as (
-    select c.cand_id,
-           count(*) as n,
-           (array_agg(c.mutual_name order by c.mutual_name, c.mutual_id))[1:2] as names
-    from cand c
-    group by c.cand_id
+    group by p.cand_id
     -- 至少 2 位共同好友：只有 1 位時，多半只是「某位朋友認識很多人」
     having count(*) >= 2
+    order by count(*) desc, p.cand_id
+    limit 10
   )
-  select g.cand_id, ci.display_name, g.names, g.n > 2
-  from grouped g
-  join public.user_identities ci on ci.user_id = g.cand_id
-  order by g.n desc, g.cand_id
-  limit 10;
+  select k.cand_id, ci.display_name, m.mutual_names, m.more_mutuals, m.mutual_ids
+  from picked k
+  join public.user_identities ci on ci.user_id = k.cand_id
+  join private.mutual_friends(v_user, (select array_agg(q.cand_id) from picked q)) m on m.other_id = k.cand_id
+  order by k.n desc, k.cand_id;
 end;
 $$;
 
@@ -7548,14 +7824,7 @@ begin
   end if;
 
   return query
-  select (array_agg(i.display_name order by i.display_name, i.user_id))[1:2], count(*) > 2
-  from private.friend_ids(v_user) mf(friend_id)
-  join public.user_identities i on i.user_id = mf.friend_id
-  join public.user_profiles up on up.user_id = mf.friend_id and up.status = 'active'
-  where private.is_friend(mf.friend_id, p_user_id)
-    and not private.is_blocked(v_user, mf.friend_id)
-    and not private.is_blocked(p_user_id, mf.friend_id)
-  having count(*) > 0;
+  select m.mutual_names, m.more_mutuals from private.mutual_friends(v_user, array[p_user_id]) m;
 end;
 $$;
 
@@ -7814,7 +8083,7 @@ $$;
 -- Name: my_friend_requests(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_friend_requests() RETURNS TABLE(friendship_id uuid, user_id uuid, display_name text, created_at timestamp with time zone)
+CREATE FUNCTION public.my_friend_requests() RETURNS TABLE(friendship_id uuid, user_id uuid, display_name text, created_at timestamp with time zone, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7822,14 +8091,20 @@ declare
   v_user uuid := private.require_active_user();
 begin
   return query
-  select f.id, f.requested_by, i.display_name, f.created_at
-  from public.friendships f
-  join public.user_identities i on i.user_id = f.requested_by
-  where f.status = 'pending'
-    and f.requested_by <> v_user
-    and v_user in (f.user_low_id, f.user_high_id)
-    and not private.is_blocked(v_user, f.requested_by)
-  order by f.created_at desc, f.id desc;
+  with req as materialized (
+    select f.id, f.requested_by, f.created_at
+    from public.friendships f
+    where f.status = 'pending'
+      and f.requested_by <> v_user
+      and v_user in (f.user_low_id, f.user_high_id)
+      and not private.is_blocked(v_user, f.requested_by)
+  )
+  select r.id, r.requested_by, i.display_name, r.created_at,
+         coalesce(m.mutual_names, '{}'::text[]), coalesce(m.more_mutuals, false), coalesce(m.mutual_ids, '{}'::uuid[])
+  from req r
+  join public.user_identities i on i.user_id = r.requested_by
+  left join private.mutual_friends(v_user, (select array_agg(q.requested_by) from req q)) m on m.other_id = r.requested_by
+  order by r.created_at desc, r.id desc;
 end;
 $$;
 
@@ -7989,7 +8264,7 @@ $$;
 -- Name: my_sent_friend_requests(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.my_sent_friend_requests() RETURNS TABLE(user_id uuid, display_name text, created_at timestamp with time zone)
+CREATE FUNCTION public.my_sent_friend_requests() RETURNS TABLE(user_id uuid, display_name text, created_at timestamp with time zone, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -7997,8 +8272,7 @@ declare
   v_user uuid := private.require_active_user();
 begin
   return query
-  select t.other_id, i.display_name, t.requested_at
-  from (
+  with sent as materialized (
     select distinct on (x.other_id) x.other_id, x.requested_at
     from (
       select case when f.user_low_id = v_user then f.user_high_id else f.user_low_id end as other_id,
@@ -8010,10 +8284,14 @@ begin
         from public.friend_request_waiting w
         where w.requester_id = v_user and w.expires_at > now()
     ) x
+    where not private.is_blocked(v_user, x.other_id)
     order by x.other_id, x.source
-  ) t
+  )
+  select t.other_id, i.display_name, t.requested_at,
+         coalesce(m.mutual_names, '{}'::text[]), coalesce(m.more_mutuals, false), coalesce(m.mutual_ids, '{}'::uuid[])
+  from sent t
   join public.user_identities i on i.user_id = t.other_id
-  where not private.is_blocked(v_user, t.other_id)
+  left join private.mutual_friends(v_user, (select array_agg(q.other_id) from sent q)) m on m.other_id = t.other_id
   order by t.requested_at desc, t.other_id;
 end;
 $$;
@@ -9174,6 +9452,48 @@ begin
   if not found then
     raise exception 'invite_not_usable' using errcode = 'P0001';
   end if;
+end;
+$$;
+
+--
+-- Name: save_calendar_days(jsonb, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid DEFAULT NULL::uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if p_days is null or jsonb_typeof(p_days) <> 'array' or jsonb_array_length(p_days) = 0 then
+    raise exception 'calendar_days_empty' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_days) as d (date date)
+    group by extract(year from d.date)
+    having count(distinct d.date) <> make_date(extract(year from d.date)::int, 12, 31) - make_date(extract(year from d.date)::int, 1, 1) + 1
+        or count(*) <> count(distinct d.date)
+  ) then
+    raise exception 'calendar_year_incomplete' using errcode = '23514';
+  end if;
+
+  insert into public.calendar_days as c
+    (date, solar_term, solar_term_at, lunar_month, lunar_day, lunar_leap, day_off, note)
+  select d.date, d.solar_term, d.solar_term_at, d.lunar_month, d.lunar_day, d.lunar_leap, d.day_off, d.note
+  from jsonb_to_recordset(p_days) as d (
+    date date, solar_term text, solar_term_at text,
+    lunar_month smallint, lunar_day smallint, lunar_leap boolean, day_off boolean, note text)
+  on conflict (date) do update set
+    solar_term = excluded.solar_term,
+    solar_term_at = excluded.solar_term_at,
+    lunar_month = excluded.lunar_month,
+    lunar_day = excluded.lunar_day,
+    lunar_leap = excluded.lunar_leap,
+    day_off = coalesce(excluded.day_off, c.day_off),
+    note = case when excluded.day_off is null then c.note else excluded.note end;
+
+  update public.background_jobs
+     set status = 'done', locked_at = null, last_error = null
+   where id = p_job and kind = 'seasonal_calendar' and status = 'running';
 end;
 $$;
 
@@ -10632,9 +10952,12 @@ CREATE TABLE public.app_config (
     invite_quota integer DEFAULT 5 NOT NULL,
     reaction_push_delay_minutes integer DEFAULT 1 NOT NULL,
     perf_sample_rate numeric(4,3) DEFAULT 1 NOT NULL,
+    draft_retention_days integer DEFAULT 30 NOT NULL,
+    draft_expiry_not_before timestamp with time zone DEFAULT (now() + '14 days'::interval) NOT NULL,
     CONSTRAINT ai_protection_format CHECK (private.ai_protection_valid(ai_protection)),
     CONSTRAINT app_config_ai_budget_alert_ratio_check CHECK (((ai_budget_alert_ratio >= 0.1) AND (ai_budget_alert_ratio <= (1)::numeric))),
     CONSTRAINT app_config_ai_monthly_budget_usd_check CHECK (((ai_monthly_budget_usd >= (0)::numeric) AND (ai_monthly_budget_usd <= (10000)::numeric))),
+    CONSTRAINT app_config_draft_retention_days_check CHECK ((draft_retention_days >= 1)),
     CONSTRAINT app_config_id_check CHECK (id),
     CONSTRAINT app_config_invite_quota_check CHECK (((invite_quota >= 0) AND (invite_quota <= 100))),
     CONSTRAINT app_config_max_photos_per_cook_check CHECK (((max_photos_per_cook >= 1) AND (max_photos_per_cook <= 10))),
@@ -10688,7 +11011,7 @@ CREATE TABLE public.background_jobs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT background_jobs_dedupe_key_check CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 60))),
-    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text]))),
+    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text]))),
     CONSTRAINT background_jobs_last_error_check CHECK ((char_length(last_error) <= 40)),
     CONSTRAINT background_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'dead'::text])))
 );
@@ -10702,6 +11025,26 @@ CREATE TABLE public.blocks (
     blocked_user_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT blocks_check CHECK ((user_id <> blocked_user_id))
+);
+
+--
+-- Name: calendar_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.calendar_days (
+    date date NOT NULL,
+    solar_term text,
+    solar_term_at text,
+    lunar_month smallint NOT NULL,
+    lunar_day smallint NOT NULL,
+    lunar_leap boolean NOT NULL,
+    day_off boolean,
+    note text,
+    CONSTRAINT calendar_days_check CHECK (((solar_term IS NULL) = (solar_term_at IS NULL))),
+    CONSTRAINT calendar_days_lunar_day_check CHECK (((lunar_day >= 1) AND (lunar_day <= 30))),
+    CONSTRAINT calendar_days_lunar_month_check CHECK (((lunar_month >= 1) AND (lunar_month <= 12))),
+    CONSTRAINT calendar_days_note_check CHECK ((char_length(note) <= 100)),
+    CONSTRAINT calendar_days_solar_term_at_check CHECK ((solar_term_at ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text))
 );
 
 --
@@ -10796,6 +11139,17 @@ CREATE TABLE public.cook_sources (
     CONSTRAINT cook_sources_kind_check CHECK ((kind = ANY (ARRAY['ancestor'::text, 'uses'::text, 'continue'::text, 'adopt'::text]))),
     CONSTRAINT cook_sources_not_self CHECK ((source_cook_id IS DISTINCT FROM cook_id)),
     CONSTRAINT cook_sources_shape CHECK ((((kind = 'ancestor'::text) AND (ancestor_id IS NOT NULL) AND (source_cook_id IS NULL)) OR ((kind = 'uses'::text) AND (ancestor_id IS NULL)) OR ((kind = ANY (ARRAY['continue'::text, 'adopt'::text])) AND (ancestor_id IS NULL) AND (source_cook_id IS NOT NULL))))
+);
+
+--
+-- Name: dict_calendar; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dict_calendar (
+    id boolean DEFAULT true NOT NULL,
+    data jsonb NOT NULL,
+    CONSTRAINT dict_calendar_data_check CHECK (private.calendar_valid(data)),
+    CONSTRAINT dict_calendar_id_check CHECK (id)
 );
 
 --
@@ -11582,6 +11936,13 @@ ALTER TABLE ONLY public.blocks
     ADD CONSTRAINT blocks_pkey PRIMARY KEY (user_id, blocked_user_id);
 
 --
+-- Name: calendar_days calendar_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.calendar_days
+    ADD CONSTRAINT calendar_days_pkey PRIMARY KEY (date);
+
+--
 -- Name: comment_reaction_notices comment_reaction_notices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11643,6 +12004,13 @@ ALTER TABLE ONLY public.cook_sources
 
 ALTER TABLE ONLY public.cooks
     ADD CONSTRAINT cooks_pkey PRIMARY KEY (id);
+
+--
+-- Name: dict_calendar dict_calendar_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dict_calendar
+    ADD CONSTRAINT dict_calendar_pkey PRIMARY KEY (id);
 
 --
 -- Name: dict_equipment_types dict_equipment_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -13269,6 +13637,12 @@ ALTER TABLE public.background_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: calendar_days; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.calendar_days ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: comment_reaction_notices; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -13309,6 +13683,12 @@ ALTER TABLE public.cook_sources ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.cooks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: dict_calendar; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.dict_calendar ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: dict_equipment_types; Type: ROW SECURITY; Schema: public; Owner: -
@@ -13545,6 +13925,12 @@ CREATE POLICY "作者讀自己紀錄的邀請" ON public.cook_look_invites FOR S
 --
 
 CREATE POLICY "封鎖的人讀封鎖清單" ON public.blocks FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
+
+--
+-- Name: dict_calendar 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "已登入的人可以讀" ON public.dict_calendar FOR SELECT TO authenticated USING (true);
 
 --
 -- Name: dict_equipment_types 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
@@ -13823,6 +14209,18 @@ REVOKE ALL ON FUNCTION private.befriend_from_invite(p_inviter uuid, p_user uuid)
 REVOKE ALL ON FUNCTION private.body_excerpt(p_body text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION calendar_missing(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.calendar_missing(p_now timestamp with time zone) FROM PUBLIC;
+
+--
+-- Name: FUNCTION calendar_valid(p jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.calendar_valid(p jsonb) FROM PUBLIC;
+
+--
 -- Name: FUNCTION can_access_photo_path(p_name text, p_write boolean); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14046,6 +14444,12 @@ REVOKE ALL ON FUNCTION private.drop_version_if_empty(p_version_id uuid) FROM PUB
 REVOKE ALL ON FUNCTION private.enqueue_organize_cook(p_cook_id uuid, p_delay interval) FROM PUBLIC;
 
 --
+-- Name: FUNCTION enqueue_seasonal_calendar(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.enqueue_seasonal_calendar() FROM PUBLIC;
+
+--
 -- Name: FUNCTION feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14088,6 +14492,12 @@ REVOKE ALL ON FUNCTION private.health_problems() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.identity_level(p_viewer uuid, p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.identity_level(p_viewer uuid, p_user uuid) TO authenticated;
+
+--
+-- Name: FUNCTION import_calendar(p_calendar jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.import_calendar(p_calendar jsonb) FROM PUBLIC;
 
 --
 -- Name: FUNCTION import_dictionaries(p_data jsonb); Type: ACL; Schema: private; Owner: -
@@ -14252,6 +14662,12 @@ REVOKE ALL ON FUNCTION private.moment_cover(p_cook_id uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.moment_name(p_viewer uuid, p_user uuid) FROM PUBLIC;
 
 --
+-- Name: FUNCTION mutual_friends(p_viewer uuid, p_others uuid[]); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.mutual_friends(p_viewer uuid, p_others uuid[]) FROM PUBLIC;
+
+--
 -- Name: FUNCTION new_friend_code(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14377,6 +14793,12 @@ REVOKE ALL ON FUNCTION private.purge_old_perf_samples() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.purge_old_product_events() FROM PUBLIC;
+
+--
+-- Name: FUNCTION purge_stale_drafts(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.purge_stale_drafts() FROM PUBLIC;
 
 --
 -- Name: FUNCTION purge_unclaimed_accounts(); Type: ACL; Schema: private; Owner: -
@@ -15053,6 +15475,14 @@ REVOKE ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) FROM PUB
 GRANT ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION draft_expiry(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.draft_expiry() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.draft_expiry() TO service_role;
+GRANT ALL ON FUNCTION public.draft_expiry() TO authenticated;
+
+--
 -- Name: FUNCTION fail_background_job(p_id uuid, p_code text, p_retry boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -15312,7 +15742,6 @@ GRANT ALL ON FUNCTION public.my_notifications(p_before_updated_at timestamp with
 --
 
 REVOKE ALL ON FUNCTION public.my_sent_friend_requests() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO service_role;
 GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO authenticated;
 
 --
@@ -15482,6 +15911,13 @@ GRANT ALL ON FUNCTION public.restore_wish_collection(p_id uuid) TO authenticated
 REVOKE ALL ON FUNCTION public.revoke_invite(p_invite_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.revoke_invite(p_invite_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.revoke_invite(p_invite_id uuid) TO authenticated;
+
+--
+-- Name: FUNCTION save_calendar_days(p_days jsonb, p_job uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid) TO service_role;
 
 --
 -- Name: FUNCTION save_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_fields jsonb, p_version jsonb, p_photos jsonb, p_sources jsonb, p_look_invites uuid[]); Type: ACL; Schema: public; Owner: -
@@ -15733,6 +16169,12 @@ GRANT ALL ON TABLE public.background_jobs TO service_role;
 GRANT SELECT ON TABLE public.blocks TO authenticated;
 
 --
+-- Name: TABLE calendar_days; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.calendar_days TO service_role;
+
+--
 -- Name: TABLE comment_reactions; Type: ACL; Schema: public; Owner: -
 --
 
@@ -15755,6 +16197,13 @@ GRANT SELECT ON TABLE public.cook_look_invites TO authenticated;
 --
 
 GRANT SELECT ON TABLE public.cook_sources TO authenticated;
+
+--
+-- Name: TABLE dict_calendar; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.dict_calendar TO service_role;
+GRANT SELECT ON TABLE public.dict_calendar TO authenticated;
 
 --
 -- Name: TABLE dict_equipment_types; Type: ACL; Schema: public; Owner: -

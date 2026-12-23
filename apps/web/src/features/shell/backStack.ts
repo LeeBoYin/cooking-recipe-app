@@ -2,7 +2,8 @@
 // 沒有上一頁可以退：內頁沒有底部分頁列，返回鍵和 iPhone 的左滑都會沒反應。
 // 這時先把這一筆換成動態、再把內頁推上去，返回就回到動態。
 // 但墊的那一筆不一定退得到：iOS 主畫面版被推播打開時，更底下還有一頁空白頁，navigate(-1) 會直接退到那裡。
-// 所以在墊出來的那一頁按返回，不退瀏覽紀錄，改成把這一筆換成動態。系統的左滑手勢攔不到。
+// 所以在墊出來的那一頁按返回，不退瀏覽紀錄，改成把這一筆換成動態。iPhone 的左滑手勢攔不到。
+// Android 的返回也走這裡：Chrome 的返回會跳過使用者還沒點過畫面就墊的那一筆，直接離開 App。
 // 只放不碰 DOM 的純函式，好測；做的地方在 TransitionRouter。
 
 /** react-router 在每一筆瀏覽紀錄的 state 裡記 idx（這個分頁的第幾筆）；從外面打開的新一筆還沒有 */
@@ -36,12 +37,21 @@ export function rememberFeedBelow(store: FlagStore, state: unknown, feedBelow: b
   }
 }
 
-/** 這次返回要不要改成換到動態：在墊出來的那一頁（第 1 筆）往回退一步。只回答一次 */
-export function takeExitToFeed(store: FlagStore, state: unknown, delta: number): boolean {
-  if (delta !== -1 || rawIdx(state) !== 1) return false;
+/** 現在是不是停在墊出來的那一頁（第 1 筆） */
+export function isAboveFeedBelow(store: FlagStore, state: unknown): boolean {
+  if (rawIdx(state) !== 1) return false;
   try {
-    if (store?.getItem(FEED_BELOW_KEY) !== '1') return false;
-    store.removeItem(FEED_BELOW_KEY);
+    return store?.getItem(FEED_BELOW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** 這次返回要不要改成換到動態：在墊出來的那一頁往回退一步。只回答一次 */
+export function takeExitToFeed(store: FlagStore, state: unknown, delta: number): boolean {
+  if (delta !== -1 || !isAboveFeedBelow(store, state)) return false;
+  try {
+    store?.removeItem(FEED_BELOW_KEY);
     return true;
   } catch {
     return false;

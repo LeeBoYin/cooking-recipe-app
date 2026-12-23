@@ -2,11 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Button } from './Button.tsx';
+import { useBackLayer } from './useBackLayer.ts';
 import { useContainTouchScroll } from './useContainTouchScroll.ts';
 
 // 確認（刪除、丟棄、封鎖、離開）用這個，放在畫面中間，不用 Sheet。
 // 兩選一：左邊取消、右邊紅字的動作。有 primary 時是三選一，直排：primary、紅字的動作、取消。
-// 打開時焦點在取消，避免誤按。點遮罩、Escape 等於取消；busy 時不能關。
+// 打開時焦點在取消，避免誤按。點遮罩、Escape、Android 的返回等於取消；busy 時不能關。
 // 取消與 onConfirm 拿到的 close 先淡出再呼叫 onClose；換頁時直接關掉。prefers-reduced-motion：不放動畫。
 const ANIM_MS = 150;
 
@@ -87,6 +88,7 @@ export function ConfirmDialog({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [requestClose]);
+  useBackLayer('overlay', requestClose);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const { key: locationKey } = useLocation();

@@ -203,19 +203,19 @@ describe('defaultCookedOn', () => {
 
 describe('從想做挑', () => {
   const anc = { id: 'an1' } as Ancestor;
-  const wish = { ancestors: anc, source_cook_id: 'friend-cook', cooked: null };
+  const wish = { title: '三杯雞', ancestors: anc, source_cook_id: 'friend-cook', cooked: null };
   it('帶進網址與接著做', () => {
-    expect(wishPickEffect(wish, { sources: [], continueId: null })).toEqual({ ancestor: anc, continueId: 'friend-cook' });
+    expect(wishPickEffect(wish, { title: '', sources: [], continueId: null })).toEqual({ title: '三杯雞', ancestor: anc, continueId: 'friend-cook' });
   });
   it('已經有的不重複加、不換掉朋友', () => {
-    expect(wishPickEffect(wish, { sources: [anc], continueId: 'other' })).toEqual({ ancestor: null, continueId: null });
+    expect(wishPickEffect(wish, { title: '我的三杯雞', sources: [anc], continueId: 'other' })).toEqual({ title: null, ancestor: null, continueId: null });
   });
   it('做過了的不再帶接著做', () => {
-    expect(wishPickEffect({ ...wish, cooked: {} }, { sources: [], continueId: null }).continueId).toBeNull();
+    expect(wishPickEffect({ ...wish, cooked: {} }, { title: '', sources: [], continueId: null }).continueId).toBeNull();
     expect(wishIsDone({ cooked: {} })).toBe(true);
     expect(wishIsDone({ cooked: null })).toBe(false);
   });
   it('沒有來源就什麼都不帶', () => {
-    expect(wishPickEffect({ ancestors: null, source_cook_id: null, cooked: null }, { sources: [], continueId: null })).toEqual({ ancestor: null, continueId: null });
+    expect(wishPickEffect({ ...wish, ancestors: null, source_cook_id: null }, { title: '  ', sources: [], continueId: null })).toEqual({ title: '三杯雞', ancestor: null, continueId: null });
   });
 });

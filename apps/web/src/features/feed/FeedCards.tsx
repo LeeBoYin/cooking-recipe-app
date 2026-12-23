@@ -35,6 +35,7 @@ import { WishShareSheet } from '../wish/WishShareSheet.tsx';
 import { WishSheet } from '../wish/WishSheet.tsx';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
+import { FROM_FEED, feedPlaceKey } from '../../ui/photoPlace.ts';
 import { CommentsSheet } from '../social/Comments.tsx';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
@@ -176,12 +177,14 @@ function CookCard({ item, urls }: { item: FeedCookItem; urls: Urls }) {
         </AuthorRow>
       </span>
       <Link
+        data-press="none"
         to={`/cook/${item.postId}`}
+        state={FROM_FEED}
         onClick={() => rememberPhotoHint(item.postId, { title: item.title, photos: item.photos })}
         {...prefetch}
         className="flex flex-col gap-2 text-ink no-underline"
       >
-        <PhotoSwiper photos={item.photos} urls={urls} />
+        <PhotoSwiper placeKey={feedPlaceKey(item.postId)} photos={item.photos} urls={urls} />
         <span className="flex flex-col gap-1">
           <span className="break-words">
             <b className="text-card-title">{item.title}</b>
@@ -478,7 +481,7 @@ function WelcomeCard({ item, inPage }: { item: FeedWelcomeItem; inPage?: boolean
   );
 }
 
-// 不認識（02 G）：和「可能認識的人」的 × 共用名單。這張卡片從動態拿掉；單一動態頁重讀後不再問
+// 不認識（02 G）：和「可能認識的人」的「不認識」共用名單。這張卡片從動態拿掉；單一動態頁重讀後不再問
 function useDismissWelcome(item: FeedWelcomeItem) {
   const toast = useToast();
   const queryClient = useQueryClient();

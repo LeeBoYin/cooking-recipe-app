@@ -14,6 +14,8 @@ export interface JobsDeps {
   rpc: Rpc;
   claude: (req: ClaudeRequest) => Promise<ClaudeResponse>;
   now(): number;
+  // 這次呼叫是什麼時候開始的（前面先跑了別的任務時傳進來）；沒傳就從這裡算
+  startedAt?: number;
 }
 
 export interface JobsSummary {
@@ -59,7 +61,7 @@ type Outcome = 'done' | 'skipped' | 'requeued' | 'deferred' | 'failed';
 
 export async function runOrganizeJobs(deps: JobsDeps): Promise<JobsSummary> {
   const summary: JobsSummary = { claimed: 0, done: 0, skipped: 0, requeued: 0, deferred: 0, failed: 0 };
-  const startedAt = deps.now();
+  const startedAt = deps.startedAt ?? deps.now();
 
   // 全站預算用完就不領（任務留在佇列，下個月初之後才會再跑）
   const budget = await call<string>(deps.rpc, 'ai_budget_state', {});

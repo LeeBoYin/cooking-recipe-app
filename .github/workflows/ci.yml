@@ -24,7 +24,11 @@ jobs:
       - run: pnpm test
       - run: pnpm check:deno
       - run: pnpm check:functions
+      # 假的設定（不會連線）：沒帶的話 supabase-js 會被整包拿掉，下一步量到的不是真正上線的大小
       - run: pnpm build
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
       - name: 啟動時下載的檔案大小
         run: pnpm check:size
 

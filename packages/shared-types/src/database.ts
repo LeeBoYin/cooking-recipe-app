@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"draft_expiry_not_before": string,"draft_retention_days": number,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -159,6 +159,20 @@ export type Database = {
                   }
                   Update: {
                     "blocked_user_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"calendar_days": {
+                  Row: {
+                    "date": string,"day_off": boolean | null,"lunar_day": number,"lunar_leap": boolean,"lunar_month": number,"note": string | null,"solar_term": string | null,"solar_term_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"day_off"?: boolean | null,"lunar_day": number,"lunar_leap": boolean,"lunar_month": number,"note"?: string | null,"solar_term"?: string | null,"solar_term_at"?: string | null
+                  }
+                  Update: {
+                    "date"?: string,"day_off"?: boolean | null,"lunar_day"?: number,"lunar_leap"?: boolean,"lunar_month"?: number,"note"?: string | null,"solar_term"?: string | null,"solar_term_at"?: string | null
                   }
                   Relationships: [
                     
@@ -326,6 +340,20 @@ isOneToOne: false
       referencedRelation: "wishes"
       referencedColumns: ["id"]
     }
+                  ]
+                },"dict_calendar": {
+                  Row: {
+                    "data": NonNullable<Json>,"id": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data": NonNullable<Json>,"id"?: boolean
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"id"?: boolean
+                  }
+                  Relationships: [
+                    
                   ]
                 },"dict_equipment_types": {
                   Row: {
@@ -1219,6 +1247,11 @@ isOneToOne: false
 "dismiss_friend_suggestion":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"draft_expiry":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "draft_expiry_not_before": string,"draft_retention_days": number
+            }[]
+                           },
 "fail_background_job":
 { Args: { "p_code": string,"p_id": string,"p_retry"?: boolean }; Returns: undefined
                            },
@@ -1267,7 +1300,7 @@ isOneToOne: false
                            },
 "friend_suggestions":
 { Args: Record<PropertyKey, never>; Returns: {
-              "display_name": string,"more_mutuals": boolean,"mutual_names": (string)[],"user_id": string
+              "display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "has_unread_notifications":
@@ -1373,7 +1406,7 @@ isOneToOne: false
                            },
 "my_friend_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"display_name": string,"friendship_id": string,"user_id": string
+              "created_at": string,"display_name": string,"friendship_id": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "my_friends":
@@ -1396,7 +1429,7 @@ isOneToOne: false
                            },
 "my_sent_friend_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "created_at": string,"display_name": string,"user_id": string
+              "created_at": string,"display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
 "my_wish_collections":
@@ -1553,6 +1586,9 @@ isOneToOne: false
       } },
 "revoke_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
+                           },
+"save_calendar_days":
+{ Args: { "p_days": Json,"p_job"?: string }; Returns: undefined
                            },
 "save_cook":
 { Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_look_invites"?: (string)[],"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {

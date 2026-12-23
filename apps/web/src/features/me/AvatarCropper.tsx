@@ -13,6 +13,7 @@ import {
   type Fingers,
 } from '../../photos/avatarCrop.ts';
 import { processAvatar } from '../../photos/process.ts';
+import { useBackLayer } from '../../ui/useBackLayer.ts';
 
 const MAX_FRAME = 300;
 
@@ -26,6 +27,8 @@ export function AvatarCropper({
   onCancel: () => void;
   onDone: (blob: Blob) => void;
 }) {
+  // Android 的返回等於取消
+  useBackLayer('overlay', onCancel);
   // 網址要在 effect 裡建立與撤銷（StrictMode 會重跑 effect，不能用 useMemo 建）
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {

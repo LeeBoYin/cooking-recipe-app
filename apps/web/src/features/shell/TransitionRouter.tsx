@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
 import { mark, pressedAt } from '../../perf/marks.ts';
 import { safeStorage } from '../../pwa/bootDiagnostics.ts';
+import { useBackLayer } from '../../ui/useBackLayer.ts';
 import { takeBackState } from './backState.ts';
-import { needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
+import { isAboveFeedBelow, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 import { screenOf } from './ScreenTracker.tsx';
@@ -102,6 +103,9 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
     [history],
   );
 
+  // 在墊出來的那一頁，Android 的返回和頂端列的返回一樣換成動態（backStack.ts）
+  useBackLayer('page', () => nav.go(-1), isAboveFeedBelow(safeStorage('session'), window.history.state));
+
   useLayoutEffect(() => {
     // 捲動位置自己記，才能在轉場的換畫面那一刻還原
     const prevRestoration = window.history.scrollRestoration;
@@ -131,7 +135,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
           from: screenOf(prev.location.pathname),
           to: screenOf(location.pathname),
           // 程式自己的轉址：取代目前這一頁，而且不是使用者的操作觸發的
-          auto: action === 'REPLACE' && !/^(click|key|pointer|submit|change)/.test(window.event?.type ?? ''),
+          auto: action === 'REPLACE' && !/^(click|key|pointer|submit|change|close)/.test(window.event?.type ?? ''),
         });
       }
       current.current = { location, idx: nextIdx };

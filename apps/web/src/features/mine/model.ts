@@ -1,6 +1,6 @@
 // 「我的菜」「成長紀錄」的純邏輯（文字組合、排序）；畫面與資料請求不放這裡，方便測試。
 import { inlineText } from '@zhusha/core';
-import type { MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
+import type { DraftExpiry, MyDish, VersionHistoryEntry } from '../../data/cooks.ts';
 import { calendarDaysBetween, t } from '../../i18n/index.ts';
 
 // 'YYYY-MM-DD' → 今天、昨天、前天，再早是「12 月 1 日」；不是今年的加上年份。
@@ -89,4 +89,17 @@ export function dayLabelFromTimestamp(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return dayLabel(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, now);
+}
+
+// 剩幾天以內的草稿要寫出哪一天之後會刪
+const DRAFT_EXPIRY_NOTICE_DAYS = 14;
+const DAY_MS = 86_400_000;
+
+// 快到期的草稿 → 當地的「1 月 5 日」，還很久的回 null。
+// 到期的時間和每日維護同一套算法：最後修改加保留天數、和「這個時間之前不刪」取比較晚的
+export function draftExpiryDay(updatedAt: string, { retentionDays, notBefore }: DraftExpiry, now = new Date()): string | null {
+  const expiresAt = Math.max(Date.parse(updatedAt) + retentionDays * DAY_MS, Date.parse(notBefore));
+  if (expiresAt - now.getTime() > DRAFT_EXPIRY_NOTICE_DAYS * DAY_MS) return null;
+  const d = new Date(expiresAt);
+  return t('time.monthDay', { month: d.getMonth() + 1, day: d.getDate() });
 }

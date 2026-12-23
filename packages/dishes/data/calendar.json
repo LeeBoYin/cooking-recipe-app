@@ -1,0 +1,1273 @@
+{
+  "schemaVersion": 1,
+  "seasons": [
+    {
+      "key": "spring",
+      "months": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "key": "summer",
+      "months": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "key": "autumn",
+      "months": [
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "key": "winter",
+      "months": [
+        12,
+        1,
+        2
+      ]
+    }
+  ],
+  "holidays": [
+    {
+      "id": "xiaohan",
+      "name": "小寒",
+      "date": {
+        "type": "solar_term",
+        "term": "小寒"
+      },
+      "summary": "一年裡最冷的一段日子從這裡開始。台灣的小寒常常比大寒還冷，天冷，就想煮一鍋熱的。",
+      "dishIds": [
+        "hot-pot",
+        "sesame-oil-chicken"
+      ]
+    },
+    {
+      "id": "laba",
+      "name": "臘八",
+      "date": {
+        "type": "lunar",
+        "month": 12,
+        "day": 8
+      },
+      "summary": "農曆十二月初八，相傳是佛陀成道的日子。有些寺廟會煮臘八粥分給大家，用米、豆子和果乾慢慢熬。",
+      "dishIds": [
+        "babao-congee"
+      ]
+    },
+    {
+      "id": "dahan",
+      "name": "大寒",
+      "date": {
+        "type": "solar_term",
+        "term": "大寒"
+      },
+      "summary": "二十四節氣的最後一個。過了大寒就離年不遠，家裡開始大掃除、辦年貨。",
+      "dishIds": []
+    },
+    {
+      "id": "weiya",
+      "name": "尾牙",
+      "date": {
+        "type": "lunar",
+        "month": 12,
+        "day": 16
+      },
+      "summary": "農曆十二月十六，一年裡最後一次拜土地公，謝謝一整年的照顧。刈包包得鼓鼓的，像裝滿的錢包。",
+      "dishIds": [
+        "gua-bao",
+        "popiah"
+      ]
+    },
+    {
+      "id": "lichun",
+      "name": "立春",
+      "date": {
+        "type": "solar_term",
+        "term": "立春"
+      },
+      "summary": "二十四節氣的第一個，春天從這天算起。用薄薄的餅皮包起當季的蔬菜，叫做「咬春」。",
+      "dishIds": [
+        "popiah"
+      ]
+    },
+    {
+      "id": "new-years-eve",
+      "name": "除夕",
+      "date": {
+        "type": "lunar",
+        "month": 1,
+        "day": 1,
+        "offsetDays": -1
+      },
+      "summary": "一年的最後一晚，一家人圍爐吃年夜飯。魚留一點不吃完，是年年有餘；長年菜整葉煮，是長長久久。",
+      "dishIds": [
+        "longevity-vegetables",
+        "steamed-fish-soy",
+        "hot-pot"
+      ]
+    },
+    {
+      "id": "lunar-new-year",
+      "name": "春節",
+      "date": {
+        "type": "lunar",
+        "month": 1,
+        "day": 1
+      },
+      "summary": "農曆正月初一，拜年、走春。年糕是年年高升，蘿蔔糕是好彩頭，發糕是發財，桌上每一樣都有好意思。",
+      "dishIds": [
+        "nian-gao",
+        "fried-radish-cake",
+        "flower-rice-cake"
+      ]
+    },
+    {
+      "id": "yushui",
+      "name": "雨水",
+      "date": {
+        "type": "solar_term",
+        "term": "雨水"
+      },
+      "summary": "雨慢慢多起來，田裡準備插秧。天氣還是忽冷忽熱，早晚留一件外套。",
+      "dishIds": []
+    },
+    {
+      "id": "lantern-festival",
+      "name": "元宵",
+      "date": {
+        "type": "lunar",
+        "month": 1,
+        "day": 15
+      },
+      "summary": "一年的第一個月圓，也叫小過年。提燈籠、看花燈，吃一碗湯圓，年就過完了。",
+      "dishIds": [
+        "tangyuan"
+      ]
+    },
+    {
+      "id": "jingzhe",
+      "name": "驚蟄",
+      "date": {
+        "type": "solar_term",
+        "term": "驚蟄"
+      },
+      "summary": "春天的雷聲響起，躲著過冬的蟲子也醒了。天氣一天天變暖，田裡忙了起來。",
+      "dishIds": []
+    },
+    {
+      "id": "touya",
+      "name": "頭牙",
+      "date": {
+        "type": "lunar",
+        "month": 2,
+        "day": 2
+      },
+      "summary": "農曆二月初二，土地公生日，也是一年裡第一次做牙。拜拜準備刈包，也有人準備甜甜黏黏的麻糬。",
+      "dishIds": [
+        "gua-bao",
+        "mochi"
+      ]
+    },
+    {
+      "id": "chunfen",
+      "name": "春分",
+      "date": {
+        "type": "solar_term",
+        "term": "春分"
+      },
+      "summary": "這一天白天和晚上幾乎一樣長。過了這天，白天就比晚上長了。",
+      "dishIds": []
+    },
+    {
+      "id": "qingming",
+      "name": "清明",
+      "date": {
+        "type": "solar_term",
+        "term": "清明"
+      },
+      "summary": "掃墓、祭祖的日子，一家人回去看看祖先。中午捲一份潤餅，餅皮裡包什麼，每一家都不一樣。",
+      "dishIds": [
+        "popiah",
+        "caozai-kueh"
+      ]
+    },
+    {
+      "id": "guyu",
+      "name": "穀雨",
+      "date": {
+        "type": "solar_term",
+        "term": "穀雨"
+      },
+      "summary": "春天的最後一個節氣。雨下得剛好，稻子一天天長高，春茶也在這時候採。",
+      "dishIds": []
+    },
+    {
+      "id": "lixia",
+      "name": "立夏",
+      "date": {
+        "type": "solar_term",
+        "term": "立夏"
+      },
+      "summary": "夏天從這天算起。天氣熱起來，餐桌上慢慢換成清爽的菜。",
+      "dishIds": []
+    },
+    {
+      "id": "mothers-day",
+      "name": "母親節",
+      "date": {
+        "type": "nth_weekday",
+        "month": 5,
+        "weekday": 0,
+        "n": 2
+      },
+      "summary": "五月的第二個星期日。平常多半是媽媽煮，這天換人下廚，煮一道她喜歡的。",
+      "dishIds": []
+    },
+    {
+      "id": "xiaoman",
+      "name": "小滿",
+      "date": {
+        "type": "solar_term",
+        "term": "小滿"
+      },
+      "summary": "稻穗開始飽滿，但還沒全熟，所以叫小滿。梅雨多半在這時候，一下就是好幾天。",
+      "dishIds": []
+    },
+    {
+      "id": "dragon-boat",
+      "name": "端午",
+      "date": {
+        "type": "lunar",
+        "month": 5,
+        "day": 5
+      },
+      "summary": "農曆五月初五，包粽子、划龍舟，門口掛艾草和菖蒲。北部粽、南部粽，每一家都說自己的最好吃。",
+      "dishIds": [
+        "zongzi"
+      ]
+    },
+    {
+      "id": "mangzhong",
+      "name": "芒種",
+      "date": {
+        "type": "solar_term",
+        "term": "芒種"
+      },
+      "summary": "有芒的稻子在這時候成熟，南部的田開始收割。梅雨快結束，天氣越來越悶熱。",
+      "dishIds": []
+    },
+    {
+      "id": "xiazhi",
+      "name": "夏至",
+      "date": {
+        "type": "solar_term",
+        "term": "夏至"
+      },
+      "summary": "一年裡白天最長的一天。真正的熱要開始了，煮一鍋綠豆湯，放涼了慢慢喝。",
+      "dishIds": [
+        "mung-bean-soup",
+        "cold-noodles-sesame"
+      ]
+    },
+    {
+      "id": "xiaoshu",
+      "name": "小暑",
+      "date": {
+        "type": "solar_term",
+        "term": "小暑"
+      },
+      "summary": "真正熱起來的日子。午後常常下一場雷陣雨，雨停了，傍晚就涼一點。",
+      "dishIds": []
+    },
+    {
+      "id": "dashu",
+      "name": "大暑",
+      "date": {
+        "type": "solar_term",
+        "term": "大暑"
+      },
+      "summary": "一年裡最熱的時候。煮一點仙草、洗一碗愛玉，冰冰涼涼，暑氣就消了。",
+      "dishIds": [
+        "grass-jelly",
+        "lemon-aiyu"
+      ]
+    },
+    {
+      "id": "liqiu",
+      "name": "立秋",
+      "date": {
+        "type": "solar_term",
+        "term": "立秋"
+      },
+      "summary": "秋天從這天算起，但天氣還是熱，老一輩說這是「秋老虎」。",
+      "dishIds": []
+    },
+    {
+      "id": "fathers-day",
+      "name": "父親節",
+      "date": {
+        "type": "fixed",
+        "month": 8,
+        "day": 8
+      },
+      "summary": "八月八日，「八八」聽起來像「爸爸」。一家人坐下來，陪他好好吃一頓飯。",
+      "dishIds": []
+    },
+    {
+      "id": "qixi",
+      "name": "七夕",
+      "date": {
+        "type": "lunar",
+        "month": 7,
+        "day": 7
+      },
+      "summary": "農曆七月初七。除了牛郎織女，台灣人這天也拜七娘媽和床母，準備麻油雞和油飯，謝謝祂們保佑孩子平安長大。",
+      "dishIds": [
+        "sesame-oil-chicken",
+        "oil-rice"
+      ]
+    },
+    {
+      "id": "zhongyuan",
+      "name": "中元",
+      "date": {
+        "type": "lunar",
+        "month": 7,
+        "day": 15
+      },
+      "summary": "農曆七月十五，準備一桌飯菜普渡，請好兄弟吃飽。拜完的東西分一分，晚餐也有著落了。",
+      "dishIds": []
+    },
+    {
+      "id": "chushu",
+      "name": "處暑",
+      "date": {
+        "type": "solar_term",
+        "term": "處暑"
+      },
+      "summary": "「處」是停下來的意思，暑氣慢慢要收了。白天還熱，早晚開始有一點涼。",
+      "dishIds": []
+    },
+    {
+      "id": "bailu",
+      "name": "白露",
+      "date": {
+        "type": "solar_term",
+        "term": "白露"
+      },
+      "summary": "夜裡涼了，清晨的草葉上開始有露水。早晚溫差變大，出門帶件薄外套。",
+      "dishIds": []
+    },
+    {
+      "id": "mid-autumn",
+      "name": "中秋",
+      "date": {
+        "type": "lunar",
+        "month": 8,
+        "day": 15
+      },
+      "summary": "農曆八月十五，月亮最圓的一晚。吃月餅、剝文旦，再和家人朋友烤一爐肉，整條巷子都是香的。",
+      "dishIds": [
+        "mooncake",
+        "egg-yolk-pastry",
+        "kebab"
+      ]
+    },
+    {
+      "id": "qiufen",
+      "name": "秋分",
+      "date": {
+        "type": "solar_term",
+        "term": "秋分"
+      },
+      "summary": "這一天白天和晚上又幾乎一樣長。過了這天，夜晚就比白天長了。",
+      "dishIds": []
+    },
+    {
+      "id": "hanlu",
+      "name": "寒露",
+      "date": {
+        "type": "solar_term",
+        "term": "寒露"
+      },
+      "summary": "露水帶著寒意，早晚真的涼了。田裡第二期的稻子慢慢轉黃，等著收割。",
+      "dishIds": []
+    },
+    {
+      "id": "chongyang",
+      "name": "重陽",
+      "date": {
+        "type": "lunar",
+        "month": 9,
+        "day": 9
+      },
+      "summary": "農曆九月初九，兩個九，聽起來像「久久」，是祝福長輩的日子。回家坐坐，陪他們吃一頓飯。",
+      "dishIds": []
+    },
+    {
+      "id": "shuangjiang",
+      "name": "霜降",
+      "date": {
+        "type": "solar_term",
+        "term": "霜降"
+      },
+      "summary": "秋天的最後一個節氣。高山上可能開始結霜，平地的柿子也紅了。",
+      "dishIds": []
+    },
+    {
+      "id": "lidong",
+      "name": "立冬",
+      "date": {
+        "type": "solar_term",
+        "term": "立冬"
+      },
+      "summary": "冬天從這天算起，家裡會說要「補冬」。薑母鴨、羊肉爐、麻油雞，一鍋熱的下肚，手腳都暖起來。",
+      "dishIds": [
+        "ginger-mother-duck",
+        "mutton-hot-pot",
+        "sesame-oil-chicken"
+      ]
+    },
+    {
+      "id": "xiaoxue",
+      "name": "小雪",
+      "date": {
+        "type": "solar_term",
+        "term": "小雪"
+      },
+      "summary": "台灣的平地不下雪，但冷空氣一波一波來，天黑得也早。",
+      "dishIds": []
+    },
+    {
+      "id": "daxue",
+      "name": "大雪",
+      "date": {
+        "type": "solar_term",
+        "term": "大雪"
+      },
+      "summary": "討海人說「小雪小到，大雪大到」，講的是烏魚。天越冷，烏魚越多，曬烏魚子的季節也到了。",
+      "dishIds": [
+        "grilled-mullet-roe"
+      ]
+    },
+    {
+      "id": "dongzhi",
+      "name": "冬至",
+      "date": {
+        "type": "solar_term",
+        "term": "冬至"
+      },
+      "summary": "一年裡夜晚最長的一天。煮一鍋湯圓，紅的白的都有，老一輩說，吃了就長一歲。",
+      "dishIds": [
+        "tangyuan"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "name": "芥菜",
+      "group": "vegetable",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "雲林、嘉義",
+      "note": "天冷長得肥厚，微微的苦，煮久了會回甘。",
+      "ingredientId": "mustard-greens"
+    },
+    {
+      "name": "茼蒿",
+      "group": "vegetable",
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "note": "葉子嫩、香氣足，起鍋前燙一下就好。",
+      "ingredientId": "garland-chrysanthemum"
+    },
+    {
+      "name": "菠菜",
+      "group": "vegetable",
+      "months": [
+        12,
+        1,
+        2,
+        3
+      ],
+      "origin": "雲林",
+      "note": "冬天長得慢，葉子厚、梗也甜，根部的紅頭別丟。",
+      "ingredientId": "spinach"
+    },
+    {
+      "name": "白蘿蔔",
+      "group": "vegetable",
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ],
+      "origin": "雲林、彰化",
+      "note": "水分多、不辣，燉湯燉到透，湯也是甜的。",
+      "ingredientId": "daikon"
+    },
+    {
+      "name": "高麗菜",
+      "group": "vegetable",
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "origin": "雲林、彰化",
+      "note": "天冷才甜，葉子脆，大火炒一下就很好吃。",
+      "ingredientId": "cabbage"
+    },
+    {
+      "name": "青蒜",
+      "group": "vegetable",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "雲林、彰化",
+      "note": "蒜白粗、不嗆，切斜片配烏魚子，或和臘肉一起炒。",
+      "ingredientId": "leek"
+    },
+    {
+      "name": "大白菜",
+      "group": "vegetable",
+      "months": [
+        12,
+        1
+      ],
+      "origin": "雲林、嘉義",
+      "note": "包得緊實，越煮越軟、越煮越甜。",
+      "ingredientId": "napa-cabbage"
+    },
+    {
+      "name": "豌豆莢",
+      "group": "vegetable",
+      "months": [
+        2,
+        3
+      ],
+      "origin": "彰化",
+      "note": "豆莢又脆又甜，撕掉兩邊的絲，清炒就好。",
+      "ingredientId": "snow-peas"
+    },
+    {
+      "name": "白花椰菜",
+      "group": "vegetable",
+      "months": [
+        11,
+        3
+      ],
+      "origin": "彰化、雲林",
+      "note": "花球緊密，炒軟一點，梗的甜味會出來。",
+      "ingredientId": "cauliflower"
+    },
+    {
+      "name": "皇帝豆",
+      "group": "vegetable",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "屏東",
+      "note": "豆仁又大又鬆，煮湯、燒排骨都香。"
+    },
+    {
+      "name": "洋蔥",
+      "group": "vegetable",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "屏東、雲林",
+      "note": "剛採收的水分多、辣味淡，切絲冰鎮就能涼拌。",
+      "ingredientId": "onion"
+    },
+    {
+      "name": "韭菜",
+      "group": "vegetable",
+      "months": [
+        3
+      ],
+      "origin": "彰化、桃園",
+      "note": "春天的韭菜最嫩，香氣足，包水餃、炒蛋都好。",
+      "ingredientId": "chinese-chives"
+    },
+    {
+      "name": "黑柿番茄",
+      "group": "vegetable",
+      "months": [
+        3
+      ],
+      "origin": "嘉義、雲林",
+      "note": "帶一點綠的時候酸得剛好，切盤沾薑汁醬油，或拿來炒蛋。",
+      "ingredientId": "tomato"
+    },
+    {
+      "name": "蜜棗",
+      "group": "fruit",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "高雄、屏東",
+      "note": "皮薄、汁多，咬下去清脆，冰過更甜。"
+    },
+    {
+      "name": "草莓",
+      "group": "fruit",
+      "months": [
+        1,
+        2,
+        3
+      ],
+      "origin": "苗栗",
+      "note": "香氣最濃的幾個月，越接近春天量越多。",
+      "ingredientId": "strawberry"
+    },
+    {
+      "name": "柳丁",
+      "group": "fruit",
+      "months": [
+        11,
+        12,
+        1
+      ],
+      "origin": "雲林、嘉義",
+      "note": "酸味退了，甜味正好，切開就是一手的香。",
+      "ingredientId": "orange"
+    },
+    {
+      "name": "茂谷柑",
+      "group": "fruit",
+      "months": [
+        2
+      ],
+      "origin": "嘉義、雲林",
+      "note": "皮薄難剝，切開來吃，汁又濃又甜。"
+    },
+    {
+      "name": "枇杷",
+      "group": "fruit",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "臺中",
+      "note": "一年只有春天這一小段，果肉細，酸甜剛好。"
+    },
+    {
+      "name": "蓮霧",
+      "group": "fruit",
+      "months": [
+        3
+      ],
+      "origin": "屏東、高雄",
+      "note": "顏色深紅，水分多，清脆裡帶一點甜。"
+    },
+    {
+      "name": "土魠魚",
+      "group": "seafood",
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "origin": "澎湖",
+      "note": "天冷油脂多，切厚片煎到兩面金黃，就很香。"
+    },
+    {
+      "name": "軟絲",
+      "group": "seafood",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "澎湖",
+      "note": "肉厚、口感軟嫩，燙一下沾醬油就甜。"
+    },
+    {
+      "name": "櫻花蝦",
+      "group": "seafood",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "屏東東港",
+      "note": "小小一隻很鮮，乾鍋炒香，拌飯、炒高麗菜都好。"
+    },
+    {
+      "name": "旗魚",
+      "group": "seafood",
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "origin": "臺東",
+      "note": "肉質結實、沒有細刺，切片煎或煮湯都好。",
+      "ingredientId": "swordfish"
+    },
+    {
+      "name": "綠蘆筍",
+      "group": "vegetable",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "彰化、臺南",
+      "note": "剛冒出土的最嫩，不用削皮，燙一下或快炒就甜。",
+      "ingredientId": "asparagus"
+    },
+    {
+      "name": "桂竹筍",
+      "group": "vegetable",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "苗栗、新竹",
+      "note": "只有春天這一陣子有，筍身細長，和肉一起燒最下飯。",
+      "ingredientId": "bamboo-shoot"
+    },
+    {
+      "name": "綠竹筍",
+      "group": "vegetable",
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "origin": "新北、臺南",
+      "note": "清晨挖的不苦，帶殼煮熟放涼，切塊吃就像水梨。",
+      "ingredientId": "bamboo-shoot"
+    },
+    {
+      "name": "玉米",
+      "group": "vegetable",
+      "months": [
+        4
+      ],
+      "origin": "雲林、嘉義",
+      "note": "顆粒飽滿，甜味足，帶皮蒸最能留住香氣。",
+      "ingredientId": "corn"
+    },
+    {
+      "name": "蒜頭",
+      "group": "vegetable",
+      "months": [
+        4
+      ],
+      "origin": "雲林",
+      "note": "新蒜剛收成，水分多、辣得溫和，整顆烤軟也好吃。",
+      "ingredientId": "garlic"
+    },
+    {
+      "name": "毛豆",
+      "group": "vegetable",
+      "months": [
+        5
+      ],
+      "origin": "屏東、雲林",
+      "note": "豆子飽滿，加鹽和黑胡椒煮一鍋，剝著剝著就吃完了。"
+    },
+    {
+      "name": "絲瓜",
+      "group": "vegetable",
+      "months": [
+        5,
+        6
+      ],
+      "origin": "屏東、嘉義",
+      "note": "又嫩又多汁，不用加水，自己就會煮出一盤湯。",
+      "ingredientId": "loofah"
+    },
+    {
+      "name": "苦瓜",
+      "group": "vegetable",
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "origin": "屏東、高雄",
+      "note": "天熱長得好，苦味清爽，涼拌、煮湯都退火。",
+      "ingredientId": "bitter-melon"
+    },
+    {
+      "name": "空心菜",
+      "group": "vegetable",
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "origin": "雲林",
+      "note": "夏天長得最快，梗脆葉嫩，大火加蒜頭快炒。",
+      "ingredientId": "water-spinach"
+    },
+    {
+      "name": "長豆",
+      "group": "vegetable",
+      "months": [
+        6
+      ],
+      "origin": "屏東、彰化",
+      "note": "豆莢細長、脆嫩，炒肉末或煮稀飯都香。",
+      "ingredientId": "long-beans"
+    },
+    {
+      "name": "冬瓜",
+      "group": "vegetable",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "彰化、屏東",
+      "note": "水分多、味道清，加薑絲和蛤蜊煮湯，天熱也喝得下。",
+      "ingredientId": "winter-melon"
+    },
+    {
+      "name": "青梅",
+      "group": "fruit",
+      "months": [
+        4
+      ],
+      "origin": "南投、高雄",
+      "note": "一年只有清明前後這幾週，做脆梅、釀梅酒都趁現在。"
+    },
+    {
+      "name": "鳳梨",
+      "group": "fruit",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "屏東、臺南",
+      "note": "天氣暖了甜味就上來，酸味剛好，纖維也細。",
+      "ingredientId": "pineapple"
+    },
+    {
+      "name": "香瓜",
+      "group": "fruit",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "雲林、臺南",
+      "note": "香氣足、果肉細，冰過再切，清甜解渴。"
+    },
+    {
+      "name": "西瓜",
+      "group": "fruit",
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "origin": "花蓮、雲林",
+      "note": "天越熱越甜，切開沙沙的，汁多得要用碗接。",
+      "ingredientId": "watermelon"
+    },
+    {
+      "name": "李子",
+      "group": "fruit",
+      "months": [
+        5,
+        6
+      ],
+      "origin": "苗栗",
+      "note": "皮酸肉甜，紅肉李用糖漬一晚，冰冰的最開胃。"
+    },
+    {
+      "name": "荔枝",
+      "group": "fruit",
+      "months": [
+        6
+      ],
+      "origin": "高雄",
+      "note": "玉荷包先上市，黑葉接著來，果肉厚、汁多又香。"
+    },
+    {
+      "name": "芒果",
+      "group": "fruit",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "臺南",
+      "note": "愛文紅透了，香氣濃、果肉細，切開就能吃。",
+      "ingredientId": "mango"
+    },
+    {
+      "name": "蚵仔",
+      "group": "seafood",
+      "months": [
+        5,
+        6
+      ],
+      "origin": "嘉義東石",
+      "note": "長得肥，煮麵線、煎蚵仔煎，鮮味都藏不住。",
+      "ingredientId": "oyster"
+    },
+    {
+      "name": "小卷",
+      "group": "seafood",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "基隆、澎湖",
+      "note": "新鮮的透亮有彈性，整尾燙熟，沾薑絲醬油就好。",
+      "ingredientId": "squid"
+    },
+    {
+      "name": "麻竹筍",
+      "group": "vegetable",
+      "months": [
+        8,
+        9
+      ],
+      "origin": "嘉義、雲林",
+      "note": "個頭大、纖維脆，切塊煮湯或刨絲炒，一支就夠一家人。",
+      "ingredientId": "bamboo-shoot"
+    },
+    {
+      "name": "茄子",
+      "group": "vegetable",
+      "months": [
+        7
+      ],
+      "origin": "屏東、彰化",
+      "note": "皮薄肉軟，蒸熟淋蒜泥醬油，天熱也開胃。",
+      "ingredientId": "eggplant"
+    },
+    {
+      "name": "秋葵",
+      "group": "vegetable",
+      "months": [
+        7,
+        9
+      ],
+      "origin": "嘉義",
+      "note": "挑小支的最嫩，燙一下放涼，沾醬油就好。",
+      "ingredientId": "okra"
+    },
+    {
+      "name": "蓮藕",
+      "group": "vegetable",
+      "months": [
+        8,
+        9,
+        10
+      ],
+      "origin": "臺南、嘉義",
+      "note": "剛挖的鮮甜，切薄片脆，燉久了就變得鬆軟。",
+      "ingredientId": "lotus-root"
+    },
+    {
+      "name": "嫩薑",
+      "group": "vegetable",
+      "months": [
+        8,
+        9
+      ],
+      "origin": "南投",
+      "note": "還帶著粉紅色的尖，不太辣，切片醃糖醋最爽口。",
+      "ingredientId": "ginger"
+    },
+    {
+      "name": "高麗菜",
+      "group": "vegetable",
+      "months": [
+        8,
+        9
+      ],
+      "origin": "臺中梨山",
+      "note": "夏天平地太熱，改吃高山種的，葉子厚、又脆又甜。",
+      "ingredientId": "cabbage"
+    },
+    {
+      "name": "地瓜",
+      "group": "vegetable",
+      "months": [
+        8
+      ],
+      "origin": "雲林",
+      "note": "紅肉的鬆軟香甜，蒸的、烤的，煮稀飯也好。",
+      "ingredientId": "sweet-potato"
+    },
+    {
+      "name": "茭白筍",
+      "group": "vegetable",
+      "months": [
+        9,
+        10
+      ],
+      "origin": "南投埔里",
+      "note": "白白胖胖又嫩又甜，帶殼烤或水煮，都不用調味。"
+    },
+    {
+      "name": "水蜜桃",
+      "group": "fruit",
+      "months": [
+        7
+      ],
+      "origin": "桃園、臺中",
+      "note": "山上的桃子熟了，皮一撕就開，汁會流到手上。",
+      "ingredientId": "peach"
+    },
+    {
+      "name": "葡萄",
+      "group": "fruit",
+      "months": [
+        7
+      ],
+      "origin": "彰化、南投",
+      "note": "巨峰又大又黑，果粉完整的最新鮮，酸甜都足。",
+      "ingredientId": "grape"
+    },
+    {
+      "name": "龍眼",
+      "group": "fruit",
+      "months": [
+        8
+      ],
+      "origin": "臺南、嘉義",
+      "note": "一年就這一個多月，剝開來果肉透亮，又香又甜。"
+    },
+    {
+      "name": "水梨",
+      "group": "fruit",
+      "months": [
+        8,
+        9
+      ],
+      "origin": "臺中、苗栗",
+      "note": "皮薄汁多，咬下去清脆，冰過最解渴。",
+      "ingredientId": "pear"
+    },
+    {
+      "name": "酪梨",
+      "group": "fruit",
+      "months": [
+        8
+      ],
+      "origin": "臺南、嘉義",
+      "note": "放軟了再切，口感像奶油，打牛奶或沾醬油都好。",
+      "ingredientId": "avocado"
+    },
+    {
+      "name": "紅龍果",
+      "group": "fruit",
+      "months": [
+        8
+      ],
+      "origin": "彰化、屏東",
+      "note": "清甜多汁，紅肉的比較甜，白肉的比較清爽。"
+    },
+    {
+      "name": "文旦",
+      "group": "fruit",
+      "months": [
+        9
+      ],
+      "origin": "臺南麻豆、花蓮",
+      "note": "放幾天讓皮變軟再剝，水分收了，味道更甜。"
+    },
+    {
+      "name": "紅柿",
+      "group": "fruit",
+      "months": [
+        9
+      ],
+      "origin": "嘉義、臺中",
+      "note": "軟得像果凍，捧著用湯匙挖，甜得很溫柔。"
+    },
+    {
+      "name": "百香果",
+      "group": "fruit",
+      "months": [
+        9,
+        10
+      ],
+      "origin": "南投埔里",
+      "note": "皮皺了就是熟了，切開香氣撲鼻，酸酸甜甜。"
+    },
+    {
+      "name": "鯖魚",
+      "group": "seafood",
+      "months": [
+        7,
+        8
+      ],
+      "origin": "宜蘭南方澳",
+      "note": "抹鹽煎到皮酥，油脂香，一片就能配一碗飯。",
+      "ingredientId": "mackerel"
+    },
+    {
+      "name": "透抽",
+      "group": "seafood",
+      "months": [
+        8
+      ],
+      "origin": "澎湖",
+      "note": "肉厚又脆，切圈快炒或整尾烤，鮮甜有嚼勁。"
+    },
+    {
+      "name": "花枝",
+      "group": "seafood",
+      "months": [
+        9
+      ],
+      "note": "肉厚彈牙，切花刀快炒，久煮就老了。",
+      "ingredientId": "squid"
+    },
+    {
+      "name": "螃蟹",
+      "group": "seafood",
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "origin": "新北萬里",
+      "note": "秋風起蟹就肥，清蒸最能吃出鮮甜。",
+      "ingredientId": "crab"
+    },
+    {
+      "name": "菱角",
+      "group": "vegetable",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "臺南官田",
+      "note": "剛採的鬆軟帶甜，水煮剝著吃，也能燉排骨。"
+    },
+    {
+      "name": "芋頭",
+      "group": "vegetable",
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "origin": "臺中大甲",
+      "note": "鬆軟綿密，香氣足，煮米粉湯、做甜湯都好。",
+      "ingredientId": "taro"
+    },
+    {
+      "name": "南瓜",
+      "group": "vegetable",
+      "months": [
+        10
+      ],
+      "origin": "雲林、嘉義",
+      "note": "皮厚肉紅的最甜，連皮蒸軟，炒米粉也香。",
+      "ingredientId": "pumpkin"
+    },
+    {
+      "name": "花生",
+      "group": "vegetable",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "雲林",
+      "note": "剛採收的新鮮花生，帶殼用鹽水煮，軟軟的很香。",
+      "ingredientId": "peanut"
+    },
+    {
+      "name": "大頭菜",
+      "group": "vegetable",
+      "months": [
+        11,
+        12
+      ],
+      "origin": "彰化、雲林",
+      "note": "皮厚肉脆，切片用鹽抓過，拌麻油、蒜頭就是一道小菜。"
+    },
+    {
+      "name": "芥藍",
+      "group": "vegetable",
+      "months": [
+        11
+      ],
+      "origin": "雲林、新北",
+      "note": "天涼了梗粗葉厚，炒的時候加一點薑，苦味會變香。",
+      "ingredientId": "gai-lan"
+    },
+    {
+      "name": "甜柿",
+      "group": "fruit",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "臺中、苗栗",
+      "note": "脆脆的就能吃，不用等軟，甜而不膩。"
+    },
+    {
+      "name": "椪柑",
+      "group": "fruit",
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "origin": "嘉義、苗栗",
+      "note": "皮鬆好剝，剛上市的帶一點酸，越冷越甜。"
+    },
+    {
+      "name": "葡萄柚",
+      "group": "fruit",
+      "months": [
+        10
+      ],
+      "origin": "嘉義",
+      "note": "汁多、微微的苦，秋天的最新鮮，對切挖著吃。"
+    },
+    {
+      "name": "鳳梨釋迦",
+      "group": "fruit",
+      "months": [
+        12
+      ],
+      "origin": "臺東",
+      "note": "果肉Q彈，不像一般釋迦那樣軟，甜裡帶一點酸。"
+    },
+    {
+      "name": "白帶魚",
+      "group": "seafood",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "宜蘭、基隆",
+      "note": "油脂多、肉細，抹鹽煎到兩面金黃，刺也好挑。"
+    },
+    {
+      "name": "烏魚",
+      "group": "seafood",
+      "months": [
+        12
+      ],
+      "origin": "雲林、高雄",
+      "note": "冬至前後順著洋流南下，肉肥，煮米粉湯最鮮；烏魚子也在這時候做。"
+    }
+  ]
+}

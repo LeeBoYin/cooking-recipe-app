@@ -1,10 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
 import { useFeedStatus } from '../feed/useFeed.ts';
 import { useFriendRequests } from '../friends/useFriendRequests.ts';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
+import { useBackLayer } from '../../ui/useBackLayer.ts';
 import { AddSheet } from './AddSheet.tsx';
+import { hasInAppBack } from './backStack.ts';
 import { useBottomUi } from './bottomUi.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import { useNavHidden } from './navVisibility.ts';
@@ -60,6 +62,10 @@ export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const hidden = useNavHidden();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // 分頁之間不留瀏覽紀錄，Android 在其他分頁返回會直接離開 App：先回動態，在動態再返回才離開
+  useBackLayer('page', () => void navigate('/', { replace: true }), pathname !== '/' && !hasInAppBack(window.history.state));
   const hasNew = useFeedStatus(true).data?.hasNew === true;
   const hasRequests = (useFriendRequests(true).data?.length ?? 0) > 0;
   useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0

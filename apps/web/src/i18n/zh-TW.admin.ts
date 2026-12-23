@@ -34,6 +34,7 @@ export const zhTWAdmin = {
   "admin.health.weekly_missing": "每週的喚醒沒跑",
   "admin.health.backup_stale": "備份超過 2 天沒成功",
   "admin.health.data_mismatch": "資料對不上",
+  "admin.health.calendar_missing": "還沒有明年的辦公日曆",
   "admin.dict.filter": "依審查狀態篩選",
   "admin.dict.status.new": "新的",
   "admin.dict.status.seen": "已看過",

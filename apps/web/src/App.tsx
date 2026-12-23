@@ -3,37 +3,39 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildre
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
 import { GoogleGate } from './features/auth/GoogleGate.tsx';
-import { JoinInvitePage } from './features/auth/JoinInvitePage.tsx';
 import { SignInPage } from './features/auth/SignInPage.tsx';
 import { isStandalone } from './pwa/install.ts';
-import { BlocksPage } from './features/friends/BlocksPage.tsx';
-import { AddFriendsPage } from './features/friends/AddFriendsPage.tsx';
-import { RecordEntry } from './features/record/RecordEntry.tsx';
-import { RecordPage } from './features/record/RecordPage.tsx';
-import { NotificationsPage } from './features/notifications/NotificationsPage.tsx';
-import { CookRoute } from './features/feed/CookRoute.tsx';
-import { PostPage } from './features/feed/PostPage.tsx';
-import { DraftsPage } from './features/mine/DraftsPage.tsx';
-import { HistoryPage } from './features/mine/HistoryPage.tsx';
-import { FeedbackPage } from './features/feedback/FeedbackPage.tsx';
-import { MyFeedbackPage } from './features/feedback/MyFeedbackPage.tsx';
-import { PersonPage } from './features/person/PersonPage.tsx';
 import { PrivacyPublicPage, PrivacySubPage } from './features/privacy/PrivacyPage.tsx';
-import { SharedGroupPage } from './features/person/SharedGroupPage.tsx';
 import { MePage } from './features/me/MePage.tsx';
-import { SettingsPage } from './features/me/SettingsPage.tsx';
-import { TrashPage } from './features/me/TrashPage.tsx';
 import { MinePage } from './features/mine/MinePage.tsx';
 import { WishesPage } from './features/wish/WishesPage.tsx';
-import { SharePage } from './features/wish/SharePage.tsx';
-import { ProfileEditPage } from './features/me/ProfileEditPage.tsx';
-import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { AppShell } from './features/shell/AppShell.tsx';
 import { BootPrefetch } from './features/shell/BootPrefetch.tsx';
 import { InnerLayout } from './features/shell/InnerLayout.tsx';
-import { WishCollectionPage } from './features/wish/WishCollectionPage.tsx';
-import { WishCollectionsPage } from './features/wish/WishCollectionsPage.tsx';
-import { WishDonePage } from './features/wish/WishDonePage.tsx';
+import {
+  AddFriendsPage,
+  BlocksPage,
+  CookRoute,
+  DraftsPage,
+  FeedbackPage,
+  HistoryPage,
+  JoinInvitePage,
+  MyFeedbackPage,
+  NotificationsPage,
+  Onboarding,
+  PersonPage,
+  PostPage,
+  ProfileEditPage,
+  RecordEntry,
+  RecordPage,
+  SettingsPage,
+  SharePage,
+  SharedGroupPage,
+  TrashPage,
+  WishCollectionPage,
+  WishCollectionsPage,
+  WishDonePage,
+} from './features/shell/innerPages.tsx';
 import { FeedPage } from './features/shell/FeedPage.tsx';
 import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
@@ -156,7 +158,7 @@ export function App() {
         <GoogleGate userId={session.user.id}>
         {/* key：換帳號時重新掛載，記住的捲動位置不沿用 */}
         <TransitionRouter key={session.user.id} isInner={isInnerPath}>
-          <BootPrefetch userId={session.user.id} />
+          <BootPrefetch userId={session.user.id} isInner={isInnerPath} />
           <PhotoSync />
           <PushHost />
           <PushOpenHost />

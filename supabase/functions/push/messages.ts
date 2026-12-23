@@ -38,6 +38,7 @@ const ALERT_LABELS: Record<string, string> = {
   weekly_missing: '每週的喚醒沒跑',
   backup_stale: '備份超過 2 天沒成功',
   data_mismatch: '資料對不上',
+  calendar_missing: '還沒有明年的辦公日曆',
 };
 
 function alertTitle(codes: string[]): string {

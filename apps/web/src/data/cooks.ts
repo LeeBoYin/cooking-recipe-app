@@ -379,6 +379,15 @@ export async function listDrafts(): Promise<Cook[]> {
   return data;
 }
 
+// 草稿的期限（系統設定）：幾天沒修改會自動刪除、這個時間之前不刪
+export type DraftExpiry = { retentionDays: number; notBefore: string };
+
+export async function getDraftExpiry(): Promise<DraftExpiry> {
+  const { data, error } = await supabase().rpc('draft_expiry').single();
+  if (error) throw error;
+  return { retentionDays: data.draft_retention_days, notBefore: data.draft_expiry_not_before };
+}
+
 // 最近刪除（已發佈、還沒變墓碑）
 export async function listDeletedCooks(): Promise<Cook[]> {
   const { data, error } = await supabase()
