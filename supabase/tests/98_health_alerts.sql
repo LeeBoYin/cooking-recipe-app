@@ -5,6 +5,10 @@ select plan(35);
 
 delete from public.error_logs;
 delete from cron.job_run_details;
+-- 12 月會看有沒有明年的辦公日曆（108_calendar_days 測）：這裡先放一天，結果才不隨月份變
+delete from public.calendar_days;
+insert into public.calendar_days (date, lunar_month, lunar_day, lunar_leap, day_off)
+  values (make_date(extract(year from now() at time zone 'Asia/Taipei')::int + 1, 1, 1), 1, 1, false, true);
 -- 本機的種子資料也有管理員：先停用，只看這裡建的人
 update public.user_profiles set status = 'suspended' where role = 'system_admin';
 

@@ -486,6 +486,21 @@ CREATE FUNCTION private.body_excerpt(p_body text) RETURNS text
 $$;
 
 --
+-- Name: calendar_missing(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.calendar_missing(p_now timestamp with time zone DEFAULT now()) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select extract(month from p_now at time zone 'Asia/Taipei') = 12
+    and not exists (
+      select 1 from public.calendar_days c
+      where c.day_off is not null
+        and extract(year from c.date) = extract(year from p_now at time zone 'Asia/Taipei') + 1);
+$$;
+
+--
 -- Name: calendar_valid(jsonb); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1615,6 +1630,19 @@ end;
 $$;
 
 --
+-- Name: enqueue_seasonal_calendar(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.enqueue_seasonal_calendar() RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  insert into public.background_jobs (kind, dedupe_key)
+  values ('seasonal_calendar', 'calendar')
+  on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+$$;
+
+--
 -- Name: feed_candidates(uuid, timestamp with time zone, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1905,6 +1933,11 @@ begin
   -- 資料一致性
   if exists (select 1 from jsonb_each_text(private.data_invariants()) x where x.value::bigint > 0) then
     v_problems := v_problems || 'data_mismatch'::text;
+  end if;
+
+  -- 12 月了還沒有明年的辦公日曆
+  if private.calendar_missing() then
+    v_problems := v_problems || 'calendar_missing'::text;
   end if;
 
   return v_problems;
@@ -4169,7 +4202,7 @@ CREATE TABLE public.notifications (
     alert_codes text[],
     CONSTRAINT notifications_actor_count_check CHECK ((actor_count >= 0)),
     CONSTRAINT notifications_actor_ids_check CHECK ((cardinality(actor_ids) <= 3)),
-    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text]))))),
+    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text, 'calendar_missing'::text]))))),
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
     CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text])))
@@ -9414,6 +9447,48 @@ end;
 $$;
 
 --
+-- Name: save_calendar_days(jsonb, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid DEFAULT NULL::uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if p_days is null or jsonb_typeof(p_days) <> 'array' or jsonb_array_length(p_days) = 0 then
+    raise exception 'calendar_days_empty' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_days) as d (date date)
+    group by extract(year from d.date)
+    having count(distinct d.date) <> make_date(extract(year from d.date)::int, 12, 31) - make_date(extract(year from d.date)::int, 1, 1) + 1
+        or count(*) <> count(distinct d.date)
+  ) then
+    raise exception 'calendar_year_incomplete' using errcode = '23514';
+  end if;
+
+  insert into public.calendar_days as c
+    (date, solar_term, solar_term_at, lunar_month, lunar_day, lunar_leap, day_off, note)
+  select d.date, d.solar_term, d.solar_term_at, d.lunar_month, d.lunar_day, d.lunar_leap, d.day_off, d.note
+  from jsonb_to_recordset(p_days) as d (
+    date date, solar_term text, solar_term_at text,
+    lunar_month smallint, lunar_day smallint, lunar_leap boolean, day_off boolean, note text)
+  on conflict (date) do update set
+    solar_term = excluded.solar_term,
+    solar_term_at = excluded.solar_term_at,
+    lunar_month = excluded.lunar_month,
+    lunar_day = excluded.lunar_day,
+    lunar_leap = excluded.lunar_leap,
+    day_off = coalesce(excluded.day_off, c.day_off),
+    note = case when excluded.day_off is null then c.note else excluded.note end;
+
+  update public.background_jobs
+     set status = 'done', locked_at = null, last_error = null
+   where id = p_job and kind = 'seasonal_calendar' and status = 'running';
+end;
+$$;
+
+--
 -- Name: save_cook(uuid, timestamp with time zone, jsonb, jsonb, jsonb, jsonb, uuid[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -10927,7 +11002,7 @@ CREATE TABLE public.background_jobs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT background_jobs_dedupe_key_check CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 60))),
-    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text]))),
+    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text]))),
     CONSTRAINT background_jobs_last_error_check CHECK ((char_length(last_error) <= 40)),
     CONSTRAINT background_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'dead'::text])))
 );
@@ -10941,6 +11016,26 @@ CREATE TABLE public.blocks (
     blocked_user_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT blocks_check CHECK ((user_id <> blocked_user_id))
+);
+
+--
+-- Name: calendar_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.calendar_days (
+    date date NOT NULL,
+    solar_term text,
+    solar_term_at text,
+    lunar_month smallint NOT NULL,
+    lunar_day smallint NOT NULL,
+    lunar_leap boolean NOT NULL,
+    day_off boolean,
+    note text,
+    CONSTRAINT calendar_days_check CHECK (((solar_term IS NULL) = (solar_term_at IS NULL))),
+    CONSTRAINT calendar_days_lunar_day_check CHECK (((lunar_day >= 1) AND (lunar_day <= 30))),
+    CONSTRAINT calendar_days_lunar_month_check CHECK (((lunar_month >= 1) AND (lunar_month <= 12))),
+    CONSTRAINT calendar_days_note_check CHECK ((char_length(note) <= 100)),
+    CONSTRAINT calendar_days_solar_term_at_check CHECK ((solar_term_at ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text))
 );
 
 --
@@ -11830,6 +11925,13 @@ ALTER TABLE ONLY public.background_jobs
 
 ALTER TABLE ONLY public.blocks
     ADD CONSTRAINT blocks_pkey PRIMARY KEY (user_id, blocked_user_id);
+
+--
+-- Name: calendar_days calendar_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.calendar_days
+    ADD CONSTRAINT calendar_days_pkey PRIMARY KEY (date);
 
 --
 -- Name: comment_reaction_notices comment_reaction_notices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -13526,6 +13628,12 @@ ALTER TABLE public.background_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: calendar_days; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.calendar_days ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: comment_reaction_notices; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -14092,6 +14200,12 @@ REVOKE ALL ON FUNCTION private.befriend_from_invite(p_inviter uuid, p_user uuid)
 REVOKE ALL ON FUNCTION private.body_excerpt(p_body text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION calendar_missing(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.calendar_missing(p_now timestamp with time zone) FROM PUBLIC;
+
+--
 -- Name: FUNCTION calendar_valid(p jsonb); Type: ACL; Schema: private; Owner: -
 --
 
@@ -14319,6 +14433,12 @@ REVOKE ALL ON FUNCTION private.drop_version_if_empty(p_version_id uuid) FROM PUB
 --
 
 REVOKE ALL ON FUNCTION private.enqueue_organize_cook(p_cook_id uuid, p_delay interval) FROM PUBLIC;
+
+--
+-- Name: FUNCTION enqueue_seasonal_calendar(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.enqueue_seasonal_calendar() FROM PUBLIC;
 
 --
 -- Name: FUNCTION feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid); Type: ACL; Schema: private; Owner: -
@@ -15784,6 +15904,13 @@ GRANT ALL ON FUNCTION public.revoke_invite(p_invite_id uuid) TO service_role;
 GRANT ALL ON FUNCTION public.revoke_invite(p_invite_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION save_calendar_days(p_days jsonb, p_job uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.save_calendar_days(p_days jsonb, p_job uuid) TO service_role;
+
+--
 -- Name: FUNCTION save_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_fields jsonb, p_version jsonb, p_photos jsonb, p_sources jsonb, p_look_invites uuid[]); Type: ACL; Schema: public; Owner: -
 --
 
@@ -16031,6 +16158,12 @@ GRANT ALL ON TABLE public.background_jobs TO service_role;
 --
 
 GRANT SELECT ON TABLE public.blocks TO authenticated;
+
+--
+-- Name: TABLE calendar_days; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.calendar_days TO service_role;
 
 --
 -- Name: TABLE comment_reactions; Type: ACL; Schema: public; Owner: -

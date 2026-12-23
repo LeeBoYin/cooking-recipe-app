@@ -163,6 +163,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"calendar_days": {
+                  Row: {
+                    "date": string,"day_off": boolean | null,"lunar_day": number,"lunar_leap": boolean,"lunar_month": number,"note": string | null,"solar_term": string | null,"solar_term_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "date": string,"day_off"?: boolean | null,"lunar_day": number,"lunar_leap": boolean,"lunar_month": number,"note"?: string | null,"solar_term"?: string | null,"solar_term_at"?: string | null
+                  }
+                  Update: {
+                    "date"?: string,"day_off"?: boolean | null,"lunar_day"?: number,"lunar_leap"?: boolean,"lunar_month"?: number,"note"?: string | null,"solar_term"?: string | null,"solar_term_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"comment_reaction_notices": {
                   Row: {
                     "actor_id": string,"comment_id": string,"created_at": string
@@ -1572,6 +1586,9 @@ isOneToOne: false
       } },
 "revoke_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
+                           },
+"save_calendar_days":
+{ Args: { "p_days": Json,"p_job"?: string }; Returns: undefined
                            },
 "save_cook":
 { Args: { "p_expected_updated_at"?: string,"p_fields"?: Json,"p_id": string,"p_look_invites"?: (string)[],"p_photos"?: Json,"p_sources"?: Json,"p_version"?: Json }; Returns: {
