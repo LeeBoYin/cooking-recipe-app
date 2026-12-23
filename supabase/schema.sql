@@ -3296,6 +3296,45 @@ CREATE FUNCTION private.purge_old_product_events() RETURNS void
 $$;
 
 --
+-- Name: purge_stale_drafts(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.purge_stale_drafts() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_days integer;
+  v_not_before timestamptz;
+  v_cutoff timestamptz;
+  v_id uuid;
+  v_cook public.cooks;
+  v_count integer := 0;
+begin
+  select a.draft_retention_days, a.draft_expiry_not_before into v_days, v_not_before from public.app_config a;
+  if now() < v_not_before then
+    return 0;
+  end if;
+  v_cutoff := now() - make_interval(days => v_days);
+
+  for v_id in
+    select c.id from public.cooks c where c.status = 'draft' and c.updated_at <= v_cutoff
+  loop
+    select * into v_cook from public.cooks c
+      where c.id = v_id and c.status = 'draft' and c.updated_at <= v_cutoff
+      for update skip locked;
+    continue when not found;
+    delete from public.cooks c where c.id = v_cook.id;
+    if v_cook.version_id is not null then
+      perform private.drop_version_if_empty(v_cook.version_id);
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+--
 -- Name: purge_unclaimed_accounts(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3713,9 +3752,10 @@ declare
   v_step text;
   v_failed boolean := false;
 begin
-  -- 想做先處理：到期被刪掉之後，它參考的紀錄才可能真正刪除；匯總一定在刪除原始資料之前（產品事件、效能）
+  -- 草稿與想做先處理：它們刪掉之後，參考的紀錄才可能真正刪除；匯總一定在刪除原始資料之前（產品事件、效能）
   foreach v_step in array array[
     'purge_old_error_logs', 'purge_old_ai_usage', 'purge_old_notifications',
+    'purge_stale_drafts',
     'purge_deleted_wish_collections', 'purge_deleted_wishes', 'purge_deleted_cooks', 'purge_unclaimed_accounts',
     'refresh_unmatched_dish_names', 'rollup_recent_product_metrics', 'purge_old_product_events',
     'rollup_perf_daily', 'purge_old_perf_samples',
@@ -6704,6 +6744,17 @@ begin
     values (v_user, p_user_id)
     on conflict (user_id, dismissed_user_id) do nothing;
 end;
+$$;
+
+--
+-- Name: draft_expiry(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.draft_expiry() RETURNS TABLE(draft_retention_days integer, draft_expiry_not_before timestamp with time zone)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select a.draft_retention_days, a.draft_expiry_not_before from public.app_config a;
 $$;
 
 --
@@ -10817,9 +10868,12 @@ CREATE TABLE public.app_config (
     invite_quota integer DEFAULT 5 NOT NULL,
     reaction_push_delay_minutes integer DEFAULT 1 NOT NULL,
     perf_sample_rate numeric(4,3) DEFAULT 1 NOT NULL,
+    draft_retention_days integer DEFAULT 30 NOT NULL,
+    draft_expiry_not_before timestamp with time zone DEFAULT (now() + '14 days'::interval) NOT NULL,
     CONSTRAINT ai_protection_format CHECK (private.ai_protection_valid(ai_protection)),
     CONSTRAINT app_config_ai_budget_alert_ratio_check CHECK (((ai_budget_alert_ratio >= 0.1) AND (ai_budget_alert_ratio <= (1)::numeric))),
     CONSTRAINT app_config_ai_monthly_budget_usd_check CHECK (((ai_monthly_budget_usd >= (0)::numeric) AND (ai_monthly_budget_usd <= (10000)::numeric))),
+    CONSTRAINT app_config_draft_retention_days_check CHECK ((draft_retention_days >= 1)),
     CONSTRAINT app_config_id_check CHECK (id),
     CONSTRAINT app_config_invite_quota_check CHECK (((invite_quota >= 0) AND (invite_quota <= 100))),
     CONSTRAINT app_config_max_photos_per_cook_check CHECK (((max_photos_per_cook >= 1) AND (max_photos_per_cook <= 10))),
@@ -14612,6 +14666,12 @@ REVOKE ALL ON FUNCTION private.purge_old_perf_samples() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.purge_old_product_events() FROM PUBLIC;
 
 --
+-- Name: FUNCTION purge_stale_drafts(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.purge_stale_drafts() FROM PUBLIC;
+
+--
 -- Name: FUNCTION purge_unclaimed_accounts(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15284,6 +15344,14 @@ GRANT ALL ON FUNCTION public.dish_name_in_text(p_text text) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) TO authenticated;
+
+--
+-- Name: FUNCTION draft_expiry(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.draft_expiry() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.draft_expiry() TO service_role;
+GRANT ALL ON FUNCTION public.draft_expiry() TO authenticated;
 
 --
 -- Name: FUNCTION fail_background_job(p_id uuid, p_code text, p_retry boolean); Type: ACL; Schema: public; Owner: -
