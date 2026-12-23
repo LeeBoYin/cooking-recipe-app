@@ -18,6 +18,7 @@ const CTX: SeasonalContext = {
     { name: '芥菜', group: 'vegetable', note: '微微的苦，煮久了會回甘。' },
     { name: '草莓', group: 'fruit' },
   ],
+  greeting: '天還冷著，廚房裡冒著熱氣。',
   previous: { title: '最冷的時候', body: '小寒過後，蜜棗正好。' },
   known_terms: ['大白菜', '白菜', '芥菜', '草莓', '文旦', '蜜棗', '薑母鴨', '湯圓', '芝麻湯圓', '潤餅', '火鍋', '年糕', '立春', '除夕', '春節', '元宵', '冬至', '小寒'],
 };
@@ -82,6 +83,7 @@ Deno.test('送給 AI 的：事實與上一張；檢查用的詞不送', () => {
   assert(user.includes('2 月 27 日到 3 月 1 日（和平紀念日）'));
   assert(user.includes('大白菜（雲林）：天冷才甜。'));
   assert(user.includes('<上一張>\n標題：最冷的時候'));
+  assert(user.includes('<問候語>\n天還冷著，廚房裡冒著熱氣。\n</問候語>'));
   assert(!user.includes('文旦') && !user.includes('薑母鴨'));
 });
 

@@ -23,6 +23,7 @@ export const TRACK_SCREENS = [
   'record', // 發一筆紀錄（選照片與寫內容）
   'cook', // 一筆紀錄
   'history', // 成長紀錄
+  'seasonal', // 時節卡的內頁
   'share', // 分享進來
   'footprint', // 拼一張
   'cook_card', // 做成圖卡
@@ -144,6 +145,10 @@ export const TRACK_EVENTS = {
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},
   'feed.new_loaded': {},
+  // 時節卡：卡片出現在動態的畫面上（同一張一天算一次）、從哪裡點進去、看以前的月份。不記是哪個月
+  'seasonal.shown': {},
+  'seasonal.opened': { entry: e(['feed', 'push']) },
+  'seasonal.past_opened': { from: e(['switch', 'all_months']) },
   // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、收尾）
   'onboarding.step': {
     step: e(['vision', 'install', 'inviter_cooks', 'done']),

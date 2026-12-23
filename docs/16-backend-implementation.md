@@ -325,7 +325,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `seasonal_card_months` | 已登入的人 | 「所有月份」：已發佈的年月與 ID |
 | `save_calendar_days` | 只有背景工作（`service_role`） | 整年覆寫 `calendar_days`：給的每一年都要完整；這次沒有放假資料的日子保留原本的；帶任務 ID 時一併把任務標成完成 |
 | `seasonal_draft_context` | 只有背景工作（`service_role`） | 下個月的節氣節日（日期、說明、應景菜名）、連假、字典的當季食材、上一張的標題與短文；`known_terms`（字典所有的食材、菜名、節氣、節日）只給程式檢查用，不送給 AI。已經有那一張就只回 `exists` |
-| `complete_seasonal_draft` | 只有背景工作（`service_role`） | 寫入草稿（`source`、標題、短文），沒給文字就用程式版本（`private.seasonal_template`，草稿和發佈共用）；已經有草稿或已發佈就不覆蓋；通知系統管理員 |
+| `complete_seasonal_draft` | 只有背景工作（`service_role`） | 寫入草稿（`source`、標題、短文；短文前面接字典裡那個月的問候語，`private.seasonal_greeting`），沒給文字就用程式版本（`private.seasonal_template`，草稿和發佈共用）；已經有草稿或已發佈就不覆蓋；通知系統管理員 |
 | `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
 | `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 

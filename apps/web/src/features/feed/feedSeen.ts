@@ -5,7 +5,8 @@ import type { FeedItem, FeedStatus } from '../../data/feed.ts';
 export function unseenNewest(items: FeedItem[], me: string | undefined, seen: NonNullable<FeedStatus['seen']>): FeedItem | undefined {
   let newest: FeedItem | undefined;
   for (const i of items) {
-    if (i.authorId === me) continue;
+    // 時節卡不算新動態（feed_status 也不算它）
+    if (i.kind === 'seasonal' || i.authorId === me) continue;
     if (!newest || newer(i, newest.publishedAt, newest.postId)) newest = i;
   }
   return newest && newer(newest, seen.publishedAt, seen.id) ? newest : undefined;

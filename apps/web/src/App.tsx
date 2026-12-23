@@ -28,6 +28,7 @@ import {
   ProfileEditPage,
   RecordEntry,
   RecordPage,
+  SeasonalPage,
   SettingsPage,
   SharePage,
   SharedGroupPage,
@@ -123,6 +124,7 @@ const signedInRoutes = (
         <Route path="wishes/collections" element={<WishCollectionsPage />} />
         <Route path="wishes/collections/:id" element={<WishCollectionPage />} />
         <Route path="post/:id" element={<PostPage />} />
+        <Route path="seasonal/:year/:month" element={<RefreshPage><SeasonalPage /></RefreshPage>} />
       </Route>
       <Route element={<AppShell />}>
         <Route index element={<RefreshPage><FeedPage /></RefreshPage>} />

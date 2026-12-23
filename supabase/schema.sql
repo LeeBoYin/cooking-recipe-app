@@ -627,6 +627,7 @@ CREATE FUNCTION private.calendar_valid(p jsonb) RETURNS boolean
             "additionalProperties": false
           }
         },
+        "greetings": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "type": "string", "pattern": "\\S", "maxLength": 40 } },
         "items": {
           "type": "array",
           "items": {
@@ -3238,7 +3239,7 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
 $$;
 
 --
@@ -4004,6 +4005,17 @@ end;
 $$;
 
 --
+-- Name: seasonal_greeting(integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.seasonal_greeting(p_month integer) RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select coalesce((select c.data -> 'greetings' ->> (p_month - 1) from public.dict_calendar c), '');
+$$;
+
+--
 -- Name: seasonal_template(integer, integer); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -4051,7 +4063,7 @@ begin
     body := p_month || ' 月到了。';
   end if;
   title := left(title, 20);
-  body := left(body, 150);
+  body := private.seasonal_greeting(p_month) || left(body, 150);
 end;
 $$;
 
@@ -6512,6 +6524,8 @@ begin
   if v_title is null or v_body is null then
     select t.title, t.body into v_title, v_body from private.seasonal_template(v_year, v_month) t;
     v_source := 'template';
+  else
+    v_body := private.seasonal_greeting(v_month) || v_body;
   end if;
   insert into public.seasonal_cards (year, month, status, source, title, body)
     values (v_year, v_month, 'draft', v_source, v_title, v_body)
@@ -10117,6 +10131,7 @@ begin
       from jsonb_array_elements(v_dict -> 'items') with ordinality as x(item, ord)
       where x.item -> 'months' @> to_jsonb(v_month)
     ), '[]'::jsonb),
+    'greeting', private.seasonal_greeting(v_month),
     'previous', (
       select jsonb_build_object('title', c.title, 'body', c.body)
       from public.seasonal_cards c
@@ -12142,7 +12157,7 @@ CREATE TABLE public.seasonal_cards (
     published_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT seasonal_cards_body_check CHECK (((btrim(body) <> ''::text) AND (char_length(body) <= 150))),
+    CONSTRAINT seasonal_cards_body_check CHECK (((btrim(body) <> ''::text) AND (char_length(body) <= 200))),
     CONSTRAINT seasonal_cards_check CHECK (((status = 'published'::text) = (published_at IS NOT NULL))),
     CONSTRAINT seasonal_cards_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT seasonal_cards_month_check CHECK (((month >= 1) AND (month <= 12))),
@@ -15449,6 +15464,12 @@ REVOKE ALL ON FUNCTION private.run_daily_maintenance() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.run_health_check() FROM PUBLIC;
+
+--
+-- Name: FUNCTION seasonal_greeting(p_month integer); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.seasonal_greeting(p_month integer) FROM PUBLIC;
 
 --
 -- Name: FUNCTION seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text); Type: ACL; Schema: private; Owner: -

@@ -211,14 +211,16 @@ export function WelcomeLineageIllustration({ className }: IllustrationProps) {
 }
 
 // 每個月的時節卡插圖：卡片頂端的橫幅，寬度跟著卡片（路徑資料在 months.ts）
-export function MonthIllustration({ month, className }: IllustrationProps & { month: number }) {
+// thumbnail：「所有月份」的縮圖，線條不跟著變細（主線條與品牌色 1.2px、細節 1px）
+export function MonthIllustration({ month, className, thumbnail }: IllustrationProps & { month: number; thumbnail?: boolean }) {
   const art = MONTH_ARTS.find((a) => a.month === month);
   if (!art) return null;
+  const fixed = thumbnail ? { vectorEffect: 'non-scaling-stroke' as const } : {};
   return (
-    <Art viewBox={MONTH_VIEWBOX} className={className ?? 'w-full'} strokeWidth={2.2}>
-      <path {...ink} d={art.ink} />
-      <path {...ink} strokeWidth={1.8} d={art.detail} />
-      <path {...brand} d={art.brand} />
+    <Art viewBox={MONTH_VIEWBOX} className={className ?? 'w-full'} strokeWidth={thumbnail ? 1.2 : 2.2}>
+      <path {...ink} {...fixed} d={art.ink} />
+      <path {...ink} {...fixed} strokeWidth={thumbnail ? 1 : 1.8} d={art.detail} />
+      <path {...brand} {...fixed} d={art.brand} />
     </Art>
   );
 }

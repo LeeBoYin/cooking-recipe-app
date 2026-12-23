@@ -24,6 +24,7 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/mine\/footprint$/, 'footprint'],
   [/^\/history\/[^/]+$/, 'history'],
   [/^\/share$/, 'share'],
+  [/^\/seasonal\/\d+\/\d+$/, 'seasonal'],
 ];
 
 export function screenOf(pathname: string): TrackScreen {

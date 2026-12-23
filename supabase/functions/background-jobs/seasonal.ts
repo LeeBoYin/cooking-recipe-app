@@ -17,6 +17,7 @@ export interface SeasonalContext {
   holidays: { name: string; date: string; summary: string; dishes: string[] }[]; // 節氣與節日；date 是 YYYY-MM-DD
   long_weekends: { start: string; end: string; notes: string[] }[];
   items: { name: string; group: 'vegetable' | 'fruit' | 'seafood'; origin?: string; note?: string }[];
+  greeting?: string; // 這個月固定的問候語；存草稿時資料庫接在短文前面，AI 不用寫
   previous: { title: string; body: string } | null;
   known_terms: string[]; // 字典裡所有的食材、菜名、節氣、節日；只給程式檢查用，不送給 AI
 }
@@ -57,7 +58,8 @@ const STABLE = `你幫一個台灣的料理 App 寫每個月的「時節卡」�
 ## 怎麼寫
 
 - 標題：12 個字以內，最多 ${MAX_TITLE} 個字，不加句號。
-- 短文：一段，80 到 120 個字，最多 ${MAX_BODY} 個字，不分段、不條列。從事實裡挑 3 到 5 個重點就好，不用全部寫進去。
+- 卡片的最前面已經放了 <問候語> 那一句，你寫的短文會直接接在它後面。接得順就好：不要再問候一次、不要重複它的意思，也不要把它抄進短文。
+- 短文：一段，60 到 100 個字，最多 ${MAX_BODY} 個字，不分段、不條列。從事實裡挑 3 到 5 個重點就好，不用全部寫進去。
 - 台灣繁體中文，短句、白話，像朋友輕聲說話。講生活畫面，讀完放在心上。
 - 只說時節，不教人、不催人：寫「這時候的芥菜最甜」這種說法，不寫「快去買芥菜」。不用「快」「一定要」「別錯過」「趕緊」「記得」「把握」「千萬」。
 - 不寫次數、天數、百分比（例如「三天連假」「每天」）。連假就說「連假」。
@@ -95,6 +97,7 @@ export function buildSeasonalPrompt({ ctx, rejected }: SeasonalInput): PromptPar
     for (const i of items) lines.push(`- ${i.name}${i.origin ? `（${i.origin}）` : ''}${i.note ? `：${i.note}` : ''}`);
   }
   const parts = [`<這個月>\n${lines.join('\n')}\n</這個月>`];
+  if (ctx.greeting) parts.push(`<問候語>\n${ctx.greeting}\n</問候語>`);
   if (ctx.previous) parts.push(`<上一張>\n標題：${ctx.previous.title}\n短文：${ctx.previous.body}\n</上一張>`);
   const messages: PromptParts['messages'] = [{ role: 'user', content: parts.join('\n\n') }];
   if (rejected) {
