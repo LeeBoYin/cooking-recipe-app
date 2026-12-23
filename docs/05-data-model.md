@@ -104,7 +104,7 @@ interface Dish {
 ```ts
 interface Version extends UserEntity {
   dishId?: string;                    // 是哪一道菜；對不到字典時先空著，等 AI 補
-  dishMatchedBy?: 'dictionary' | 'suffix' | 'ai' | 'admin';   // dictionary：發佈時菜名和字典的名稱或別名完全相同；suffix：發佈時菜名的結尾、或去掉括號與切段後對到（背景整理可以改）；ai：背景整理認出來，或 AI 給的通用菜名和字典完全相同；admin：後台字典審查時修正
+  dishMatchedBy?: 'dictionary' | 'suffix' | 'ai' | 'admin';   // dictionary：發佈時菜名和字典的名稱或別名完全相同；suffix：發佈時菜名的結尾、或去掉括號與切段後對到（背景整理可以改）；ai：背景整理認出來，或 AI 給的通用菜名和字典完全相同；admin：後台字典審查時修正或維持，之後 AI 與字典更新都不再改
   label?: string;                     // 版本名稱，例「快速版」「媽媽的做法」，1–20 字；預設的版本沒有名稱
   branchedFromVersionId?: string;     // 另開的版本：從自己的哪個版本開出來（一律指向最早那個版本）
   starredCookId?: string;             // 標星的那一筆；版本以它為準
@@ -870,7 +870,14 @@ interface VersionSuggestedName {      // AI 認不出一道菜時給的通用菜
 // 字典更新時也再查一次。「也想做」「做過」不看它。
 // 版本還沒有一道菜時，背景整理每次寫入最新的一個，這次沒有就刪掉；版本之後有了一道菜，匯總不再看它
 
-interface UnmatchedDishName {         // 後台「字典審查」：AI 也對不到字典的菜名
+interface VersionDishObjection {      // 菜名結尾對到一道菜、AI 卻認為是另一道；一個版本一筆，只在後端
+  versionId: string;
+  dishId: string;                     // AI 不同意的那一道；版本之後對到別道時，這一筆就不算數
+  name: string;                       // AI 覺得的通用菜名，10 字以內
+}
+// 背景整理每次寫入最新的一個，這次同意了、或沒給名稱就刪掉；後台修正或維持之後也刪掉
+
+interface UnmatchedDishName {         // 後台「字典審查」：紀錄與想做裡沒對到字典的菜名
   nameNormalized: string;             // 通用菜名，沒有就用原本的菜名；去空白、全半形統一後；唯一
   userCount: number;                  // 幾個不同的人寫過
   suggestedDishId?: string;           // AI 覺得最接近的一道菜

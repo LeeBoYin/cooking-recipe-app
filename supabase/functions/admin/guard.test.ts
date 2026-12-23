@@ -107,6 +107,14 @@ Deno.test('parseRequest：字典審查與產品數據', () => {
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '鹹粥', status: 'seen' }).ok, true);
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '', status: 'seen' }).ok, false);
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '鹹粥', status: 'all' }).ok, false);
+  assertEquals(parseRequest({ action: 'list_disputed_dishes' }), { ok: true, value: { action: 'list_disputed_dishes' } });
+  assertEquals(parseRequest({ action: 'correct_dish', name: '香菇鹹粥', dishId: 'savory-congee' }), {
+    ok: true,
+    value: { action: 'correct_dish', name: '香菇鹹粥', dishId: 'savory-congee' },
+  });
+  assertEquals(parseRequest({ action: 'correct_dish', name: ' ', dishId: 'savory-congee' }).ok, false);
+  assertEquals(parseRequest({ action: 'correct_dish', name: '香菇鹹粥' }).ok, false);
+  assertEquals(parseRequest({ action: 'correct_dish', name: '香菇鹹粥', dishId: 'x; drop' }).ok, false);
 });
 
 Deno.test('回饋收件匣：狀態、分頁與回覆長度', () => {

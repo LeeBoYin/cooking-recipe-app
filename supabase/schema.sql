@@ -3654,17 +3654,35 @@ CREATE FUNCTION private.refresh_unmatched_dish_names() RETURNS void
     SET search_path TO ''
     AS $$
 begin
-  with agg as (
-    select lower(btrim(coalesce(s.name, c.title))) as name_key,
-           (array_agg(btrim(coalesce(s.name, c.title)) order by c.published_at desc))[1] as name,
-           count(distinct c.user_id)::integer as user_count,
-           count(*)::integer as cook_count,
-           max(c.published_at) as last_seen_at
+  with cook_names as (
+    select c.user_id, btrim(c.title) as title, s.name as suggested, c.published_at as at
     from public.cooks c
     join public.versions v on v.id = c.version_id
     left join private.version_suggested_names s on s.version_id = v.id
     where v.dish_id is null and c.status = 'published' and c.deleted_at is null and c.purged_at is null
       and c.user_id is not null and btrim(c.title) <> ''
+  ), suggested as (
+    select distinct on (lower(n.title)) lower(n.title) as title_key, n.suggested
+    from cook_names n where n.suggested is not null
+    order by lower(n.title), n.at desc, n.suggested
+  ), names as (
+    select n.user_id, coalesce(n.suggested, n.title) as name, n.at from cook_names n
+    union all
+    select w.user_id, coalesce(s.suggested, btrim(w.title)), w.created_at
+    from public.wishes w
+    left join suggested s on s.title_key = lower(btrim(w.title))
+    left join public.cooks sc on sc.id = w.source_cook_id
+    left join public.wishes sw on sw.id = w.source_wish_id
+    where w.dish_id is null and w.deleted_at is null and btrim(w.title) <> ''
+      and (w.source_cook_id is null or lower(btrim(w.title)) <> lower(btrim(sc.title)))
+      and (w.source_wish_id is null or lower(btrim(w.title)) <> lower(btrim(sw.title)))
+  ), agg as (
+    select lower(btrim(n.name)) as name_key,
+           (array_agg(btrim(n.name) order by n.at desc))[1] as name,
+           count(distinct n.user_id)::integer as user_count,
+           count(*)::integer as cook_count,
+           max(n.at) as last_seen_at
+    from names n
     group by 1
   ), up as (
     insert into public.unmatched_dish_names as u (name_key, name, user_count, cook_count, last_seen_at)
@@ -3957,6 +3975,19 @@ end;
 $_$;
 
 --
+-- Name: reviewable_dish_names(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, name text, last_seen_at timestamp with time zone, review_status text, user_count integer)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select u.name_key, u.name, u.last_seen_at, u.review_status, u.user_count
+  from public.unmatched_dish_names u
+  where u.user_count >= 2
+$$;
+
+--
 -- Name: rollup_last_month_product_metrics(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -4038,7 +4069,7 @@ begin
   select p_month, m.metric, '', m.value, v_users
   from (
     select 'cooks_dish_' || k.by as metric, count(c.by)::numeric as value
-    from (values ('exact'), ('suffix'), ('ai'), ('none')) k(by)
+    from (values ('exact'), ('suffix'), ('ai'), ('admin'), ('none')) k(by)
     left join (
       select case coalesce(v.dish_matched_by, 'none') when 'dictionary' then 'exact' else coalesce(v.dish_matched_by, 'none') end as by
       from public.cooks c left join public.versions v on v.id = c.version_id
@@ -4310,6 +4341,22 @@ begin
   new.updated_at := now();
   return new;
 end;
+$$;
+
+--
+-- Name: shared_cook_titles(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.shared_cook_titles() RETURNS TABLE(title_key text, user_count bigint)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select lower(btrim(c.title)), count(distinct c.user_id)
+  from public.cooks c
+  where c.status = 'published' and c.deleted_at is null and c.purged_at is null
+    and c.user_id is not null and btrim(c.title) <> ''
+  group by 1
+  having count(distinct c.user_id) >= 2
 $$;
 
 --
@@ -5083,6 +5130,58 @@ end;
 $$;
 
 --
+-- Name: admin_correct_dish(uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_correct_dish(p_admin uuid, p_name text, p_dish_id text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_key text := lower(btrim(coalesce(p_name, '')));
+  v_to jsonb;
+  v_from jsonb;
+  v_ids uuid[];
+begin
+  perform private.assert_admin(p_admin);
+  select jsonb_build_object('id', d.id, 'name', d.name) into v_to
+    from public.dishes d where d.id = p_dish_id and not d.deprecated;
+  if v_to is null then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  -- 只有一個人寫過的菜名在後台看不到，也不能改
+  if not exists (select 1 from private.shared_cook_titles() t where t.title_key = v_key) then
+    raise exception 'dish_name_not_found' using errcode = 'P0002';
+  end if;
+
+  -- 最近刪除的也一起改，復原之後才會一致
+  with roots as (
+    select distinct coalesce(v.branched_from_version_id, v.id) as id
+    from public.cooks c join public.versions v on v.id = c.version_id
+    where lower(btrim(c.title)) = v_key and c.status = 'published' and c.purged_at is null
+  ), locked as (
+    select v.id from public.versions v
+    where v.id in (select r.id from roots r) or v.branched_from_version_id in (select r.id from roots r)
+    order by v.id for update
+  )
+  select array_agg(l.id) into v_ids from locked l;
+
+  select jsonb_agg(f.dish order by f.dish ->> 'id') into v_from from (
+    select distinct case when d.id is null then 'null'::jsonb else jsonb_build_object('id', d.id, 'name', d.name) end as dish
+    from public.versions v left join public.dishes d on d.id = v.dish_id
+    where v.id = any (v_ids)
+  ) f;
+
+  update public.versions v set dish_id = p_dish_id, dish_matched_by = 'admin'
+    where v.id = any (v_ids) and (v.dish_id, v.dish_matched_by) is distinct from (p_dish_id, 'admin');
+  delete from private.version_dish_objections o where o.version_id = any (v_ids);
+
+  -- 只記從哪一道改成哪一道，不記菜名原文，也不記改了幾筆
+  perform private.audit_admin(p_admin, 'dish.correct', null, null, jsonb_build_object('from', v_from, 'to', v_to));
+end;
+$$;
+
+--
 -- Name: admin_create_invite(uuid, uuid, text, text, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -5503,22 +5602,19 @@ CREATE FUNCTION public.admin_list_ai_matched_dishes(p_admin uuid, p_limit intege
 begin
   perform private.assert_admin(p_admin);
   return coalesce((
-    select jsonb_agg(r order by (r ->> 'user_count')::int desc, r ->> 'name')
+    select jsonb_agg(jsonb_build_object('name', r.name, 'dish_id', r.dish_id, 'dish_name', r.dish_name)
+                     order by r.user_count desc, r.name, r.dish_id)
     from (
-      select jsonb_build_object(
-        'name', (array_agg(btrim(c.title)))[1], 'dish_id', d.id, 'dish_name', d.name,
-        'user_count', count(distinct c.user_id), 'cook_count', count(*)
-      ) as r
-      from public.cooks c
+      select min(btrim(c.title)) as name, d.id as dish_id, d.name as dish_name, t.user_count
+      from private.shared_cook_titles() t
+      join public.cooks c on lower(btrim(c.title)) = t.title_key
+        and c.status = 'published' and c.deleted_at is null and c.purged_at is null and c.user_id is not null
       join public.versions v on v.id = c.version_id and v.dish_matched_by = 'ai'
       join public.dishes d on d.id = v.dish_id
-      where c.status = 'published' and c.deleted_at is null and c.purged_at is null
-        and c.user_id is not null and btrim(c.title) <> ''
-      group by lower(btrim(c.title)), d.id, d.name
-      having count(distinct c.user_id) >= 2
-      order by count(distinct c.user_id) desc
+      group by t.title_key, t.user_count, d.id, d.name
+      order by t.user_count desc, name, d.id
       limit least(greatest(coalesce(p_limit, 100), 1), 200)
-    ) t
+    ) r
   ), '[]'::jsonb);
 end;
 $$;
@@ -5552,6 +5648,38 @@ begin
       order by l.created_at desc, l.id desc
       limit least(greatest(coalesce(p_limit, 50), 1), 200)
     ) t
+  ), '[]'::jsonb);
+end;
+$$;
+
+--
+-- Name: admin_list_disputed_dishes(uuid, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_list_disputed_dishes(p_admin uuid, p_limit integer DEFAULT 100) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.assert_admin(p_admin);
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('name', r.name, 'dish_id', r.dish_id, 'dish_name', r.dish_name, 'ai_names', r.ai_names)
+                     order by r.user_count desc, r.name, r.dish_id)
+    from (
+      select min(btrim(c.title)) as name, d.id as dish_id, d.name as dish_name, t.user_count,
+             jsonb_agg(distinct o.name) as ai_names
+      from private.version_dish_objections o
+      join public.versions v on v.id = o.version_id and v.dish_matched_by = 'suffix' and v.dish_id = o.dish_id
+      join public.dishes d on d.id = v.dish_id
+      join public.cooks c on c.version_id = v.id
+        and c.status = 'published' and c.deleted_at is null and c.purged_at is null and c.user_id is not null
+      join private.shared_cook_titles() t on t.title_key = lower(btrim(c.title))
+      -- 字典補了別名之後，AI 說的可能就是現在這一道
+      where private.match_dish(o.name) is distinct from o.dish_id
+      group by t.title_key, t.user_count, d.id, d.name
+      order by t.user_count desc, name, d.id
+      limit least(greatest(coalesce(p_limit, 100), 1), 200)
+    ) r
   ), '[]'::jsonb);
 end;
 $$;
@@ -5657,11 +5785,10 @@ begin
   end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-      'name_key', u.name_key, 'name', u.name, 'user_count', u.user_count, 'cook_count', u.cook_count,
-      'last_seen_at', u.last_seen_at, 'review_status', u.review_status
-    ) order by u.user_count desc, u.last_seen_at desc)
-    from public.unmatched_dish_names u
-    where u.user_count >= 2 and (p_status = 'all' or u.review_status = p_status)
+      'name_key', u.name_key, 'name', u.name, 'last_seen_at', u.last_seen_at, 'review_status', u.review_status
+    ) order by u.user_count desc, u.last_seen_at desc, u.name_key)
+    from private.reviewable_dish_names() u
+    where p_status = 'all' or u.review_status = p_status
   ), '[]'::jsonb);
 end;
 $$;
@@ -5812,8 +5939,8 @@ begin
   if p_status not in ('new', 'seen', 'skip') then
     raise exception 'invalid_input' using errcode = '22023';
   end if;
-  update public.unmatched_dish_names set review_status = p_status, updated_at = now()
-    where name_key = p_name_key and user_count >= 2;
+  update public.unmatched_dish_names u set review_status = p_status, updated_at = now()
+    where u.name_key = p_name_key and exists (select 1 from private.reviewable_dish_names() r where r.name_key = u.name_key);
   if not found then
     raise exception 'dish_name_not_found' using errcode = 'P0002';
   end if;
@@ -6700,6 +6827,17 @@ begin
       on conflict (version_id) do update set name = excluded.name;
   else
     delete from private.version_suggested_names s where s.version_id = v_cook.version_id;
+  end if;
+
+  -- 結尾對到一道菜，AI 卻沒選它、另外給了通用菜名：記下來給字典審查。這次同意了、或沒給名稱，就拿掉上次的
+  select * into v_version from public.versions v where v.id = v_cook.version_id;
+  if v_version.dish_matched_by = 'suffix' and p_result ->> 'dish_id' is null and p_result ? 'suggested_name'
+     and private.match_dish(p_result ->> 'suggested_name') is distinct from v_version.dish_id then
+    insert into private.version_dish_objections as o (version_id, dish_id, name)
+      values (v_version.id, v_version.dish_id, p_result ->> 'suggested_name')
+      on conflict (version_id) do update set dish_id = excluded.dish_id, name = excluded.name;
+  else
+    delete from private.version_dish_objections o where o.version_id = v_cook.version_id;
   end if;
 
   update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
@@ -11473,6 +11611,17 @@ end;
 $$;
 
 --
+-- Name: version_dish_objections; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.version_dish_objections (
+    version_id uuid NOT NULL,
+    dish_id text NOT NULL,
+    name text NOT NULL,
+    CONSTRAINT version_dish_objections_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 10)))
+);
+
+--
 -- Name: version_suggested_names; Type: TABLE; Schema: private; Owner: -
 --
 
@@ -12537,6 +12686,13 @@ ALTER TABLE ONLY private.match_items
     ADD CONSTRAINT match_items_wish_id_key UNIQUE (wish_id);
 
 --
+-- Name: version_dish_objections version_dish_objections_pkey; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.version_dish_objections
+    ADD CONSTRAINT version_dish_objections_pkey PRIMARY KEY (version_id);
+
+--
 -- Name: version_suggested_names version_suggested_names_pkey; Type: CONSTRAINT; Schema: private; Owner: -
 --
 
@@ -13036,6 +13192,12 @@ CREATE INDEX match_items_title_dish ON private.match_items USING btree (title_di
 --
 
 CREATE INDEX match_items_title_key ON private.match_items USING btree (title_key) WHERE (title_key IS NOT NULL);
+
+--
+-- Name: version_dish_objections_dish_id_idx; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX version_dish_objections_dish_id_idx ON private.version_dish_objections USING btree (dish_id);
 
 --
 -- Name: admin_audit_logs_created; Type: INDEX; Schema: public; Owner: -
@@ -13748,6 +13910,20 @@ ALTER TABLE ONLY private.match_items
     ADD CONSTRAINT match_items_wish_id_fkey FOREIGN KEY (wish_id) REFERENCES public.wishes(id) ON DELETE CASCADE;
 
 --
+-- Name: version_dish_objections version_dish_objections_dish_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.version_dish_objections
+    ADD CONSTRAINT version_dish_objections_dish_id_fkey FOREIGN KEY (dish_id) REFERENCES public.dishes(id);
+
+--
+-- Name: version_dish_objections version_dish_objections_version_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.version_dish_objections
+    ADD CONSTRAINT version_dish_objections_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.versions(id) ON DELETE CASCADE;
+
+--
 -- Name: version_suggested_names version_suggested_names_version_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
 --
 
@@ -14319,6 +14495,12 @@ ALTER TABLE ONLY public.wishes
 --
 
 ALTER TABLE private.match_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: version_dish_objections; Type: ROW SECURITY; Schema: private; Owner: -
+--
+
+ALTER TABLE private.version_dish_objections ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: admin_audit_logs; Type: ROW SECURITY; Schema: public; Owner: -
@@ -15653,6 +15835,12 @@ REVOKE ALL ON FUNCTION private.resolve_cook_version(p_user uuid, p_version jsonb
 REVOKE ALL ON FUNCTION private.resolve_friend_code(p_viewer uuid, p_code text) FROM PUBLIC;
 
 --
+-- Name: FUNCTION reviewable_dish_names(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reviewable_dish_names() FROM PUBLIC;
+
+--
 -- Name: FUNCTION rollup_last_month_product_metrics(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15717,6 +15905,12 @@ REVOKE ALL ON FUNCTION private.send_look_invites(p_cook_id uuid) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.send_push_request(p_notification_id uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION shared_cook_titles(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.shared_cook_titles() FROM PUBLIC;
 
 --
 -- Name: FUNCTION sync_cook_match(); Type: ACL; Schema: private; Owner: -
@@ -15859,6 +16053,13 @@ REVOKE ALL ON FUNCTION public.add_wish(p_id uuid, p_title text, p_note text, p_a
 GRANT ALL ON FUNCTION public.add_wish(p_id uuid, p_title text, p_note text, p_ancestor_id uuid, p_dish_id text, p_source_cook_id uuid, p_shared boolean, p_share_text text, p_source_wish_id uuid, p_collection_ids uuid[]) TO authenticated;
 
 --
+-- Name: FUNCTION admin_correct_dish(p_admin uuid, p_name text, p_dish_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_correct_dish(p_admin uuid, p_name text, p_dish_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_correct_dish(p_admin uuid, p_name text, p_dish_id text) TO service_role;
+
+--
 -- Name: FUNCTION admin_create_invite(p_admin uuid, p_id uuid, p_note text, p_plan text, p_befriend_inviter boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -15948,6 +16149,13 @@ GRANT ALL ON FUNCTION public.admin_list_ai_matched_dishes(p_admin uuid, p_limit 
 
 REVOKE ALL ON FUNCTION public.admin_list_audit_logs(p_admin uuid, p_limit integer, p_before timestamp with time zone) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_list_audit_logs(p_admin uuid, p_limit integer, p_before timestamp with time zone) TO service_role;
+
+--
+-- Name: FUNCTION admin_list_disputed_dishes(p_admin uuid, p_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_list_disputed_dishes(p_admin uuid, p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_list_disputed_dishes(p_admin uuid, p_limit integer) TO service_role;
 
 --
 -- Name: FUNCTION admin_list_feedback(p_admin uuid, p_status text, p_before_created_at timestamp with time zone, p_before_id uuid, p_limit integer); Type: ACL; Schema: public; Owner: -

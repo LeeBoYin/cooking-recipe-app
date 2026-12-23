@@ -161,8 +161,6 @@ export type DishReviewStatus = 'new' | 'seen' | 'skip';
 export interface UnmatchedDish {
   name_key: string;
   name: string;
-  user_count: number;
-  cook_count: number;
   last_seen_at: string;
   review_status: DishReviewStatus;
 }
@@ -171,8 +169,35 @@ export interface AiMatchedDish {
   name: string;
   dish_id: string;
   dish_name: string;
-  user_count: number;
-  cook_count: number;
+}
+
+// 菜名的結尾對到 dish_name，AI 認為是別的（ai_names 是 AI 給的通用菜名，可能不只一種說法）
+export interface DisputedDish extends AiMatchedDish {
+  ai_names: string[];
+}
+
+// 字典裡的一道菜；terms 是正規化後的名稱與別名
+export interface DishOption {
+  id: string;
+  name: string;
+  terms: string[];
+}
+
+// 修正一道菜時從這裡選。一次最多回 1,000 列，字典比這多時分幾次讀
+export async function listDishOptions(): Promise<DishOption[]> {
+  const PAGE = 1000;
+  const all: DishOption[] = [];
+  for (;;) {
+    const { data, error } = await supabase()
+      .from('dishes')
+      .select('id, name, match_terms')
+      .eq('deprecated', false)
+      .order('id')
+      .range(all.length, all.length + PAGE - 1);
+    if (error) throw error;
+    all.push(...data.map((d) => ({ id: d.id, name: d.name, terms: d.match_terms })));
+    if (data.length < PAGE) return all;
+  }
 }
 
 // 每月匯總的一列；segment 空字串＝全站
@@ -393,6 +418,8 @@ export const adminApi = {
   unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
   reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),
   aiMatchedDishes: () => adminCall<AiMatchedDish[]>({ action: 'list_ai_matched_dishes' }),
+  disputedDishes: () => adminCall<DisputedDish[]>({ action: 'list_disputed_dishes' }),
+  correctDish: (name: string, dishId: string) => adminCall<null>({ action: 'correct_dish', name, dishId }),
   users: () => adminCall<AdminUser[]>({ action: 'list_users' }),
   invites: () => adminCall<AdminInvite[]>({ action: 'list_invites' }),
   auditLogs: (before?: string) => adminCall<AuditLog[]>({ action: 'list_audit_logs', limit: 50, before }),

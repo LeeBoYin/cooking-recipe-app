@@ -24,6 +24,7 @@ const DISH_MATCH_METRICS = [
   'cooks_dish_exact',
   'cooks_dish_suffix',
   'cooks_dish_ai',
+  'cooks_dish_admin',
   'cooks_dish_none',
   'wishes_dish_exact',
   'wishes_dish_suffix',

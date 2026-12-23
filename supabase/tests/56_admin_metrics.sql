@@ -55,7 +55,7 @@ select private.refresh_unmatched_dish_names();
 select is((select user_count from public.unmatched_dish_names where name_key = '清冰箱鍋'), 2, '通用菜名一樣的算同一筆、兩個人');
 select is((select count(*)::int from public.unmatched_dish_names where name_key in ('櫛瓜番茄怪怪鍋', '週末清冰箱鍋')), 0, '原本的菜名不另外算');
 set local role service_role;
-select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "清冰箱鍋", "user_count": 2}]', '後台看到通用菜名');
+select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "清冰箱鍋"}]', '後台看到通用菜名');
 select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|獨門', '不列原本的長菜名，也不列只有一個人的');
 select lives_ok(format($$select public.admin_review_dish_name(%L, '清冰箱鍋', 'seen')$$, :'admin'), '通用菜名可以審查');
 reset role;
@@ -101,6 +101,10 @@ select is((select value from public.product_metrics_monthly where month = '2026-
 -- 菜名怎麼對到一道菜：四種各算各的，紀錄加起來等於發佈的紀錄；想做用菜名回推
 insert into public.dishes (id, origin, name, aliases, match_terms) values ('zz-metric-stew', 'dictionary', '測試怪燉菜', '{}', '{測試怪燉菜}');
 update public.versions set dish_id = 'zz-metric-stew', dish_matched_by = 'suffix' where id = :'v5';
+select private.uuid_v7() as v_fixed \gset
+insert into public.versions (id, user_id, dish_id, dish_matched_by) values (:'v_fixed', :'a', 'zz-metric-stew', 'admin');
+insert into public.cooks (id, user_id, version_id, title, cooked_on, status, published_at) values
+  (private.uuid_v7(), :'a', :'v_fixed', '修正過的', '2026-10-05', 'published', '2026-10-05T01:00:00Z');
 insert into public.wishes (id, user_id, title, dish_id, created_at) values
   (private.uuid_v7(), :'a', '測試怪燉菜', 'zz-metric-stew', '2026-10-03T01:00:00Z'),
   (private.uuid_v7(), :'a', '週末的測試怪燉菜', 'zz-metric-stew', '2026-10-03T01:00:00Z'),
@@ -108,7 +112,7 @@ insert into public.wishes (id, user_id, title, dish_id, created_at) values
   (private.uuid_v7(), :'a', '沒對到的', null, '2026-10-03T01:00:00Z');
 select private.rollup_product_metrics('2026-10');
 select results_eq($$select metric, value from public.product_metrics_monthly where month = '2026-10' and metric like 'cooks\_dish\_%' order by 1$$,
-  $$values ('cooks_dish_ai', 0::numeric), ('cooks_dish_exact', 0), ('cooks_dish_none', 0), ('cooks_dish_suffix', 3)$$, '紀錄：沒有的種類也有一列 0');
+  $$values ('cooks_dish_admin', 1::numeric), ('cooks_dish_ai', 0), ('cooks_dish_exact', 0), ('cooks_dish_none', 0), ('cooks_dish_suffix', 3)$$, '紀錄：沒有的種類也有一列 0，後台修正的自己一類');
 select results_eq($$select metric, value from public.product_metrics_monthly where month = '2026-10' and metric like 'wishes\_dish\_%' order by 1$$,
   $$values ('wishes_dish_exact', 1::numeric), ('wishes_dish_none', 1), ('wishes_dish_other', 1), ('wishes_dish_suffix', 1)$$, '想做：完全相同、結尾、跟著來源、沒對到各一則');
 select is((select sum(value) from public.product_metrics_monthly where month = '2026-10' and metric like 'cooks\_dish\_%'),
