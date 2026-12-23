@@ -3975,6 +3975,19 @@ end;
 $_$;
 
 --
+-- Name: reviewable_dish_names(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, name text, last_seen_at timestamp with time zone, review_status text, user_count integer)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select u.name_key, u.name, u.last_seen_at, u.review_status, u.user_count
+  from public.unmatched_dish_names u
+  where u.user_count >= 2
+$$;
+
+--
 -- Name: rollup_last_month_product_metrics(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -5774,8 +5787,8 @@ begin
     select jsonb_agg(jsonb_build_object(
       'name_key', u.name_key, 'name', u.name, 'last_seen_at', u.last_seen_at, 'review_status', u.review_status
     ) order by u.user_count desc, u.last_seen_at desc, u.name_key)
-    from public.unmatched_dish_names u
-    where u.user_count >= 2 and (p_status = 'all' or u.review_status = p_status)
+    from private.reviewable_dish_names() u
+    where p_status = 'all' or u.review_status = p_status
   ), '[]'::jsonb);
 end;
 $$;
@@ -5926,8 +5939,8 @@ begin
   if p_status not in ('new', 'seen', 'skip') then
     raise exception 'invalid_input' using errcode = '22023';
   end if;
-  update public.unmatched_dish_names set review_status = p_status, updated_at = now()
-    where name_key = p_name_key and user_count >= 2;
+  update public.unmatched_dish_names u set review_status = p_status, updated_at = now()
+    where u.name_key = p_name_key and exists (select 1 from private.reviewable_dish_names() r where r.name_key = u.name_key);
   if not found then
     raise exception 'dish_name_not_found' using errcode = 'P0002';
   end if;
@@ -15820,6 +15833,12 @@ REVOKE ALL ON FUNCTION private.resolve_cook_version(p_user uuid, p_version jsonb
 --
 
 REVOKE ALL ON FUNCTION private.resolve_friend_code(p_viewer uuid, p_code text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION reviewable_dish_names(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reviewable_dish_names() FROM PUBLIC;
 
 --
 -- Name: FUNCTION rollup_last_month_product_metrics(); Type: ACL; Schema: private; Owner: -
