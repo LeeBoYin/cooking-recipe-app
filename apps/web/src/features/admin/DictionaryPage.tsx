@@ -164,7 +164,7 @@ function CorrectableList<T extends AiMatchedDish>({
                     </button>
                   )}
                   <button type="button" className={btn} aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
-                    {t(open === key ? 'admin.cancel' : 'admin.dict.correct.open')}
+                    {t(open === key ? 'admin.dict.correct.close' : 'admin.dict.correct.open')}
                   </button>
                 </div>
                 {open === key && (

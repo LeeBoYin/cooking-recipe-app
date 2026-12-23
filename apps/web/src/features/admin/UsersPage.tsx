@@ -1,95 +1,24 @@
 // 使用者與邀請 ②：使用者清單。只有帳號資料，沒有任何使用者的食譜、食材、照片。
-// 方案可以調整（M1a-03）；可以暫停某人的 AI、設定個人的合理使用上限（M1a-13）。
+// 可以停用、恢復帳號。AI 被暫停的人標出來、在這裡恢復；要暫停在「AI 用量」頁的異常清單。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { adminApi, fairUseIssue, type AdminUser, type FairUseIssue } from '../../data/admin.ts';
-import { formatDate, formatNumber, t } from '../../i18n/index.ts';
-import { btn, btnDanger, btnPrimary, Card, ErrorText, field } from './ui.tsx';
-
-function parseUsd(v: string): number | null {
-  const t = v.trim();
-  return t === '' ? null : Number(t);
-}
-
-// 個人的合理使用上限：留空的那一邊不改；「回到方案預設」清掉整個覆寫
-function FairUseEditor({ user, onDone }: { user: AdminUser; onDone: () => void }) {
-  const qc = useQueryClient();
-  const o = user.fair_use_override;
-  const [daily, setDaily] = useState(o?.daily_usd === undefined ? '' : String(o.daily_usd));
-  const [monthly, setMonthly] = useState(o?.monthly_usd === undefined ? '' : String(o.monthly_usd));
-  const [issue, setIssue] = useState<FairUseIssue | null>(null);
-  const done = () => {
-    void qc.invalidateQueries({ queryKey: ['admin'] });
-    onDone();
-  };
-  const save = useMutation({
-    mutationFn: () => adminApi.setUserFairUse(user.user_id, { dailyUsd: parseUsd(daily), monthlyUsd: parseUsd(monthly) }),
-    onSuccess: done,
-  });
-  const clear = useMutation({ mutationFn: () => adminApi.setUserFairUse(user.user_id, { clear: true }), onSuccess: done });
-
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const d = parseUsd(daily);
-    const m = parseUsd(monthly);
-    // 只填一邊時，另一邊沿用已存的值一起比（資料庫不檢查兩邊的關係，這裡先擋）
-    const problem = fairUseIssue(d, m) ?? fairUseIssue(d ?? o?.daily_usd ?? null, m ?? o?.monthly_usd ?? null);
-    setIssue(problem);
-    if (!problem && !save.isPending) save.mutate();
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2 rounded-card border border-line p-3">
-      <div className="flex flex-wrap gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-small font-bold">{t('admin.ai.fairUse.daily')}</span>
-          <input type="number" min={0} max={100000} step="0.5" value={daily} onChange={(e) => setDaily(e.target.value)} className={`${field} w-32`} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-small font-bold">{t('admin.ai.fairUse.monthly')}</span>
-          <input type="number" min={0} max={100000} step="0.5" value={monthly} onChange={(e) => setMonthly(e.target.value)} className={`${field} w-32`} />
-        </label>
-      </div>
-      <p className="m-0 text-small text-ink-muted">{t('admin.ai.fairUse.hint')}</p>
-      {issue && <p role="alert" className="m-0 text-caption text-error">{t(`admin.ai.fairUse.issue.${issue}`)}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={btnPrimary} disabled={save.isPending}>{t('admin.save')}</button>
-        {o && (
-          <button type="button" className={btn} disabled={clear.isPending} onClick={() => clear.mutate()}>
-            {t('admin.ai.fairUse.clear')}
-          </button>
-        )}
-        <button type="button" className={btn} onClick={onDone}>{t('admin.cancel')}</button>
-      </div>
-      {[save, clear].find((m) => m.isError) && <ErrorText error={[save, clear].find((m) => m.isError)!.error} />}
-    </form>
-  );
-}
+import { adminApi, type AdminUser } from '../../data/admin.ts';
+import { formatDate, t } from '../../i18n/index.ts';
+import { btn, btnDanger, Card, ErrorText } from './ui.tsx';
 
 function UserRow({ user }: { user: AdminUser }) {
   const qc = useQueryClient();
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] });
   const suspended = user.status === 'suspended';
   const status = useMutation({ mutationFn: () => adminApi.setUserStatus(user.user_id, suspended ? 'active' : 'suspended'), onSuccess: refresh });
-  const plan = useMutation({
-    mutationFn: () => adminApi.setUserPlan(user.user_id, user.plan === 'plus' ? 'free' : 'plus'),
-    onSuccess: refresh,
-  });
-  const limitText = (v: number | undefined) =>
-    v === undefined ? t('admin.ai.fairUse.planValue') : formatNumber(v, { style: 'currency', currency: 'USD' });
-  const aiPause = useMutation({ mutationFn: () => adminApi.setUserAiPaused(user.user_id, !user.ai_paused), onSuccess: refresh });
-  const [editingLimit, setEditingLimit] = useState(false);
+  const aiResume = useMutation({ mutationFn: () => adminApi.setUserAiPaused(user.user_id, false), onSuccess: refresh });
   const isAdmin = user.role === 'system_admin';
-  const failure = [status, plan, aiPause].find((m) => m.isError)?.error;
+  const failure = [status, aiResume].find((m) => m.isError)?.error;
 
   return (
     <li className="flex flex-col gap-2 border-t border-divider py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold">{user.display_name ?? '—'}</span>
         <span className="min-w-0 text-caption break-all text-ink-muted">{user.email}</span>
-        <span className="rounded-full bg-divider px-2 py-0.5 text-small font-bold">
-          {t(`admin.user.plan.${user.plan}`)}
-        </span>
         {isAdmin && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-small font-bold">{t('admin.user.admin')}</span>}
         {user.ai_paused && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-small font-bold">{t('admin.ai.alerts.paused')}</span>}
         <span className={`rounded-full px-2 py-0.5 text-small font-bold ${suspended ? 'bg-divider text-error' : 'bg-surface-2 text-ink-muted'}`}>
@@ -107,25 +36,14 @@ function UserRow({ user }: { user: AdminUser }) {
         </span>
         {user.accepted_via && <span>{t(`admin.user.via.${user.accepted_via}`)}</span>}
         <span>{t('admin.user.inviteRemaining', { count: user.invite_remaining })}</span>
-        <span>
-          {user.fair_use_override ? (
-            t('admin.ai.fairUse.current', { daily: limitText(user.fair_use_override.daily_usd), monthly: limitText(user.fair_use_override.monthly_usd) })
-          ) : (
-            t('admin.ai.fairUse.byPlan')
-          )}
-        </span>
       </div>
       {!isAdmin && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} disabled={plan.isPending} onClick={() => plan.mutate()}>
-            {t(user.plan === 'plus' ? 'admin.user.plan.toFree' : 'admin.user.plan.toPlus')}
-          </button>
-          <button type="button" className={btn} disabled={aiPause.isPending} onClick={() => aiPause.mutate()}>
-            {t(user.ai_paused ? 'admin.ai.resume' : 'admin.ai.pause')}
-          </button>
-          <button type="button" className={btn} aria-expanded={editingLimit} onClick={() => setEditingLimit((v) => !v)}>
-            {t('admin.ai.fairUse.edit')}
-          </button>
+          {user.ai_paused && (
+            <button type="button" className={btn} disabled={aiResume.isPending} onClick={() => aiResume.mutate()}>
+              {t('admin.ai.resume')}
+            </button>
+          )}
           {suspended ? (
             <button type="button" className={btn} disabled={status.isPending} onClick={() => status.mutate()}>
               {t('admin.user.restore')}
@@ -142,7 +60,6 @@ function UserRow({ user }: { user: AdminUser }) {
           )}
         </div>
       )}
-      {editingLimit && !isAdmin && <FairUseEditor user={user} onDone={() => setEditingLimit(false)} />}
       {failure !== undefined && <ErrorText error={failure} />}
     </li>
   );
