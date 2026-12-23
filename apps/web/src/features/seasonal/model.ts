@@ -12,6 +12,9 @@ export function taiwanMonth(now = new Date()): YearMonth {
   return { year: year!, month: month! };
 }
 
+// 台灣今天的日期：'2026-12-23'
+export const taiwanDate = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
+
 export function shiftMonth({ year, month }: YearMonth, by: number): YearMonth {
   const index = year * 12 + (month - 1) + by;
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
@@ -26,11 +29,19 @@ export function parseYearMonth(year: string | undefined, month: string | undefin
 
 const WEEKDAYS = '日一二三四五六';
 
-// '2026-12-22' → '12/22（二）'
-export function shortDate(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEKDAYS[d.getUTCDay()]}）`;
+const utc = (date: string) => new Date(`${date}T00:00:00Z`);
+const weekday = (date: string) => WEEKDAYS[utc(date).getUTCDay()]!;
+
+// 列表左邊的日期：'22'；連假 '25–27'，跨月 '1/30–2/2'
+export function dayLabel(start: string, end = start): string {
+  const [a, b] = [utc(start), utc(end)];
+  if (start === end) return String(a.getUTCDate());
+  if (a.getUTCMonth() === b.getUTCMonth()) return `${a.getUTCDate()}–${b.getUTCDate()}`;
+  return `${a.getUTCMonth() + 1}/${a.getUTCDate()}–${b.getUTCMonth() + 1}/${b.getUTCDate()}`;
 }
+
+// 日期下面的星期：'週二'；連假 '週五到日'
+export const weekdayLabel = (start: string, end = start) => (start === end ? `週${weekday(start)}` : `週${weekday(start)}到${weekday(end)}`);
 
 export interface HolidayEntry {
   holiday: Holiday;
@@ -48,6 +59,36 @@ export function monthHolidays(
   return holidays.flatMap(({ id, date }) => {
     const holiday = byId.get(id);
     return holiday ? [{ holiday, date, dishes: holiday.dishIds.flatMap((d) => dishNames[d] ?? []) }] : [];
+  });
+}
+
+export interface GridDay {
+  date: string;
+  day: number;
+  column: number; // 0 是星期一，6 是星期日
+  labels: string[]; // 節氣與節日的名字
+  // 連假的底色：first、last 是這一段（或這一週）的頭尾，要圓角；label 是寫「連假」的那一格
+  weekend: { first: boolean; last: boolean; label: boolean } | null;
+}
+
+// 月曆的每一天。只靠年月算，日曆還沒抓到的月份也畫得出來
+export function monthGrid({ year, month }: YearMonth, holidays: HolidayEntry[], longWeekends: { start: string; end: string }[]): GridDay[] {
+  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+  const labeled = new Set<string>(); // 已經寫過「連假」的那一段
+  return Array.from({ length: count }, (_, i) => {
+    const day = i + 1;
+    const date = prefix + String(day).padStart(2, '0');
+    const column = (utc(date).getUTCDay() + 6) % 7;
+    const labels = holidays.filter((h) => h.date === date).map((h) => h.holiday.name);
+    const w = longWeekends.find((x) => x.start <= date && date <= x.end);
+    // 寫在第一個沒有節日名字的日子，兩行字才不會擠在一格
+    const label = !!w && labels.length === 0 && !labeled.has(w.start);
+    if (w && label) labeled.add(w.start);
+    return {
+      date, day, column, labels,
+      weekend: w ? { first: date === w.start || column === 0 || day === 1, last: date === w.end || column === 6 || day === count, label } : null,
+    };
   });
 }
 

@@ -18,7 +18,6 @@ export { PersonPage } from '../person/PersonPage.tsx';
 export { SharedGroupPage } from '../person/SharedGroupPage.tsx';
 export { RecordEntry } from '../record/RecordEntry.tsx';
 export { RecordPage } from '../record/RecordPage.tsx';
-export { SeasonalMonthsPage } from '../seasonal/SeasonalMonthsPage.tsx';
 export { SeasonalPage } from '../seasonal/SeasonalPage.tsx';
 export { SharePage } from '../wish/SharePage.tsx';
 export { WishCollectionPage } from '../wish/WishCollectionPage.tsx';

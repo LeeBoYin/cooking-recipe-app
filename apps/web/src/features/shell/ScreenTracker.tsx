@@ -24,7 +24,6 @@ const SCREENS: [RegExp, TrackScreen][] = [
   [/^\/mine\/footprint$/, 'footprint'],
   [/^\/history\/[^/]+$/, 'history'],
   [/^\/share$/, 'share'],
-  [/^\/seasonal$/, 'seasonal_months'],
   [/^\/seasonal\/\d+\/\d+$/, 'seasonal'],
 ];
 

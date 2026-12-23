@@ -627,6 +627,7 @@ CREATE FUNCTION private.calendar_valid(p jsonb) RETURNS boolean
             "additionalProperties": false
           }
         },
+        "greetings": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "type": "string", "pattern": "\\S", "maxLength": 40 } },
         "items": {
           "type": "array",
           "items": {
@@ -4004,6 +4005,17 @@ end;
 $$;
 
 --
+-- Name: seasonal_greeting(integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.seasonal_greeting(p_month integer) RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select coalesce((select c.data -> 'greetings' ->> (p_month - 1) from public.dict_calendar c), '');
+$$;
+
+--
 -- Name: seasonal_template(integer, integer); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -4051,7 +4063,7 @@ begin
     body := p_month || ' 月到了。';
   end if;
   title := left(title, 20);
-  body := left(body, 150);
+  body := private.seasonal_greeting(p_month) || left(body, 150);
 end;
 $$;
 
@@ -6512,6 +6524,8 @@ begin
   if v_title is null or v_body is null then
     select t.title, t.body into v_title, v_body from private.seasonal_template(v_year, v_month) t;
     v_source := 'template';
+  else
+    v_body := private.seasonal_greeting(v_month) || v_body;
   end if;
   insert into public.seasonal_cards (year, month, status, source, title, body)
     values (v_year, v_month, 'draft', v_source, v_title, v_body)
@@ -10117,6 +10131,7 @@ begin
       from jsonb_array_elements(v_dict -> 'items') with ordinality as x(item, ord)
       where x.item -> 'months' @> to_jsonb(v_month)
     ), '[]'::jsonb),
+    'greeting', private.seasonal_greeting(v_month),
     'previous', (
       select jsonb_build_object('title', c.title, 'body', c.body)
       from public.seasonal_cards c
@@ -12142,7 +12157,7 @@ CREATE TABLE public.seasonal_cards (
     published_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT seasonal_cards_body_check CHECK (((btrim(body) <> ''::text) AND (char_length(body) <= 150))),
+    CONSTRAINT seasonal_cards_body_check CHECK (((btrim(body) <> ''::text) AND (char_length(body) <= 200))),
     CONSTRAINT seasonal_cards_check CHECK (((status = 'published'::text) = (published_at IS NOT NULL))),
     CONSTRAINT seasonal_cards_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT seasonal_cards_month_check CHECK (((month >= 1) AND (month <= 12))),
@@ -15449,6 +15464,12 @@ REVOKE ALL ON FUNCTION private.run_daily_maintenance() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.run_health_check() FROM PUBLIC;
+
+--
+-- Name: FUNCTION seasonal_greeting(p_month integer); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.seasonal_greeting(p_month integer) FROM PUBLIC;
 
 --
 -- Name: FUNCTION seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text); Type: ACL; Schema: private; Owner: -

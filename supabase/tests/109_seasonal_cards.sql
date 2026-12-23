@@ -26,7 +26,7 @@ insert into public.posts (id, kind, visibility, published_at)
 -- 資料的限制 ----------------------------------------------------------------
 select throws_ok($$ insert into public.seasonal_cards (year, month, source, title, body) values (2027, 2, 'ai', 'x', 'y') $$, '23505', null, '一個月只有一張');
 select throws_ok($$ insert into public.seasonal_cards (year, month, source, title, body) values (2027, 4, 'ai', repeat('字', 21), 'y') $$, '23514', null, '標題最多 20 字');
-select throws_ok($$ insert into public.seasonal_cards (year, month, source, title, body) values (2027, 4, 'ai', 'x', repeat('字', 151)) $$, '23514', null, '短文最多 150 字');
+select throws_ok($$ insert into public.seasonal_cards (year, month, source, title, body) values (2027, 4, 'ai', 'x', repeat('字', 201)) $$, '23514', null, '短文最多 200 字');
 select throws_ok($$ update public.seasonal_cards set status = 'published' where month = 3 $$, '23514', null, '已發佈一定有發佈時間');
 select throws_ok(format($$ insert into public.posts (id, kind, author_id, visibility, published_at) values (private.uuid_v7(), 'seasonal', %L, 'friends', now()) $$, :'v'), '23514', null, '時節卡的動態沒有作者');
 

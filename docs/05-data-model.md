@@ -312,7 +312,7 @@ interface SeasonalCard {
   status: 'draft' | 'published';
   source: 'ai' | 'template';          // AI 寫的，或程式照固定句型排的（AI 兩次都沒通過檢查、背景工作失敗時）
   title: string;                      // 最多 20 字
-  body: string;                       // 卡片上的短文，最多 150 字
+  body: string;                       // 卡片上的短文（含開頭的問候語），最多 200 字
   editedAt?: Instant;                 // 管理員最後一次改文字的時間
   publishedAt?: Instant;
 }
@@ -715,6 +715,7 @@ interface EquipmentType {
 
 interface TaiwanCalendar {            // 台灣的日曆，只有一份（時節卡用；階段四的食曆也用）
   schemaVersion: 1;
+  greetings: string[];                // 時節卡短文開頭的問候語，12 句，照 1 月到 12 月，每句最多 40 字
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];   // 台灣 3–5 月是春
   holidays: Holiday[];                // 24 節氣與 13 個節日；清明、冬至既是節氣也是節日，只放節氣一筆
   items: SeasonalItem[];              // 當季食材，每個月 8～12 樣

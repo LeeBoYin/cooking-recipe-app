@@ -1,5 +1,19 @@
 {
   "schemaVersion": 1,
+  "greetings": [
+    "新年快樂。新的一年，從一鍋熱湯開始很不錯吧？",
+    "天還冷著，廚房裡冒著熱氣的時候，是不是特別幸福？",
+    "春天來了，菜攤的顏色也多了起來，今天想帶哪一種回家？",
+    "雨水多的季節，出門買菜時記得帶把傘。",
+    "天氣慢慢熱了，餐桌也換上夏天的味道了嗎？",
+    "白天越來越長，做晚飯時天還亮著，心情也跟著亮起來了吧？",
+    "今年過了一半，這半年用心煮的每一頓，都很了不起。",
+    "最熱的時候，來一盤清爽的涼拌菜，很舒服吧？",
+    "早晚開始有點涼，又到了喝碗熱湯剛剛好的時候。",
+    "秋天了，胃口也跟著回來，想好要煮什麼了嗎？",
+    "天黑得早了，回家有一鍋熱熱的在等，是不是很棒？",
+    "今年快要結束了，這一年謝謝你用心煮飯生活。"
+  ],
   "seasons": [
     {
       "key": "spring",
@@ -507,19 +521,6 @@
       "ingredientId": "spinach"
     },
     {
-      "name": "白蘿蔔",
-      "group": "vegetable",
-      "months": [
-        11,
-        12,
-        1,
-        2
-      ],
-      "origin": "雲林、彰化",
-      "note": "水分多、不辣，燉湯燉到透，湯也是甜的。",
-      "ingredientId": "daikon"
-    },
-    {
       "name": "高麗菜",
       "group": "vegetable",
       "months": [
@@ -532,15 +533,15 @@
       "ingredientId": "cabbage"
     },
     {
-      "name": "青蒜",
+      "name": "高麗菜",
       "group": "vegetable",
       "months": [
-        1,
-        2
+        8,
+        9
       ],
-      "origin": "雲林、彰化",
-      "note": "蒜白粗、不嗆，切斜片配烏魚子，或和臘肉一起炒。",
-      "ingredientId": "leek"
+      "origin": "臺中梨山",
+      "note": "夏天平地太熱，改吃高山種的，葉子厚、又脆又甜。",
+      "ingredientId": "cabbage"
     },
     {
       "name": "大白菜",
@@ -554,36 +555,57 @@
       "ingredientId": "napa-cabbage"
     },
     {
-      "name": "豌豆莢",
+      "name": "空心菜",
       "group": "vegetable",
       "months": [
-        2,
-        3
+        6,
+        7,
+        8
       ],
-      "origin": "彰化",
-      "note": "豆莢又脆又甜，撕掉兩邊的絲，清炒就好。",
-      "ingredientId": "snow-peas"
+      "origin": "雲林",
+      "note": "夏天長得最快，梗脆葉嫩，大火加蒜頭快炒。",
+      "ingredientId": "water-spinach"
     },
     {
-      "name": "白花椰菜",
+      "name": "芥藍",
       "group": "vegetable",
       "months": [
-        11,
-        3
+        11
       ],
-      "origin": "彰化、雲林",
-      "note": "花球緊密，炒軟一點，梗的甜味會出來。",
-      "ingredientId": "cauliflower"
+      "origin": "雲林、新北",
+      "note": "天涼了梗粗葉厚，炒的時候加一點薑，苦味會變香。",
+      "ingredientId": "gai-lan"
     },
     {
-      "name": "皇帝豆",
+      "name": "韭菜",
       "group": "vegetable",
       "months": [
-        3,
+        3
+      ],
+      "origin": "彰化、桃園",
+      "note": "春天的韭菜最嫩，香氣足，包水餃、炒蛋都好。",
+      "ingredientId": "chinese-chives"
+    },
+    {
+      "name": "青蒜",
+      "group": "vegetable",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "雲林、彰化",
+      "note": "蒜白粗、不嗆，切斜片配烏魚子，或和臘肉一起炒。",
+      "ingredientId": "leek"
+    },
+    {
+      "name": "蒜頭",
+      "group": "vegetable",
+      "months": [
         4
       ],
-      "origin": "屏東",
-      "note": "豆仁又大又鬆，煮湯、燒排骨都香。"
+      "origin": "雲林",
+      "note": "新蒜剛收成，水分多、辣得溫和，整顆烤軟也好吃。",
+      "ingredientId": "garlic"
     },
     {
       "name": "洋蔥",
@@ -597,14 +619,66 @@
       "ingredientId": "onion"
     },
     {
-      "name": "韭菜",
+      "name": "嫩薑",
       "group": "vegetable",
       "months": [
+        8,
+        9
+      ],
+      "origin": "南投",
+      "note": "還帶著粉紅色的尖，不太辣，切片醃糖醋最爽口。",
+      "ingredientId": "ginger"
+    },
+    {
+      "name": "白花椰菜",
+      "group": "vegetable",
+      "months": [
+        11,
         3
       ],
-      "origin": "彰化、桃園",
-      "note": "春天的韭菜最嫩，香氣足，包水餃、炒蛋都好。",
-      "ingredientId": "chinese-chives"
+      "origin": "彰化、雲林",
+      "note": "花球緊密，炒軟一點，梗的甜味會出來。",
+      "ingredientId": "cauliflower"
+    },
+    {
+      "name": "豌豆莢",
+      "group": "vegetable",
+      "months": [
+        2,
+        3
+      ],
+      "origin": "彰化",
+      "note": "豆莢又脆又甜，撕掉兩邊的絲，清炒就好。",
+      "ingredientId": "snow-peas"
+    },
+    {
+      "name": "皇帝豆",
+      "group": "vegetable",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "屏東",
+      "note": "豆仁又大又鬆，煮湯、燒排骨都香。"
+    },
+    {
+      "name": "毛豆",
+      "group": "vegetable",
+      "months": [
+        5
+      ],
+      "origin": "屏東、雲林",
+      "note": "豆子飽滿，加鹽和黑胡椒煮一鍋，剝著剝著就吃完了。"
+    },
+    {
+      "name": "長豆",
+      "group": "vegetable",
+      "months": [
+        6
+      ],
+      "origin": "屏東、彰化",
+      "note": "豆莢細長、脆嫩，炒肉末或煮稀飯都香。",
+      "ingredientId": "long-beans"
     },
     {
       "name": "黑柿番茄",
@@ -617,109 +691,79 @@
       "ingredientId": "tomato"
     },
     {
-      "name": "蜜棗",
-      "group": "fruit",
+      "name": "茄子",
+      "group": "vegetable",
       "months": [
-        1,
-        2
+        7
       ],
-      "origin": "高雄、屏東",
-      "note": "皮薄、汁多，咬下去清脆，冰過更甜。"
+      "origin": "屏東、彰化",
+      "note": "皮薄肉軟，蒸熟淋蒜泥醬油，天熱也開胃。",
+      "ingredientId": "eggplant"
     },
     {
-      "name": "草莓",
-      "group": "fruit",
+      "name": "秋葵",
+      "group": "vegetable",
       "months": [
-        1,
-        2,
-        3
+        7,
+        9
       ],
-      "origin": "苗栗",
-      "note": "香氣最濃的幾個月，越接近春天量越多。",
-      "ingredientId": "strawberry"
+      "origin": "嘉義",
+      "note": "挑小支的最嫩，燙一下放涼，沾醬油就好。",
+      "ingredientId": "okra"
     },
     {
-      "name": "柳丁",
-      "group": "fruit",
+      "name": "玉米",
+      "group": "vegetable",
       "months": [
-        11,
-        12,
-        1
+        4
       ],
       "origin": "雲林、嘉義",
-      "note": "酸味退了，甜味正好，切開就是一手的香。",
-      "ingredientId": "orange"
+      "note": "顆粒飽滿，甜味足，帶皮蒸最能留住香氣。",
+      "ingredientId": "corn"
     },
     {
-      "name": "茂谷柑",
-      "group": "fruit",
+      "name": "絲瓜",
+      "group": "vegetable",
       "months": [
-        2
+        5,
+        6
       ],
-      "origin": "嘉義、雲林",
-      "note": "皮薄難剝，切開來吃，汁又濃又甜。"
+      "origin": "屏東、嘉義",
+      "note": "又嫩又多汁，不用加水，自己就會煮出一盤湯。",
+      "ingredientId": "loofah"
     },
     {
-      "name": "枇杷",
-      "group": "fruit",
+      "name": "苦瓜",
+      "group": "vegetable",
       "months": [
-        3,
-        4
-      ],
-      "origin": "臺中",
-      "note": "一年只有春天這一小段，果肉細，酸甜剛好。"
-    },
-    {
-      "name": "蓮霧",
-      "group": "fruit",
-      "months": [
-        3
+        5,
+        6,
+        7
       ],
       "origin": "屏東、高雄",
-      "note": "顏色深紅，水分多，清脆裡帶一點甜。"
+      "note": "天熱長得好，苦味清爽，涼拌、煮湯都退火。",
+      "ingredientId": "bitter-melon"
     },
     {
-      "name": "土魠魚",
-      "group": "seafood",
+      "name": "冬瓜",
+      "group": "vegetable",
       "months": [
-        12,
-        1,
-        2
+        6,
+        7
       ],
-      "origin": "澎湖",
-      "note": "天冷油脂多，切厚片煎到兩面金黃，就很香。"
+      "origin": "彰化、屏東",
+      "note": "水分多、味道清，加薑絲和蛤蜊煮湯，天熱也喝得下。",
+      "ingredientId": "winter-melon"
     },
     {
-      "name": "軟絲",
-      "group": "seafood",
+      "name": "南瓜",
+      "group": "vegetable",
       "months": [
-        1,
-        2
+        10
       ],
-      "origin": "澎湖",
-      "note": "肉厚、口感軟嫩，燙一下沾醬油就甜。"
-    },
-    {
-      "name": "櫻花蝦",
-      "group": "seafood",
-      "months": [
-        3,
-        4
-      ],
-      "origin": "屏東東港",
-      "note": "小小一隻很鮮，乾鍋炒香，拌飯、炒高麗菜都好。"
-    },
-    {
-      "name": "旗魚",
-      "group": "seafood",
-      "months": [
-        3,
-        4,
-        5
-      ],
-      "origin": "臺東",
-      "note": "肉質結實、沒有細刺，切片煎或煮湯都好。",
-      "ingredientId": "swordfish"
+      "origin": "雲林、嘉義",
+      "note": "皮厚肉紅的最甜，連皮蒸軟，炒米粉也香。",
+      "ingredientId": "pumpkin"
     },
     {
       "name": "綠蘆筍",
@@ -756,185 +800,6 @@
       "ingredientId": "bamboo-shoot"
     },
     {
-      "name": "玉米",
-      "group": "vegetable",
-      "months": [
-        4
-      ],
-      "origin": "雲林、嘉義",
-      "note": "顆粒飽滿，甜味足，帶皮蒸最能留住香氣。",
-      "ingredientId": "corn"
-    },
-    {
-      "name": "蒜頭",
-      "group": "vegetable",
-      "months": [
-        4
-      ],
-      "origin": "雲林",
-      "note": "新蒜剛收成，水分多、辣得溫和，整顆烤軟也好吃。",
-      "ingredientId": "garlic"
-    },
-    {
-      "name": "毛豆",
-      "group": "vegetable",
-      "months": [
-        5
-      ],
-      "origin": "屏東、雲林",
-      "note": "豆子飽滿，加鹽和黑胡椒煮一鍋，剝著剝著就吃完了。"
-    },
-    {
-      "name": "絲瓜",
-      "group": "vegetable",
-      "months": [
-        5,
-        6
-      ],
-      "origin": "屏東、嘉義",
-      "note": "又嫩又多汁，不用加水，自己就會煮出一盤湯。",
-      "ingredientId": "loofah"
-    },
-    {
-      "name": "苦瓜",
-      "group": "vegetable",
-      "months": [
-        5,
-        6,
-        7
-      ],
-      "origin": "屏東、高雄",
-      "note": "天熱長得好，苦味清爽，涼拌、煮湯都退火。",
-      "ingredientId": "bitter-melon"
-    },
-    {
-      "name": "空心菜",
-      "group": "vegetable",
-      "months": [
-        6,
-        7,
-        8
-      ],
-      "origin": "雲林",
-      "note": "夏天長得最快，梗脆葉嫩，大火加蒜頭快炒。",
-      "ingredientId": "water-spinach"
-    },
-    {
-      "name": "長豆",
-      "group": "vegetable",
-      "months": [
-        6
-      ],
-      "origin": "屏東、彰化",
-      "note": "豆莢細長、脆嫩，炒肉末或煮稀飯都香。",
-      "ingredientId": "long-beans"
-    },
-    {
-      "name": "冬瓜",
-      "group": "vegetable",
-      "months": [
-        6,
-        7
-      ],
-      "origin": "彰化、屏東",
-      "note": "水分多、味道清，加薑絲和蛤蜊煮湯，天熱也喝得下。",
-      "ingredientId": "winter-melon"
-    },
-    {
-      "name": "青梅",
-      "group": "fruit",
-      "months": [
-        4
-      ],
-      "origin": "南投、高雄",
-      "note": "一年只有清明前後這幾週，做脆梅、釀梅酒都趁現在。"
-    },
-    {
-      "name": "鳳梨",
-      "group": "fruit",
-      "months": [
-        4,
-        5
-      ],
-      "origin": "屏東、臺南",
-      "note": "天氣暖了甜味就上來，酸味剛好，纖維也細。",
-      "ingredientId": "pineapple"
-    },
-    {
-      "name": "香瓜",
-      "group": "fruit",
-      "months": [
-        4,
-        5
-      ],
-      "origin": "雲林、臺南",
-      "note": "香氣足、果肉細，冰過再切，清甜解渴。"
-    },
-    {
-      "name": "西瓜",
-      "group": "fruit",
-      "months": [
-        5,
-        6,
-        7
-      ],
-      "origin": "花蓮、雲林",
-      "note": "天越熱越甜，切開沙沙的，汁多得要用碗接。",
-      "ingredientId": "watermelon"
-    },
-    {
-      "name": "李子",
-      "group": "fruit",
-      "months": [
-        5,
-        6
-      ],
-      "origin": "苗栗",
-      "note": "皮酸肉甜，紅肉李用糖漬一晚，冰冰的最開胃。"
-    },
-    {
-      "name": "荔枝",
-      "group": "fruit",
-      "months": [
-        6
-      ],
-      "origin": "高雄",
-      "note": "玉荷包先上市，黑葉接著來，果肉厚、汁多又香。"
-    },
-    {
-      "name": "芒果",
-      "group": "fruit",
-      "months": [
-        6,
-        7
-      ],
-      "origin": "臺南",
-      "note": "愛文紅透了，香氣濃、果肉細，切開就能吃。",
-      "ingredientId": "mango"
-    },
-    {
-      "name": "蚵仔",
-      "group": "seafood",
-      "months": [
-        5,
-        6
-      ],
-      "origin": "嘉義東石",
-      "note": "長得肥，煮麵線、煎蚵仔煎，鮮味都藏不住。",
-      "ingredientId": "oyster"
-    },
-    {
-      "name": "小卷",
-      "group": "seafood",
-      "months": [
-        6,
-        7
-      ],
-      "origin": "基隆、澎湖",
-      "note": "新鮮的透亮有彈性，整尾燙熟，沾薑絲醬油就好。",
-      "ingredientId": "squid"
-    },
-    {
       "name": "麻竹筍",
       "group": "vegetable",
       "months": [
@@ -946,25 +811,59 @@
       "ingredientId": "bamboo-shoot"
     },
     {
-      "name": "茄子",
+      "name": "茭白筍",
       "group": "vegetable",
       "months": [
-        7
+        9,
+        10
       ],
-      "origin": "屏東、彰化",
-      "note": "皮薄肉軟，蒸熟淋蒜泥醬油，天熱也開胃。",
-      "ingredientId": "eggplant"
+      "origin": "南投埔里",
+      "note": "白白胖胖又嫩又甜，帶殼烤或水煮，都不用調味。"
     },
     {
-      "name": "秋葵",
+      "name": "白蘿蔔",
       "group": "vegetable",
       "months": [
-        7,
-        9
+        11,
+        12,
+        1,
+        2
       ],
-      "origin": "嘉義",
-      "note": "挑小支的最嫩，燙一下放涼，沾醬油就好。",
-      "ingredientId": "okra"
+      "origin": "雲林、彰化",
+      "note": "水分多、不辣，燉湯燉到透，湯也是甜的。",
+      "ingredientId": "daikon"
+    },
+    {
+      "name": "大頭菜",
+      "group": "vegetable",
+      "months": [
+        11,
+        12
+      ],
+      "origin": "彰化、雲林",
+      "note": "皮厚肉脆，切片用鹽抓過，拌麻油、蒜頭就是一道小菜。"
+    },
+    {
+      "name": "地瓜",
+      "group": "vegetable",
+      "months": [
+        8
+      ],
+      "origin": "雲林",
+      "note": "紅肉的鬆軟香甜，蒸的、烤的，煮稀飯也好。",
+      "ingredientId": "sweet-potato"
+    },
+    {
+      "name": "芋頭",
+      "group": "vegetable",
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "origin": "臺中大甲",
+      "note": "鬆軟綿密，香氣足，煮米粉湯、做甜湯都好。",
+      "ingredientId": "taro"
     },
     {
       "name": "蓮藕",
@@ -979,46 +878,104 @@
       "ingredientId": "lotus-root"
     },
     {
-      "name": "嫩薑",
+      "name": "菱角",
       "group": "vegetable",
       "months": [
-        8,
-        9
+        10,
+        11
       ],
-      "origin": "南投",
-      "note": "還帶著粉紅色的尖，不太辣，切片醃糖醋最爽口。",
-      "ingredientId": "ginger"
+      "origin": "臺南官田",
+      "note": "剛採的鬆軟帶甜，水煮剝著吃，也能燉排骨。"
     },
     {
-      "name": "高麗菜",
+      "name": "花生",
       "group": "vegetable",
       "months": [
-        8,
-        9
-      ],
-      "origin": "臺中梨山",
-      "note": "夏天平地太熱，改吃高山種的，葉子厚、又脆又甜。",
-      "ingredientId": "cabbage"
-    },
-    {
-      "name": "地瓜",
-      "group": "vegetable",
-      "months": [
-        8
+        10,
+        11
       ],
       "origin": "雲林",
-      "note": "紅肉的鬆軟香甜，蒸的、烤的，煮稀飯也好。",
-      "ingredientId": "sweet-potato"
+      "note": "剛採收的新鮮花生，帶殼用鹽水煮，軟軟的很香。",
+      "ingredientId": "peanut"
     },
     {
-      "name": "茭白筍",
-      "group": "vegetable",
+      "name": "柳丁",
+      "group": "fruit",
       "months": [
-        9,
+        11,
+        12,
+        1
+      ],
+      "origin": "雲林、嘉義",
+      "note": "酸味退了，甜味正好，切開就是一手的香。",
+      "ingredientId": "orange"
+    },
+    {
+      "name": "椪柑",
+      "group": "fruit",
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "origin": "嘉義、苗栗",
+      "note": "皮鬆好剝，剛上市的帶一點酸，越冷越甜。"
+    },
+    {
+      "name": "茂谷柑",
+      "group": "fruit",
+      "months": [
+        2
+      ],
+      "origin": "嘉義、雲林",
+      "note": "皮薄難剝，切開來吃，汁又濃又甜。"
+    },
+    {
+      "name": "葡萄柚",
+      "group": "fruit",
+      "months": [
         10
       ],
-      "origin": "南投埔里",
-      "note": "白白胖胖又嫩又甜，帶殼烤或水煮，都不用調味。"
+      "origin": "嘉義",
+      "note": "汁多、微微的苦，秋天的最新鮮，對切挖著吃。"
+    },
+    {
+      "name": "文旦",
+      "group": "fruit",
+      "months": [
+        9
+      ],
+      "origin": "臺南麻豆、花蓮",
+      "note": "放幾天讓皮變軟再剝，水分收了，味道更甜。"
+    },
+    {
+      "name": "蜜棗",
+      "group": "fruit",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "高雄、屏東",
+      "note": "皮薄、汁多，咬下去清脆，冰過更甜。"
+    },
+    {
+      "name": "青梅",
+      "group": "fruit",
+      "months": [
+        4
+      ],
+      "origin": "南投、高雄",
+      "note": "一年只有清明前後這幾週，做脆梅、釀梅酒都趁現在。"
+    },
+    {
+      "name": "李子",
+      "group": "fruit",
+      "months": [
+        5,
+        6
+      ],
+      "origin": "苗栗",
+      "note": "皮酸肉甜，紅肉李用糖漬一晚，冰冰的最開胃。"
     },
     {
       "name": "水蜜桃",
@@ -1031,6 +988,18 @@
       "ingredientId": "peach"
     },
     {
+      "name": "草莓",
+      "group": "fruit",
+      "months": [
+        1,
+        2,
+        3
+      ],
+      "origin": "苗栗",
+      "note": "香氣最濃的幾個月，越接近春天量越多。",
+      "ingredientId": "strawberry"
+    },
+    {
       "name": "葡萄",
       "group": "fruit",
       "months": [
@@ -1039,6 +1008,25 @@
       "origin": "彰化、南投",
       "note": "巨峰又大又黑，果粉完整的最新鮮，酸甜都足。",
       "ingredientId": "grape"
+    },
+    {
+      "name": "枇杷",
+      "group": "fruit",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "臺中",
+      "note": "一年只有春天這一小段，果肉細，酸甜剛好。"
+    },
+    {
+      "name": "荔枝",
+      "group": "fruit",
+      "months": [
+        6
+      ],
+      "origin": "高雄",
+      "note": "玉荷包先上市，黑葉接著來，果肉厚、汁多又香。"
     },
     {
       "name": "龍眼",
@@ -1061,6 +1049,78 @@
       "ingredientId": "pear"
     },
     {
+      "name": "蓮霧",
+      "group": "fruit",
+      "months": [
+        3
+      ],
+      "origin": "屏東、高雄",
+      "note": "顏色深紅，水分多，清脆裡帶一點甜。"
+    },
+    {
+      "name": "紅柿",
+      "group": "fruit",
+      "months": [
+        9
+      ],
+      "origin": "嘉義、臺中",
+      "note": "軟得像果凍，捧著用湯匙挖，甜得很溫柔。"
+    },
+    {
+      "name": "甜柿",
+      "group": "fruit",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "臺中、苗栗",
+      "note": "脆脆的就能吃，不用等軟，甜而不膩。"
+    },
+    {
+      "name": "西瓜",
+      "group": "fruit",
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "origin": "花蓮、雲林",
+      "note": "天越熱越甜，切開沙沙的，汁多得要用碗接。",
+      "ingredientId": "watermelon"
+    },
+    {
+      "name": "香瓜",
+      "group": "fruit",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "雲林、臺南",
+      "note": "香氣足、果肉細，冰過再切，清甜解渴。"
+    },
+    {
+      "name": "鳳梨",
+      "group": "fruit",
+      "months": [
+        4,
+        5
+      ],
+      "origin": "屏東、臺南",
+      "note": "天氣暖了甜味就上來，酸味剛好，纖維也細。",
+      "ingredientId": "pineapple"
+    },
+    {
+      "name": "芒果",
+      "group": "fruit",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "臺南",
+      "note": "愛文紅透了，香氣濃、果肉細，切開就能吃。",
+      "ingredientId": "mango"
+    },
+    {
       "name": "酪梨",
       "group": "fruit",
       "months": [
@@ -1080,24 +1140,6 @@
       "note": "清甜多汁，紅肉的比較甜，白肉的比較清爽。"
     },
     {
-      "name": "文旦",
-      "group": "fruit",
-      "months": [
-        9
-      ],
-      "origin": "臺南麻豆、花蓮",
-      "note": "放幾天讓皮變軟再剝，水分收了，味道更甜。"
-    },
-    {
-      "name": "紅柿",
-      "group": "fruit",
-      "months": [
-        9
-      ],
-      "origin": "嘉義、臺中",
-      "note": "軟得像果凍，捧著用湯匙挖，甜得很溫柔。"
-    },
-    {
       "name": "百香果",
       "group": "fruit",
       "months": [
@@ -1106,6 +1148,38 @@
       ],
       "origin": "南投埔里",
       "note": "皮皺了就是熟了，切開香氣撲鼻，酸酸甜甜。"
+    },
+    {
+      "name": "鳳梨釋迦",
+      "group": "fruit",
+      "months": [
+        12
+      ],
+      "origin": "臺東",
+      "note": "果肉Q彈，不像一般釋迦那樣軟，甜裡帶一點酸。"
+    },
+    {
+      "name": "土魠魚",
+      "group": "seafood",
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "origin": "澎湖",
+      "note": "天冷油脂多，切厚片煎到兩面金黃，就很香。"
+    },
+    {
+      "name": "旗魚",
+      "group": "seafood",
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "origin": "臺東",
+      "note": "肉質結實、沒有細刺，切片煎或煮湯都好。",
+      "ingredientId": "swordfish"
     },
     {
       "name": "鯖魚",
@@ -1117,6 +1191,46 @@
       "origin": "宜蘭南方澳",
       "note": "抹鹽煎到皮酥，油脂香，一片就能配一碗飯。",
       "ingredientId": "mackerel"
+    },
+    {
+      "name": "白帶魚",
+      "group": "seafood",
+      "months": [
+        10,
+        11
+      ],
+      "origin": "宜蘭、基隆",
+      "note": "油脂多、肉細，抹鹽煎到兩面金黃，刺也好挑。"
+    },
+    {
+      "name": "烏魚",
+      "group": "seafood",
+      "months": [
+        12
+      ],
+      "origin": "雲林、高雄",
+      "note": "冬至前後順著洋流南下，肉肥，煮米粉湯最鮮；烏魚子也在這時候做。"
+    },
+    {
+      "name": "軟絲",
+      "group": "seafood",
+      "months": [
+        1,
+        2
+      ],
+      "origin": "澎湖",
+      "note": "肉厚、口感軟嫩，燙一下沾醬油就甜。"
+    },
+    {
+      "name": "小卷",
+      "group": "seafood",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "基隆、澎湖",
+      "note": "新鮮的透亮有彈性，整尾燙熟，沾薑絲醬油就好。",
+      "ingredientId": "squid"
     },
     {
       "name": "透抽",
@@ -1137,6 +1251,16 @@
       "ingredientId": "squid"
     },
     {
+      "name": "櫻花蝦",
+      "group": "seafood",
+      "months": [
+        3,
+        4
+      ],
+      "origin": "屏東東港",
+      "note": "小小一隻很鮮，乾鍋炒香，拌飯、炒高麗菜都好。"
+    },
+    {
       "name": "螃蟹",
       "group": "seafood",
       "months": [
@@ -1149,125 +1273,15 @@
       "ingredientId": "crab"
     },
     {
-      "name": "菱角",
-      "group": "vegetable",
-      "months": [
-        10,
-        11
-      ],
-      "origin": "臺南官田",
-      "note": "剛採的鬆軟帶甜，水煮剝著吃，也能燉排骨。"
-    },
-    {
-      "name": "芋頭",
-      "group": "vegetable",
-      "months": [
-        10,
-        11,
-        12
-      ],
-      "origin": "臺中大甲",
-      "note": "鬆軟綿密，香氣足，煮米粉湯、做甜湯都好。",
-      "ingredientId": "taro"
-    },
-    {
-      "name": "南瓜",
-      "group": "vegetable",
-      "months": [
-        10
-      ],
-      "origin": "雲林、嘉義",
-      "note": "皮厚肉紅的最甜，連皮蒸軟，炒米粉也香。",
-      "ingredientId": "pumpkin"
-    },
-    {
-      "name": "花生",
-      "group": "vegetable",
-      "months": [
-        10,
-        11
-      ],
-      "origin": "雲林",
-      "note": "剛採收的新鮮花生，帶殼用鹽水煮，軟軟的很香。",
-      "ingredientId": "peanut"
-    },
-    {
-      "name": "大頭菜",
-      "group": "vegetable",
-      "months": [
-        11,
-        12
-      ],
-      "origin": "彰化、雲林",
-      "note": "皮厚肉脆，切片用鹽抓過，拌麻油、蒜頭就是一道小菜。"
-    },
-    {
-      "name": "芥藍",
-      "group": "vegetable",
-      "months": [
-        11
-      ],
-      "origin": "雲林、新北",
-      "note": "天涼了梗粗葉厚，炒的時候加一點薑，苦味會變香。",
-      "ingredientId": "gai-lan"
-    },
-    {
-      "name": "甜柿",
-      "group": "fruit",
-      "months": [
-        10,
-        11
-      ],
-      "origin": "臺中、苗栗",
-      "note": "脆脆的就能吃，不用等軟，甜而不膩。"
-    },
-    {
-      "name": "椪柑",
-      "group": "fruit",
-      "months": [
-        10,
-        11,
-        12
-      ],
-      "origin": "嘉義、苗栗",
-      "note": "皮鬆好剝，剛上市的帶一點酸，越冷越甜。"
-    },
-    {
-      "name": "葡萄柚",
-      "group": "fruit",
-      "months": [
-        10
-      ],
-      "origin": "嘉義",
-      "note": "汁多、微微的苦，秋天的最新鮮，對切挖著吃。"
-    },
-    {
-      "name": "鳳梨釋迦",
-      "group": "fruit",
-      "months": [
-        12
-      ],
-      "origin": "臺東",
-      "note": "果肉Q彈，不像一般釋迦那樣軟，甜裡帶一點酸。"
-    },
-    {
-      "name": "白帶魚",
+      "name": "蚵仔",
       "group": "seafood",
       "months": [
-        10,
-        11
+        5,
+        6
       ],
-      "origin": "宜蘭、基隆",
-      "note": "油脂多、肉細，抹鹽煎到兩面金黃，刺也好挑。"
-    },
-    {
-      "name": "烏魚",
-      "group": "seafood",
-      "months": [
-        12
-      ],
-      "origin": "雲林、高雄",
-      "note": "冬至前後順著洋流南下，肉肥，煮米粉湯最鮮；烏魚子也在這時候做。"
+      "origin": "嘉義東石",
+      "note": "長得肥，煮麵線、煎蚵仔煎，鮮味都藏不住。",
+      "ingredientId": "oyster"
     }
   ]
 }

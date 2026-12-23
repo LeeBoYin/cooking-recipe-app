@@ -64,7 +64,6 @@ export const PersonPage = innerPage('PersonPage', <SubPage><MeSkeleton /></SubPa
 export const SharedGroupPage = innerPage('SharedGroupPage', rows);
 export const RecordEntry = innerPage('RecordEntry', bar);
 export const RecordPage = innerPage('RecordPage', bar);
-export const SeasonalMonthsPage = innerPage('SeasonalMonthsPage', rows);
 export const SeasonalPage = innerPage('SeasonalPage', card);
 export const SharePage = innerPage('SharePage', bar);
 export const WishCollectionPage = innerPage('WishCollectionPage', rows);

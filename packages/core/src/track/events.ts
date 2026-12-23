@@ -24,7 +24,6 @@ export const TRACK_SCREENS = [
   'cook', // 一筆紀錄
   'history', // 成長紀錄
   'seasonal', // 時節卡的內頁
-  'seasonal_months', // 時節卡的所有月份
   'share', // 分享進來
   'footprint', // 拼一張
   'cook_card', // 做成圖卡

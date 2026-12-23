@@ -34,6 +34,7 @@ export interface SeasonalItem {
 
 export interface TaiwanCalendar {
   schemaVersion: 1;
+  greetings: string[]; // 時節卡短文開頭的問候語，12 句，照 1 月到 12 月
   seasons: { key: 'spring' | 'summer' | 'autumn' | 'winter'; months: number[] }[];
   holidays: Holiday[];
   items: SeasonalItem[];

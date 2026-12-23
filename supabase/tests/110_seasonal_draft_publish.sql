@@ -1,7 +1,7 @@
 -- 時節卡每月的草稿、發佈與推播（2-119；03〈寫每月的時節卡〉、16 第五、九節）
 -- M 系統管理員；V 一般人；O 關掉時節卡推播的人；X 停用的人
 begin;
-select plan(58);
+select plan(60);
 
 select tests.create_user('m@zhusha.test') as m \gset
 select tests.create_user('v@zhusha.test') as v \gset
@@ -20,6 +20,7 @@ insert into public.dishes (id, origin, name, match_terms) values ('test-porridge
 delete from public.dict_calendar;
 insert into public.dict_calendar (data) values ('{
   "schemaVersion": 1, "seasons": [],
+  "greetings": ["1 月好。", "2 月好。", "3 月好。", "4 月好。", "5 月好。", "6 月好。", "7 月好。", "8 月好。", "9 月好。", "10 月好。", "11 月好。", "12 月好。"],
   "holidays": [
     {"id": "xiaohan", "name": "小寒", "date": {"type": "solar_term", "term": "小寒"}, "summary": "冷。", "dishIds": []},
     {"id": "laba", "name": "臘八", "date": {"type": "lunar", "month": 12, "day": 8}, "summary": "煮粥。", "dishIds": ["test-porridge", "no-such-dish"]},
@@ -72,6 +73,7 @@ select is(:'ctx'::jsonb -> 'holidays', '[
 select is(:'ctx'::jsonb -> 'long_weekends', '[{"start": "2027-01-01", "end": "2027-01-03", "notes": ["元旦"]}]'::jsonb, '連假');
 select is((select string_agg(i ->> 'name', '、') from jsonb_array_elements(:'ctx'::jsonb -> 'items') i), '芥菜、茼蒿、菠菜、青蒜、蜜棗、土魠魚', '只有這個月的當季食材');
 select is(:'ctx'::jsonb #> '{items,0}', '{"name": "芥菜", "group": "vegetable", "origin": "雲林", "note": "會回甘。"}'::jsonb, '食材帶產地與說明');
+select is(:'ctx'::jsonb ->> 'greeting', '1 月好。', '帶那個月的問候語');
 select is(:'ctx'::jsonb -> 'previous', '{"title": "上一張", "body": "上一張的短文"}'::jsonb, '最近的上一張');
 select ok(:'ctx'::jsonb -> 'known_terms' @> '["文旦", "立春", "測試臘八粥"]'::jsonb, '程式檢查用的詞：別的月份的食材與節氣、菜名都在');
 select ok(not exists (select 1 from jsonb_array_elements_text(:'ctx'::jsonb -> 'known_terms') t where char_length(t) < 2), '一個字的詞不檢查');
@@ -79,7 +81,7 @@ select ok(not exists (select 1 from jsonb_array_elements_text(:'ctx'::jsonb -> '
 -- 存草稿 --------------------------------------------------------------------
 select throws_ok(format($$ select public.complete_seasonal_draft(%L, repeat('字', 21), '短文') $$, :'job'), '23514', null, '標題太長存不進去');
 select is(public.complete_seasonal_draft(:'job', '小寒大寒', '一月的短文'), 'ai', 'AI 寫的草稿');
-select is((select status || ' ' || source || ' ' || title || ' ' || body from public.seasonal_cards where year = 2027 and month = 1), 'draft ai 小寒大寒 一月的短文', '存成草稿');
+select is((select status || ' ' || source || ' ' || title || ' ' || body from public.seasonal_cards where year = 2027 and month = 1), 'draft ai 小寒大寒 1 月好。一月的短文', '存成草稿，短文前面接那個月的問候語');
 select is((select status from public.background_jobs where id = :'job'), 'done', '任務完成');
 select ok(not exists (select 1 from public.posts where kind = 'seasonal'), '草稿不會出現在動態');
 select id as card from public.seasonal_cards where year = 2027 and month = 1 \gset
@@ -99,11 +101,14 @@ select is((select title from public.seasonal_cards where id = :'card'), '小寒�
 select is((select count(*)::int from public.notifications where type = 'seasonal_draft'), 1, '不再通知一次');
 
 -- 程式版本 ------------------------------------------------------------------
+update public.dict_calendar set data = data - 'greetings';
+select is((select body from private.seasonal_template(2030, 9)), '市場上，文旦正好。', '字典沒有問候語也能寫');
+update public.dict_calendar set data = data || '{"greetings": ["1 月好。", "2 月好。", "3 月好。", "4 月好。", "5 月好。", "6 月好。", "7 月好。", "8 月好。", "9 月好。", "10 月好。", "11 月好。", "12 月好。"]}';
 select is((select title from private.seasonal_template(2027, 1)), '1 月，小寒和大寒', '標題是節氣');
 select is((select body from private.seasonal_template(2027, 1)),
-  '這個月有 5 日的小寒、15 日的臘八、20 日的大寒。市場上，芥菜、茼蒿、菠菜、蜜棗、土魠魚正好。', '日期與食材，照蔬菜、水果、海鮮');
-select is((select title || '／' || body from private.seasonal_template(2030, 9)), '9 月的當季食材／市場上，文旦正好。', '沒有日曆：只寫食材');
-select is((select title || '／' || body from private.seasonal_template(2030, 4)), '4 月的當季食材／4 月到了。', '什麼都沒有也不會壞');
+  '1 月好。這個月有 5 日的小寒、15 日的臘八、20 日的大寒。市場上，芥菜、茼蒿、菠菜、蜜棗、土魠魚正好。', '日期與食材，照蔬菜、水果、海鮮');
+select is((select title || '／' || body from private.seasonal_template(2030, 9)), '9 月的當季食材／9 月好。市場上，文旦正好。', '沒有日曆：只寫食材');
+select is((select title || '／' || body from private.seasonal_template(2030, 4)), '4 月的當季食材／4 月好。4 月到了。', '什麼都沒有也不會壞');
 insert into public.background_jobs (kind, dedupe_key, payload) values ('seasonal_draft', '2027-02', '{"year": 2027, "month": 2}');
 select public.claim_background_jobs('seasonal_draft', 1);
 select id as job3 from public.background_jobs where kind = 'seasonal_draft' and status = 'running' \gset

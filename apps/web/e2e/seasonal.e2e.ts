@@ -46,9 +46,14 @@ test('從動態點進時節卡，換月份與看所有月份', async ({ page }) 
   await expect(page.getByRole('button', { name: t('seasonal.prev') })).toBeVisible();
 
   await page.getByRole('button', { name: t('seasonal.allMonths') }).click();
-  await expect(page).toHaveURL(/\/seasonal$/);
-  await page.getByRole('link', { name: t('seasonal.monthLabel', { month: 1 }), exact: true }).click();
+  await page.getByRole('button', { name: t('seasonal.monthLabel', { month: 1 }), exact: true }).click();
   await expect(page).toHaveURL(/\/seasonal\/2026\/1$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // 換了幾個月份都在同一頁，返回一次就回到動態
+  await expect(page.locator('html')).not.toHaveAttribute('data-vt');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('設定裡可以關掉時節卡的推播', async ({ page }) => {

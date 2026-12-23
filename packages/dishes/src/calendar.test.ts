@@ -36,6 +36,17 @@ describe('節氣與節日', () => {
   });
 });
 
+describe('問候語', () => {
+  it('一個月一句，40 個字以內', () => {
+    expect(calendar.greetings).toHaveLength(12);
+    expect(new Set(calendar.greetings).size).toBe(12);
+    for (const g of calendar.greetings) {
+      expect(g.trim()).not.toBe('');
+      expect(g.length, g).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
 describe('當季食材', () => {
   const activeIngredients = new Set(ingredients.filter((i) => !i.deprecated).map((i) => i.id));
 
