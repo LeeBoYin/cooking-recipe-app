@@ -2224,6 +2224,9 @@ begin
   if p_data ? 'calendar' then
     perform private.import_calendar(p_data -> 'calendar');
   end if;
+  if p_data ? 'ingredientGuides' then
+    perform private.import_ingredient_guides(p_data -> 'ingredientGuides');
+  end if;
   perform private.rematch_dishes();
   return v_version;
 end;
@@ -2378,6 +2381,92 @@ begin
   return p_data ->> 'version';
 end;
 $$;
+
+--
+-- Name: import_ingredient_guides(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.import_ingredient_guides(p_guides jsonb) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_bad text;
+begin
+  select string_agg(g ->> 'name', '、') into v_bad
+  from jsonb_array_elements(p_guides) g
+  where not exists (
+    select 1 from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') i
+    where i ->> 'name' = g ->> 'name'
+  );
+  if v_bad is not null then
+    raise exception 'ingredient_guide_unknown_item: %', v_bad using errcode = '23503', hint = '介紹要對得到當季食材';
+  end if;
+
+  select string_agg(t.name, '、') into v_bad
+  from (select g ->> 'name' as name from jsonb_array_elements(p_guides) g group by 1 having count(*) > 1) t;
+  if v_bad is not null then
+    raise exception 'ingredient_guide_duplicated: %', v_bad using errcode = '23505';
+  end if;
+
+  delete from public.dict_ingredient_guides d
+  where not exists (select 1 from jsonb_array_elements(p_guides) g where g ->> 'name' = d.name);
+
+  insert into public.dict_ingredient_guides (name, data)
+  select g ->> 'name', g - 'references' from jsonb_array_elements(p_guides) g
+  on conflict (name) do update set data = excluded.data;
+end;
+$$;
+
+--
+-- Name: ingredient_guide_valid(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.ingredient_guide_valid(p jsonb) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  select extensions.jsonb_matches_schema(
+    '{
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "photos": {
+          "type": "array", "minItems": 1, "maxItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.webp$" },
+              "kind": { "enum": ["market", "field"] },
+              "alt": { "$ref": "#/$defs/text" },
+              "credit": { "$ref": "#/$defs/text" },
+              "license": { "enum": ["CC0", "PD", "CC BY", "CC BY-SA", "OGDL", "own"] },
+              "licenseUrl": { "$ref": "#/$defs/url" },
+              "sourceUrl": { "$ref": "#/$defs/url" }
+            },
+            "required": ["file", "kind", "alt", "credit", "license"],
+            "additionalProperties": false,
+            "if": { "properties": { "license": { "const": "own" } } },
+            "else": { "required": ["licenseUrl", "sourceUrl"] }
+          }
+        },
+        "about": { "$ref": "#/$defs/text" },
+        "season": { "$ref": "#/$defs/text" },
+        "pick": { "$ref": "#/$defs/text" },
+        "store": { "$ref": "#/$defs/text" },
+        "use": { "$ref": "#/$defs/text" },
+        "makes": { "type": "array", "minItems": 4, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+      },
+      "required": ["name", "photos", "about", "season", "pick", "store", "use", "makes"],
+      "additionalProperties": false,
+      "$defs": {
+        "text": { "type": "string", "pattern": "\\S" },
+        "url": { "type": "string", "pattern": "^https?://\\S+$" }
+      }
+    }'::json,
+    p
+  );
+$_$;
 
 --
 -- Name: init_first_admin(text, text); Type: FUNCTION; Schema: private; Owner: -
@@ -12684,6 +12773,18 @@ CREATE TABLE public.dict_equipment_types (
 );
 
 --
+-- Name: dict_ingredient_guides; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dict_ingredient_guides (
+    name text NOT NULL,
+    data jsonb NOT NULL,
+    CONSTRAINT dict_ingredient_guides_check CHECK (((data ->> 'name'::text) = name)),
+    CONSTRAINT dict_ingredient_guides_data_check CHECK (private.ingredient_guide_valid(data)),
+    CONSTRAINT dict_ingredient_guides_data_check1 CHECK (((data #>> '{photos,0,kind}'::text[]) = 'market'::text))
+);
+
+--
 -- Name: dict_ingredients; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13606,6 +13707,13 @@ ALTER TABLE ONLY public.dict_calendar
 
 ALTER TABLE ONLY public.dict_equipment_types
     ADD CONSTRAINT dict_equipment_types_pkey PRIMARY KEY (id);
+
+--
+-- Name: dict_ingredient_guides dict_ingredient_guides_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dict_ingredient_guides
+    ADD CONSTRAINT dict_ingredient_guides_pkey PRIMARY KEY (name);
 
 --
 -- Name: dict_ingredients dict_ingredients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -15536,6 +15644,12 @@ ALTER TABLE public.dict_calendar ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dict_equipment_types ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: dict_ingredient_guides; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.dict_ingredient_guides ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: dict_ingredients; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15806,6 +15920,12 @@ CREATE POLICY "已登入的人可以讀" ON public.dict_calendar FOR SELECT TO a
 --
 
 CREATE POLICY "已登入的人可以讀" ON public.dict_equipment_types FOR SELECT TO authenticated USING (true);
+
+--
+-- Name: dict_ingredient_guides 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "已登入的人可以讀" ON public.dict_ingredient_guides FOR SELECT TO authenticated USING (true);
 
 --
 -- Name: dict_ingredients 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
@@ -16428,6 +16548,18 @@ REVOKE ALL ON FUNCTION private.import_dictionaries(p_data jsonb) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.import_dictionaries_core(p_data jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION import_ingredient_guides(p_guides jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.import_ingredient_guides(p_guides jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION ingredient_guide_valid(p jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.ingredient_guide_valid(p jsonb) FROM PUBLIC;
 
 --
 -- Name: FUNCTION init_first_admin(p_email text, p_display_name text); Type: ACL; Schema: private; Owner: -
@@ -18404,6 +18536,13 @@ GRANT SELECT ON TABLE public.dict_calendar TO authenticated;
 
 GRANT ALL ON TABLE public.dict_equipment_types TO service_role;
 GRANT SELECT ON TABLE public.dict_equipment_types TO authenticated;
+
+--
+-- Name: TABLE dict_ingredient_guides; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.dict_ingredient_guides TO service_role;
+GRANT SELECT ON TABLE public.dict_ingredient_guides TO authenticated;
 
 --
 -- Name: TABLE dict_ingredients; Type: ACL; Schema: public; Owner: -

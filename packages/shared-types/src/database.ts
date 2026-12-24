@@ -375,6 +375,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dict_ingredient_guides": {
+                  Row: {
+                    "data": NonNullable<Json>,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data": NonNullable<Json>,"name": string
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"dict_ingredients": {
                   Row: {
                     "aliases": (string)[],"category": string,"deprecated": boolean,"family": string,"id": string,"name": string,"replaced_by": string | null,"season_months": (number)[]
