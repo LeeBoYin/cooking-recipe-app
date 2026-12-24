@@ -1,4 +1,4 @@
-// 「拼一張」與「做成圖卡」共用的部分（17 畫面 9b、9c）：預覽、尺寸選擇、分享。
+// 「做成圖卡」的預覽、尺寸選擇、分享（17 畫面 9c）；尺寸記憶與重畫的部分「拼一張」也用。
 import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -25,6 +25,8 @@ export interface Rendered {
   // 目前可以看、可以分享的成品；還沒做好是 null
   blob: Blob | null;
   url: string | null;
+  // 預覽上那張（可能是上一版）
+  shown: Blob | null;
   busy: boolean;
   failed: boolean;
   retry: () => void;
@@ -63,6 +65,7 @@ export function useRendered(key: string | null, draw: () => Promise<Blob>): Rend
   return {
     blob: current ? done.blob : null,
     url: key === null ? null : (done?.url ?? null),
+    shown: key === null ? null : (done?.blob ?? null),
     busy: key !== null && !current && !failed,
     failed,
     retry: () => setAttempt((n) => n + 1),
