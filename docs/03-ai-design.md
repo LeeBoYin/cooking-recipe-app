@@ -58,7 +58,7 @@
 interface OrganizeCookOutput {
   dish?: {                            // 版本已經有 dishId 時不輸出
     dishId: string | null;            // 只能是候選裡的 ID；都不像就是 null
-    suggestedName?: string;           // dishId 是 null 時，它覺得這道菜通用的名稱（再查一次字典；查不到就給後台的字典審查）
+    suggestedName?: string;           // dishId 是 null 時，它覺得這道菜通用的名稱，不要有人名、暱稱、場合（再查一次字典；查不到就給後台的字典審查，只有一個人寫過的也會列）
   };
   changes: {
     op: 'add' | 'remove' | 'replace' | 'more' | 'less' | 'technique' | 'equipment' | 'other';

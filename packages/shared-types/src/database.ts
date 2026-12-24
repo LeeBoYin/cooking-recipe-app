@@ -821,14 +821,14 @@ isOneToOne: false
                   ]
                 },"unmatched_dish_names": {
                   Row: {
-                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status": string,"updated_at": string,"user_count": number
+                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status": string,"suggested_name": string | null,"updated_at": string,"user_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status"?: string,"updated_at"?: string,"user_count": number
+                    "cook_count": number,"last_seen_at": string,"name": string,"name_key": string,"review_status"?: string,"suggested_name"?: string | null,"updated_at"?: string,"user_count": number
                   }
                   Update: {
-                    "cook_count"?: number,"last_seen_at"?: string,"name"?: string,"name_key"?: string,"review_status"?: string,"updated_at"?: string,"user_count"?: number
+                    "cook_count"?: number,"last_seen_at"?: string,"name"?: string,"name_key"?: string,"review_status"?: string,"suggested_name"?: string | null,"updated_at"?: string,"user_count"?: number
                   }
                   Relationships: [
                     

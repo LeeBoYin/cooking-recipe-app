@@ -1,6 +1,6 @@
--- 2-132 字典審查（02 N〈字典審查〉）：AI 不同意的、沒對到的想做、修正一道菜，以及只列兩個人以上寫過的、不回人數
+-- 2-132 字典審查（02 N〈字典審查〉）：AI 不同意的、沒對到的想做、修正一道菜，以及哪些菜名可以列、不回人數與時間
 begin;
-select plan(56);
+select plan(65);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -189,7 +189,7 @@ select set_eq(format($$select x ->> 'name' from jsonb_array_elements(public.admi
   array['謎之料理甲', '清冰箱鍋', '只有想做'],
   '紀錄與想做合起來兩個人以上寫過的；從朋友帶過來的菜名不算第二個人，刪掉的不算');
 select set_eq(format($$select distinct k from jsonb_array_elements(public.admin_list_unmatched_dishes(%L)) x, jsonb_object_keys(x) k$$, :'admin'),
-  array['name_key', 'name', 'last_seen_at', 'review_status'], '不回人數與筆數');
+  array['name_key', 'name', 'review_status'], '不回人數、筆數與時間');
 reset role;
 -- 改過菜名的算自己寫的
 update public.wishes set title = '我改過的菜名' where title = '謎之料理丙';
@@ -201,6 +201,35 @@ select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "我改過�
 insert into public.wishes (id, user_id, title) values (private.uuid_v7(), :'c', '只有想做');
 select private.refresh_unmatched_dish_names();
 select is(public.admin_list_unmatched_dishes(:'admin') -> 0 ->> 'name', '只有想做', '最多人寫過的排最前面');
+
+---------------------------------------------------------------------------
+-- 只有一個人寫過的：只列 AI 給的通用菜名（2-133）
+---------------------------------------------------------------------------
+select tests.mk(:'a', 'Secret 老王的週末燉鍋', null, null) as s1 \gset
+select tests.mk(:'a', '只有原文的菜', null, null) as s2 \gset
+insert into private.version_suggested_names (version_id, name) values (:'s1', 'BBQ燉鍋');
+-- 同一個人用原文寫了和通用菜名只差大小寫的，也不能換成他寫的寫法
+select tests.mk(:'a', 'bbq燉鍋', null, null) as s3 \gset
+update public.cooks set published_at = now() + interval '1 minute' where version_id = :'s3';
+select private.refresh_unmatched_dish_names();
+select is((select user_count from public.unmatched_dish_names where name_key = 'bbq燉鍋'), 1, '（還是一個人）');
+set local role service_role;
+select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "BBQ燉鍋"}]', '一個人寫過的列通用菜名');
+select ok(not public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "bbq燉鍋"}]', '不換成那個人自己的寫法');
+select ok(public.admin_list_unmatched_dishes(:'admin', 'all')::text !~ '老王|Secret|只有原文', '不顯示原文；沒有通用菜名的不列');
+select is((select count(distinct (select array_agg(k order by k) from jsonb_object_keys(x) k))::int
+  from jsonb_array_elements(public.admin_list_unmatched_dishes(:'admin', 'all')) x), 1, '每一列的欄位都一樣，看不出哪個只有一個人寫過');
+select throws_ok(format($$select public.admin_review_dish_name(%L, '只有原文的菜', 'skip')$$, :'admin'), 'P0002', 'dish_name_not_found', '沒列出來的不能標記');
+select lives_ok(format($$select public.admin_review_dish_name(%L, 'bbq燉鍋', 'seen')$$, :'admin'), '列出來的可以標記');
+reset role;
+-- 通用菜名沒了（重新整理時沒給）：不再列，標記留著
+delete from private.version_suggested_names where version_id = :'s1';
+select private.refresh_unmatched_dish_names();
+select ok(public.admin_list_unmatched_dishes(:'admin', 'all')::text !~* 'bbq|老王', '通用菜名拿掉之後不再列');
+-- 第二個人也寫了：可以列原本的菜名
+select tests.mk(:'b', '只有原文的菜', null, null) as s4 \gset
+select private.refresh_unmatched_dish_names();
+select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "只有原文的菜"}]', '第二個人寫過之後列原本的菜名');
 
 ---------------------------------------------------------------------------
 -- 權限
