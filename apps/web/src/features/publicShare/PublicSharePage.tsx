@@ -1,9 +1,10 @@
 // 2e 公開頁 /s/:token（02 L〈公開分享頁〉、17 畫面 2e）：不用登入。獨立打包，不進啟動檔與預先快取（04 ADR-07、vite.config.ts）。
-// 內容只有 share 函式給的白名單欄位；這裡不讀任何資料表。已登入而且看得到這筆時，頁尾換成「在煮啥打開」。
+// 內容只有 share 函式給的白名單欄位；登入的人只多查自己是不是會員。頁尾：沒加入的人是「我也想加入」，看得到這筆的會員是「在煮啥打開」，看不到的會員沒有頁尾。
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { parseLink, sharePreviewText } from '@zhusha/core';
+import { getMySettings, settingsExist } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
 import { photoFrameRatio } from '../../data/photoHints.ts';
 import { fetchPublicCook, openShareLink, type PublicCook } from '../../data/publicShare.ts';
@@ -54,14 +55,20 @@ export function PublicSharePage() {
     queryFn: () => openShareLink(token),
     enabled: !!userId && !!page.data,
   });
+  // 登入了不一定是會員：沒有邀請就用 Google 登入的人沒有註冊資料，照沒加入的人看待
+  const member = useQuery({
+    queryKey: ['is-member', userId],
+    queryFn: () => settingsExist(getMySettings),
+    enabled: !!userId && own.data === null,
+  });
   const cook = page.data;
 
   useEffect(() => {
     if (cook) document.title = sharePreviewText({ title: cook.title, subtitle: cook.subtitle, body: cook.body, authorName: cook.authorName }).title;
   }, [cook]);
 
-  // 登入狀態與看不看得到還沒確定時先不畫頁尾，避免按鈕換來換去
-  const footerReady = session !== undefined && !(userId && own.isPending && own.fetchStatus !== 'idle');
+  // 還沒確定（或查不到）時不畫頁尾：按鈕不會換來換去，也不會叫會員再加入一次
+  const footer = own.data ? 'open' : session === null || member.data === false ? 'join' : null;
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -84,9 +91,9 @@ export function PublicSharePage() {
         ) : (
           <>
             <Content cook={cook} />
-            {footerReady && (
+            {footer && (
               <footer className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface p-4 text-center">
-                {own.data ? (
+                {footer === 'open' ? (
                   <a href={`/cook/${own.data}`} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-4 text-body font-bold text-on-brand no-underline">
                     {t('publicPage.openInApp')}
                   </a>
