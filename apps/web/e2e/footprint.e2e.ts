@@ -311,15 +311,17 @@ test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、�
     expect(big!.width).toBeGreaterThan(small[0]!.width * 2);
   }
 
-  // 有圖有文｜只有圖；最窄的螢幕左右兩組不重疊
+  // 有圖有文｜只有圖，在尺寸切換左邊；最窄的螢幕左右兩組不重疊
   const withText = page.getByRole('button', { name: t('card.body.with') });
   const onlyPhoto = page.getByRole('button', { name: t('card.body.only') });
   await expect(withText).toHaveAttribute('aria-pressed', 'true');
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 568 });
-  const left = (await page.getByRole('group', { name: t('card.body.label') }).boundingBox())!;
-  const right = (await page.getByRole('group', { name: t('card.size.label') }).boundingBox())!;
-  expect(left.x + left.width).toBeLessThan(right.x);
+  const photosButton = (await page.getByRole('button', { name: t('card.photos'), exact: true }).boundingBox())!;
+  const bodyToggle = (await page.getByRole('group', { name: t('card.body.label') }).boundingBox())!;
+  const sizeToggle = (await page.getByRole('group', { name: t('card.size.label') }).boundingBox())!;
+  expect(photosButton.x + photosButton.width).toBeLessThan(bodyToggle.x);
+  expect(bodyToggle.x + bodyToggle.width).toBeLessThan(sizeToggle.x);
   await page.setViewportSize(viewport);
   await onlyPhoto.click();
   await expect(onlyPhoto).toHaveAttribute('aria-pressed', 'true');

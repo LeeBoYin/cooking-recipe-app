@@ -1,4 +1,4 @@
-// 「拼一張」與「做成圖卡」左下角的「版型」、其他圖示按鈕與切換，右下角的尺寸切換。左右兩組分開定位，不放在橫跨整個畫面的容器裡
+// 「拼一張」與「做成圖卡」左下角的「版型」與其他圖示按鈕，右下角的切換。左右兩組分開定位，不放在橫跨整個畫面的容器裡
 // （貼底的固定元素太寬時，Safari 會把網址列塗成色塊）。
 import { useRef, type ReactNode } from 'react';
 import { t } from '../../i18n/index.ts';
@@ -80,7 +80,7 @@ export function CollageControls<L extends string>({
   choosing: boolean;
   onChoosing: (open: boolean) => void;
   tools: Tool[];
-  // 按鈕右邊的切換
+  // 尺寸切換左邊的切換
   toggle?: ReactNode;
   onSize: (size: CardSize) => void;
 }) {
@@ -118,18 +118,16 @@ export function CollageControls<L extends string>({
             ))}
           </div>
         ) : (
-          <>
-            {tools.map(({ icon, label, onClick }) => (
-              <button key={label} type="button" aria-label={label} onClick={onClick} className={FLOATING_ROUND}>
-                <Icon name={icon} />
-              </button>
-            ))}
-            {toggle}
-          </>
+          tools.map(({ icon, label, onClick }) => (
+            <button key={label} type="button" aria-label={label} onClick={onClick} className={FLOATING_ROUND}>
+              <Icon name={icon} />
+            </button>
+          ))
         )}
       </div>
       {!choosing && (
-        <div className={`${BOTTOM} right-[max(16px,calc(50%-264px))]`}>
+        <div className={`${BOTTOM} right-[max(16px,calc(50%-264px))] gap-2`}>
+          {toggle}
           <Segmented
             label={t('card.size.label')}
             options={SIZE_ICONS.map(([id, icon]) => ({ id, icon, label: t(`card.size.${id}`) }))}
