@@ -11,6 +11,11 @@ describe('食材的介紹', () => {
     expect(new Set(ingredientGuides.map((g) => g.name)).size).toBe(ingredientGuides.length);
   });
 
+  it('每一樣當季食材都有介紹', () => {
+    const written = new Set(ingredientGuides.map((g) => g.name));
+    expect([...itemNames].filter((name) => !written.has(name))).toEqual([]);
+  });
+
   it('照片 0～2 張，有照片時第一張是市場的樣子', () => {
     for (const g of ingredientGuides) {
       expect(g.photos.length, g.name).toBeLessThanOrEqual(2);
