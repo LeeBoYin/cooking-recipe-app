@@ -56,7 +56,8 @@ revoke execute on function private.seasonal_link_source(text) from public, anon,
 ---------------------------------------------------------------------------
 -- 3. 排任務：下個月的當季食材一樣一個，已經有文章的不排
 ---------------------------------------------------------------------------
--- AI 關閉或預算用完時不排，直接沿用上個月的文章
+-- AI 關閉或預算用完時不排，直接沿用上個月的文章。
+-- 測試專案不自動找（省搜尋費），要驗的時候手動排一樣；從背景工作的網址認出是哪個專案
 create function private.enqueue_seasonal_links(p_now timestamptz default now())
 returns void
 language plpgsql
@@ -70,6 +71,12 @@ declare
   v_month integer := extract(month from v_next);
   v_items text[];
 begin
+  if exists (
+    select 1 from vault.decrypted_secrets s
+    where s.name = 'background_jobs_url' and s.decrypted_secret like '%usnsgpcutztcmnjbqopg%') then
+    return;
+  end if;
+
   select array_agg(x.item ->> 'name' order by x.ord) into v_items
   from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') with ordinality as x(item, ord)
   where x.item -> 'months' @> to_jsonb(v_month)

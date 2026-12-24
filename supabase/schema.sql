@@ -1853,6 +1853,12 @@ declare
   v_month integer := extract(month from v_next);
   v_items text[];
 begin
+  if exists (
+    select 1 from vault.decrypted_secrets s
+    where s.name = 'background_jobs_url' and s.decrypted_secret like '%usnsgpcutztcmnjbqopg%') then
+    return;
+  end if;
+
   select array_agg(x.item ->> 'name' order by x.ord) into v_items
   from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') with ordinality as x(item, ord)
   where x.item -> 'months' @> to_jsonb(v_month)

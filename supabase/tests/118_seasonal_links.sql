@@ -1,6 +1,6 @@
 -- 食材的延伸閱讀（2-146；03〈找延伸閱讀〉、16 第五、九節）。M 系統管理員；V 一般人
 begin;
-select plan(42);
+select plan(44);
 
 select tests.create_user('m@zhusha.test') as m \gset
 select tests.create_user('v@zhusha.test') as v \gset
@@ -44,11 +44,20 @@ from unnest(array['http://agriharvest.tw/1', 'https://www.newsmarket.com.tw/shop
   'https://fakeagriharvest.tw/1', 'https://agriharvest.tw.evil.com/1', 'https://agriharvest.tw@evil.com/1', 'https://evil.com/agriharvest.tw/']) u;
 
 -- 排任務 ----------------------------------------------------------------------
+delete from vault.secrets where name = 'background_jobs_url';
+select vault.create_secret('https://usnsgpcutztcmnjbqopg.supabase.co/functions/v1/background-jobs', 'background_jobs_url');
+select private.enqueue_seasonal_links('2026-12-25 00:30+00');
+select is((select count(*)::integer from public.background_jobs where kind = 'seasonal_links'), 0, '測試專案不自動排');
+delete from vault.secrets where name = 'background_jobs_url';
+select vault.create_secret('https://jgenmhtionnxpbtlcagw.supabase.co/functions/v1/background-jobs', 'background_jobs_url');
 select private.enqueue_seasonal_links('2026-12-25 00:30+00');
 select private.enqueue_seasonal_links('2026-12-25 00:30+00');
 select results_eq($$ select dedupe_key, payload from public.background_jobs where kind = 'seasonal_links' order by dedupe_key $$,
   $$ values ('2027-01:茼蒿', '{"year": 2027, "month": 1, "item": "茼蒿"}'::jsonb), ('2027-01:草莓', '{"year": 2027, "month": 1, "item": "草莓"}'::jsonb) $$,
-  '下個月的當季食材一樣一個（跨年），重複排不會多');
+  '正式專案：下個月的當季食材一樣一個（跨年），重複排不會多');
+delete from vault.secrets where name = 'background_jobs_url';
+select private.enqueue_seasonal_links('2026-12-25 00:30+00');
+select is((select count(*)::integer from public.background_jobs where kind = 'seasonal_links'), 2, '本機沒有設定網址也照常排');
 select is((select schedule from cron.job where jobname = 'seasonal-links'), '30 0 25 * *', '每月 25 日台灣 8:30');
 
 -- 給背景工作的資料 --------------------------------------------------------------
