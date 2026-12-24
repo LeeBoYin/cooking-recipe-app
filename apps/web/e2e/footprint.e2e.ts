@@ -55,24 +55,27 @@ test('換版型、點圖換一張、拿掉、改標題、分享', async ({ page 
   await fakeShare(page);
   const tracked = await trackEvents(page);
   const user = createUser('小安');
-  for (const dish of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋']) publishCook(user, dish, { photoCount: 2 });
+  const dishes = ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋', '麻婆豆腐', '蛋炒飯', '紅燒肉'];
+  for (const dish of dishes) publishCook(user, dish);
   await openFootprint(page, user);
 
-  // 預設大小拼：4 道菜各一張代表照，再補 2 張
+  // 預設大小拼：7 道菜放建議的 6 張（另一顆按鈕是改標題）
   await expect(share(page)).toBeEnabled();
   await expect(collage(page).getByRole('button')).toHaveCount(7);
 
   await page.getByRole('button', { name: t('card.layout.label') }).click();
   await expect(page.getByRole('button', { name: t('card.photos') })).toBeHidden();
-  await page.getByRole('button', { name: t('card.layout.full'), exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: t('card.layout.full') })).toBeVisible();
-  await expect(collage(page).getByRole('button')).toHaveCount(4);
+  await page.getByRole('button', { name: t('card.layout.grid'), exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: t('card.layout.grid') })).toBeVisible();
+  await expect(collage(page).getByRole('button')).toHaveCount(8);
+  await page.getByRole('button', { name: t('card.layout.mosaic'), exact: true }).click();
+  await expect(collage(page).getByRole('button')).toHaveCount(7);
   await page.getByRole('button', { name: t('card.collage.closeLayouts') }).click();
   await expect(page.getByRole('button', { name: t('card.photos') })).toBeVisible();
 
   // 點第一張，換成圖上沒有的菜
   const before = await photoLabels(page);
-  const missing = ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋'].find((dish) => !before.includes(swapLabel(dish)))!;
+  const missing = dishes.find((dish) => !before.includes(swapLabel(dish)))!;
   await collage(page).getByRole('button').first().click();
   const swap = page.getByRole('dialog', { name: t('card.collage.swapTitle') });
   await swap.getByRole('button', { name: t('card.collage.thumb', { dish: missing }) }).first().click();
@@ -97,10 +100,10 @@ test('換版型、點圖換一張、拿掉、改標題、分享', async ({ page 
   await expect.poll(() => sharedImage(page)).toEqual({ type: 'image/jpeg', width: 1080, height: 1920 });
   await expect
     .poll(() => tracked.find((e) => e.name === 'footprint.shared')?.props, { timeout: 15_000 })
-    .toEqual({ range: 'all', layout: 'full', size: 'story', result: 'shared' });
+    .toEqual({ range: 'all', layout: 'mosaic', size: 'story', result: 'shared' });
 });
 
-test('換過照片後版型不變少；切到挑得不夠的版型自動補，換回來還是原本那幾張', async ({ page }) => {
+test('換版型時自己挑的照片還在；不夠的版型自動補，拿掉到不夠改用大小拼', async ({ page }) => {
   const user = createUser('小安');
   for (const dish of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋']) publishCook(user, dish);
   await openFootprint(page, user);
@@ -108,36 +111,37 @@ test('換過照片後版型不變少；切到挑得不夠的版型自動補，�
   const layouts = page.getByRole('button', { name: t('card.layout.label') });
   const layout = (name: string) => page.getByRole('button', { name, exact: true });
   const close = page.getByRole('button', { name: t('card.collage.closeLayouts') });
+  const remove = async () => {
+    await expect(share(page)).toBeEnabled();
+    await collage(page).getByRole('button').first().click();
+    await page.getByRole('button', { name: t('card.collage.remove') }).click();
+  };
 
-  await layouts.click();
-  await layout(t('card.layout.full')).click();
-  await close.click();
+  // 在大小拼拿掉兩張，切到格子：補到 4 張，自己挑的排前面
+  await expect(collage(page).getByRole('button')).toHaveCount(5);
+  await remove();
   await expect(collage(page).getByRole('button')).toHaveCount(4);
-  const before = await photoLabels(page);
-  const missing = ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋'].find((dish) => !before.includes(swapLabel(dish)))!;
-  await collage(page).getByRole('button').first().click();
-  await page.getByRole('dialog', { name: t('card.collage.swapTitle') }).getByRole('button', { name: t('card.collage.thumb', { dish: missing }) }).click();
-  const swapped = [swapLabel(missing), ...before.slice(1)];
-  await expect.poll(() => photoLabels(page)).toEqual(swapped);
-
-  // 換掉的那張之後因為換版型又回到圖上，面板不能跟著跳出來
+  await remove();
+  await expect(collage(page).getByRole('button')).toHaveCount(3);
+  const picked = await photoLabels(page);
   await layouts.click();
   await layout(t('card.layout.grid')).click();
-  await expect.poll(async () => (await photoLabels(page)).slice(0, 3)).toEqual(swapped);
   await expect.poll(async () => (await photoLabels(page)).length).toBe(4);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await layout(t('card.layout.full')).click();
-  await expect.poll(() => photoLabels(page)).toEqual(swapped);
+  expect((await photoLabels(page)).slice(0, 2)).toEqual(picked);
 
-  // 在目前版型拿掉到低於至少張數：改用滿版，不自動補回來
+  // 換回大小拼還是那兩張
+  await layout(t('card.layout.mosaic')).click();
+  await expect.poll(() => photoLabels(page)).toEqual(picked);
+
+  // 在格子拿掉到低於至少張數：改用大小拼，不自動補回來
   await layout(t('card.layout.grid')).click();
   await close.click();
-  await expect(share(page)).toBeEnabled();
   await expect.poll(async () => (await photoLabels(page)).length).toBe(4);
   const inGrid = await photoLabels(page);
-  await collage(page).getByRole('button').first().click();
-  await page.getByRole('button', { name: t('card.collage.remove') }).click();
+  await remove();
   await expect.poll(() => photoLabels(page)).toEqual(inGrid.slice(1));
+  await layouts.click();
+  await expect(layout(t('card.layout.mosaic'))).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('選照片依點的順序放；兩指放大後停住，照樣點得到照片', async ({ page }) => {
@@ -189,99 +193,149 @@ test('還沒有發佈的紀錄：只有插圖與一句話', async ({ page }) => 
   await expect(page.getByRole('button', { name: t('card.layout.label') })).toHaveCount(0);
 });
 
-test('拍立得；再點一次選中的版型換排法，換完一輪回到第一種；提示只出現一次', async ({ page }) => {
+test('再點一次選中的版型換排法，換完一輪回到第一種；提示只出現一次', async ({ page }) => {
   const user = createUser('小安');
   for (const dish of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋']) publishCook(user, dish);
   await openFootprint(page, user);
   await expect(share(page)).toBeEnabled();
   const layout = (name: string) => page.getByRole('button', { name, exact: true });
   const hint = page.getByText(t('card.collage.again'));
+  const mosaic = layout(t('card.layout.mosaic'));
 
   await page.getByRole('button', { name: t('card.layout.label') }).click();
-  await layout(t('card.layout.polaroid')).click();
+  await layout(t('card.layout.days')).click();
+  await mosaic.click();
   await expect(hint).toBeVisible();
-  await expect.poll(() => placement(page)).toContain('rotate');
   await expect(share(page)).toBeEnabled();
   const first = await placement(page);
   const order = await photoLabels(page);
 
-  await layout(t('card.layout.polaroid')).click();
-  await expect.poll(() => placement(page)).not.toBe(first);
+  // 4 張有三種排法
+  const seen = new Set([first]);
+  for (let i = 0; i < 2; i += 1) {
+    const before = await placement(page);
+    await mosaic.click();
+    await expect.poll(() => placement(page)).not.toBe(before);
+    seen.add(await placement(page));
+  }
+  expect(seen.size).toBe(3);
   // 照片與順序不變
   expect(await photoLabels(page)).toEqual(order);
-  await expect(share(page)).toBeEnabled();
-  await layout(t('card.layout.polaroid')).click();
+  await mosaic.click();
   await expect.poll(() => placement(page)).toBe(first);
 
   // 換了版型再回來：回到第一種，提示不再出現
-  await layout(t('card.layout.polaroid')).click();
+  await mosaic.click();
   await expect.poll(() => placement(page)).not.toBe(first);
-  await layout(t('card.layout.full')).click();
-  await expect.poll(() => placement(page)).not.toContain('rotate');
-  await layout(t('card.layout.polaroid')).click();
+  await layout(t('card.layout.days')).click();
+  await mosaic.click();
   await expect.poll(() => placement(page)).toBe(first);
   await expect(hint).toHaveCount(0);
 });
 
-test('做成圖卡：從紀錄的頂端列進來；換版型與排法、選照片、放心得、分享', async ({ page }) => {
+test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、只有圖、分享', async ({ page }) => {
   await fakeShare(page);
   const tracked = await trackEvents(page);
   const user = createUser('小安');
-  const cook = publishCook(user, '滷肉飯', { photoCount: 3, body: '滷一個小時' });
+  const cook = publishCook(user, '滷肉飯', { photoCount: 4, body: '滷一個小時' });
   await servePhotos(page);
   await loginToApp(page, user);
   await page.goto(`/cook/${cook}`);
   await page.getByRole('button', { name: t('card.cook.title') }).click();
   await expect(page).toHaveURL(new RegExp(`/cooks/${cook}/card$`));
 
-  // 預設圖文、直式貼文只放代表照
-  await expect(share(page)).toBeEnabled();
-  await expect(collage(page).getByRole('button')).toHaveCount(1);
+  // 沒有版型可以選；直式貼文只放代表照，限時動態心得短就放全部
   const swap = (n: number) => collage(page).getByRole('button', { name: t('card.photos.swap', { n }) });
+  const photos = collage(page).getByRole('button');
+  const size = (name: 'post' | 'story') => page.getByRole('button', { name: t(`card.size.${name}`) }).click();
+  await expect(share(page)).toBeEnabled();
+  await expect(photos).toHaveCount(1);
   await expect(swap(1)).toBeVisible();
+  await expect(page.getByRole('button', { name: t('card.layout.label') })).toHaveCount(0);
+  await size('story');
+  await expect(photos).toHaveCount(4);
+  await size('post');
+  await expect(photos).toHaveCount(1);
 
-  // 挑兩張：圖上照點的順序放
-  await page.getByRole('button', { name: t('card.photos') }).click();
-  const pick = page.getByRole('dialog', { name: t('card.photos') });
-  await pick.getByRole('button', { name: t('card.photos.item', { n: 3 }) }).click();
-  await pick.getByRole('button', { name: t('card.pick.done') }).click();
-  await expect(collage(page).getByRole('button')).toHaveCount(2);
-  await expect(share(page)).toBeEnabled();
+  // 挑照片：點一下挑上、再點一下拿掉
+  const choose = async (...numbers: number[]) => {
+    await expect(share(page)).toBeEnabled();
+    await page.getByRole('button', { name: t('card.photos') }).click();
+    const pick = page.getByRole('dialog', { name: t('card.photos') });
+    for (const n of numbers) await pick.getByRole('button', { name: new RegExp(`^${t('card.photos.item', { n })}`) }).click();
+    await pick.getByRole('button', { name: t('card.pick.done') }).click();
+    await expect(pick).toBeHidden();
+  };
+  const boxes = () =>
+    photos.evaluateAll((all) =>
+      all.map((b) => {
+        const { x, y, width } = b.getBoundingClientRect();
+        return { x: Math.round(x), y: Math.round(y), width: Math.round(width) };
+      }),
+    );
 
-  // 再點一次圖文：換排法
-  await page.getByRole('button', { name: t('card.layout.label') }).click();
-  const before = await placement(page);
-  await page.getByRole('button', { name: t('card.layout.classic'), exact: true }).click();
-  await expect.poll(() => placement(page)).not.toBe(before);
-
-  await page.getByRole('button', { name: t('card.layout.full'), exact: true }).click();
-  await expect(page.getByText(t('card.collage.again'))).toBeVisible();
-  await expect(share(page)).toBeEnabled();
-  await expect(collage(page).getByRole('button')).toHaveCount(2);
-  await page.getByRole('button', { name: t('card.collage.closeLayouts') }).click();
-
-  // 點圖換一張：已經在圖上的互換位置
-  await swap(3).click();
-  const dialog = page.getByRole('dialog', { name: t('card.collage.swapTitle') });
-  await dialog.getByRole('button', { name: t('card.photos.item', { n: 2 }) }).click();
+  // 1 張：整塊
+  await choose(1, 2);
+  await expect(photos).toHaveCount(1);
   await expect(swap(2)).toBeVisible();
+
+  // 2 張：上下平分
+  await choose(3);
+  await expect(photos).toHaveCount(2);
+  const [upper, lower] = await boxes();
+  expect(lower!.x).toBe(upper!.x);
+  expect(lower!.width).toBe(upper!.width);
+  expect(lower!.y).toBeGreaterThan(upper!.y);
+
+  // 點圖換一張；拿掉剩一張
+  const dialog = page.getByRole('dialog', { name: t('card.collage.swapTitle') });
+  await expect(share(page)).toBeEnabled();
+  await swap(3).click();
+  await dialog.getByRole('button', { name: t('card.photos.item', { n: 4 }) }).click();
+  await expect(swap(4)).toBeVisible();
   await expect(swap(3)).toHaveCount(0);
+  await expect(share(page)).toBeEnabled();
+  await swap(4).click();
+  await dialog.getByRole('button', { name: t('card.collage.remove') }).click();
+  await expect(photos).toHaveCount(1);
 
-  const body = page.getByRole('button', { name: t('card.withBody') });
-  await expect(body).toHaveAttribute('aria-pressed', 'true');
-  await body.click();
-  await expect(body).toHaveAttribute('aria-pressed', 'false');
+  // 4 張：第一張大圖在上，其他三張一排在下；兩種尺寸都照挑的放
+  await choose(1, 3, 4);
+  for (const name of ['post', 'story'] as const) {
+    await size(name);
+    await expect(share(page)).toBeEnabled();
+    await expect(photos).toHaveCount(4);
+    const [big, ...small] = await boxes();
+    expect(new Set(small.map((b) => b.y)).size).toBe(1);
+    expect(small[0]!.y).toBeGreaterThan(big!.y);
+    expect(big!.width).toBeGreaterThan(small[0]!.width * 2);
+  }
 
-  await page.getByRole('button', { name: t('card.size.story') }).click();
+  // 有圖有文｜只有圖，在尺寸切換左邊；最窄的螢幕左右兩組不重疊
+  const withText = page.getByRole('button', { name: t('card.body.with') });
+  const onlyPhoto = page.getByRole('button', { name: t('card.body.only') });
+  await expect(withText).toHaveAttribute('aria-pressed', 'true');
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  const photosButton = (await page.getByRole('button', { name: t('card.photos'), exact: true }).boundingBox())!;
+  const bodyToggle = (await page.getByRole('group', { name: t('card.body.label') }).boundingBox())!;
+  const sizeToggle = (await page.getByRole('group', { name: t('card.size.label') }).boundingBox())!;
+  expect(photosButton.x + photosButton.width).toBeLessThan(bodyToggle.x);
+  expect(bodyToggle.x + bodyToggle.width).toBeLessThan(sizeToggle.x);
+  await page.setViewportSize(viewport);
+  await onlyPhoto.click();
+  await expect(onlyPhoto).toHaveAttribute('aria-pressed', 'true');
+
+  await size('story');
   await expect(share(page)).toBeEnabled();
   await share(page).click();
   await expect.poll(() => sharedImage(page)).toEqual({ type: 'image/jpeg', width: 1080, height: 1920 });
   await expect
     .poll(() => tracked.find((e) => e.name === 'cook_card.shared')?.props, { timeout: 15_000 })
-    .toEqual({ size: 'story', result: 'shared', withBody: false, layout: 'full' });
+    .toEqual({ size: 'story', result: 'shared', withBody: false });
 });
 
-test('做成圖卡：一張照片、沒寫心得只有版型；朋友的紀錄沒有入口', async ({ page }) => {
+test('做成圖卡：一張照片沒有選照片，沒寫心得沒有內文切換；朋友的紀錄沒有入口', async ({ page }) => {
   const user = createUser('小安');
   const friend = createUser('阿美');
   befriend(user, friend);
@@ -292,8 +346,9 @@ test('做成圖卡：一張照片、沒寫心得只有版型；朋友的紀錄�
   await page.goto(`/cooks/${mine}/card`);
   await expect(share(page)).toBeEnabled();
   await expect(collage(page).getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: t('card.layout.label') })).toHaveCount(0);
   await expect(page.getByRole('button', { name: t('card.photos') })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: t('card.withBody') })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: t('card.body.label') })).toHaveCount(0);
 
   await page.goto(`/cook/${theirs}`);
   await expect(page.getByRole('heading', { name: '三杯雞', exact: true })).toBeVisible();

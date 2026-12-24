@@ -32,12 +32,11 @@ const PATHS = {
   more: 'M4 9h16M10 15h10',
   // 拼貼：大小不一的四塊
   collage: 'M4 4h7v10H4zM14 4h6v6h-6zM4 17h7v3H4zM14 13h6v7h-6z',
-  // 拼一張的版型（填色的縮小輪廓）：大小拼、滿版、日子、格子
+  // 拼一張的版型（填色的縮小輪廓）：大小拼、日子、格子
   layoutMosaic: 'M3.75 3.75h9v16.5h-9zM15.75 3.75h4.5v6.75h-4.5zM15.75 13.5h4.5v6.75h-4.5z',
-  layoutFull: 'M3.75 3.75h16.5v10.5h-16.5zM3.75 17.25h16.5v3h-16.5z',
-  layoutPolaroid: 'M3.6 5.2l7.9-1.4 1.4 7.9-7.9 1.4zM11.1 12.3l7.9 1.4-1.4 7.9-7.9-1.4zM14.3 4.3l5.9 1-1 5.9-5.9-1z',
-  layoutClassic: 'M3.75 3.75h16.5v10.5h-16.5zM3.75 16.25h16.5v1.75h-16.5zM3.75 19.5h11v1.75h-11z',
-  bodyText: 'M4 6h16M4 10h16M4 14h16M4 18h10',
+  // 內文切換：圖片下面兩行字（有圖有文）、只有圖片（只有圖）
+  withText: 'M4 3h16v9H4zM4 17h16M4 21h10',
+  onlyPhoto: 'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15.5 8.5h.01',
   layoutDays: 'M3.75 4.25h2v3.5h-2zM9.25 4.25h11v3.5h-11zM3.75 10.25h2v3.5h-2zM9.25 10.25h11v3.5h-11zM3.75 16.25h2v3.5h-2zM9.25 16.25h11v3.5h-11z',
   layoutGrid: 'M3.75 3.75h6v6h-6zM14.25 3.75h6v6h-6zM3.75 14.25h6v6h-6zM14.25 14.25h6v6h-6z',
   // 限時動態的比例（9:16）
@@ -100,7 +99,7 @@ const SOLID: Partial<Record<IconName, string>> = {
   people: 'M9 11.5a3 3 0 100-6 3 3 0 000 6zM3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8zM16.5 12a2.4 2.4 0 100-4.8 2.4 2.4 0 000 4.8zM16.5 14.2c2.2 0 3.7 1.5 4.1 4.3H17z',
 };
 
-const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled', 'layoutMosaic', 'layoutFull', 'layoutPolaroid', 'layoutClassic', 'layoutDays', 'layoutGrid']);
+const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled', 'layoutMosaic', 'layoutDays', 'layoutGrid']);
 
 // solid：選取中的分頁用實心版；沒有實心版的圖示照樣畫線條
 export function Icon({ name, size = 24, solid = false, className }: { name: IconName; size?: number; solid?: boolean; className?: string }) {

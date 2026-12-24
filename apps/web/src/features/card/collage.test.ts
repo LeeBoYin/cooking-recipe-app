@@ -13,7 +13,6 @@ import {
   editableIds,
   dayFrames,
   fileFor,
-  fullBoxes,
   gridBoxes,
   gridRows,
   inRange,
@@ -28,7 +27,6 @@ import {
   type CollagePhoto,
   type CookLite,
 } from './collage.ts';
-import { POLAROID_NAME_BAND, polaroidFrames, polaroidParts, type Polaroid } from './polaroid.ts';
 import { CARD_PIXELS, type CardSize, type Rect } from './model.ts';
 
 const cook = (id: string, version: string, on: string): CookLite => ({
@@ -110,16 +108,14 @@ describe('範圍', () => {
     expect(inRange(photos, 'all', '2026-12-24')).toHaveLength(2);
   });
 
-  it('日期那一行', () => {
-    const cooks = [{ cooked_on: '2026-11-20' }, { cooked_on: '2026-11-03' }];
-    expect(dateLine('all', cooks, '2026-12-24')).toEqual({ kind: 'since', year: 2026, month: 11, day: 3 });
-    expect(dateLine('all', [], '2026-12-24')).toBeNull();
-    expect(dateLine('year', cooks, '2026-12-24')).toEqual({ kind: 'year', year: 2026 });
-    expect(dateLine('month', cooks, '2026-12-24')).toEqual({
-      kind: 'span',
-      from: { year: 2026, month: 11, day: 24 },
-      to: { year: 2026, month: 12, day: 24 },
-    });
+  it('標題下面那行跟著圖上的料理：同一天、同一個月、跨月、跨年', () => {
+    const line = (...dates: string[]) => dateLine(dates.map((cookedOn) => ({ cookedOn })));
+    expect(line('2026-12-24', '2026-12-24')).toEqual({ kind: 'day', year: 2026, month: 12, day: 24 });
+    expect(line('2026-12-24', '2026-12-03')).toEqual({ kind: 'month', year: 2026, month: 12 });
+    // 圖上的順序不一定照日期
+    expect(line('2026-10-01', '2026-12-24', '2026-08-26')).toEqual({ kind: 'months', year: 2026, month: 8, toMonth: 12 });
+    expect(line('2026-12-24', '2025-12-24')).toEqual({ kind: 'years', year: 2025, month: 12, toYear: 2026, toMonth: 12 });
+    expect(line()).toBeNull();
   });
 });
 
@@ -137,47 +133,46 @@ describe('自動挑', () => {
     const photos = make(cooks, 2);
     // v1 最新一次是 b，v2 是 c
     expect(ids(autoPick('mosaic', photos, none))).toEqual(['b.0', 'c.0', 'b.1', 'c.1', 'a.0', 'a.1']);
-    expect(ids(autoPick('full', photos, none))).toEqual(['b.0', 'c.0', 'b.1']);
     expect(ids(autoPick('grid', photos, none))).toEqual(['b.0', 'c.0', 'b.1', 'c.1']);
   });
 
   it('標星的那次當代表照；標星的不在範圍裡就用最新一次', () => {
     const starred = new Map([['v1', 'a']]);
-    expect(autoPick('full', make(cooks), starred)[0]?.cookId).toBe('a');
-    expect(autoPick('full', inRange(make(cooks), 'week', day(9)), starred)[0]?.cookId).toBe('b');
+    expect(autoPick('mosaic', make(cooks), starred)[0]?.cookId).toBe('a');
+    expect(autoPick('mosaic', inRange(make(cooks), 'week', day(9)), starred)[0]?.cookId).toBe('b');
   });
 
   it('照片不夠就補到沒有為止', () => {
     expect(autoPick('mosaic', make([cook('a', 'v1', day(1))], 2), none)).toHaveLength(2);
   });
 
-  it('菜比建議張數多：格子放到上限，大小拼、滿版與拍立得只放建議的張數', () => {
+  it('菜比建議張數多：格子放到上限，大小拼只放建議的張數', () => {
     const many = make(Array.from({ length: 40 }, (_, i) => cook(`c${String(i).padStart(2, '0')}`, `v${i}`, day((i % 20) + 1))));
     expect(autoPick('grid', many, none)).toHaveLength(36);
     expect(autoPick('mosaic', many, none)).toHaveLength(6);
-    expect(autoPick('full', many, none)).toHaveLength(3);
-    expect(autoPick('polaroid', many, none)).toHaveLength(5);
   });
 });
 
 describe('版型放不放得了', () => {
   const photos = (n: number) => make([cook('a', 'v1', day(1))], n);
   it.each([
-    [1, ['full']],
-    [2, ['mosaic', 'full', 'days']],
-    [3, ['mosaic', 'full', 'polaroid', 'days']],
-    [4, ['mosaic', 'full', 'polaroid', 'days', 'grid']],
+    [1, ['mosaic']],
+    [2, ['mosaic', 'days']],
+    [4, ['mosaic', 'days', 'grid']],
   ])('%i 張照片', (n, available) => {
     expect(compose('mosaic', photos(n), null, none).available).toEqual(available);
   });
 
-  it('放不了時改用滿版', () => {
-    expect(compose('mosaic', photos(1), null, none).layout).toBe('full');
-    expect(compose('grid', photos(3), { ids: ['a.0', 'a.1'] }, none).layout).toBe('full');
+  it('放不了時改用大小拼；一張時放一張大圖', () => {
+    expect(compose('days', photos(1), null, none).layout).toBe('mosaic');
+    expect(compose('mosaic', photos(1), null, none).placed).toHaveLength(1);
+    expect(compose('grid', photos(3), { ids: ['a.0', 'a.1'] }, none).layout).toBe('mosaic');
+    const area = photoArea('post');
+    expect(mosaicBoxes(photos(1), area)).toEqual([area]);
   });
 
   it('版型選項看範圍裡有幾張，和自己挑了幾張無關', () => {
-    expect(compose('full', photos(4), { ids: ['a.2'] }, none).available).toEqual(['mosaic', 'full', 'polaroid', 'days', 'grid']);
+    expect(compose('mosaic', photos(4), { ids: ['a.2'] }, none).available).toEqual(['mosaic', 'days', 'grid']);
   });
 
   it('切到挑得不夠的版型：照自動挑的順序補到至少張數，自己挑的排前面；換回去還是原本那幾張', () => {
@@ -186,28 +181,28 @@ describe('版型放不放得了', () => {
     const grid = compose('grid', all, manual, none);
     expect(grid.layout).toBe('grid');
     expect(ids(grid.placed)).toEqual(['a.5', 'a.1', 'a.0', 'a.2']);
-    expect(ids(compose('full', all, manual, none).placed)).toEqual(['a.5', 'a.1']);
+    expect(ids(compose('mosaic', all, manual, none).placed)).toEqual(['a.5', 'a.1']);
     expect(ids(compose('days', all, { ids: ['a.5'] }, none).placed)).toEqual(['a.5', 'a.0']);
     // 在補過的版型換、拿掉時，改的是圖上看到的這幾張
     expect(editableIds(manual, grid.placed)).toEqual(['a.5', 'a.1', 'a.0', 'a.2']);
     expect(editableIds({ ids: ['a.5', 'a.1'] }, [])).toEqual(['a.5', 'a.1']);
   });
 
-  it('拿掉、挑完不到至少張數就改用滿版', () => {
-    expect(layoutAfterEdit('grid', 3)).toBe('full');
+  it('拿掉、挑完不到至少張數就改用大小拼', () => {
+    expect(layoutAfterEdit('grid', 3)).toBe('mosaic');
     expect(layoutAfterEdit('grid', 4)).toBe('grid');
-    expect(layoutAfterEdit('mosaic', 1)).toBe('full');
+    expect(layoutAfterEdit('days', 1)).toBe('mosaic');
   });
 
   it('自己挑的超過上限時先不顯示，換回大的版型還在', () => {
     const all = photos(10);
     const manual = { ids: ids(all) };
-    expect(compose('full', all, manual, none).placed).toHaveLength(4);
+    expect(compose('mosaic', all, manual, none).placed).toHaveLength(9);
     expect(compose('grid', all, manual, none).placed).toHaveLength(10);
   });
 
   it('挑的照片不見了就當沒挑', () => {
-    expect(compose('full', photos(3), { ids: ['x'] }, none).placed).toHaveLength(3);
+    expect(compose('mosaic', photos(3), { ids: ['x'] }, none).placed).toHaveLength(3);
   });
 });
 
@@ -281,7 +276,7 @@ describe('日子', () => {
 describe('換照片', () => {
   it('同一道菜的排在前面', () => {
     const photos = make([cook('a', 'v1', day(3)), cook('b', 'v2', day(2)), cook('c', 'v1', day(1))]);
-    const composition = compose('full', photos, null, none);
+    const composition = compose('mosaic', photos, null, none);
     expect(ids(swapChoices(photos[2]!, photos, composition))).toEqual(['c.0', 'a.0', 'b.0']);
   });
 
@@ -305,14 +300,12 @@ describe('版面', () => {
 
   it('放照片的區域在圖裡', () => {
     for (const size of SIZES) {
-      for (const layout of ['mosaic', 'full', 'polaroid', 'days', 'grid'] as const) {
-        inside(photoArea(layout, size), { x: 0, y: 0, ...CARD_PIXELS[size] });
-      }
+      inside(photoArea(size), { x: 0, y: 0, ...CARD_PIXELS[size] });
     }
   });
 
   it.each(SIZES)('大小拼（%s）：每種張數、每個排法都排滿不重疊，第一張最大且至少三分之一', (size) => {
-    const area = photoArea('mosaic', size);
+    const area = photoArea(size);
     for (let n = 2; n <= MAX_PHOTOS.mosaic; n += 1) {
       expect(MOSAICS[n]!.length).toBeGreaterThanOrEqual(2);
       for (const node of MOSAICS[n]!) {
@@ -329,7 +322,7 @@ describe('版面', () => {
   });
 
   it('大小拼挑裁掉最少的排法', () => {
-    const area = photoArea('mosaic', 'post');
+    const area = photoArea('post');
     // 都是很寬的照片：上下切；都是很高的：左右切
     const wide = mosaicBoxes([{ width: 1600, height: 900 }, { width: 1600, height: 900 }], area);
     const tall = mosaicBoxes([{ width: 900, height: 1600 }, { width: 900, height: 1600 }], area);
@@ -338,24 +331,8 @@ describe('版面', () => {
     for (let n = 2; n <= 9; n += 1) expect(mosaicBoxes(sample(n, n), area)).toHaveLength(n);
   });
 
-  it.each(SIZES)('滿版（%s）：1～4 張貼齊邊、不重疊', (size) => {
-    const area = photoArea('full', size);
-    expect(area).toMatchObject({ x: 0, y: 0, width: 1080 });
-    for (let n = 1; n <= MAX_PHOTOS.full; n += 1) {
-      for (const arrangement of [0, 1]) {
-        const boxes = fullBoxes(n, area, arrangement);
-        expect(boxes).toHaveLength(n);
-        boxes.forEach((b) => inside(b, area));
-        noOverlap(boxes);
-        reachesEdges(boxes, area);
-        // 第一張一直是最大的
-        expect(boxes[0]!.width * boxes[0]!.height).toBe(Math.max(...boxes.map((b) => b.width * b.height)));
-      }
-    }
-  });
-
   it.each(SIZES)('格子（%s）：4～36 張都排滿不重疊，各排張數最多差 1、少的在上', (size) => {
-    const area = photoArea('grid', size);
+    const area = photoArea(size);
     for (let n = MIN_PHOTOS.grid; n <= MAX_PHOTOS.grid; n += 1) {
       for (let arrangement = 0; arrangement < gridRows(n, area).length; arrangement += 1) {
       const { boxes, names } = gridBoxes(n, area, arrangement);
@@ -382,7 +359,7 @@ describe('版面', () => {
 
   it('格子：少的那一排放上面（直式貼文 7 張是 3＋4、17 張是 4＋4＋4＋5）', () => {
     const counts = (n: number) => {
-      const { boxes } = gridBoxes(n, photoArea('grid', 'post'));
+      const { boxes } = gridBoxes(n, photoArea('post'));
       return [...new Set(boxes.map((b) => b.y))].map((y) => boxes.filter((b) => b.y === y).length);
     };
     expect(counts(7)).toEqual([3, 4]);
@@ -390,7 +367,7 @@ describe('版面', () => {
   });
 
   it.each(SIZES)('日子（%s）：1～6 列、每列 1～4 張都在區域裡，列高相同', (size) => {
-    const area = photoArea('days', size);
+    const area = photoArea(size);
     for (let rows = 1; rows <= 6; rows += 1) {
       for (let count = 1; count <= 4; count += 1) {
         const frames = dayFrames(Array.from({ length: rows }, () => count), area);
@@ -411,145 +388,38 @@ describe('版面', () => {
   });
 
   it('一列一張放不滿時靠左，右邊寫菜名', () => {
-    const [first] = dayFrames([1, 1, 1, 1, 1, 1], photoArea('days', 'post'));
+    const [first] = dayFrames([1, 1, 1, 1, 1, 1], photoArea('post'));
     expect(first!.boxes[0]!.width).toBe(first!.boxes[0]!.height * 2);
     expect(first!.name).not.toBeNull();
-    expect(dayFrames([1], photoArea('days', 'post'))[0]!.name).toBeNull();
+    expect(dayFrames([1], photoArea('post'))[0]!.name).toBeNull();
   });
 });
 
-type Point = { x: number; y: number };
-// box 繞 center（預設是自己的中心）轉 angle 度後的四個角
-const corners = (box: { x: number; y: number; width: number; height: number }, angle: number, center?: Point): Point[] => {
-  const c = center ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const rad = (angle * Math.PI) / 180;
-  return [
-    [box.x, box.y],
-    [box.x + box.width, box.y],
-    [box.x + box.width, box.y + box.height],
-    [box.x, box.y + box.height],
-  ].map(([x, y]) => ({
-    x: c.x + (x! - c.x) * Math.cos(rad) - (y! - c.y) * Math.sin(rad),
-    y: c.y + (x! - c.x) * Math.sin(rad) + (y! - c.y) * Math.cos(rad),
-  }));
-};
-// 兩個凸四邊形有沒有重疊（分離軸）
-const overlaps = (a: readonly Point[], b: readonly Point[]) =>
-  [a, b].every((poly) =>
-    poly.every((p, i) => {
-      const q = poly[(i + 1) % poly.length]!;
-      const span = (points: readonly Point[]) => points.map((v) => v.x * (q.y - p.y) + v.y * (p.x - q.x));
-      const [sa, sb] = [span(a), span(b)];
-      return Math.max(...sa) > Math.min(...sb) && Math.max(...sb) > Math.min(...sa);
-    }),
-  );
-// card 的照片與菜名有沒有被 other 的相片蓋到（菜名下面的白邊可以蓋到）
-const covers = (other: Polaroid, card: Polaroid) => {
-  const box = card.card;
-  const { photo } = polaroidParts(box);
-  const content = { ...photo, height: box.y + box.height - POLAROID_NAME_BAND + 52 - photo.y };
-  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  return overlaps(corners(other.card, other.angle), corners(content, card.angle, center));
-};
-// 轉過之後的相片框之間，橫貫整個照片區、沒有任何相片的空白帶最寬多少（不算最外圍）
-const widestBand = (cards: readonly Polaroid[], axis: 'x' | 'y') => {
-  const spans = cards
-    .map((c) => {
-      const values = corners(c.card, c.angle).map((p) => p[axis]);
-      return [Math.min(...values), Math.max(...values)] as const;
-    })
-    .sort((a, b) => a[0] - b[0]);
-  let end = spans[0]![1];
-  let widest = 0;
-  for (const [from, to] of spans) {
-    widest = Math.max(widest, from - end);
-    end = Math.max(end, to);
-  }
-  return widest;
-};
-
 describe('換排法', () => {
-  it.each(SIZES)('拍立得（%s）：每種張數、排法都在區域裡，不蓋到別張的照片與菜名', (size) => {
-    const area = photoArea('polaroid', size);
-    for (let n = MIN_PHOTOS.polaroid; n <= MAX_PHOTOS.polaroid; n += 1) {
-      const seen = new Set<string>();
-      for (let arrangement = 0; arrangement < arrangementCount('polaroid', n, size); arrangement += 1) {
-        const cards = polaroidFrames(n, size, area, arrangement);
-        const name = `${n} 張第 ${arrangement} 種`;
-        expect(cards, name).toHaveLength(n);
-        for (const card of cards) {
-          for (const p of corners(card.card, card.angle)) {
-            expect(p.x, name).toBeGreaterThanOrEqual(area.x - 1);
-            expect(p.x, name).toBeLessThanOrEqual(area.x + area.width + 1);
-            expect(p.y, name).toBeGreaterThanOrEqual(area.y - 1);
-            expect(p.y, name).toBeLessThanOrEqual(area.y + area.height + 1);
-          }
-          const { photo, name: label } = polaroidParts(card.card);
-          expect(photo.width, name).toBe(photo.height);
-          expect(photo.width, name).toBeGreaterThanOrEqual(240);
-          inside(label, card.card);
-          expect(Math.abs(card.angle), name).toBeGreaterThanOrEqual(2);
-          expect(Math.abs(card.angle), name).toBeLessThanOrEqual(6);
-        }
-        cards.forEach((a, i) => cards.forEach((b, j) => i !== j && expect(covers(a, b), `${name}：${i} 蓋到 ${j}`).toBe(false)));
-        // 左右交錯
-        cards.slice(1).forEach((c, i) => expect(Math.sign(c.angle), name).toBe(-Math.sign(cards[i]!.angle)));
-        seen.add(JSON.stringify(cards));
-      }
-      // 每種排法不一樣
-      expect(seen.size).toBe(arrangementCount('polaroid', n, size));
-    }
-  });
-
-  it.each(SIZES)('拍立得（%s）：4～6 張沒有橫貫或直貫整張圖、超過 40px 的空白帶', (size) => {
-    const area = photoArea('polaroid', size);
-    for (const n of [4, 5, 6]) {
-      for (const arrangement of [0, 1]) {
-        const cards = polaroidFrames(n, size, area, arrangement);
-        for (const axis of ['x', 'y'] as const) {
-          expect(widestBand(cards, axis), `${n} 張第 ${arrangement} 種 ${axis}`).toBeLessThanOrEqual(40);
-        }
-      }
-    }
-  });
-
-  it.each(SIZES)('拍立得（%s）：兩種排法看得出不同', (size) => {
-    const area = photoArea('polaroid', size);
-    for (let n = MIN_PHOTOS.polaroid; n <= MAX_PHOTOS.polaroid; n += 1) {
-      const [a, b] = [0, 1].map((v) => polaroidFrames(n, size, area, v).map((c) => c.card));
-      // 同一張照片在兩種排法裡移動或變大多少，至少有一張差很多
-      const moved = a!.map((card, i) => Math.hypot(card.x - b![i]!.x, card.y - b![i]!.y) + Math.abs(card.width - b![i]!.width));
-      expect(Math.max(...moved), `${n} 張`).toBeGreaterThanOrEqual(60);
-    }
-  });
-
-  it('大小拼、滿版、格子：換一種就不一樣，換完一輪回到第一種', () => {
-    const area = photoArea('mosaic', 'post');
+  it('大小拼、格子：換一種就不一樣，換完一輪回到第一種', () => {
+    const area = photoArea('post');
     const photos = Array.from({ length: 5 }, () => ({ width: 800, height: 600 }));
     const total = arrangementCount('mosaic', 5, 'post');
     const all = Array.from({ length: total }, (_, i) => JSON.stringify(mosaicBoxes(photos, area, i)));
     expect(new Set(all).size).toBe(total);
     expect(JSON.stringify(mosaicBoxes(photos, area, total))).toBe(all[0]);
-    expect(fullBoxes(3, area, 1)).not.toEqual(fullBoxes(3, area, 0));
-    const grid = photoArea('grid', 'post');
-    expect(gridRows(7, grid).length).toBeGreaterThan(1);
-    expect(gridBoxes(7, grid, 1)).not.toEqual(gridBoxes(7, grid, 0));
+    expect(gridRows(7, area).length).toBeGreaterThan(1);
+    expect(gridBoxes(7, area, 1)).not.toEqual(gridBoxes(7, area, 0));
   });
 
   it('只有一種排法時不換', () => {
     expect(arrangementCount('days', 12, 'post')).toBe(1);
-    expect(arrangementCount('full', 1, 'post')).toBe(1);
-    expect(arrangementCount('full', 2, 'post')).toBe(2);
+    expect(arrangementCount('mosaic', 1, 'post')).toBe(1);
     expect(arrangementCount('grid', 4, 'post')).toBe(1);
   });
 });
 
 describe('fileFor', () => {
   const photo = make([cook('a', 'v1', day(1))])[0]!;
-  it('格子小用 400px，一般用 1080px，滿版的大圖用最大的', () => {
-    expect(fileFor(photo, { x: 0, y: 0, width: 200, height: 200 }, 'grid')).toBe(photo.thumb);
-    expect(fileFor(photo, { x: 0, y: 0, width: 600, height: 600 }, 'mosaic')).toBe(photo.feed);
-    expect(fileFor(photo, { x: 0, y: 0, width: 1080, height: 1150 }, 'full')).toBe(photo.full);
-    expect(fileFor(photo, { x: 0, y: 0, width: 952, height: 950 }, 'mosaic')).toBe(photo.feed);
+  it('格子小用 400px，一般用 1080px，放得比 1080px 大的用最大的', () => {
+    expect(fileFor(photo, { x: 0, y: 0, width: 200, height: 200 })).toBe(photo.thumb);
+    expect(fileFor(photo, { x: 0, y: 0, width: 600, height: 600 })).toBe(photo.feed);
+    // 3:4 的照片填滿 952 寬的框，長邊要 1269px
+    expect(fileFor(photo, { x: 0, y: 0, width: 952, height: 950 })).toBe(photo.full);
   });
 });

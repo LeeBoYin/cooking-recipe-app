@@ -10,18 +10,14 @@ import { useMyIdentity } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { ClocheIllustration } from '../shell/illustrations/index.tsx';
-import { arrangeHint, useArrangement, useBitmaps, useCardSize, useRendered } from './CardParts.tsx';
+import { useBitmaps, useCardSize, useRendered } from './CardParts.tsx';
 import type { HitArea } from './CollageCanvas.tsx';
-import type { LayoutOption, Tool } from './CollageControls.tsx';
+import { Segmented, type Tool } from './CollageControls.tsx';
 import { CollageScreen, useCollageUi } from './CollageScreen.tsx';
 import { CookPickSheet, SwapSheet } from './CollageSheets.tsx';
-import { fileFor, swapPhoto, type CollagePhoto } from './collage.ts';
-import { drawCookCard, type CookLayout } from './draw.ts';
+import { fileFor, swapPhoto } from './collage.ts';
+import { drawCookCard } from './draw.ts';
 import { MAX_CARD_PHOTOS, cardBody, type CardSize, type Rect } from './model.ts';
-import { HOME } from './view.ts';
-
-// 一張、兩張以上：只有一種、兩種排法
-const arrangements = (count: number) => (count > 1 ? 2 : 1);
 
 export function CookCardPage() {
   const { id = '' } = useParams();
@@ -30,7 +26,6 @@ export function CookCardPage() {
   const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: id !== '' });
   const ui = useCollageUi();
   const [size, setSize] = useCardSize();
-  const [layout, setLayout] = useState<CookLayout>('classic');
   const [withBody, setWithBody] = useState(true);
   // 自己挑的照片（依順序，第一張是大圖）；null 是還沒挑、照自動的規則。離開頁面就回到自動
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -52,44 +47,29 @@ export function CookCardPage() {
   const date = cook ? formatDay(cook.cooked_on) : '';
   const ready = mine && all.length > 0;
 
-  // 自動放幾張：滿版只放代表照；圖文看尺寸與心得長短，做好圖才知道
-  const autoCounts = useRef(new Map<string, number>());
-  const autoKey = (l: CookLayout, s: CardSize) => JSON.stringify([l, s, shownBody !== '']);
-  const countFor = (l: CookLayout, s: CardSize) =>
-    isPicked ? chosen.length : l === 'full' ? 1 : autoCounts.current.get(autoKey(l, s));
-  const count = ready ? countFor(layout, size) : undefined;
-  const [arrangement, nextArrangement] = useArrangement(`${layout}:${size}`, count);
-
-  const key = ready
-    ? JSON.stringify([size, layout, arrangement, cook.title, cook.subtitle, date, shownBody, isPicked, source.map((p) => p.id)])
-    : null;
+  const key = ready ? JSON.stringify([size, cook.title, cook.subtitle, date, shownBody, withBody, isPicked, source.map((p) => p.id)]) : null;
   // 每一版成品的尺寸與放了哪幾張、放在哪
   const drawn = useRef(new WeakMap<Blob, { size: CardSize; photos: { id: string; rect: Rect }[] }>());
   const rendered = useRendered(key, async () => {
     let used: CookPhoto[] = [];
     const card = await drawCookCard({
       size,
-      layout,
-      arrangement,
       title: cook!.title,
       subtitle: cook!.subtitle ?? '',
       date,
       body: shownBody,
+      onlyPhoto: !withBody,
       host: new URL(publicOrigin()).host,
       photos: source.length,
       picked: isPicked,
       load: async (boxes) => {
         used = source.slice(0, boxes.length);
-        // 滿版的大圖、限時動態的大圖放得比 1080px 大，用最大的那一份
-        const paths = used.map((p, i) =>
-          layout === 'full' ? fileFor(asCollage(p), boxes[i]!, 'full') : size === 'story' && i === 0 ? p.storage_path : p.feed_path,
-        );
+        const paths = used.map((p, i) => fileFor({ thumb: p.thumb_path, feed: p.feed_path, full: p.storage_path, width: p.width, height: p.height }, boxes[i]!));
         // 簽名網址一次簽好
         await signPhotoUrls(paths);
         return Promise.all(paths.map(load));
       },
     });
-    if (!isPicked) autoCounts.current.set(autoKey(layout, size), card.boxes.length);
     drawn.current.set(card.blob, { size, photos: card.boxes.map((rect, i) => ({ id: used[i]!.id, rect })) });
     return card.blob;
   });
@@ -111,15 +91,7 @@ export function CookCardPage() {
         }))
       : [];
 
-  const layouts: LayoutOption<CookLayout>[] = [
-    { id: 'classic', label: t('card.layout.classic'), icon: 'layoutClassic' },
-    { id: 'full', label: t('card.layout.full'), icon: 'layoutFull' },
-  ];
-  const tools: Tool[] = [];
-  if (all.length > 1) tools.push({ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) });
-  // 沒寫心得的紀錄沒有這顆
-  if (body !== '') tools.push({ icon: 'bodyText', label: t('card.withBody'), pressed: withBody, onClick: () => setWithBody(!withBody) });
-
+  const tools: Tool[] = all.length > 1 ? [{ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) }] : [];
   const empty = cookQuery.isError || photos.isError ? t('card.loadError') : gone ? t('cook.gone') : undefined;
 
   return (
@@ -142,25 +114,25 @@ export function CookCardPage() {
       share={{
         filename: 'tsu-siann-cook.jpg',
         // 沒寫心得的紀錄，withBody 記成沒放
-        onShared: (result) => track('cook_card.shared', { size, result, withBody: shownBody !== '', layout }),
+        onShared: (result) => track('cook_card.shared', { size, result, withBody: shownBody !== '' }),
       }}
       controls={
         ready && empty === undefined
           ? {
-              layouts,
-              layout,
               tools,
-              onLayout: (next) => {
-                if (next === layout) {
-                  const total = arrangements(count ?? 1);
-                  if (total === 1) return;
-                  nextArrangement(total);
-                  ui.setView(HOME);
-                  return;
-                }
-                setLayout(next);
-                ui.announce(t(`card.layout.${next}`), arrangeHint(arrangements(countFor(next, size) ?? 1)));
-              },
+              // 沒寫心得的紀錄沒有這個切換
+              toggle:
+                body === '' ? undefined : (
+                  <Segmented
+                    label={t('card.body.label')}
+                    options={[
+                      { id: 'with', label: t('card.body.with'), icon: 'withText' },
+                      { id: 'only', label: t('card.body.only'), icon: 'onlyPhoto' },
+                    ]}
+                    value={withBody ? 'with' : 'only'}
+                    onSelect={(next) => setWithBody(next === 'with')}
+                  />
+                ),
               onSize: (next) => {
                 if (next === size) return;
                 setSize(next);
@@ -200,20 +172,6 @@ export function CookCardPage() {
     </CollageScreen>
   );
 }
-
-// 挑哪一份檔案的規則和「拼一張」共用（collage.ts 的 fileFor）
-const asCollage = (p: CookPhoto): CollagePhoto => ({
-  id: p.id,
-  cookId: '',
-  versionId: '',
-  title: '',
-  cookedOn: '',
-  thumb: p.thumb_path,
-  feed: p.feed_path,
-  full: p.storage_path,
-  width: p.width,
-  height: p.height,
-});
 
 // 'YYYY-MM-DD' → 2026 年 12 月 3 日（圖卡會傳出去，一律寫年份，不寫今天、昨天）
 function formatDay(ymd: string): string {

@@ -2,19 +2,18 @@
 // 範圍、挑照片、「日子」分列、換照片，以及成品上每張照片的位置。畫圖在 draw.ts。
 // 日期一律是 'YYYY-MM-DD' 字串，直接比較、直接拆；要算星期時才用 UTC 的 Date，免得時區位移。
 import { CARD_PIXELS, GAP, type CardSize, type Rect } from './model.ts';
-import { POLAROID_ARRANGEMENTS } from './polaroid.ts';
 
 export type Range = 'all' | 'year' | 'month' | 'week';
-export type Layout = 'mosaic' | 'full' | 'polaroid' | 'days' | 'grid';
+export type Layout = 'mosaic' | 'days' | 'grid';
 // 「日子」的一列是多久
 export type Unit = 'day' | 'week' | 'month';
 
 export const RANGES: readonly Range[] = ['all', 'year', 'month', 'week'];
-export const LAYOUTS: readonly Layout[] = ['mosaic', 'full', 'polaroid', 'days', 'grid'];
+export const LAYOUTS: readonly Layout[] = ['mosaic', 'days', 'grid'];
 // 版型的張數：至少、建議、上限
-export const MIN_PHOTOS: Record<Layout, number> = { mosaic: 2, full: 1, polaroid: 3, days: 2, grid: 4 };
-export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, full: 3, polaroid: 5, days: 18, grid: 4 };
-export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, full: 4, polaroid: 6, days: 18, grid: 36 };
+export const MIN_PHOTOS: Record<Layout, number> = { mosaic: 1, days: 2, grid: 4 };
+export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, days: 18, grid: 4 };
+export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, days: 18, grid: 36 };
 export const MAX_DAY_ROWS = 6;
 export const MAX_PER_ROW = 4;
 export const TITLE_MAX = 12;
@@ -127,21 +126,22 @@ export function availableRanges(cooks: readonly { cooked_on: string }[], today: 
 }
 
 export type DateLine =
-  | { kind: 'since'; year: number; month: number; day: number }
-  | { kind: 'year'; year: number }
-  | { kind: 'span'; from: { year: number; month: number; day: number }; to: { year: number; month: number; day: number } };
+  | { kind: 'day'; year: number; month: number; day: number }
+  | { kind: 'month'; year: number; month: number }
+  | { kind: 'months'; year: number; month: number; toMonth: number }
+  | { kind: 'years'; year: number; month: number; toYear: number; toMonth: number };
 
-const ymdOf = (ymd: string) => {
-  const [year, month, day] = parts(ymd);
-  return { year, month, day };
-};
-
-/** 標題下面那行日期；不寫幾道、幾次 */
-export function dateLine(range: Range, cooks: readonly { cooked_on: string }[], today: string): DateLine | null {
-  if (range === 'year') return { kind: 'year', year: parts(today)[0] };
-  if (range === 'month' || range === 'week') return { kind: 'span', from: ymdOf(rangeStart(range, today)!), to: ymdOf(today) };
-  const first = cooks.reduce<string | null>((min, c) => (min === null || c.cooked_on < min ? c.cooked_on : min), null);
-  return first === null ? null : { kind: 'since', ...ymdOf(first) };
+/** 標題下面那行：圖上這些料理是什麼時候做的（只看放上去的，不看範圍）；不寫幾道、幾次 */
+export function dateLine(placed: readonly { cookedOn: string }[]): DateLine | null {
+  const dates = placed.map((p) => p.cookedOn).sort();
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (first === undefined || last === undefined) return null;
+  const [year, month, day] = parts(first);
+  const [toYear, toMonth] = parts(last);
+  if (first === last) return { kind: 'day', year, month, day };
+  if (year !== toYear) return { kind: 'years', year, month, toYear, toMonth };
+  return month === toMonth ? { kind: 'month', year, month } : { kind: 'months', year, month, toMonth };
 }
 
 // ── 「日子」的分列 ──
@@ -235,7 +235,7 @@ function pickedDayRows(picked: readonly CollagePhoto[], unit: Unit): DayRow[] {
 
 // ── 挑照片 ──
 
-/** 大小拼、滿版、拍立得、格子的自動挑：每道菜的代表照在前（新做的菜在前），不夠再用這些菜的其他照片輪流補 */
+/** 大小拼、格子的自動挑：每道菜的代表照在前（新做的菜在前），不夠再用這些菜的其他照片輪流補 */
 export function autoPick(layout: Exclude<Layout, 'days'>, photos: readonly CollagePhoto[], starred: ReadonlyMap<string, string>): CollagePhoto[] {
   const covers: CollagePhoto[] = [];
   const others: CollagePhoto[][] = [];
@@ -258,7 +258,7 @@ export interface Manual {
 }
 
 export interface Composition {
-  // 實際用的版型：選的版型放不了時是滿版
+  // 實際用的版型：選的版型放不了時是大小拼
   layout: Layout;
   // 版型選項裡有哪些
   available: Layout[];
@@ -279,7 +279,7 @@ export function compose(
   const picked = manual?.ids.flatMap((id) => byId.get(id) ?? []) ?? [];
   const isManual = picked.length > 0;
   // 版型放不放得了看範圍裡有幾張，和挑了幾張無關
-  const effective = photos.length >= MIN_PHOTOS[layout] ? layout : 'full';
+  const effective = photos.length >= MIN_PHOTOS[layout] ? layout : 'mosaic';
   const available = LAYOUTS.filter((l) => photos.length >= MIN_PHOTOS[l]);
   const chosen = isManual ? topUp(effective, picked, photos, starred) : picked;
   if (effective === 'days') {
@@ -303,8 +303,8 @@ function topUp(layout: Layout, picked: CollagePhoto[], photos: readonly CollageP
   return [...picked, ...auto.filter((p) => !have.has(p)).slice(0, short)];
 }
 
-/** 在目前版型拿掉照片、或在面板挑完之後的版型：挑的不到「至少」就改用滿版（這時不自動補回來） */
-export const layoutAfterEdit = (layout: Layout, count: number): Layout => (count < MIN_PHOTOS[layout] ? 'full' : layout);
+/** 在目前版型拿掉照片、或在面板挑完之後的版型：挑的不到「至少」就改用大小拼（這時不自動補回來） */
+export const layoutAfterEdit = (layout: Layout, count: number): Layout => (count < MIN_PHOTOS[layout] ? 'mosaic' : layout);
 
 /** 換照片、拿掉照片時改的清單：自己挑的（含放不下、沒顯示的），加上圖上為了補到「至少」而放的 */
 export function editableIds(manual: Manual | null, placed: readonly CollagePhoto[]): string[] {
@@ -348,9 +348,6 @@ const FOOTER_GAP = 32;
 const HEADER_HEIGHT = 192;
 export const NAME_HEIGHT = 48;
 export const DAY_LABEL_WIDTH = 160;
-export const FULL_GAP = 4;
-// 滿版下面黑底的高度
-export const FULL_BAR: Record<CardSize, number> = { post: 200, story: 340 };
 // 「日子」一列一張時，右邊至少有這麼寬才寫菜名
 const MIN_NAME_SLOT = 100;
 
@@ -360,10 +357,8 @@ export function cardInner(size: CardSize): Rect {
   return { x: CARD_MARGIN, y: top, width: width - CARD_MARGIN * 2, height: height - top * 2 };
 }
 
-/** 放照片的區域：滿版貼齊上、左、右三邊，其他版型在標題與字標中間 */
-export function photoArea(layout: Layout, size: CardSize): Rect {
-  const { width, height } = CARD_PIXELS[size];
-  if (layout === 'full') return { x: 0, y: 0, width, height: height - FULL_BAR[size] };
+/** 放照片的區域：在標題與字標中間 */
+export function photoArea(size: CardSize): Rect {
   const inner = cardInner(size);
   return { x: inner.x, y: inner.y + HEADER_HEIGHT, width: inner.width, height: inner.height - HEADER_HEIGHT - FOOTER_HEIGHT - FOOTER_GAP };
 }
@@ -449,25 +444,6 @@ export function mosaicBoxes(photos: readonly { width: number; height: number }[]
   return ranked[arrangement % ranked.length]!.boxes;
 }
 
-/** 滿版：1 張整塊；2 張上下平分；3、4 張是上面一大、下面一排。
- * 另一種排法：2 張左右平分；3、4 張大圖在下面。第一個框一律放第一張（大圖） */
-export function fullBoxes(count: number, area: Rect, arrangement = 0): Rect[] {
-  if (count <= 1) return [area];
-  const other = arrangement % 2 === 1;
-  if (count === 2) {
-    return split(other ? area.width : area.height, [1, 1], FULL_GAP).map((c) =>
-      other ? { ...area, x: area.x + c.at, width: c.size } : { ...area, y: area.y + c.at, height: c.size },
-    );
-  }
-  const rows = split(area.height, other ? [1, 2] : [2, 1], FULL_GAP);
-  const [big, small] = other ? [rows[1]!, rows[0]!] : [rows[0]!, rows[1]!];
-  const cells = split(area.width, Array.from({ length: count - 1 }, () => 1), FULL_GAP);
-  return [
-    { x: area.x, y: area.y + big.at, width: area.width, height: big.size },
-    ...cells.map((c) => ({ x: area.x + c.at, y: area.y + small.at, width: c.size, height: small.size })),
-  ];
-}
-
 // 換欄數時，每一格的長邊最多是短邊的兩倍；最多三種排法
 const GRID_MAX_STRETCH = 2;
 const GRID_ARRANGEMENTS = 3;
@@ -520,9 +496,7 @@ export function gridBoxes(count: number, area: Rect, arrangement = 0): { boxes: 
 export function arrangementCount(layout: Layout, count: number, size: CardSize): number {
   if (count <= 1 || layout === 'days') return 1;
   if (layout === 'mosaic') return MOSAICS[Math.min(count, MAX_PHOTOS.mosaic)]!.length;
-  if (layout === 'grid') return gridRows(count, photoArea('grid', size)).length;
-  if (layout === 'polaroid') return POLAROID_ARRANGEMENTS;
-  return 2;
+  return gridRows(count, photoArea(size)).length;
 }
 
 export interface DayRowFrame {
@@ -554,10 +528,10 @@ export function dayFrames(counts: readonly number[], area: Rect): DayRowFrame[] 
   });
 }
 
-/** 這一格要用哪一個檔案：格子小用 400px；滿版的大圖放得比 1080px 大時用最大的那一份 */
-export function fileFor(photo: CollagePhoto, box: Rect, layout: Layout): string {
+/** 這一格要用哪一個檔案：格子小用 400px；放得比 1080px 大時用最大的那一份 */
+export function fileFor(photo: Pick<CollagePhoto, 'thumb' | 'feed' | 'full' | 'width' | 'height'>, box: Rect): string {
   const scale = Math.max(box.width / photo.width, box.height / photo.height);
   const longEdge = scale * Math.max(photo.width, photo.height);
   if (longEdge <= 440) return photo.thumb;
-  return layout === 'full' && longEdge > 1080 ? photo.full : photo.feed;
+  return longEdge > 1080 ? photo.full : photo.feed;
 }
