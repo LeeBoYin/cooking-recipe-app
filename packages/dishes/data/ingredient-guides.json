@@ -1119,5 +1119,461 @@
       "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=177",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=177"
     ]
+  },
+  {
+    "name": "嫩薑",
+    "photos": [],
+    "about": "種 4、5 個月就採收的薑，皮薄纖維細，辣度低又多汁。",
+    "season": "大約 5 到 10 月，南投、宜蘭是主要產地。",
+    "pick": "塊莖白胖飽滿，帶粉紅色鱗片，有香氣、沒有腐爛。",
+    "store": "用保鮮膜包好冷藏，兩週內用完。發芽還能吃；發霉腐爛的整塊丟掉。",
+    "use": "切絲生吃、切片醃漬都爽口，也能配海鮮去腥。",
+    "makes": [
+      "醃嫩薑",
+      "薑絲炒大腸",
+      "薑絲蛤蜊湯",
+      "嫩薑炒肉絲"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=1795",
+      "https://kmweb.moa.gov.tw/theme_data.php?theme=production_map&id=64",
+      "https://kids.moa.gov.tw/theme_data.php?theme=kids_school&sub_theme=food&type=A01&id=341",
+      "https://www.afa.gov.tw/cht/index.php?code=list&flag=detail&ids=656",
+      "https://health.tvbs.com.tw/nutrition/313558"
+    ]
+  },
+  {
+    "name": "南瓜",
+    "photos": [],
+    "about": "品種和形狀很多，果肉蒸煮後鬆軟香甜。",
+    "season": "台灣以秋、冬作為主，產量和品質比較穩定。",
+    "pick": "果蒂完整、顏色深、拿起來沉，外皮乾燥有果粉，指甲壓不出痕跡。",
+    "store": "整顆放通風陰涼處約 2 個月；切開用保鮮膜包好冷藏，切塊也能冷凍。",
+    "use": "蒸、煮、炒都行，煮出來的白色物質是果肉本身的，可以吃。",
+    "makes": [
+      "南瓜濃湯",
+      "南瓜炒米粉",
+      "蒸南瓜",
+      "南瓜煎餅",
+      "南瓜炒蛋"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=405",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=405",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=405",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=405"
+    ]
+  },
+  {
+    "name": "麻竹筍",
+    "photos": [],
+    "about": "竹筍裡個頭最大的，纖維較粗，價格也平實。",
+    "season": "5 到 9 月採收。",
+    "pick": "筍尖不要太綠，切口潔白、毛孔細緻；底部越寬肉越多。",
+    "store": "買回來先煮熟再冷藏，放著會越來越苦。",
+    "use": "一定要煮熟。切塊煮湯、刨絲快炒，也能加工成筍絲、筍乾。",
+    "makes": [
+      "竹筍湯",
+      "炒筍絲",
+      "滷筍乾",
+      "筍片爌肉"
+    ],
+    "references": [
+      "https://srb.afa.gov.tw/index.php?article_id=21541&code=list&flag=detail&ids=3371",
+      "https://health.tvbs.com.tw/nutrition/350153",
+      "https://kmweb.moa.gov.tw/theme_data.php?theme=production_map&id=110"
+    ]
+  },
+  {
+    "name": "地瓜",
+    "photos": [],
+    "about": "又叫番薯，品種多：黃肉的常見，紅心的適合煮粥，栗子地瓜有栗香。",
+    "season": "一年四季都有，12 月到隔年 3 月產量較多。",
+    "pick": "飽滿、表面光滑沒有黑洞，沒發芽、鬚根少。",
+    "store": "放陰涼通風處、避光。發芽把芽剝掉還能吃；發霉、腐爛、發臭的不要吃。",
+    "use": "蒸、烤、煮稀飯或煮甜湯都好。",
+    "makes": [
+      "烤地瓜",
+      "地瓜稀飯",
+      "地瓜薑湯",
+      "拔絲地瓜",
+      "地瓜球"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=1",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=1",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=1",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=1"
+    ]
+  },
+  {
+    "name": "芋頭",
+    "photos": [],
+    "about": "台灣常見的檳榔心芋，肉白帶紫紅筋絲，口感鬆綿、香氣濃。",
+    "season": "全年都有，多數產地 8 月到隔年 1 月盛產。",
+    "pick": "形狀勻稱、拿起來沉、按起來硬實，沒有蟲蛀和腐爛。",
+    "store": "帶土放陰涼通風處，盡快用完；削皮切塊可以冷凍。",
+    "use": "一定要煮熟。煮米粉湯、做甜湯或內餡都好。",
+    "makes": [
+      "芋頭米粉湯",
+      "蜜芋頭",
+      "芋頭排骨",
+      "芋圓",
+      "芋頭西米露"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=102",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=102",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=102",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=102"
+    ]
+  },
+  {
+    "name": "蓮藕",
+    "photos": [],
+    "about": "蓮的地下莖，切開有許多孔，咬起來會牽細絲。",
+    "season": "大約 6 到 12 月，嘉義、桃園、臺南的產期略有先後。",
+    "pick": "肥胖飽滿、黃褐色、沒有黑斑和傷，聞起來清香。",
+    "store": "帶土的用紙或塑膠袋包好冷藏約 1 週；洗過的盡快吃。",
+    "use": "刷洗乾淨、削皮去藕節。涼拌吃脆，燉湯吃鬆軟。",
+    "makes": [
+      "蓮藕排骨湯",
+      "涼拌蓮藕",
+      "桂花糖藕",
+      "炸藕片",
+      "蓮藕茶"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=364",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=364",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=364",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=364"
+    ]
+  },
+  {
+    "name": "菱角",
+    "photos": [],
+    "about": "生長在水田裡的果實；二角菱口感鬆綿，四角菱爽脆。",
+    "season": "二角菱 9 到 11 月盛產，四角菱 5 到 9 月。",
+    "pick": "拿起來沉、殼硬、中間飽滿，沒有酸味。",
+    "store": "帶殼裝袋冷藏，袋口不要全封，盡快吃；剝好的菱角肉可冷凍約 1 個月。",
+    "use": "要煮熟。水滾後煮 30 分鐘，加點鹽再燜一下，也能燉排骨。",
+    "makes": [
+      "水煮菱角",
+      "菱角排骨湯",
+      "菱角燉雞",
+      "菱角炒肉絲"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=320",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=320",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=320",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=320"
+    ]
+  },
+  {
+    "name": "花生",
+    "photos": [],
+    "about": "蒸煮後口感 Q、綿、香；紅色的種皮可以一起吃。",
+    "season": "一年兩收，6 月和 11 月有剛採收的。",
+    "pick": "花生仁飽滿，種皮粉紅或淡褐色。",
+    "store": "短期密封冷藏，長期冷凍。發霉、變色或有油耗味的直接丟掉。",
+    "use": "帶殼鹽水煮、滷、炸或做花生糖都行。",
+    "makes": [
+      "鹽水花生",
+      "滷花生",
+      "花生豬腳湯",
+      "花生糖",
+      "花生湯"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=121",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=121",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=121",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=121",
+      "https://fae.moa.gov.tw/theme_data.php?theme=news&sub_theme=hot_news&id=12018"
+    ]
+  },
+  {
+    "name": "葡萄柚",
+    "photos": [],
+    "about": "柑橘家族的一員，果肉多汁，酸中帶一點苦。",
+    "season": "9 到 12 月，主要產地是嘉義、雲林。",
+    "pick": "果大飽滿端正、外皮結實光滑、油胞細，拿起來沉。",
+    "store": "放陰涼通風處；剛採收的放約一週，風味更好。",
+    "use": "對切用湯匙挖著吃，也可以榨汁、拌優格。",
+    "makes": [
+      "葡萄柚汁",
+      "葡萄柚優格",
+      "葡萄柚沙拉",
+      "葡萄柚冰沙"
+    ],
+    "references": [
+      "https://www.afa.gov.tw/cht/index.php?code=list&flag=detail&ids=654&article_id=23750",
+      "https://kmweb.moa.gov.tw/theme_data.php?theme=production_map&id=178",
+      "https://health.tvbs.com.tw/nutrition/349182"
+    ]
+  },
+  {
+    "name": "文旦",
+    "photos": [],
+    "about": "柚子的一種，中秋前後的應景水果。",
+    "season": "8 到 9 月，麻豆文旦大約在白露前後。",
+    "pick": "底寬上尖、端正、油胞細、拿起來沉；想馬上吃挑淡黃色的。",
+    "store": "拿出塑膠袋放通風陰涼處，可以放一個多月，皮皺變黃、果肉更軟甜。",
+    "use": "直接剝來吃；果肉也能做果醬、拌沙拉或入菜。",
+    "makes": [
+      "柚子沙拉",
+      "文旦果醬",
+      "柚香排骨",
+      "蜂蜜柚子茶"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=48",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=48",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=48",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=48",
+      "https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=4646"
+    ]
+  },
+  {
+    "name": "龍眼",
+    "photos": [],
+    "about": "果肉是半透明的假種皮，Q 甜多汁；曬乾就是桂圓。",
+    "season": "7、8 月是主要產期。",
+    "pick": "皮黃褐帶果粉、光滑，輕壓有彈性，好剝、果肉晶瑩。",
+    "store": "外殼噴一點水，用紙包好裝袋冷藏，約 1 週。",
+    "use": "剝殼直接吃，偶爾有小蟲躲在蒂頭，剝的時候看一下；乾的能入湯煮甜品。",
+    "makes": [
+      "桂圓紅棗茶",
+      "桂圓糯米粥",
+      "桂圓麻油雞",
+      "桂圓蛋糕"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=162",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=162",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=162",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=162"
+    ]
+  },
+  {
+    "name": "水梨",
+    "photos": [],
+    "about": "東方梨不用後熟就能吃，果肉清脆多汁。",
+    "season": "高接梨 5 到 8 月，梨山的梨 8 到 11 月。",
+    "pick": "果皮圓滑、沒有蟲傷壓傷，果實硬，沒有酸味。",
+    "store": "不要在室溫放太久，冷藏約 7 天。",
+    "use": "切片直接吃，也能燉甜湯或入菜。",
+    "makes": [
+      "冰糖燉梨",
+      "水梨銀耳湯",
+      "水梨沙拉",
+      "水梨炒牛肉"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=61",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=61",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=61",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=61"
+    ]
+  },
+  {
+    "name": "紅柿",
+    "photos": [],
+    "about": "澀柿脫澀、放軟後就是紅柿，果肉軟得像果凍。",
+    "season": "柿子大約 9 到 12 月上市。",
+    "pick": "端正飽滿、橙紅色，沒有凹陷、褐斑和水傷，蒂的底部沒裂。",
+    "store": "放通風處 1 到 2 週會變軟變甜；用紙巾包好裝袋冷藏可以放更久。",
+    "use": "洗淨去蒂，用湯匙挖著吃；硬一點的可以和香蕉、蘋果放一起催熟。",
+    "makes": [
+      "柿子優格",
+      "冰凍紅柿",
+      "柿子果昔",
+      "柿子布丁"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=56",
+      "https://health.tvbs.com.tw/nutrition/349182"
+    ]
+  },
+  {
+    "name": "甜柿",
+    "photos": [],
+    "about": "在樹上就脫掉澀味，脆脆的就能吃，不用等軟。常見品種是富有。",
+    "season": "富有甜柿大約 11 月上旬到 12 月初。",
+    "pick": "端正飽滿、橙紅色、葉子翠綠，沒有凹陷、褐斑和裂縫。",
+    "store": "用紙巾包好裝塑膠袋冷藏，可以延緩變軟，約 20 到 30 天。",
+    "use": "洗淨削皮切片，直接吃最脆；也能拌沙拉。",
+    "makes": [
+      "甜柿沙拉",
+      "甜柿燴雞肉",
+      "甜柿優格",
+      "柿子布丁"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=56",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=56",
+      "https://health.tvbs.com.tw/nutrition/349182"
+    ]
+  },
+  {
+    "name": "酪梨",
+    "photos": [],
+    "about": "油脂豐富、口感濃郁的水果；熟了像乳酪一樣滑順。",
+    "season": "6 月到隔年 2 月，8、9 月盛產。",
+    "pick": "外型完整帶蒂、表皮少光澤、輕壓有彈性；品種多，不要只看顏色。",
+    "store": "硬的放陰涼處 4、5 天後熟，不要冰；切開的灑檸檬汁包好冷藏，2 到 3 天。",
+    "use": "軟了再切，打牛奶、拌沙拉或沾醬油都好。",
+    "makes": [
+      "酪梨牛奶",
+      "酪梨沙拉",
+      "酪梨抹醬",
+      "酪梨拌飯",
+      "酪梨三明治"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=141",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=141",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=141",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=141"
+    ]
+  },
+  {
+    "name": "紅龍果",
+    "photos": [],
+    "about": "仙人掌科的果實。紅肉的甜又軟，白肉的清甜爽脆。",
+    "season": "6 到 11 月。",
+    "pick": "圓潤飽滿、顏色均勻，鱗片軟、反捲且多半轉紅，沒有壓傷。",
+    "store": "盡快吃；3 到 5 天吃不完就冷藏，可放 2 到 3 週。果肉裡發芽還能吃。",
+    "use": "切塊直接吃、打果汁；紅色素遇熱會褪色。",
+    "makes": [
+      "紅龍果汁",
+      "紅龍果果醬",
+      "紅龍果奶酪",
+      "紅龍果沙拉"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=254",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=254",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=254",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=254"
+    ]
+  },
+  {
+    "name": "百香果",
+    "photos": [],
+    "about": "香氣濃、酸甜多汁，籽可以一起吃。",
+    "season": "7 月到隔年 1 月，7 到 9 月盛產；秋涼時香氣更濃。",
+    "pick": "完整飽滿、光滑鮮豔、拿起來沉，聞得到香味。",
+    "store": "室溫通風約 1 週，皮皺了更香甜；果肉可以做成冰塊冷凍。",
+    "use": "對切挖著吃，也能調飲料、做果醬和甜點。",
+    "makes": [
+      "百香果汁",
+      "百香果醬",
+      "百香果凍",
+      "百香青木瓜",
+      "百香果冰沙"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=90",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=90",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=90",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=90"
+    ]
+  },
+  {
+    "name": "白帶魚",
+    "photos": [],
+    "about": "身體扁長、銀白發亮，台灣各地市場都常見。",
+    "season": "全年都有，春夏是盛產季。",
+    "pick": "眼睛清澈、銀白光亮完整，身寬超過三指的好，沒有腐臭味。",
+    "store": "分切後冷凍，約 3 個月內盡早吃完。",
+    "use": "抹鹽乾煎最常見，也能煮米粉湯、做糖醋。",
+    "makes": [
+      "乾煎白帶魚",
+      "糖醋白帶魚",
+      "白帶魚米粉湯",
+      "紅燒白帶魚"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=421",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=421",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=421",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=421"
+    ]
+  },
+  {
+    "name": "透抽",
+    "photos": [],
+    "about": "鎖管長到約 15 公分以上叫透抽、中卷，小的是小卷。鰭呈菱形，體內是透明軟殼。",
+    "season": "6 到 8 月是鎖管盛產期。",
+    "pick": "眼睛清澈、表皮完整，按下去會彈回來，內殼完整沒有露出。",
+    "store": "去內臟汆燙、瀝乾，裝袋冷凍。",
+    "use": "拿掉體內的軟殼再切，快炒或烤都好，不要煮太久。",
+    "makes": [
+      "三杯透抽",
+      "炒透抽",
+      "烤透抽",
+      "涼拌透抽",
+      "透抽米粉"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=183",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=183",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=183",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=183",
+      "https://health.udn.com/health/story/6036/8053311",
+      "https://epost.moa.gov.tw/theme_data.php?theme=epost&sub_theme=photo&id=1118"
+    ]
+  },
+  {
+    "name": "花枝",
+    "photos": [],
+    "about": "就是烏賊，身體胖圓，鰭像裙邊繞一圈，體內有一片白色硬殼。和軟絲、透抽的透明軟殼不同。",
+    "season": "澎湖近海以冬季為主；東北角 3 到 6 月靠岸繁殖。",
+    "pick": "眼睛清澈、外膜完整有彈性，肉色透亮，沒有腥臭味。",
+    "store": "冷凍保存；不用完全退冰就能處理，比較好切。",
+    "use": "取出硬殼、墨囊和內臟，切花刀快炒或燙，不要煮太久。",
+    "makes": [
+      "生炒花枝",
+      "花枝丸",
+      "涼拌花枝",
+      "花枝羹",
+      "三杯花枝"
+    ],
+    "references": [
+      "https://health.udn.com/health/story/6036/8053311",
+      "https://epost.moa.gov.tw/theme_data.php?theme=epost&sub_theme=photo&id=1118",
+      "https://www.tfrin.gov.tw/theme_data.php?theme=epaper_data&sub_theme=G&id=349",
+      "https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202405030006",
+      "https://health.udn.com/health/story/6037/475129"
+    ]
+  },
+  {
+    "name": "螃蟹",
+    "photos": [],
+    "about": "秋天的蟹最肥美；新北萬里以花蟹、三點蟹、石蟳出名。",
+    "season": "9 到 11 月最肥美。",
+    "pick": "挑活蟹，腳有力、拿起來沉，腹臍飽滿、蟹蓋邊緣不透光。",
+    "store": "活蟹先煮熟再收，冷藏 2 天內吃完，要放更久就冷凍。",
+    "use": "一定要煮熟。清蒸最能吃出鮮甜，也能快炒或煮湯、煮粥。",
+    "makes": [
+      "清蒸螃蟹",
+      "蔥爆螃蟹",
+      "螃蟹米粉湯",
+      "蟹肉粥",
+      "蟹肉炒蛋"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=4844",
+      "https://www.moa.gov.tw/ws.php?id=2505707",
+      "https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=7d7ddf30529e7507fd821b01119a0d21"
+    ]
   }
 ]
