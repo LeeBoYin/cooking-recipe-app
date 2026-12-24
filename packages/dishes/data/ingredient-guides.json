@@ -1,35 +1,5 @@
 [
   {
-    "name": "菠菜",
-    "photos": [
-      {
-        "file": "spinach-market.webp",
-        "kind": "market",
-        "alt": "市場箱子裡裝袋的菠菜",
-        "credit": "__U___",
-        "license": "CC BY",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-        "sourceUrl": "https://commons.wikimedia.org/wiki/File:JA%E3%81%BE%E3%81%B9%E3%81%A1_(32906771204).jpg"
-      }
-    ],
-    "about": "莖葉柔嫩多汁。秋冬多是角葉菠菜，葉子薄、葉柄長。",
-    "season": "10 月到隔年 4 月盛產，天冷時帶自然的甜。",
-    "pick": "莖脆嫩好折、纖維不老，沒有乾皺萎軟或爛葉。",
-    "store": "用濕廚房紙巾包好裝袋冷藏，約 4～7 天。",
-    "use": "先汆燙可以去掉大部分澀味。",
-    "makes": [
-      "蒜炒菠菜",
-      "菠菜蛋餅",
-      "奶油菠菜",
-      "涼拌菠菜",
-      "豆腐菠菜湯"
-    ],
-    "references": [
-      "https://fae.moa.gov.tw/files/topics/5026/A02_1.pdf",
-      "https://edh.tw/articles/HxiFJaG"
-    ]
-  },
-  {
     "name": "高麗菜",
     "photos": [
       {
@@ -51,10 +21,10 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upper_of_cabbage_with_other_vegetables_2023_western_Taiwan.jpg"
       }
     ],
-    "about": "清甜爽脆。",
-    "season": "冬天各地都有、結球紮實；夏天靠高山產地。",
-    "pick": "球體飽滿完整、葉色自然有光澤；不用只挑重的。",
-    "store": "冷藏時挖掉菜心、塞濕紙，莖朝下放。",
+    "about": "台灣常見的是軟葉種，甜脆多汁、葉球蓬鬆。",
+    "season": "平地在 10 月到隔年 5 月盛產，11 月到 4 月最好吃，天冷比較甜。",
+    "pick": "球形完整、結球緊密；葉片新鮮有光澤，沒有萎縮、腐爛或碰傷。",
+    "store": "塑膠袋或白紙包好冷藏，約 7～10 天；20℃ 以下陰涼通風處約 2～5 天。",
     "use": "大火快炒、下火鍋都好。",
     "makes": [
       "清炒高麗菜",
@@ -64,37 +34,9 @@
       "台式泡菜"
     ],
     "references": [
-      "https://health.tvbs.com.tw/nutrition/367906",
-      "https://www.edh.tw/article/20693"
-    ]
-  },
-  {
-    "name": "大白菜",
-    "photos": [
-      {
-        "file": "napa-cabbage-market.webp",
-        "kind": "market",
-        "alt": "攤子上一顆顆束好的大白菜",
-        "credit": "Fumikas Sagisavas",
-        "license": "CC0",
-        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinese_cabbages.jpg"
-      }
-    ],
-    "about": "口感脆、纖維細。包心白清甜，山東白水分足、耐煮。",
-    "season": "平地 11 月到隔年 5 月盛產。",
-    "pick": "外葉帶點綠、葉球緊實有重量；剖半的看菜心有沒有壞。",
-    "store": "整顆擦乾用紙包好裝袋冷藏，可放約 1 個月；剖半約 1 週。",
-    "use": "清炒、滷、煮火鍋都行。葉梗的小黑點是生理現象，可以吃。",
-    "makes": [
-      "白菜滷",
-      "白菜火鍋",
-      "開陽白菜",
-      "泡菜"
-    ],
-    "references": [
-      "https://fae.moa.gov.tw/redirect_files.php?id=40391",
-      "https://health.udn.com/health/story/6037/7740636"
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=81",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=81",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=81"
     ]
   },
   {
@@ -140,11 +82,11 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_catch_of_Narrow-banded_Spanish_Mackerel.jpg"
       }
     ],
-    "about": "肉嫩、刺少。",
-    "season": "冬天南下經過台灣海峽，油脂多，澎湖產量最大。",
-    "pick": "魚肉按起來硬實有彈性；小心用石喬混充。",
-    "store": "保鮮膜貼著魚肉包好，裝袋擠出空氣冷凍。",
-    "use": "乾煎、煮湯、油炸都適合。",
+    "about": "肉質鮮甜紮實、有油脂。",
+    "season": "9 月到隔年 4 月洄游到台灣海峽，冬天最肥美，澎湖產量最多。",
+    "pick": "眼睛清澈、魚身沒損傷、按起來硬、沒臭味。小心石喬混充：土魠身形較圓、條紋較密。",
+    "store": "兩天內要吃：洗淨抹鹽，保鮮膜包好冷藏。晚一點吃：裝袋擠出空氣冷凍，15 天內吃完。",
+    "use": "乾煎、紅燒、炸魚塊都適合。",
     "makes": [
       "香煎土魠",
       "土魠魚羹",
@@ -152,9 +94,11 @@
       "酸菜土魠"
     ],
     "references": [
-      "https://edh.tw/articles/f7oFZU9",
-      "https://www.nownews.com/news/3777072",
-      "https://news.ltn.com.tw/news/life/breakingnews/4141590"
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=218",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=218",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=218",
+      "https://news.ltn.com.tw/news/life/breakingnews/4141590",
+      "https://www.nownews.com/news/3777072"
     ]
   }
 ]
