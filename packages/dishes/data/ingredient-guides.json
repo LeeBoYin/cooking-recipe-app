@@ -1,1 +1,160 @@
-[]
+[
+  {
+    "name": "菠菜",
+    "photos": [
+      {
+        "file": "spinach-market.webp",
+        "kind": "market",
+        "alt": "市場箱子裡裝袋的菠菜",
+        "credit": "__U___",
+        "license": "CC BY",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:JA%E3%81%BE%E3%81%B9%E3%81%A1_(32906771204).jpg"
+      }
+    ],
+    "about": "莖葉柔嫩多汁。秋冬多是角葉菠菜，葉子薄、葉柄長。",
+    "season": "10 月到隔年 4 月盛產，天冷時帶自然的甜。",
+    "pick": "莖脆嫩好折、纖維不老，沒有乾皺萎軟或爛葉。",
+    "store": "用濕廚房紙巾包好裝袋冷藏，約 4～7 天。",
+    "use": "先汆燙可以去掉大部分澀味。",
+    "makes": [
+      "蒜炒菠菜",
+      "菠菜蛋餅",
+      "奶油菠菜",
+      "涼拌菠菜",
+      "豆腐菠菜湯"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/files/topics/5026/A02_1.pdf",
+      "https://edh.tw/articles/HxiFJaG"
+    ]
+  },
+  {
+    "name": "高麗菜",
+    "photos": [
+      {
+        "file": "cabbage-market.webp",
+        "kind": "market",
+        "alt": "堆在一起的扁圓高麗菜",
+        "credit": "Tomwsulcer",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:White_cabbages_at_Asian_supermarket_in_New_Jersey.jpg"
+      },
+      {
+        "file": "cabbage-field.webp",
+        "kind": "field",
+        "alt": "田裡結球的高麗菜，外葉攤開",
+        "credit": "Oliver515",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upper_of_cabbage_with_other_vegetables_2023_western_Taiwan.jpg"
+      }
+    ],
+    "about": "清甜爽脆。",
+    "season": "冬天各地都有、結球紮實；夏天靠高山產地。",
+    "pick": "球體飽滿完整、葉色自然有光澤；不用只挑重的。",
+    "store": "冷藏時挖掉菜心、塞濕紙，莖朝下放。",
+    "use": "大火快炒、下火鍋都好。",
+    "makes": [
+      "清炒高麗菜",
+      "高麗菜水餃",
+      "高麗菜飯",
+      "醃高麗菜",
+      "台式泡菜"
+    ],
+    "references": [
+      "https://health.tvbs.com.tw/nutrition/367906",
+      "https://www.edh.tw/article/20693"
+    ]
+  },
+  {
+    "name": "大白菜",
+    "photos": [
+      {
+        "file": "napa-cabbage-market.webp",
+        "kind": "market",
+        "alt": "攤子上一顆顆束好的大白菜",
+        "credit": "Fumikas Sagisavas",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinese_cabbages.jpg"
+      }
+    ],
+    "about": "口感脆、纖維細。包心白清甜，山東白水分足、耐煮。",
+    "season": "平地 11 月到隔年 5 月盛產。",
+    "pick": "外葉帶點綠、葉球緊實有重量；剖半的看菜心有沒有壞。",
+    "store": "整顆擦乾用紙包好裝袋冷藏，可放約 1 個月；剖半約 1 週。",
+    "use": "清炒、滷、煮火鍋都行。葉梗的小黑點是生理現象，可以吃。",
+    "makes": [
+      "白菜滷",
+      "白菜火鍋",
+      "開陽白菜",
+      "泡菜"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/redirect_files.php?id=40391",
+      "https://health.udn.com/health/story/6037/7740636"
+    ]
+  },
+  {
+    "name": "白蘿蔔",
+    "photos": [
+      {
+        "file": "daikon-market.webp",
+        "kind": "market",
+        "alt": "店頭堆著賣的白蘿蔔",
+        "credit": "nesnad",
+        "license": "CC BY",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daikon_radish_on_sale_-_Tokyo_area_-_Nov_18_2017_.jpg"
+      }
+    ],
+    "about": "國產的矮胖、纖維少、甘甜多汁，容易煮透。",
+    "season": "11 月到隔年 3 月盛產，天冷比較甜、不辣。",
+    "pick": "皮白光滑、結實有重量；手指輕彈聲音清脆厚實。",
+    "store": "切掉葉子，紙巾包好裝袋，直立冷藏。",
+    "use": "上段甜，適合涼拌；中段煮湯；下段偏辣，適合滷和醃。",
+    "makes": [
+      "蘿蔔排骨湯",
+      "蘿蔔糕",
+      "滷蘿蔔",
+      "涼拌蘿蔔絲",
+      "菜脯"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/files/topics/5035/A02_1.pdf",
+      "https://health.tvbs.com.tw/nutrition/359937"
+    ]
+  },
+  {
+    "name": "土魠魚",
+    "photos": [
+      {
+        "file": "spanish-mackerel-market.webp",
+        "kind": "market",
+        "alt": "盆子裡四尾整尾的土魠魚",
+        "credit": "Tristan Wang570",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_catch_of_Narrow-banded_Spanish_Mackerel.jpg"
+      }
+    ],
+    "about": "肉嫩、刺少。",
+    "season": "冬天南下經過台灣海峽，油脂多，澎湖產量最大。",
+    "pick": "魚肉按起來硬實有彈性；小心用石喬混充。",
+    "store": "保鮮膜貼著魚肉包好，裝袋擠出空氣冷凍。",
+    "use": "乾煎、煮湯、油炸都適合。",
+    "makes": [
+      "香煎土魠",
+      "土魠魚羹",
+      "土魠魚麵線",
+      "酸菜土魠"
+    ],
+    "references": [
+      "https://edh.tw/articles/f7oFZU9",
+      "https://www.nownews.com/news/3777072",
+      "https://news.ltn.com.tw/news/life/breakingnews/4141590"
+    ]
+  }
+]
