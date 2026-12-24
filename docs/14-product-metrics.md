@@ -105,8 +105,8 @@
 | 好友 | `friend.added`、`friend.muted`、`friend.look_muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared`、`invite_card.shown`、`invite_card.closed` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`invite_card.shown` 帶 `first`（是不是第一次）；`invite_card.closed` 帶 `action`（`invite`、`dismiss`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 提醒卡片 | `prompt_card.shown`、`prompt_card.closed` | 帶 `kind`（`install`、`push`）；`closed` 另帶 `action`（`open`＝按了怎麼加或開啟、`dismiss`、`expired`＝7 天自己收起）。看「有朋友回應的人」裡開了通知的比例，和開了之後關掉的人數 | 二 |
-| 推播 | `push.ask`、`push.permission`、`push.toggled`、`push.open` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`friend_activity`＝第一次看到朋友其他的回應、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導）；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是設定頁與通知中心的開啟、關閉，帶 `enabled`；`push.open` 是點推播打開了那一頁：`screen`（落在哪個畫面，和 `screen.view` 同一組代碼；單一動態頁與後台是 `other`）、`start`（`warm`＝App 開著、自己換頁，`cold`＝重新打開，含開著但沒有回應而重新載入的）。選「留在這頁」不記；點擊沒送到 Service Worker 時也記不到；不記裝置、訂閱與通知 ID | 三 |
-| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`） | 一 |
+| 推播 | `push.ask`、`push.permission`、`push.toggled`、`push.open` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`friend_activity`＝第一次看到朋友其他的回應、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導、`dismissed`＝沒回答就關掉），面板出現一次記一筆；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是開啟與關閉推播，帶 `enabled`：`true` 是真的開成功（說明面板、設定頁、通知中心），`false` 是在設定頁關掉；`push.open` 是點推播打開了那一頁：`screen`（落在哪個畫面，和 `screen.view` 同一組代碼；單一動態頁與後台是 `other`）、`start`（`warm`＝App 開著、自己換頁，`cold`＝重新打開，含開著但沒有回應而重新載入的）。選「留在這頁」不記；點擊沒送到 Service Worker 時也記不到；不記裝置、訂閱與通知 ID | 三 |
+| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`＝安裝那一步按「先在瀏覽器用」） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
 | 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`recent`）、`layout`（`grid`、`timeline`）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`。不記菜名與張數 | 二 |
 | 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
@@ -173,7 +173,7 @@
 | 主指標 | 每月有傳菜的人數比例（人數夠了才顯示），最近 12 個月的趨勢 |
 | 輔助指標 | 記錄、想做、傳下去、互動、動態、好友、留存、AI 整理、穩定度、成本，各一張月趨勢 |
 | 漏斗 | 發紀錄（開始 → 選好照片 → 發佈）、想做（收進 → 做出來了）、新手引導（每一步的開始、完成、跳過各幾次，看得出卡在哪一步） |
-| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起）各一列，每月次數 |
+| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起）一個動作一列，每月次數。圖卡取消分享的不算；提醒卡片的「收起」包含按了開啟與自己收起的 |
 | 菜名對到一道菜 | 每種方式的筆數；預設收合 |
 | 功能使用率 | 每個功能的到達率與完成率，標出「沒被發現」和「用了但沒完成」 |
 | 留存 | 依註冊月份分組的回訪表（以月為單位） |
@@ -190,6 +190,7 @@
 | 傳到第二代的條數 | 原作是第一代，被朋友接著做一次就傳到第二代。一條以起頭的原作算，多人接著做只算一條 |
 
 - 新手引導的每一步與功能使用次數都是全站次數，不分人也不分組，所以不套用 5 人的下限。
+- 新手引導的「跳過」、推播的「出現說明」與「開啟」，從做完 2-136 的版本起才準。更早的次數裡，跳過算在完成裡；沒回答就關掉的說明沒算到；開啟包含沒開成功的，少了從說明面板開的。
 - 每一塊的欄位都是月份，新的在左邊。
 
 ### 後台的「效能」頁（`/admin/perf`）

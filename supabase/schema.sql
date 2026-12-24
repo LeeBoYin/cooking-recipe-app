@@ -4083,6 +4083,42 @@ CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, nam
 $$;
 
 --
+-- Name: rollup_event_segments(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.rollup_event_segments(p_month text) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  insert into public.product_metrics_monthly as m (month, metric, segment, value, sample_size)
+  select p_month, 'event:' || s.name, s.segment, count(*), count(distinct s.analytics_id)
+  from (
+    select e.name, e.analytics_id,
+      case
+        -- 新手引導每一步的開始、完成、跳過
+        when e.name = 'onboarding.step'
+          and e.props ->> 'step' in ('inviter_cooks', 'install', 'done', 'vision')
+          and e.props ->> 'action' in ('start', 'complete', 'skip')
+          then 'step:' || (e.props ->> 'step') || ':' || (e.props ->> 'action')
+        -- 推播的開啟（關閉不算）
+        when e.name = 'push.toggled' and e.props ->> 'enabled' = 'true' then 'enabled:true'
+        -- 圖卡分享：取消的不算
+        when e.name in ('footprint.shared', 'cook_card.shared') and e.props ->> 'result' in ('shared', 'downloaded')
+          then 'result:done'
+      end as segment
+    from public.product_events e
+    where e.name in ('onboarding.step', 'push.toggled', 'footprint.shared', 'cook_card.shared')
+      and e.at >= (p_month || '-01')::date::timestamp at time zone 'Asia/Taipei'
+      and e.at < ((p_month || '-01')::date + interval '1 month')::timestamp at time zone 'Asia/Taipei'
+  ) s
+  where s.segment is not null
+  group by s.name, s.segment
+  on conflict (month, metric, segment) do update
+    set value = excluded.value, sample_size = excluded.sample_size, updated_at = now()
+    where (m.value, m.sample_size) is distinct from (excluded.value, excluded.sample_size);
+$$;
+
+--
 -- Name: rollup_last_month_product_metrics(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -4194,6 +4230,8 @@ begin
   group by e.name
   on conflict (month, metric, segment) do update
     set value = excluded.value, sample_size = excluded.sample_size, updated_at = now();
+
+  perform private.rollup_event_segments(p_month);
 
   -- 分組細項（依平台的開啟次數）：人數少於 5 的分組不產生；以前產生過現在不夠的也刪掉
   delete from public.product_metrics_monthly where month = p_month and segment like 'platform:%';
@@ -16145,6 +16183,12 @@ REVOKE ALL ON FUNCTION private.resolve_friend_code(p_viewer uuid, p_code text) F
 --
 
 REVOKE ALL ON FUNCTION private.reviewable_dish_names() FROM PUBLIC;
+
+--
+-- Name: FUNCTION rollup_event_segments(p_month text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.rollup_event_segments(p_month text) FROM PUBLIC;
 
 --
 -- Name: FUNCTION rollup_last_month_product_metrics(); Type: ACL; Schema: private; Owner: -

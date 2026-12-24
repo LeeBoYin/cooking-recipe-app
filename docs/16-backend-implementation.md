@@ -149,7 +149,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `admin_audit_logs` | 一 | 只能新增：修改、刪除、清空由觸發器擋下；`admin_user_id` 不設外鍵 |
 | `analytics_identities` | 一 | 使用者與分析 ID 的對照；沒有 RLS 政策、不授權給任何 API 角色 |
 | `product_events` | 一 | 產品事件；只經 `track_events` 寫入；名稱清單在 `private.product_event_names()`，和 `packages/core` 的白名單一致，有測試比對 |
-| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；新手引導另外拆成每一步的開始、完成、跳過（`step:{步驟}:{動作}`，全站次數，一律產生）；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用、菜名怎麼對到一道菜（`cooks_dish_*`、`wishes_dish_*`，只有筆數；想做沒有記是怎麼對到的，匯總時用比對函式回推），以及每個產品事件的次數與人數），不含任何內容 |
+| `product_metrics_monthly` | 二 | 每月匯總的產品數據，月份用台灣的日曆。`segment` 空字串＝全站（一律產生）；新手引導另外拆成每一步的開始、完成、跳過（`step:{步驟}:{動作}`，全站次數，一律產生）；推播開啟（`enabled:true`）與圖卡分享（`result:done`，取消的不算）也是分段的列，都由 `private.rollup_event_segments` 產生；依平台等分組，分析 ID 少於 5 個不產生。指標是計數與比例（發佈的紀錄、接著朋友做（`continue` 來源的筆數，只算接著做的那一筆）、收下改法（`adopt` 來源）、想做、好友、留言、反應、AI 費用、菜名怎麼對到一道菜（`cooks_dish_*`、`wishes_dish_*`，只有筆數；想做沒有記是怎麼對到的，匯總時用比對函式回推），以及每個產品事件的次數與人數），不含任何內容 |
 | `perf_samples`、`perf_daily` | 二 | 載入與操作速度的原始資料（90 天）與每天的匯總（欄位見 05 `PerfSample`、`PerfDaily`，指標見 14 第三節）。沒有 RLS 政策、不授權給任何 API 角色：只經 `track_perf` 寫、`admin_get_perf` 讀。評等的門檻只寫在 `private.perf_rating` |
 | `feedback` | 二 | 回報問題／給建議（欄位見 05 `Feedback`）。`user_id` 連動 `auth.users`。只經 `submit_feedback`、`my_feedback` 與 `admin_*` 存取 |
 | `announcements` | 三 | |
