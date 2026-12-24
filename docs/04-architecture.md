@@ -91,6 +91,10 @@ flowchart LR
   | 沒有自動備份 | 資料庫出問題時無法還原 | 朋友試用期間每天在本機自動 `pg_dump` 正式專案，再由 Google Drive 電腦版同步到雲端（見下面〈試用期的本機備份〉）；有風險的 migration 前再手動匯出一次。在用的人超過 30 人之前，升級 Supabase 付費方案的每日備份。照片不備份（接受風險） |
   | 最多 2 個啟用中的專案 | — | 一個正式環境、一個測試環境；測試環境不放真實使用者資料，一樣每週喚醒。開發時用本機的 Supabase CLI |
 
+  資料庫與檔案儲存的額度是**整個組織的專案合計**，不是每個專案各算；正式專案和測試專案在同一個組織。後台總覽只看得到自己這個專案的用量，看起來還沒滿時，合計可能已經快滿；要看合計到 Supabase 組織的 Usage 頁。
+  - 檔案儲存：合計 1 GB，看計費期間的平均；超過後上傳與下載會被擋（回 402）。依據：[Storage size](https://supabase.com/docs/guides/platform/manage-your-usage/storage-size)、[Billing](https://supabase.com/docs/guides/platform/billing-on-supabase)。
+  - 資料庫：[Database size](https://supabase.com/docs/guides/platform/database-size) 寫額度以組織計、加總所有專案、看計費期間的每日平均；[Billing](https://supabase.com/docs/guides/platform/billing-on-supabase) 的價目表寫每個專案 500 MB。兩頁說法不同，保守照合計算。另外每個免費專案的磁碟是 2 GB，用到 95% 會變成唯讀。
+
   任一項用到 80%，或需要每日備份時，再和你一起檢討預算。
 
 #### 試用期的本機備份

@@ -54,6 +54,7 @@ test('看三塊、修正一道菜、維持現在的', async ({ page }) => {
   await expect(row(names.kept)).toHaveCount(0);
   expect(dishOf(names.kept)).toBe('cake:admin');
 
+  await page.getByRole('link', { name: t('admin.nav.system') }).click();
   await page.getByRole('link', { name: t('admin.nav.logs') }).click();
   await expect(page.getByText(t('admin.action.dish.correct')).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('admin-dictionary-logs.png'), fullPage: true });

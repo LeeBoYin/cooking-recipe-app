@@ -15,7 +15,10 @@ function Unmatched() {
   const list = useQuery({ queryKey: ['admin', 'unmatched', status], queryFn: () => adminApi.unmatchedDishes(status), retry: false });
   const review = useMutation({
     mutationFn: (v: { key: string; status: DishReviewStatus }) => adminApi.reviewDishName(v.key, v.status),
-    onSettled: () => void qc.invalidateQueries({ queryKey: ['admin', 'unmatched'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'unmatched'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'overview'] });
+    },
   });
   const { copied, copy } = useCopy();
   const rows = list.data ?? [];
