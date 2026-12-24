@@ -67,6 +67,7 @@ export function CollageScreen<L extends string>({
     onLayout: (layout: L) => void;
     onSize: (size: CardSize) => void;
     tools: Tool[];
+    toggle?: ReactNode;
   } | null;
   // 底部面板與對話框
   children?: ReactNode;

@@ -121,12 +121,12 @@ export const TRACK_EVENTS = {
   // recent、timeline 是舊版 App 送的
   'footprint.shared': {
     range: e(['all', 'year', 'month', 'week', 'recent']),
-    layout: e(['mosaic', 'full', 'polaroid', 'days', 'grid', 'timeline']),
+    layout: e(['mosaic', 'days', 'grid', 'timeline']),
     size: e(CARD_SIZES),
     result: e(CARD_RESULTS),
   },
-  // layout：classic 圖文、full 滿版；舊版 App 不帶
-  'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b, layout: { ...e(['classic', 'full']), optional: true } },
+  // layout：single 一張、top 大圖在上、bottom 大圖在下；舊版 App 不帶
+  'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b, layout: { ...e(['single', 'top', 'bottom']), optional: true } },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },

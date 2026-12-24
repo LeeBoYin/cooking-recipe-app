@@ -45,8 +45,6 @@ const HINT_TIMES = 3;
 
 const LAYOUT_ICONS: Record<Layout, LayoutOption<Layout>['icon']> = {
   mosaic: 'layoutMosaic',
-  full: 'layoutFull',
-  polaroid: 'layoutPolaroid',
   days: 'layoutDays',
   grid: 'layoutGrid',
 };
@@ -115,7 +113,7 @@ export function FootprintPage() {
   const drawn = useRef(new WeakMap<Blob, { size: CardSize; hits: FootprintHits }>());
   const rendered = useRendered(key, async () => {
     // 簽名網址一次簽好
-    await signPhotoUrls(placed.flatMap((p) => (composition.layout === 'full' ? [p.thumb, p.feed, p.full] : [p.thumb, p.feed])));
+    await signPhotoUrls(placed.flatMap((p) => [p.thumb, p.feed, p.full]));
     const card = await drawFootprint({
       size,
       layout: composition.layout,
@@ -155,14 +153,13 @@ export function FootprintPage() {
   const byId = new Map(placed.map((p) => [p.id, p]));
   const hits: HitArea[] = shown
     ? [
-        ...shown.hits.photos.flatMap(({ id, rect, angle }) => {
+        ...shown.hits.photos.flatMap(({ id, rect }) => {
           const photo = byId.get(id);
           if (!photo) return [];
           return [
             {
               key: id,
               rect,
-              angle,
               label: t('card.collage.swapPhoto', { dish: photo.title }),
               onClick: () => {
                 tapped();

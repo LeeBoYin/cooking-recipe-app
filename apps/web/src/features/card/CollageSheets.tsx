@@ -112,7 +112,7 @@ export function PickSheet({
   const [range, setRange] = useState(initialRange);
   const [draft, setDraft] = useState(initial);
   const inside = inRange(photos, range, today);
-  // 這個範圍實際會用哪個版型（放不了時是滿版），決定最多挑幾張
+  // 這個範圍實際會用哪個版型（放不了時是大小拼），決定最多挑幾張
   const auto = compose(layout, inside, null, starred);
   const max = MAX_PHOTOS[auto.layout];
   return (

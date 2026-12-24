@@ -29,43 +29,39 @@ const POST_BODY_LINES = 5;
 // 3、4 張時下面那排小圖的高度（4 張時剛好是正方形）
 const SMALL_ROW = 309;
 
-export interface CookCardPlan {
-  // 放幾張
-  count: number;
-  // 心得最多幾行
-  bodyMax: number;
+// 版型只決定照片怎麼排：一張、大圖在上、大圖在下
+export type CookLayout = 'single' | 'top' | 'bottom';
+
+/** 圖上放哪幾張（02 L〈紀錄圖卡放哪些照片〉）。picked 是自己挑的照片 ID（依順序），null 是照自動的規則。
+ * 「一張」只放第一張；其他版型沒挑過照順序放最多 4 張，挑的不到 2 張時照順序補到 2 張 */
+export function cardPhotos<T extends { id: string }>(layout: CookLayout, all: readonly T[], picked: readonly string[] | null): T[] {
+  const chosen = picked?.flatMap((id) => all.filter((p) => p.id === id)) ?? [];
+  if (chosen.length === 0) return all.slice(0, layout === 'single' ? 1 : MAX_CARD_PHOTOS);
+  if (layout === 'single') return chosen.slice(0, 1);
+  const rest = all.filter((p) => !chosen.includes(p));
+  return [...chosen, ...rest.slice(0, Math.max(0, 2 - chosen.length))].slice(0, MAX_CARD_PHOTOS);
 }
 
-export interface CookCardPlanInput {
-  size: CardSize;
-  // 照片加文字能用的高度
-  available: number;
-  // 照片以外、心得以外的高度（間距、菜名、副標題、日期）
-  fixed: number;
-  // 心得完整放完要幾行
-  bodyLines: number;
-  // 有幾張可以放：自己挑過的是挑的張數，不然是這筆紀錄的張數
-  photos: number;
-  picked: boolean;
+/** 在面板挑完、或拿掉照片之後的版型：剩一張用「一張」；「一張」挑了兩張以上改用大圖在上 */
+export function layoutForCount(layout: CookLayout, count: number): CookLayout {
+  if (count < 2) return 'single';
+  return layout === 'single' ? 'top' : layout;
 }
 
-// 自己挑過就照挑的張數放，放不下截心得。沒挑過：直式貼文只放一張；限時動態心得放得完才放多張
-export function cookCardPlan({ size, available, fixed, bodyLines, photos, picked }: CookCardPlanInput): CookCardPlan {
-  const most = Math.min(photos, MAX_CARD_PHOTOS);
-  if (size === 'post') return { count: picked ? most : 1, bodyMax: POST_BODY_LINES };
-  const linesWith = (area: number) => Math.floor((available - area - fixed) / CARD_BODY_LINE);
-  const count = picked || bodyLines <= linesWith(MIN_AREA_MANY) ? most : 1;
-  return { count, bodyMax: linesWith(count > 1 ? MIN_AREA_MANY : MIN_AREA_ONE) };
+/** 心得最多幾行。available：照片加文字能用的高度；fixed：照片以外、心得以外的高度（間距、菜名、副標題、日期） */
+export function cookBodyMax({ size, available, fixed, photos }: { size: CardSize; available: number; fixed: number; photos: number }): number {
+  if (size === 'post') return POST_BODY_LINES;
+  return Math.floor((available - (photos > 1 ? MIN_AREA_MANY : MIN_AREA_ONE) - fixed) / CARD_BODY_LINE);
 }
 
-// 照片區依張數切開，不留空格：1 張滿版；2 張上下平分；3、4 張是上面一張大圖加下面一排。
-// 另一種排法：2 張左右平分；3、4 張大圖在下面。第一個框一律放第一張（大圖）
-export function photoBoxes(count: number, area: Rect, arrangement = 0): Rect[] {
+// 照片區依版型切開，不留空格：一張放滿；大圖在上是上面一張大圖加下面一排，大圖在下反過來；
+// 只有兩張時分別是上下平分、左右平分。第一個框一律放第一張（大圖）
+export function photoBoxes(count: number, area: Rect, layout: CookLayout): Rect[] {
   const { x, y, width, height } = area;
-  if (count <= 1) return [area];
-  const other = arrangement % 2 === 1;
+  if (count <= 1 || layout === 'single') return [area];
+  const bottom = layout === 'bottom';
   if (count === 2) {
-    if (other) {
+    if (bottom) {
       const left = Math.floor((width - GAP) / 2);
       return [
         { x, y, width: left, height },
@@ -82,51 +78,15 @@ export function photoBoxes(count: number, area: Rect, arrangement = 0): Rect[] {
   const small = count - 1;
   const each = Math.floor((width - GAP * (small - 1)) / small);
   return [
-    { x, y: other ? y + row + GAP : y, width, height: height - row - GAP },
+    { x, y: bottom ? y + row + GAP : y, width, height: height - row - GAP },
     ...Array.from({ length: small }, (_, i) => ({
       x: x + i * (each + GAP),
-      y: other ? y : y + height - row,
+      y: bottom ? y : y + height - row,
       // 除不盡的零頭給最右邊那張
       width: i === small - 1 ? width - i * (each + GAP) : each,
       height: row,
     })),
   ];
-}
-
-// ── 紀錄圖卡的滿版：下面的黑底照字數長高 ──
-
-export const FULL_TITLE_LINE = 72;
-export const FULL_SUBTITLE_LINE = 44;
-export const FULL_DATE_LINE = 40;
-export const FULL_BODY_LINES = 3;
-export const FULL_PADDING = 40;
-export const FULL_FOOTER = 48;
-
-export interface FullCardPlan {
-  barHeight: number;
-  // 心得最多幾行
-  bodyMax: number;
-}
-
-/** 黑底的高度：照片至少留圖高的 60%，放不下時先截心得。bottom 是黑底最下面的留白（限時動態是留給 IG 的介面） */
-export function fullCardPlan({
-  height,
-  titleLines,
-  subtitle,
-  bodyLines,
-  bottom,
-}: {
-  height: number;
-  titleLines: number;
-  subtitle: boolean;
-  // 心得完整放完要幾行；沒放心得是 0
-  bodyLines: number;
-  bottom: number;
-}): FullCardPlan {
-  const fixed = FULL_PADDING + titleLines * FULL_TITLE_LINE + (subtitle ? FULL_SUBTITLE_LINE : 0) + 8 + FULL_DATE_LINE + 16 + FULL_FOOTER + bottom;
-  const room = Math.floor(height * 0.4) - fixed - (bodyLines > 0 ? 16 : 0);
-  const bodyMax = Math.max(0, Math.min(bodyLines, FULL_BODY_LINES, Math.floor(room / CARD_BODY_LINE)));
-  return { barHeight: fixed + (bodyMax > 0 ? 16 + bodyMax * CARD_BODY_LINE : 0), bodyMax };
 }
 
 // 心得畫到圖上之前：清單行首的符號換成「・」（有序清單的數字留著），頭尾的空行拿掉

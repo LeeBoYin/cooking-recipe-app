@@ -10,8 +10,6 @@ export interface HitArea {
   key: string;
   label: string;
   rect: Rect;
-  // 斜放的相片（拍立得）：按鈕繞自己的中心轉
-  angle?: number;
   onClick: () => void;
 }
 
@@ -167,7 +165,6 @@ export function CollageCanvas({
                   top: `${(hit.rect.y / height) * 100}%`,
                   width: `${(hit.rect.width / width) * 100}%`,
                   height: `${(hit.rect.height / height) * 100}%`,
-                  transform: hit.angle ? `rotate(${hit.angle}deg)` : undefined,
                 }}
               />
             ))}
