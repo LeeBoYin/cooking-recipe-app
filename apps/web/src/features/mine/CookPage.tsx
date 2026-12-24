@@ -78,7 +78,7 @@ export function OwnCookPage() {
   const avatar = useAvatar(identity.data?.user_id);
   const cookQuery = useQuery(cookQueryOptions(id));
   const cook = cookQuery.data;
-  // 選單裡的「做成圖卡」：程式先在背景下載
+  // 頂端列的「做成圖卡」：程式先在背景下載
   useEffect(preloadCardPages, []);
   const versionId = cook?.version_id ?? '';
   const photos = useCookPhotos(id);
@@ -184,14 +184,24 @@ export function OwnCookPage() {
       <TopBar className=""
         title={name ? t('cook.title', { name, dish: cook.title }) : cook.title}
         right={
-          <button
-            type="button"
-            aria-label={t('cook.more')}
-            onClick={() => setMenu(true)}
-            className="grid size-11 place-items-center border-0 bg-transparent text-ink"
-          >
-            <Icon name="more" size={22} />
-          </button>
+          <>
+            <button
+              type="button"
+              aria-label={t('card.cook.title')}
+              onClick={() => void navigate(`/cooks/${id}/card`)}
+              className="grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-ink"
+            >
+              <Icon name="collage" size={22} />
+            </button>
+            <button
+              type="button"
+              aria-label={t('cook.more')}
+              onClick={() => setMenu(true)}
+              className="grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-ink"
+            >
+              <Icon name="more" size={22} />
+            </button>
+          </>
         }
       />
       <Carousel cookId={id} photos={photos} />
@@ -241,7 +251,6 @@ export function OwnCookPage() {
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
               <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); void shareCook(); }} />
-              <ListRow icon="collage" label={t('card.cook.title')} onClick={() => { close(); setMenu(false); void navigate(`/cooks/${id}/card`); }} />
               <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setMenu(false); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>

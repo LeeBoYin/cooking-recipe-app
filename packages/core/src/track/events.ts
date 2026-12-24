@@ -117,8 +117,14 @@ export const TRACK_EVENTS = {
   // 動態的近況卡片：出現、點照片進紀錄。不記內容
   'feed_recap.shown': {},
   'feed_recap.opened': {},
-  // 料理足跡與紀錄圖卡按「分享」（14 圖）：shared＝系統分享選單送出、cancelled＝關掉、downloaded＝改成下載。不記菜名與張數
-  'footprint.shared': { range: e(['all', 'year', 'recent']), layout: e(['grid', 'timeline']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
+  // 料理足跡與紀錄圖卡按「分享」（14 圖）：shared＝系統分享選單送出、cancelled＝關掉、downloaded＝改成下載。不記菜名與張數。
+  // recent、timeline 是舊版 App 送的
+  'footprint.shared': {
+    range: e(['all', 'year', 'month', 'week', 'recent']),
+    layout: e(['mosaic', 'days', 'grid', 'timeline']),
+    size: e(CARD_SIZES),
+    result: e(CARD_RESULTS),
+  },
   'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },

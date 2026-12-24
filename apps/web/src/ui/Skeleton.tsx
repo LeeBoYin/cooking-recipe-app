@@ -189,20 +189,15 @@ export function CookSkeleton({ photo = true }: { photo?: boolean }) {
   );
 }
 
-// 「拼一張」與「做成圖卡」：頁面的程式第一次打開才下載，下載期間先畫同形的骨架（頂端列、預覽框、分段切換）。
-// bar 是頂端列（有返回鈕，下載期間也能退回去）；ratio 是預覽框的長寬比；tabs 是預覽下面有幾列分段切換
-export function CardPageSkeleton({ bar, ratio, tabs }: { bar: ReactNode; ratio: number; tabs: number }) {
+// 「拼一張」與「做成圖卡」：整頁的畫布，頂端列與成品的框（位置和 features/card/CollageCanvas.tsx 一樣）。
+// 頁面的程式第一次打開才下載，下載期間先畫這個；bar 是頂端列（有返回鈕，下載期間也能退回去）
+export function CollageSkeleton({ bar, ratio }: { bar: ReactNode; ratio: number }) {
   return (
-    <section className="pb-28">
+    <section className="fixed inset-0 overflow-hidden bg-surface-2">
       {bar}
       <Busy>
-        <div className="-mx-4 flex justify-center bg-surface-2 px-8 py-5">
-          <span aria-hidden className="skeleton block max-w-full" style={{ width: `min(100%, calc(52dvh * ${ratio}))`, aspectRatio: `${ratio}` }} />
-        </div>
-        <div className="mt-4 flex flex-col gap-3">
-          {Array.from({ length: tabs }, (_, i) => (
-            <Block key={i} className="h-12 rounded-full" />
-          ))}
+        <div className="absolute inset-x-4 top-[calc(env(safe-area-inset-top)+64px)] bottom-[calc(env(safe-area-inset-bottom)+72px)] grid place-items-center [container-type:size]">
+          <span aria-hidden className="skeleton block" style={{ width: `min(100cqw, ${ratio * 100}cqh)`, aspectRatio: `${ratio}` }} />
         </div>
       </Busy>
     </section>

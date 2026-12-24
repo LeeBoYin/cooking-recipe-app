@@ -242,6 +242,20 @@ html[data-vt='back']::view-transition-new(root) {
   }
 }
 
+/* 拼一張：成品中央浮出的名稱與提示，停一下淡出；版型選項淡入（17 第七節〈拼一張的畫布〉） */
+.collage-flash { animation: collage-flash 1s ease-out forwards; }
+@keyframes collage-flash {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+.collage-options { animation: collage-options 150ms ease-out; }
+@keyframes collage-options {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collage-options { animation: none; }
+}
+
 /* 第一次發佈的慶祝：紙片往下飄（只用 transform 與 opacity） */
 @keyframes record-fall {
   from { transform: translateY(0) rotate(0deg); opacity: 1; }

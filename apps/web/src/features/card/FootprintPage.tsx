@@ -1,220 +1,305 @@
-// 9b 拼一張（02 L〈料理足跡與紀錄圖卡〉）：自己做過的菜拼成一張圖。圖在手機上畫，不上傳。
-import { useRef, useState } from 'react';
+// 9b 拼一張（02 L〈料理足跡與紀錄圖卡〉、17 第七節〈拼一張的畫布〉）：自己做過的菜拼成一張圖。圖在手機上畫，不上傳。
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listMyVersions } from '../../data/cooks.ts';
-import { listCookCovers, listMyPublishedCookRows, type CoverPaths } from '../../data/footprint.ts';
+import { listCookPhotoRows, listMyPublishedCookRows } from '../../data/footprint.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { publicOrigin } from '../../data/publicOrigin.ts';
-import { usePhotoUrls } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
-import { CheckRow } from '../../ui/CheckRow.tsx';
-import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
-import { SeenImg } from '../../ui/SeenImg.tsx';
-import { Sheet } from '../../ui/Sheet.tsx';
-import { Tabs } from '../../ui/Tabs.tsx';
+import { InputDialog } from '../../ui/InputDialog.tsx';
 import { FootprintsIllustration } from '../shell/illustrations/index.tsx';
-import { TopBar } from '../shell/SubPage.tsx';
 import { todayLocal } from '../uses/model.ts';
-import { CardPreview, ShareBar, SizeTabs, useCardSize, useRendered } from './CardParts.tsx';
-import { THUMB_CELL, drawFootprint, loadBitmap, type PhotoSource } from './draw.ts';
-import { RANGES, dateLine, footprintDishes, type DateLine, type FootprintDish, type Layout, type Range } from './model.ts';
+import { arrangeHint, useArrangement, useBitmaps, useCardSize, useRendered } from './CardParts.tsx';
+import type { HitArea } from './CollageCanvas.tsx';
+import type { LayoutOption } from './CollageControls.tsx';
+import { CollageScreen, useCollageUi } from './CollageScreen.tsx';
+import { PickSheet, SwapSheet } from './CollageSheets.tsx';
+import {
+  TITLE_MAX,
+  arrangementCount,
+  availableRanges,
+  collagePhotos,
+  compose,
+  dateLine,
+  editableIds,
+  inRange,
+  layoutAfterEdit,
+  swapChoices,
+  swapPhoto,
+  type CollagePhoto,
+  type DateLine,
+  type DayRow,
+  type Layout,
+  type Manual,
+  type Range,
+  type Unit,
+} from './collage.ts';
+import { drawFootprint, type FootprintHits } from './draw.ts';
+import type { CardSize } from './model.ts';
+import { HOME } from './view.ts';
+
+// 第一次的提示看過幾次（記在手機）；點過照片或標題就直接記成看夠了
+const HINT_KEY = 'card.collage.hint';
+const HINT_TIMES = 3;
+
+const LAYOUT_ICONS: Record<Layout, LayoutOption<Layout>['icon']> = {
+  mosaic: 'layoutMosaic',
+  days: 'layoutDays',
+  grid: 'layoutGrid',
+};
 
 function dateText(line: DateLine | null): string {
-  if (!line) return '';
-  if (line.kind === 'since') return t('card.footprint.since', { year: line.year, month: line.month, day: line.day });
-  if (line.kind === 'year') return t('card.footprint.year', { year: line.year });
-  const { fromYear, fromMonth, toYear, toMonth } = line;
-  return fromYear === toYear
-    ? t('card.footprint.months', { year: toYear, from: fromMonth, to: toMonth })
-    : t('card.footprint.monthsAcross', { fromYear, from: fromMonth, toYear, to: toMonth });
+  switch (line?.kind) {
+    case 'day':
+      return t('card.footprint.ask.day', line);
+    case 'month':
+      return t('card.footprint.ask.month', line);
+    case 'months':
+      return t('card.footprint.ask.months', line);
+    case 'years':
+      return t('card.footprint.ask.years', line);
+    default:
+      return '';
+  }
+}
+
+// 「日子」左邊那一欄：12/20、12/14～20、12 月
+function rowText(row: DayRow, unit: Unit | null): string {
+  const [, month = 0, day = 0] = row.from.split('-').map(Number);
+  if (unit === 'month') return t('card.footprint.month', { month });
+  if (unit === 'day') return t('card.footprint.day', { month, day });
+  const [, toMonth = 0, toDay = 0] = row.to.split('-').map(Number);
+  return month === toMonth
+    ? t('card.footprint.week', { month, day, toDay })
+    : t('card.footprint.weekAcross', { month, day, toMonth, toDay });
 }
 
 export function FootprintPage() {
+  const ui = useCollageUi();
   const [range, setRange] = useState<Range>('all');
-  const [layout, setLayout] = useState<Layout>('grid');
+  const [layout, setLayout] = useState<Layout>('mosaic');
+  const [manual, setManual] = useState<Manual | null>(null);
   const [size, setSize] = useCardSize();
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  // 不存到雲端，離開頁面就回到預設
+  const [ownTitle, setOwnTitle] = useState('');
   const [picking, setPicking] = useState(false);
+  // 「換照片」面板打開時的內容。記下整份、關掉才清：換掉後那張就不在圖上了，不能靠它決定面板在不在
+  const [swapping, setSwapping] = useState<{ current: CollagePhoto; choices: CollagePhoto[]; removable: boolean } | null>(null);
+  const [titling, setTitling] = useState(false);
+  const load = useBitmaps();
 
   const cooks = useQuery({ queryKey: ['footprint'], queryFn: listMyPublishedCookRows });
   const versions = useQuery({ queryKey: ['footprint-versions'], queryFn: listMyVersions });
-  const today = todayLocal();
-  const starred = new Map((versions.data ?? []).flatMap((v) => (v.starred_cook_id ? [[v.id, v.starred_cook_id] as const] : [])));
-  const ready = cooks.data !== undefined && versions.data !== undefined;
-  const all = ready ? footprintDishes(cooks.data, starred, range, today) : [];
-  const dishes = all.filter((d) => !excluded.has(d.versionId));
-
-  const covers = useQuery({
-    queryKey: ['footprint-covers', all.map((d) => d.cookId)],
-    queryFn: () => listCookCovers(all.map((d) => d.cookId)),
-    enabled: all.length > 0,
+  const cookIds = cooks.data?.map((c) => c.id) ?? [];
+  const photoRows = useQuery({
+    queryKey: ['footprint-photos', cookIds],
+    queryFn: () => listCookPhotoRows(cookIds),
+    enabled: cookIds.length > 0,
   });
 
-  // 換版面、尺寸時不重抓照片
-  const bitmaps = useRef(new Map<string, Promise<PhotoSource>>());
-  const load = (path: string): Promise<PhotoSource> => {
-    let hit = bitmaps.current.get(path);
-    if (!hit) {
-      hit = signPhotoUrls([path]).then((urls) => loadBitmap(urls[path] ?? ''));
-      bitmaps.current.set(path, hit);
-      hit.catch(() => bitmaps.current.delete(path));
-    }
-    return hit;
-  };
+  const today = todayLocal();
+  const starred = new Map((versions.data ?? []).flatMap((v) => (v.starred_cook_id ? [[v.id, v.starred_cook_id] as const] : [])));
+  const ready = cooks.data !== undefined && versions.data !== undefined && (photoRows.data !== undefined || cookIds.length === 0);
+  const photos = ready ? collagePhotos(cooks.data, photoRows.data ?? []) : [];
+  const inside = inRange(photos, range, today);
+  const composition = compose(layout, inside, manual, starred);
+  const { placed, rows, unit } = composition;
+  const [arrangement, nextArrangement] = useArrangement(`${composition.layout}:${size}`, placed.length || undefined);
 
-  const title = t('card.footprint.title');
-  const date = ready ? dateText(dateLine(range, cooks.data, today)) : '';
-  const paths = covers.data;
+  const title = ownTitle || t('card.footprint.title');
+  const date = dateText(dateLine(placed));
   const key =
-    ready && paths && dishes.length > 0
-      ? JSON.stringify([size, layout, date, dishes.map((d) => [d.cookId, d.title, d.firstOn, paths[d.cookId]?.feed_path])])
+    ready && placed.length > 0
+      ? JSON.stringify([size, composition.layout, arrangement, title, date, placed.map((p) => [p.id, p.title]), rows?.map((r) => [r.from, r.to, r.photos.length])])
       : null;
+  // 每一版成品的尺寸與可以點的位置
+  const drawn = useRef(new WeakMap<Blob, { size: CardSize; hits: FootprintHits }>());
   const rendered = useRendered(key, async () => {
     // 簽名網址一次簽好
-    await signPhotoUrls(dishes.flatMap((d) => Object.values(paths![d.cookId] ?? {}) as string[]));
-    return drawFootprint({
+    await signPhotoUrls(placed.flatMap((p) => [p.thumb, p.feed, p.full]));
+    const card = await drawFootprint({
       size,
-      layout,
-      dishes,
+      layout: composition.layout,
+      arrangement,
+      placed,
+      rows,
       title,
       date,
       host: new URL(publicOrigin()).host,
-      monthLabel: (month) => t('card.footprint.month', { month }),
+      rowLabel: (row) => rowText(row, unit),
       yearLabel: (year) => t('card.footprint.year', { year }),
-      load: (dish, cell) => {
-        const cover = paths![dish.cookId];
-        if (!cover) return Promise.reject(new Error('no photo'));
-        return load(cell > THUMB_CELL ? cover.feed_path : cover.thumb_path);
-      },
+      load,
     });
+    drawn.current.set(card.blob, { size, hits: card.hits });
+    return card.blob;
   });
+  const shown = rendered.shown ? drawn.current.get(rendered.shown) : undefined;
 
-  const loadFailed = cooks.isError || versions.isError || covers.isError;
-  const empty = loadFailed
-    ? t('card.loadError')
-    : ready && all.length === 0
-      ? t('card.footprint.empty')
-      : ready && dishes.length === 0
-        ? t('card.footprint.noneSelected')
-        : undefined;
+  // 第一次做好圖時提示可以點
+  const hinted = useRef(false);
+  const hasShown = shown !== undefined;
+  useEffect(() => {
+    if (!hasShown || hinted.current) return;
+    hinted.current = true;
+    const seen = Number(localStorage.getItem(HINT_KEY) ?? 0);
+    if (seen >= HINT_TIMES) return;
+    localStorage.setItem(HINT_KEY, String(seen + 1));
+    ui.show(t('card.collage.hint'), 3000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasShown]);
+  const tapped = () => {
+    localStorage.setItem(HINT_KEY, String(HINT_TIMES));
+    ui.setFlash(null);
+    ui.setChoosing(false);
+  };
+
+  const byId = new Map(placed.map((p) => [p.id, p]));
+  const hits: HitArea[] = shown
+    ? [
+        ...shown.hits.photos.flatMap(({ id, rect }) => {
+          const photo = byId.get(id);
+          if (!photo) return [];
+          return [
+            {
+              key: id,
+              rect,
+              label: t('card.collage.swapPhoto', { dish: photo.title }),
+              onClick: () => {
+                tapped();
+                setSwapping({ current: photo, choices: swapChoices(photo, inside, composition), removable: placed.length > 1 });
+              },
+            },
+          ];
+        }),
+        {
+          key: 'title',
+          rect: shown.hits.title,
+          label: t('card.collage.editTitle'),
+          onClick: () => {
+            tapped();
+            setTitling(true);
+          },
+        },
+      ]
+    : [];
+
+  const ids = () => editableIds(manual, placed);
+
+  const empty = ready && photos.length === 0;
+  const failed = cooks.isError || versions.isError || photoRows.isError;
+  const message = failed ? (
+    <p role="alert" className="m-0 text-caption text-ink-muted">
+      {t('card.loadError')}
+    </p>
+  ) : empty ? (
+    <div className="flex flex-col items-center gap-3 text-center">
+      <FootprintsIllustration />
+      <p className="m-0 text-caption text-ink-muted">{t('card.footprint.empty')}</p>
+    </div>
+  ) : undefined;
+
+  const layouts: LayoutOption<Layout>[] = composition.available.map((id) => ({ id, label: t(`card.layout.${id}`), icon: LAYOUT_ICONS[id] }));
+  const chooseLayout = (next: Layout) => {
+    // 再點一次選中的版型：換下一種排法
+    if (next === composition.layout) {
+      const total = arrangementCount(next, placed.length, size);
+      if (total === 1) return;
+      nextArrangement(total);
+      ui.setView(HOME);
+      return;
+    }
+    setLayout(next);
+    const count = compose(next, inside, manual, starred).placed.length;
+    ui.announce(t(`card.layout.${next}`), arrangeHint(arrangementCount(next, count, size)));
+  };
 
   return (
-    <section className="pb-28">
-      <TopBar title={t('card.footprint.pageTitle')} />
-      {/* 資料還沒到時預覽也顯示「準備中」 */}
-      <CardPreview
-        rendered={empty === undefined && key === null ? { ...rendered, busy: true } : rendered}
-        size={size}
-        empty={empty}
-        art={empty === t('card.footprint.empty') ? <FootprintsIllustration /> : undefined}
-        label={title}
-      />
-      <div className="mt-4 flex flex-col gap-3">
-        <Tabs
-          variant="segmented"
-          label={t('card.range.label')}
-          value={range}
-          onChange={setRange}
-          items={RANGES.map((id) => ({ id, label: t(`card.range.${id}`) }))}
-        />
-        <Tabs
-          variant="segmented"
-          label={t('card.layout.label')}
-          value={layout}
-          onChange={setLayout}
-          items={[
-            { id: 'grid', label: t('card.layout.grid') },
-            { id: 'timeline', label: t('card.layout.timeline') },
-          ]}
-        />
-        <SizeTabs value={size} onChange={setSize} />
-        {all.length > 0 && (
-          <ListGroup>
-            <ListRow chevron icon="select" label={t('card.pick')} onClick={() => setPicking(true)} />
-          </ListGroup>
-        )}
-      </div>
-      <ShareBar
-        blob={empty === undefined ? rendered.blob : null}
-        filename="tsu-siann-footprint.jpg"
-        onShared={(result) => track('footprint.shared', { range, layout, size, result })}
-      />
+    <CollageScreen
+      title={t('card.footprint.pageTitle')}
+      ui={ui}
+      size={size}
+      shownSize={shown?.size}
+      rendered={rendered}
+      label={title}
+      message={message}
+      hits={hits}
+      share={{
+        filename: 'tsu-siann-footprint.jpg',
+        onShared: (result) => track('footprint.shared', { range, layout: composition.layout, size, result }),
+      }}
+      controls={
+        placed.length > 0 && !failed
+          ? {
+              layouts: { options: layouts, selected: composition.layout, onSelect: chooseLayout },
+              tools: [{ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) }],
+              onSize: (next) => {
+                if (next === size) return;
+                setSize(next);
+                ui.announce(t(`card.size.${next}`));
+              },
+            }
+          : null
+      }
+    >
       {picking && (
         <PickSheet
-          dishes={all}
-          covers={covers.data ?? {}}
-          excluded={excluded}
-          onDone={setExcluded}
+          photos={photos}
+          ranges={availableRanges(cooks.data ?? [], today)}
+          range={range}
+          today={today}
+          layout={composition.layout}
+          starred={starred}
+          initial={placed.map((p) => p.id)}
+          onDone={(nextRange, next) => {
+            const pool = inRange(photos, nextRange, today);
+            const auto = compose(composition.layout, pool, null, starred);
+            const unchanged = nextRange === range && next.join() === placed.map((p) => p.id).join();
+            // 沒改就維持原狀；和自動挑的一樣就照自動的規則
+            if (unchanged) return;
+            const picked = next.join() === auto.placed.map((p) => p.id).join() ? null : { ids: next };
+            const count = picked ? next.length : pool.length;
+            if (nextRange !== range) ui.setView(HOME);
+            setRange(nextRange);
+            setManual(picked);
+            setLayout(layoutAfterEdit(composition.layout, count));
+          }}
           onClose={() => setPicking(false)}
         />
       )}
-    </section>
-  );
-}
-
-// 「選菜」：拿掉不想放的；按「完成」才套用。只動這個範圍列出來的菜，別的範圍拿掉的照舊
-function PickSheet({
-  dishes,
-  covers,
-  excluded,
-  onDone,
-  onClose,
-}: {
-  dishes: FootprintDish[];
-  covers: Record<string, CoverPaths>;
-  excluded: ReadonlySet<string>;
-  onDone: (next: ReadonlySet<string>) => void;
-  onClose: () => void;
-}) {
-  const [draft, setDraft] = useState(excluded);
-  const urls = usePhotoUrls(dishes.flatMap((d) => (covers[d.cookId] ? [covers[d.cookId]!.thumb_path] : [])));
-  return (
-    <Sheet
-      label={t('card.pick')}
-      onClose={onClose}
-      size="tall"
-      footer={(close) => (
-        <Button
-          className="w-full"
-          onClick={() => {
-            onDone(draft);
+      {swapping && (
+        <SwapSheet
+          current={swapping.current.id}
+          choices={swapping.choices.map((p) => ({ id: p.id, thumb: p.thumb, label: t('card.collage.thumb', { dish: p.title }) }))}
+          removable={swapping.removable}
+          onSwap={(next) => {
+            const { id } = swapping.current;
+            if (next !== id) setManual({ ids: swapPhoto(ids(), id, next), unit: unit ?? undefined });
+          }}
+          onRemove={() => {
+            const rest = ids().filter((id) => id !== swapping.current.id);
+            setManual({ ids: rest, unit: unit ?? undefined });
+            setLayout(layoutAfterEdit(composition.layout, rest.length));
+          }}
+          onClose={() => setSwapping(null)}
+        />
+      )}
+      {titling && (
+        <InputDialog
+          title={t('card.collage.editTitle')}
+          label={t('card.collage.titleLabel')}
+          initialValue={title}
+          maxLength={TITLE_MAX}
+          allowEmpty
+          submitLabel={t('card.pick.done')}
+          onSubmit={(value, close) => {
+            const next = value.trim();
+            setOwnTitle(next === t('card.footprint.title') ? '' : next);
             close();
           }}
-        >
-          {t('card.pick.done')}
-        </Button>
+          onClose={() => setTitling(false)}
+        />
       )}
-    >
-      <h2 className="m-0 text-card-title font-bold">{t('card.pick')}</h2>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {dishes.map((d) => {
-          const url = covers[d.cookId] ? urls.data?.[covers[d.cookId]!.thumb_path] : undefined;
-          return (
-            <li key={d.versionId}>
-              <CheckRow
-                boxStart
-                leading={
-                  <span className="block size-12 shrink-0 overflow-hidden rounded-tag bg-surface-2">
-                    {url && <SeenImg src={url} alt="" className="size-full object-cover" />}
-                  </span>
-                }
-                label={d.title}
-                checked={!draft.has(d.versionId)}
-                onChange={(on) =>
-                  setDraft((prev) => {
-                    const next = new Set(prev);
-                    if (on) next.delete(d.versionId);
-                    else next.add(d.versionId);
-                    return next;
-                  })
-                }
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </Sheet>
+    </CollageScreen>
   );
 }

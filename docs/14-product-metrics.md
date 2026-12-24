@@ -108,7 +108,7 @@
 | 推播 | `push.ask`、`push.permission`、`push.toggled`、`push.open` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`friend_activity`＝第一次看到朋友其他的回應、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導、`dismissed`＝沒回答就關掉），面板出現一次記一筆；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是開啟與關閉推播，帶 `enabled`：`true` 是真的開成功（說明面板、設定頁、通知中心），`false` 是在設定頁關掉；`push.open` 是點推播打開了那一頁：`screen`（落在哪個畫面，和 `screen.view` 同一組代碼；單一動態頁與後台是 `other`）、`start`（`warm`＝App 開著、自己換頁，`cold`＝重新打開，含開著但沒有回應而重新載入的）。選「留在這頁」不記；點擊沒送到 Service Worker 時也記不到；不記裝置、訂閱與通知 ID | 三 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`＝安裝那一步按「先在瀏覽器用」） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
-| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`recent`）、`layout`（`grid`、`timeline`）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`。不記菜名與張數 | 二 |
+| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`month`、`week`；`recent` 是舊版 App 送的）、`layout`（`mosaic` 大小拼、`days` 日子、`grid` 格子；`timeline` 是舊版 App 送的）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`（圖上有沒有心得）。不記菜名與張數 | 二 |
 | 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
