@@ -2,7 +2,7 @@
 
 [03〈找延伸閱讀〉](../../docs/03-ai-design.md#找延伸閱讀seasonal_links) 的試跑：替 1 月的 5 樣食材（高麗菜、茼蒿、土魠魚、軟絲、草莓）真的搜一次，看文章有沒有幫助、實際花多少。會真的叫 Claude、要花錢，所以不進 CI；CI 只跑單元測試。
 
-提示詞、請求、讀回應與程式檢查在 `supabase/functions/background-jobs/seasonal-links.ts`，和正式的背景任務用同一份。
+提示詞、請求、讀回應與程式檢查在 `supabase/functions/background-jobs/seasonal-links.ts`，和正式的背景任務用同一份。試跑不打開文章，所以不存在的頁面（404）不會被丟掉、也沒有年月；這兩件事只在正式的背景任務做。
 
 ## 花費
 

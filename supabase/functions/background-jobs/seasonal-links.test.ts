@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import {
-  buildLinksPrompt, buildLinksRequest, checkLinks, cleanTitle, linksCostUsd, type LinksContext, type LinksRequest, type LinksResponse,
+  buildLinksPrompt, buildLinksRequest, checkLinks, cleanTitle, isSiteName, linksCostUsd, type LinksContext, type LinksRequest, type LinksResponse,
   readSearches, readUrls, runLinksTurn, SITES, siteOf, urlKey,
 } from './seasonal-links.ts';
 
@@ -115,8 +115,15 @@ Deno.test('標題：拿掉尾巴的網站名稱，不切到內文', () => {
   assertEquals(cleanTitle('澎湖土魠魚 - 微笑台灣 - 用深度旅行體驗鄉鎮魅力', site('smiletaiwan')), '澎湖土魠魚');
   assertEquals(cleanTitle('軟絲和透抽｜食力 foodNEXT‧食事求實的知識頻道', site('foodnext')), '軟絲和透抽');
   assertEquals(cleanTitle('草莓的一年 | 上下游News&Market', site('newsmarket')), '草莓的一年');
+  assertEquals(cleanTitle('土魠魚上市 @ 食力foodNEXT‧食事求實的知識頻道', site('foodnext')), '土魠魚上市');
+  assertEquals(cleanTitle('你採的草莓 - 微笑台灣編輯室', site('smiletaiwan')), '你採的草莓');
   assertEquals(cleanTitle('濁水溪-上下游的高麗菜', site('newsmarket')), '濁水溪-上下游的高麗菜');
   assertEquals(cleanTitle('農傳媒', site('agriharvest')), '農傳媒');
+});
+
+Deno.test('標題只有網站名稱：差幾個字也擋；有內容的不擋', () => {
+  for (const t of ['農業部食農教育資源整合平臺', '食農教育資訊整合平台', '農業知識入口網 首頁', '農業知識入口網-農業部', '農傳媒', '上下游News&Market', '食力 foodNEXT', 'foodNEXT', '微笑臺灣', '｜']) assert(isSiteName(t), t);
+  for (const t of ['茼蒿', '高麗菜的百變神功', '食農教育-草莓', '康氏馬加鰆(土魠)', '上下游的河川', '農業知識', '不結球白菜｜食農教育資訊整合平臺', '食力的來源']) assert(!isSiteName(t), t);
 });
 
 Deno.test('檢查：合格的照 AI 的順序，標題與網址用搜尋結果的', () => {
@@ -129,13 +136,14 @@ Deno.test('檢查：不合格的丟掉並記原因', () => {
   const more = [3, 4, 5].map((n) => `https://www.foodnext.net/${n}`);
   const http = 'http://kmweb.moa.gov.tw/9';
   const blank = 'https://fae.moa.gov.tw/8';
+  const bare = 'https://fae.moa.gov.tw/food_item.php?type=AS08&id=81';
   const { links, rejected } = checkLinks(
     { ...CTX, hidden: [B] },
-    [result(A), result(B), result(http), result(blank, ' '), ...more.map((u) => result(u))],
-    [B, 'https://example.com/1', 'https://agriharvest.tw/made-up', http, blank, A, `${A}/`, ...more],
+    [result(A), result(B), result(http), result(blank, ' '), result(bare, '農業部食農教育資源整合平臺'), ...more.map((u) => result(u))],
+    [B, 'https://example.com/1', 'https://agriharvest.tw/made-up', http, blank, bare, A, `${A}/`, ...more],
   );
   assertEquals(links.map((l) => l.url), [A, more[0], more[1]]);
-  assertEquals(rejected.map((r) => r.reason), ['hidden', 'not_listed', 'not_in_results', 'not_https', 'no_title', 'duplicate', 'too_many']);
+  assertEquals(rejected.map((r) => r.reason), ['hidden', 'not_listed', 'not_in_results', 'not_https', 'no_title', 'site_name_only', 'duplicate', 'too_many']);
 });
 
 Deno.test('檢查：上個月的文章不在這次的搜尋結果裡也能沿用，拿掉過的不行', () => {

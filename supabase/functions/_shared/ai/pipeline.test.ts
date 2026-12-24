@@ -122,7 +122,7 @@ Deno.test('用量紀錄的掛載點：成功與被截斷、拒答都會交出 to
 Deno.test('設定檔：白名單、後台清單', () => {
   assertEquals(isTaskName('organize_cook'), true);
   assertEquals(isTaskName('toString'), false);
-  assertEquals(publicTaskList().map((t) => t.task), ['organize_cook', 'compare_versions', 'seasonal_card', 'dish_review']);
+  assertEquals(publicTaskList().map((t) => t.task), ['organize_cook', 'compare_versions', 'seasonal_card', 'seasonal_links', 'dish_review']);
   for (const c of Object.values(AI_TASKS)) {
     assertEquals(['low', 'medium'].includes(c.effort), true);
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calendar } from '@zhusha/dishes';
 import { ITEM_ICONS } from './itemIcons.ts';
-import { byYear, dayLabel, monthGrid, guidesByName, monthHolidays, monthItems, parseYearMonth, shiftMonth, taiwanDate, taiwanMonth, weekdayLabel } from './model.ts';
+import { byYear, dayLabel, monthGrid, guidesByName, linkSource, monthHolidays, monthItems, parseYearMonth, shiftMonth, taiwanDate, taiwanMonth, weekdayLabel } from './model.ts';
 
 describe('時節卡的年月', () => {
   it('照台灣時間換月', () => {
@@ -88,5 +88,12 @@ describe('月曆', () => {
       { first: false, last: true, label: false },
     ]);
     expect(grid[2]!.weekend).toBeNull();
+  });
+});
+
+describe('延伸閱讀的來源', () => {
+  it('網站名稱與年月；沒有年月只寫網站', () => {
+    expect(linkSource({ source: 'agriharvest', published_month: '2026-03' })).toBe('農傳媒・2026 年 3 月');
+    expect(linkSource({ source: 'fae', published_month: null })).toBe('食農教育資訊整合平臺');
   });
 });

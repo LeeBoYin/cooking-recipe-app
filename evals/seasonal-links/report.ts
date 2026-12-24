@@ -76,6 +76,7 @@ const REASONS: Record<RejectReason, string> = {
   not_in_results: '不在搜尋結果裡',
   duplicate: '重複',
   no_title: '沒有標題',
+  site_name_only: '標題只有網站名稱',
   too_many: '超過 3 篇',
 };
 const usd = (n: number) => `US$${n.toFixed(4)}`;

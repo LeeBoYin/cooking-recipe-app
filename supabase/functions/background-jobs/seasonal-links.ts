@@ -1,21 +1,17 @@
 // seasonal_links（03〈找延伸閱讀〉）：請 Claude 用網路搜尋替一樣當季食材找最多 3 篇文章，程式再檢查一次。
 // 這裡是純邏輯：提示詞、請求的內容、讀回應、檢查網址、整理標題。叫 API 的部分由外面傳進來。
-// 目前只有試跑（evals/seasonal-links/）在用，還沒接上背景任務。
-import { costUsd, type TaskConfig } from '../_shared/ai-models.ts';
+// 背景任務（seasonal-links-job.ts）與試跑（evals/seasonal-links/）用同一份。
+import { AI_TASKS, costUsd, type TaskConfig } from '../_shared/ai-models.ts';
 import { type JsonSchema, validate } from '../_shared/ai/json-schema.ts';
 import type { Usage } from '../_shared/ai/pipeline.ts';
 
-// 03〈模型選擇〉。接上背景任務時移到 ai-models.ts 的 AI_TASKS（那裡的任務會出現在後台）
-export const SEASONAL_LINKS_CONFIG: TaskConfig = {
-  model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1500, degrade: false,
-};
 export const MAX_LINKS = 3;
 export const MAX_SEARCHES = 2;
 export const SEARCH_USD = 0.01; // 每次搜尋的費用；搜尋失敗不收費，也不算在 web_search_requests
 const MAX_REQUESTS = 3; // 一樣食材最多送幾次請求（第一次，加上 pause_turn 之後接著送的）
 
 // domain 直接用在 allowed_domains：包含子網域；帶路徑的只收那個路徑下面的。
-// names 是標題尾巴會出現的網站名稱
+// names 是標題尾巴會出現的網站名稱。改了名單，資料庫的 private.seasonal_link_source 也要改
 export const SITES = [
   { source: 'fae', name: '食農教育資訊整合平臺', domain: 'fae.moa.gov.tw', names: ['食農教育資訊整合平臺', '食農教育資訊整合平台', '食農教育'] },
   { source: 'kmweb', name: '農業知識入口網', domain: 'kmweb.moa.gov.tw', names: ['農業知識入口網'] },
@@ -60,7 +56,8 @@ const SYSTEM = `你幫一個台灣的料理 App 找當季食材的延伸閱讀�
 - 先挑能認識這個食材的：特色、品種、怎麼挑、怎麼保存、怎麼料理、產地的故事。不限哪一年。
 - 還有位置時，再補一篇和這個食材直接相關的近期文章。
 - 整篇主要在講這個食材才算。只是順便提到、講的是別的食材、商品頁、活動宣傳、列表頁或網站首頁，都不要。
-- 內容差不多的只留一篇。
+- 一次介紹好幾道菜或好幾樣食材的清單不要，例如「冬天必吃的美食清單」，就算裡面有這個食材。
+- 同樣主題的只留一篇：例如兩篇都在講怎麼分辨、或都在講怎麼保存，留講得比較完整的那篇，另一個位置給別的主題，或空著。
 - <上個月的文章> 還適合就沿用。<不要再選> 裡的網址不要選。
 - 寧可少放，不要湊滿。沒有合適的就回傳空的清單。
 
@@ -98,7 +95,7 @@ export interface LinksMessage {
 // Messages API 的請求內容。
 // allowed_callers 設成 direct：不用新版預設的「寫程式過濾結果」，因為那樣會多花輸出的 token，
 // 而且 pause_turn 之後 max_uses 不會把前面的搜尋算進去。
-export function buildLinksRequest(ctx: LinksContext, config: TaskConfig = SEASONAL_LINKS_CONFIG) {
+export function buildLinksRequest(ctx: LinksContext, config: TaskConfig = AI_TASKS.seasonal_links) {
   const { system, user } = buildLinksPrompt(ctx);
   return {
     model: config.model,
@@ -276,8 +273,34 @@ export function siteOf(raw: string): Site | null {
 export function cleanTitle(raw: string, site: Site): string {
   const title = raw.replace(/\s+/g, ' ').trim();
   const names = site.names.join('|');
-  const cut = title.replace(new RegExp(`\\s*[|｜\\-–—_]\\s*(?:${names})(?=$|[\\s|｜\\-–—_‧・.,，(（]|[A-Za-z&]).*$`, 'iu'), '').trim();
+  const cut = title.replace(new RegExp(`\\s*[|｜@\\-–—_]\\s*(?:${names})(?:編輯室)?(?=$|[\\s|｜\\-–—_‧・.,，(（]|[A-Za-z&]).*$`, 'iu'), '').trim();
   return cut || title;
+}
+
+// 標題只有網站名稱：看不出在講什麼，不收。平台類的長名稱容許差兩個字（「資源整合平臺」就是「資訊整合平臺」），
+// 前面可以有「農業部」，後面可以有「首頁」；短的名稱要一模一樣
+export function isSiteName(raw: string): boolean {
+  const norm = (s: string) => s.toLowerCase().replaceAll('臺', '台').replace(/[^\p{L}\p{N}]/gu, '');
+  const title = norm(raw).replace(/^(行政院)?(農業部|農業委員會|農委會)/, '').replace(/(首頁|農業部)$/, '');
+  if (title === '') return true;
+  const han = title.replace(/[a-z0-9]+/g, ''); // 「上下游News&Market」
+  return SITES.flatMap((s) => [s.name, ...s.names]).map(norm).some((name) =>
+    title === name || han === name || ([...name].length >= 6 && editDistance(title, name) <= 2)
+  );
+}
+
+function editDistance(a: string, b: string): number {
+  const [x, y] = [[...a], [...b]];
+  let row = y.map((_, i) => i + 1);
+  x.forEach((c, i) => {
+    let [corner, left] = [i, i + 1];
+    row = row.map((up, j) => {
+      const next = Math.min(up + 1, left + 1, corner + (c === y[j] ? 0 : 1));
+      [corner, left] = [up, next];
+      return next;
+    });
+  });
+  return row.at(-1) ?? x.length;
 }
 
 export interface PickedLink {
@@ -285,7 +308,7 @@ export interface PickedLink {
   title: string;
   source: Site['source'];
 }
-export type RejectReason = 'not_https' | 'not_listed' | 'hidden' | 'not_in_results' | 'duplicate' | 'no_title' | 'too_many';
+export type RejectReason = 'not_https' | 'not_listed' | 'hidden' | 'not_in_results' | 'duplicate' | 'no_title' | 'site_name_only' | 'too_many';
 
 export function checkLinks(ctx: LinksContext, results: SearchResult[], urls: string[]): { links: PickedLink[]; rejected: { url: string; reason: RejectReason }[] } {
   const links: PickedLink[] = [];
@@ -306,6 +329,7 @@ export function checkLinks(ctx: LinksContext, results: SearchResult[], urls: str
     else if (parseUrl(hit.url)?.protocol !== 'https:') reject('not_https');
     else if (used.has(key)) reject('duplicate');
     else if (!hit.title.trim()) reject('no_title');
+    else if (isSiteName(hit.title)) reject('site_name_only');
     else if (links.length >= MAX_LINKS) reject('too_many');
     else {
       used.add(key);

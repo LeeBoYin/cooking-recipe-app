@@ -37,7 +37,7 @@ export function createProtection(rpc: Rpc): Pick<Deps, 'guard' | 'onUsage'> {
           p_output_tokens: r.usage.outputTokens,
           p_cache_read_tokens: r.usage.cacheReadTokens,
           p_cache_write_tokens: r.usage.cacheWriteTokens,
-          p_cost_usd: costUsd(r.model, r.usage),
+          p_cost_usd: costUsd(r.model, r.usage) + (r.extraUsd ?? 0),
           p_ok: r.ok,
           p_latency_ms: r.latencyMs,
           p_input_hash: r.inputHash,

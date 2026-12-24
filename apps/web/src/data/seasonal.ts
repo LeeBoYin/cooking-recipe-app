@@ -3,12 +3,22 @@
 import type { IngredientGuide, TaiwanCalendar } from '@zhusha/dishes';
 import { supabase } from './supabase.ts';
 
+// 延伸閱讀的一篇（05 SeasonalLink）
+export interface SeasonalLink {
+  item_name: string;
+  title: string;
+  url: string;
+  source: string; // 網站代碼，名稱在 i18n 的 seasonal.site.*
+  published_month: string | null; // '2026-03'
+}
+
 export interface SeasonalPageData {
   title: string;
   body: string;
   // 節氣與節日落在哪天，照日期排
   holidays: { id: string; date: string }[];
   longWeekends: { start: string; end: string; notes: string[] }[];
+  links: SeasonalLink[]; // 每樣食材最多 3 篇，已照順序排
   hasPrev: boolean;
   hasNext: boolean;
 }
@@ -24,6 +34,8 @@ export async function loadSeasonalPage(year: number, month: number): Promise<Sea
     body: r.body,
     holidays: r.holidays as unknown as SeasonalPageData['holidays'],
     longWeekends: r.long_weekends as unknown as SeasonalPageData['longWeekends'],
+    // 前端比資料庫早更新的那幾分鐘沒有這一欄
+    links: (r.links ?? []) as unknown as SeasonalLink[],
     hasPrev: r.has_prev,
     hasNext: r.has_next,
   };
