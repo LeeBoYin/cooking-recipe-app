@@ -84,6 +84,46 @@ test('換版型、點圖換一張、拿掉、改標題、分享', async ({ page 
     .toEqual({ range: 'all', layout: 'full', size: 'story', result: 'shared' });
 });
 
+test('換過照片後版型不變少；切到挑得不夠的版型自動補，換回來還是原本那幾張', async ({ page }) => {
+  const user = createUser('小安');
+  for (const dish of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋']) publishCook(user, dish);
+  await openFootprint(page, user);
+  await expect(share(page)).toBeEnabled();
+  const layouts = page.getByRole('button', { name: t('card.layout.label') });
+  const layout = (name: string) => page.getByRole('button', { name, exact: true });
+  const close = page.getByRole('button', { name: t('card.collage.closeLayouts') });
+
+  await layouts.click();
+  await layout(t('card.layout.full')).click();
+  await close.click();
+  await expect(collage(page).getByRole('button')).toHaveCount(4);
+  const before = await photoLabels(page);
+  const missing = ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋'].find((dish) => !before.includes(swapLabel(dish)))!;
+  await collage(page).getByRole('button').first().click();
+  await page.getByRole('dialog', { name: t('card.collage.swapTitle') }).getByRole('button', { name: t('card.collage.thumb', { dish: missing }) }).click();
+  const swapped = [swapLabel(missing), ...before.slice(1)];
+  await expect.poll(() => photoLabels(page)).toEqual(swapped);
+
+  // 換掉的那張之後因為換版型又回到圖上，面板不能跟著跳出來
+  await layouts.click();
+  await layout(t('card.layout.grid')).click();
+  await expect.poll(async () => (await photoLabels(page)).slice(0, 3)).toEqual(swapped);
+  await expect.poll(async () => (await photoLabels(page)).length).toBe(4);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await layout(t('card.layout.full')).click();
+  await expect.poll(() => photoLabels(page)).toEqual(swapped);
+
+  // 在目前版型拿掉到低於至少張數：改用滿版，不自動補回來
+  await layout(t('card.layout.grid')).click();
+  await close.click();
+  await expect(share(page)).toBeEnabled();
+  await expect.poll(async () => (await photoLabels(page)).length).toBe(4);
+  const inGrid = await photoLabels(page);
+  await collage(page).getByRole('button').first().click();
+  await page.getByRole('button', { name: t('card.collage.remove') }).click();
+  await expect.poll(() => photoLabels(page)).toEqual(inGrid.slice(1));
+});
+
 test('選照片依點的順序放；兩指放大後停住，照樣點得到照片', async ({ page }) => {
   const user = createUser('小安');
   for (const dish of ['三杯雞', '蔥油餅', '滷肉飯']) publishCook(user, dish);
@@ -116,6 +156,8 @@ test('選照片依點的順序放；兩指放大後停住，照樣點得到照�
   await touch('touchMove', 80);
   await touch('touchEnd', 80);
   await expect.poll(async () => (await collage(page).boundingBox())!.width).toBeCloseTo(box.width * 2, 0);
+  // 放大時頁名淡出，免得和拼圖上的字疊在一起
+  await expect(page.getByRole('heading', { name: t('card.footprint.pageTitle') })).toHaveCSS('opacity', '0');
 
   // 放大時照樣可以點照片
   await page.mouse.click(center.x, center.y - 40);

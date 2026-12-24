@@ -19,15 +19,17 @@ import { CollageControls } from './CollageControls.tsx';
 import { PickSheet, SwapSheet } from './CollageSheets.tsx';
 import { CollageTopBar } from './CollageTopBar.tsx';
 import {
-  MIN_PHOTOS,
   TITLE_MAX,
   availableRanges,
   collagePhotos,
   compose,
   dateLine,
+  editableIds,
   inRange,
+  layoutAfterEdit,
   swapChoices,
   swapPhoto,
+  type CollagePhoto,
   type DateLine,
   type DayRow,
   type Layout,
@@ -77,7 +79,8 @@ export function FootprintPage() {
   const [view, setView] = useState<View>(HOME);
   const [choosing, setChoosing] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [swapping, setSwapping] = useState<string | null>(null);
+  // 「換照片」面板打開時的內容。記下整份、關掉才清：換掉後那張就不在圖上了，不能靠它決定面板在不在
+  const [swapping, setSwapping] = useState<{ current: CollagePhoto; choices: CollagePhoto[]; removable: boolean } | null>(null);
   const [titling, setTitling] = useState(false);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -174,7 +177,7 @@ export function FootprintPage() {
               label: t('card.collage.swapPhoto', { dish: photo.title }),
               onClick: () => {
                 tapped();
-                setSwapping(id);
+                setSwapping({ current: photo, choices: swapChoices(photo, inside, composition), removable: placed.length > 1 });
               },
             },
           ];
@@ -191,8 +194,7 @@ export function FootprintPage() {
       ]
     : [];
 
-  const swapTarget = swapping === null ? undefined : byId.get(swapping);
-  const ids = () => manual?.ids ?? placed.map((p) => p.id);
+  const ids = () => editableIds(manual, placed);
 
   const empty = ready && photos.length === 0;
   const failed = cooks.isError || versions.isError || photoRows.isError;
@@ -245,6 +247,7 @@ export function FootprintPage() {
         message={message}
       />
       <CollageTopBar
+        zoomed={view.scale > 1}
         right={
           empty || failed ? undefined : (
             <button
@@ -299,23 +302,24 @@ export function FootprintPage() {
             if (nextRange !== range) setView(HOME);
             setRange(nextRange);
             setManual(picked);
-            setLayout(count < MIN_PHOTOS[composition.layout] ? 'full' : composition.layout);
+            setLayout(layoutAfterEdit(composition.layout, count));
           }}
           onClose={() => setPicking(false)}
         />
       )}
-      {swapTarget && (
+      {swapping && (
         <SwapSheet
-          current={swapTarget}
-          choices={swapChoices(swapTarget, inside, composition)}
-          removable={placed.length > 1}
+          current={swapping.current}
+          choices={swapping.choices}
+          removable={swapping.removable}
           onSwap={(next) => {
-            if (next !== swapTarget.id) setManual({ ids: swapPhoto(ids(), swapTarget.id, next), unit: unit ?? undefined });
+            const { id } = swapping.current;
+            if (next !== id) setManual({ ids: swapPhoto(ids(), id, next), unit: unit ?? undefined });
           }}
           onRemove={() => {
-            const rest = ids().filter((id) => id !== swapTarget.id);
+            const rest = ids().filter((id) => id !== swapping.current.id);
             setManual({ ids: rest, unit: unit ?? undefined });
-            if (rest.length < MIN_PHOTOS[composition.layout]) setLayout('full');
+            setLayout(layoutAfterEdit(composition.layout, rest.length));
           }}
           onClose={() => setSwapping(null)}
         />

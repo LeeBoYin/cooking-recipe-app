@@ -9,11 +9,13 @@ import {
   collagePhotos,
   compose,
   dateLine,
+  editableIds,
   dayFrames,
   fileFor,
   fullBoxes,
   gridBoxes,
   inRange,
+  layoutAfterEdit,
   mosaicBoxes,
   mosaicFrames,
   photoArea,
@@ -166,7 +168,30 @@ describe('版型放不放得了', () => {
 
   it('放不了時改用滿版', () => {
     expect(compose('mosaic', photos(1), null, none).layout).toBe('full');
-    expect(compose('grid', photos(8), { ids: ['a.0', 'a.1'] }, none).layout).toBe('full');
+    expect(compose('grid', photos(3), { ids: ['a.0', 'a.1'] }, none).layout).toBe('full');
+  });
+
+  it('版型選項看範圍裡有幾張，和自己挑了幾張無關', () => {
+    expect(compose('full', photos(4), { ids: ['a.2'] }, none).available).toEqual(['mosaic', 'full', 'days', 'grid']);
+  });
+
+  it('切到挑得不夠的版型：照自動挑的順序補到至少張數，自己挑的排前面；換回去還是原本那幾張', () => {
+    const all = photos(8);
+    const manual = { ids: ['a.5', 'a.1'] };
+    const grid = compose('grid', all, manual, none);
+    expect(grid.layout).toBe('grid');
+    expect(ids(grid.placed)).toEqual(['a.5', 'a.1', 'a.0', 'a.2']);
+    expect(ids(compose('full', all, manual, none).placed)).toEqual(['a.5', 'a.1']);
+    expect(ids(compose('days', all, { ids: ['a.5'] }, none).placed)).toEqual(['a.5', 'a.0']);
+    // 在補過的版型換、拿掉時，改的是圖上看到的這幾張
+    expect(editableIds(manual, grid.placed)).toEqual(['a.5', 'a.1', 'a.0', 'a.2']);
+    expect(editableIds({ ids: ['a.5', 'a.1'] }, [])).toEqual(['a.5', 'a.1']);
+  });
+
+  it('拿掉、挑完不到至少張數就改用滿版', () => {
+    expect(layoutAfterEdit('grid', 3)).toBe('full');
+    expect(layoutAfterEdit('grid', 4)).toBe('grid');
+    expect(layoutAfterEdit('mosaic', 1)).toBe('full');
   });
 
   it('自己挑的超過上限時先不顯示，換回大的版型還在', () => {
@@ -210,13 +235,13 @@ describe('日子', () => {
     ]);
   });
 
-  it('一個月一列，超過 6 列放最近的 6 列，最多 12 張', () => {
+  it('一個月一列，超過 6 列放最近的 6 列，最多 18 張', () => {
     const cooks = dates(8, (i) => `2026-0${i + 1}-05`).map((d, i) => cook(`c${i}`, `v${i}`, d));
     const { rows, placed, unit } = compose('days', make(cooks, 5), null, none);
     expect(unit).toBe('month');
     expect(rows?.map((r) => r.key)).toEqual(['2026-08', '2026-07', '2026-06', '2026-05', '2026-04', '2026-03']);
-    expect(rows?.every((r) => r.photos.length === 2)).toBe(true);
-    expect(placed).toHaveLength(12);
+    expect(rows?.every((r) => r.photos.length === 3)).toBe(true);
+    expect(placed).toHaveLength(18);
   });
 
   it('一列最多 4 張：先放不同的菜，再放同一道菜的另一次，最後是其他照片', () => {
@@ -365,7 +390,9 @@ describe('版面', () => {
         for (const f of frames) {
           expect(f.boxes[0]!.x).toBe(area.x + DAY_LABEL_WIDTH);
           expect(Math.abs(f.label.height - frames[0]!.label.height)).toBeLessThan(rows);
-          for (const b of f.boxes) expect(b.width).toBeLessThanOrEqual(b.height * 2);
+          // 一張的列最寬是高的 2 倍；兩張以上排滿整個寬度
+          if (count === 1) expect(f.boxes[0]!.width).toBeLessThanOrEqual(f.boxes[0]!.height * 2);
+          else expect(f.boxes.at(-1)!.x + f.boxes.at(-1)!.width).toBe(area.x + area.width);
           if (f.name) inside(f.name, area);
         }
       }

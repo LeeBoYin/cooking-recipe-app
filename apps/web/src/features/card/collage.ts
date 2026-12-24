@@ -12,8 +12,8 @@ export const RANGES: readonly Range[] = ['all', 'year', 'month', 'week'];
 export const LAYOUTS: readonly Layout[] = ['mosaic', 'full', 'days', 'grid'];
 // 版型的張數：至少、建議、上限
 export const MIN_PHOTOS: Record<Layout, number> = { mosaic: 2, full: 1, days: 2, grid: 4 };
-export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, full: 3, days: 12, grid: 4 };
-export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, full: 4, days: 12, grid: 36 };
+export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, full: 3, days: 18, grid: 4 };
+export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, full: 4, days: 18, grid: 36 };
 export const MAX_DAY_ROWS = 6;
 export const MAX_PER_ROW = 4;
 export const TITLE_MAX = 12;
@@ -277,16 +277,39 @@ export function compose(
   const byId = new Map(photos.map((p) => [p.id, p]));
   const picked = manual?.ids.flatMap((id) => byId.get(id) ?? []) ?? [];
   const isManual = picked.length > 0;
-  const count = isManual ? picked.length : photos.length;
-  const effective = count >= MIN_PHOTOS[layout] ? layout : 'full';
-  const available = LAYOUTS.filter((l) => count >= MIN_PHOTOS[l]);
+  // 版型放不放得了看範圍裡有幾張，和挑了幾張無關
+  const effective = photos.length >= MIN_PHOTOS[layout] ? layout : 'full';
+  const available = LAYOUTS.filter((l) => photos.length >= MIN_PHOTOS[l]);
+  const chosen = isManual ? topUp(effective, picked, photos, starred) : picked;
   if (effective === 'days') {
-    const unit = (isManual ? manual!.unit : undefined) ?? unitFor((isManual ? picked : photos).map((p) => p.cookedOn));
-    const rows = isManual ? pickedDayRows(picked, unit) : autoDayRows(photos, unit);
+    const unit = (isManual ? manual!.unit : undefined) ?? unitFor((isManual ? chosen : photos).map((p) => p.cookedOn));
+    const rows = isManual ? pickedDayRows(chosen, unit) : autoDayRows(photos, unit);
     return { layout: effective, available, placed: rows.flatMap((r) => r.photos), rows, unit };
   }
-  const placed = isManual ? picked.slice(0, MAX_PHOTOS[effective]) : autoPick(effective, photos, starred);
+  const placed = isManual ? chosen.slice(0, MAX_PHOTOS[effective]) : autoPick(effective, photos, starred);
   return { layout: effective, available, placed, rows: null, unit: null };
+}
+
+// 自己挑的不夠這個版型「至少」的張數（換版型時）：照自動挑的順序補到至少那麼多，自己挑的排前面；manual 本身不動
+function topUp(layout: Layout, picked: CollagePhoto[], photos: readonly CollagePhoto[], starred: ReadonlyMap<string, string>): CollagePhoto[] {
+  const short = MIN_PHOTOS[layout] - picked.length;
+  if (short <= 0) return picked;
+  const auto =
+    layout === 'days'
+      ? autoDayRows(photos, unitFor(photos.map((p) => p.cookedOn))).flatMap((r) => r.photos)
+      : autoPick(layout, photos, starred);
+  const have = new Set(picked);
+  return [...picked, ...auto.filter((p) => !have.has(p)).slice(0, short)];
+}
+
+/** 在目前版型拿掉照片、或在面板挑完之後的版型：挑的不到「至少」就改用滿版（這時不自動補回來） */
+export const layoutAfterEdit = (layout: Layout, count: number): Layout => (count < MIN_PHOTOS[layout] ? 'full' : layout);
+
+/** 換照片、拿掉照片時改的清單：自己挑的（含放不下、沒顯示的），加上圖上為了補到「至少」而放的 */
+export function editableIds(manual: Manual | null, placed: readonly CollagePhoto[]): string[] {
+  const picked = manual?.ids ?? [];
+  const have = new Set(picked);
+  return [...picked, ...placed.map((p) => p.id).filter((id) => !have.has(id))];
 }
 
 /** 把圖上的 current 換成 next；next 已經在清單裡就兩張互換位置 */
@@ -476,7 +499,7 @@ export interface DayRowFrame {
   name: Rect | null;
 }
 
-/** 「日子」：每列高度相同；右邊的照片平分剩下的寬度，最寬是高的 2 倍，放不滿時靠左 */
+/** 「日子」：每列高度相同；右邊的照片平分剩下的寬度、排滿。只有一張的列最寬是高的 2 倍，放不滿時靠左 */
 export function dayFrames(counts: readonly number[], area: Rect): DayRowFrame[] {
   const region = area.width - DAY_LABEL_WIDTH;
   const x = area.x + DAY_LABEL_WIDTH;
@@ -485,8 +508,8 @@ export function dayFrames(counts: readonly number[], area: Rect): DayRowFrame[] 
     const count = counts[i]!;
     const cuts = split(region, Array.from({ length: count }, () => 1), GAP);
     const most = height * 2;
-    const capped = cuts[0]!.size > most;
-    const boxes = cuts.map((c, j) => ({ x: x + (capped ? j * (most + GAP) : c.at), y, width: capped ? most : c.size, height }));
+    const capped = count === 1 && cuts[0]!.size > most;
+    const boxes = cuts.map((c) => ({ x: x + c.at, y, width: capped ? most : c.size, height }));
     const after = boxes[boxes.length - 1]!.x + boxes[boxes.length - 1]!.width + GAP + 4;
     const room = area.x + area.width - after;
     return {
