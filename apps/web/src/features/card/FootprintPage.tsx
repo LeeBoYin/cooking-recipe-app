@@ -7,19 +7,17 @@ import { signPhotoUrls } from '../../data/photos.ts';
 import { publicOrigin } from '../../data/publicOrigin.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
-import { Button } from '../../ui/Button.tsx';
 import { InputDialog } from '../../ui/InputDialog.tsx';
 import { FootprintsIllustration } from '../shell/illustrations/index.tsx';
-import { Icon } from '../shell/Icon.tsx';
-import { useToast } from '../shell/Toast.tsx';
 import { todayLocal } from '../uses/model.ts';
-import { useCardSize, useRendered } from './CardParts.tsx';
-import { CollageCanvas, type Flash, type HitArea } from './CollageCanvas.tsx';
-import { CollageControls } from './CollageControls.tsx';
+import { arrangeHint, useArrangement, useBitmaps, useCardSize, useRendered } from './CardParts.tsx';
+import type { HitArea } from './CollageCanvas.tsx';
+import type { LayoutOption } from './CollageControls.tsx';
+import { CollageScreen, useCollageUi } from './CollageScreen.tsx';
 import { PickSheet, SwapSheet } from './CollageSheets.tsx';
-import { CollageTopBar } from './CollageTopBar.tsx';
 import {
   TITLE_MAX,
+  arrangementCount,
   availableRanges,
   collagePhotos,
   compose,
@@ -37,14 +35,21 @@ import {
   type Range,
   type Unit,
 } from './collage.ts';
-import { drawFootprint, loadBitmap, type FootprintHits, type PhotoSource } from './draw.ts';
+import { drawFootprint, type FootprintHits } from './draw.ts';
 import type { CardSize } from './model.ts';
-import { shareImage } from './shareImage.ts';
-import { HOME, type View } from './view.ts';
+import { HOME } from './view.ts';
 
 // 第一次的提示看過幾次（記在手機）；點過照片或標題就直接記成看夠了
 const HINT_KEY = 'card.collage.hint';
 const HINT_TIMES = 3;
+
+const LAYOUT_ICONS: Record<Layout, LayoutOption<Layout>['icon']> = {
+  mosaic: 'layoutMosaic',
+  full: 'layoutFull',
+  polaroid: 'layoutPolaroid',
+  days: 'layoutDays',
+  grid: 'layoutGrid',
+};
 
 function dateText(line: DateLine | null): string {
   if (!line) return '';
@@ -69,21 +74,18 @@ function rowText(row: DayRow, unit: Unit | null): string {
 }
 
 export function FootprintPage() {
-  const toast = useToast();
+  const ui = useCollageUi();
   const [range, setRange] = useState<Range>('all');
   const [layout, setLayout] = useState<Layout>('mosaic');
   const [manual, setManual] = useState<Manual | null>(null);
   const [size, setSize] = useCardSize();
   // 不存到雲端，離開頁面就回到預設
   const [ownTitle, setOwnTitle] = useState('');
-  const [view, setView] = useState<View>(HOME);
-  const [choosing, setChoosing] = useState(false);
   const [picking, setPicking] = useState(false);
   // 「換照片」面板打開時的內容。記下整份、關掉才清：換掉後那張就不在圖上了，不能靠它決定面板在不在
   const [swapping, setSwapping] = useState<{ current: CollagePhoto; choices: CollagePhoto[]; removable: boolean } | null>(null);
   const [titling, setTitling] = useState(false);
-  const [flash, setFlash] = useState<Flash | null>(null);
-  const [sharing, setSharing] = useState(false);
+  const load = useBitmaps();
 
   const cooks = useQuery({ queryKey: ['footprint'], queryFn: listMyPublishedCookRows });
   const versions = useQuery({ queryKey: ['footprint-versions'], queryFn: listMyVersions });
@@ -101,24 +103,13 @@ export function FootprintPage() {
   const inside = inRange(photos, range, today);
   const composition = compose(layout, inside, manual, starred);
   const { placed, rows, unit } = composition;
-
-  // 換版型、尺寸時不重抓照片
-  const bitmaps = useRef(new Map<string, Promise<PhotoSource>>());
-  const load = (path: string): Promise<PhotoSource> => {
-    let hit = bitmaps.current.get(path);
-    if (!hit) {
-      hit = signPhotoUrls([path]).then((urls) => loadBitmap(urls[path] ?? ''));
-      bitmaps.current.set(path, hit);
-      hit.catch(() => bitmaps.current.delete(path));
-    }
-    return hit;
-  };
+  const [arrangement, nextArrangement] = useArrangement(`${composition.layout}:${size}`, placed.length || undefined);
 
   const title = ownTitle || t('card.footprint.title');
   const date = ready ? dateText(dateLine(range, cooks.data, today)) : '';
   const key =
     ready && placed.length > 0
-      ? JSON.stringify([size, composition.layout, title, date, placed.map((p) => [p.id, p.title]), rows?.map((r) => [r.from, r.to, r.photos.length])])
+      ? JSON.stringify([size, composition.layout, arrangement, title, date, placed.map((p) => [p.id, p.title]), rows?.map((r) => [r.from, r.to, r.photos.length])])
       : null;
   // 每一版成品的尺寸與可以點的位置
   const drawn = useRef(new WeakMap<Blob, { size: CardSize; hits: FootprintHits }>());
@@ -128,6 +119,7 @@ export function FootprintPage() {
     const card = await drawFootprint({
       size,
       layout: composition.layout,
+      arrangement,
       placed,
       rows,
       title,
@@ -151,29 +143,26 @@ export function FootprintPage() {
     const seen = Number(localStorage.getItem(HINT_KEY) ?? 0);
     if (seen >= HINT_TIMES) return;
     localStorage.setItem(HINT_KEY, String(seen + 1));
-    setFlash({ n: 1, text: t('card.collage.hint'), ms: 3000 });
+    ui.show(t('card.collage.hint'), 3000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasShown]);
   const tapped = () => {
     localStorage.setItem(HINT_KEY, String(HINT_TIMES));
-    setFlash(null);
-    setChoosing(false);
-  };
-
-  const announce = (text: string) => {
-    setView(HOME);
-    setFlash((prev) => ({ n: (prev?.n ?? 0) + 1, text, ms: 1000 }));
+    ui.setFlash(null);
+    ui.setChoosing(false);
   };
 
   const byId = new Map(placed.map((p) => [p.id, p]));
   const hits: HitArea[] = shown
     ? [
-        ...shown.hits.photos.flatMap(({ id, rect }) => {
+        ...shown.hits.photos.flatMap(({ id, rect, angle }) => {
           const photo = byId.get(id);
           if (!photo) return [];
           return [
             {
               key: id,
               rect,
+              angle,
               label: t('card.collage.swapPhoto', { dish: photo.title }),
               onClick: () => {
                 tapped();
@@ -207,81 +196,53 @@ export function FootprintPage() {
       <FootprintsIllustration />
       <p className="m-0 text-caption text-ink-muted">{t('card.footprint.empty')}</p>
     </div>
-  ) : rendered.failed ? (
-    <div className="flex flex-col items-center gap-2">
-      <p role="alert" className="m-0 text-caption text-error">
-        {t('card.failed')}
-      </p>
-      <Button variant="outline" onClick={rendered.retry}>
-        {t('common.loadMoreRetry')}
-      </Button>
-    </div>
   ) : undefined;
-  const busy = message === undefined && (key === null || rendered.busy);
 
-  const share = async () => {
-    if (!rendered.blob) return;
-    setSharing(true);
-    try {
-      const result = await shareImage(rendered.blob, 'tsu-siann-footprint.jpg');
-      if (result === 'downloaded') toast(t('card.downloaded'));
-      track('footprint.shared', { range, layout: composition.layout, size, result });
-    } finally {
-      setSharing(false);
+  const layouts: LayoutOption<Layout>[] = composition.available.map((id) => ({ id, label: t(`card.layout.${id}`), icon: LAYOUT_ICONS[id] }));
+  const chooseLayout = (next: Layout) => {
+    // 再點一次選中的版型：換下一種排法
+    if (next === composition.layout) {
+      const total = arrangementCount(next, placed.length, size);
+      if (total === 1) return;
+      nextArrangement(total);
+      ui.setView(HOME);
+      return;
     }
+    setLayout(next);
+    const count = compose(next, inside, manual, starred).placed.length;
+    ui.announce(t(`card.layout.${next}`), arrangeHint(arrangementCount(next, count, size)));
   };
 
   return (
-    <section className="fixed inset-0 overflow-hidden bg-surface-2">
-      <CollageCanvas
-        size={shown?.size ?? size}
-        image={rendered.url}
-        label={title}
-        busy={busy}
-        hits={message === undefined ? hits : []}
-        view={view}
-        onView={setView}
-        onBlank={() => setChoosing(false)}
-        flash={flash}
-        onFlashEnd={() => setFlash(null)}
-        message={message}
-      />
-      <CollageTopBar
-        zoomed={view.scale > 1}
-        right={
-          empty || failed ? undefined : (
-            <button
-              type="button"
-              aria-label={t('card.share')}
-              disabled={!rendered.blob || sharing}
-              onClick={() => void share()}
-              className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-brand p-0 text-on-brand disabled:opacity-40"
-            >
-              <Icon name="share" />
-            </button>
-          )
-        }
-      />
-      {placed.length > 0 && !failed && (
-        <CollageControls
-          layouts={composition.available}
-          layout={composition.layout}
-          size={size}
-          choosing={choosing}
-          onChoosing={setChoosing}
-          onLayout={(next) => {
-            if (next === composition.layout) return;
-            setLayout(next);
-            announce(t(`card.layout.${next}`));
-          }}
-          onPhotos={() => setPicking(true)}
-          onSize={(next) => {
-            if (next === size) return;
-            setSize(next);
-            announce(t(`card.size.${next}`));
-          }}
-        />
-      )}
+    <CollageScreen
+      title={t('card.footprint.pageTitle')}
+      ui={ui}
+      size={size}
+      shownSize={shown?.size}
+      rendered={rendered}
+      label={title}
+      message={message}
+      hits={hits}
+      share={{
+        filename: 'tsu-siann-footprint.jpg',
+        onShared: (result) => track('footprint.shared', { range, layout: composition.layout, size, result }),
+      }}
+      controls={
+        placed.length > 0 && !failed
+          ? {
+              layouts,
+              layout: composition.layout,
+              tools: [{ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) }],
+              onLayout: chooseLayout,
+              onSize: (next) => {
+                if (next === size) return;
+                setSize(next);
+                ui.announce(t(`card.size.${next}`));
+              },
+            }
+          : null
+      }
+    >
       {picking && (
         <PickSheet
           photos={photos}
@@ -299,7 +260,7 @@ export function FootprintPage() {
             if (unchanged) return;
             const picked = next.join() === auto.placed.map((p) => p.id).join() ? null : { ids: next };
             const count = picked ? next.length : pool.length;
-            if (nextRange !== range) setView(HOME);
+            if (nextRange !== range) ui.setView(HOME);
             setRange(nextRange);
             setManual(picked);
             setLayout(layoutAfterEdit(composition.layout, count));
@@ -309,8 +270,8 @@ export function FootprintPage() {
       )}
       {swapping && (
         <SwapSheet
-          current={swapping.current}
-          choices={swapping.choices}
+          current={swapping.current.id}
+          choices={swapping.choices.map((p) => ({ id: p.id, thumb: p.thumb, label: t('card.collage.thumb', { dish: p.title }) }))}
           removable={swapping.removable}
           onSwap={(next) => {
             const { id } = swapping.current;
@@ -340,6 +301,6 @@ export function FootprintPage() {
           onClose={() => setTitling(false)}
         />
       )}
-    </section>
+    </CollageScreen>
   );
 }

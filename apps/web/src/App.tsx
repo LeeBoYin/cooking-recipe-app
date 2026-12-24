@@ -42,11 +42,10 @@ import { Placeholder } from './features/shell/Placeholder.tsx';
 import { ScreenTracker } from './features/shell/ScreenTracker.tsx';
 import { TransitionRouter } from './features/shell/TransitionRouter.tsx';
 import { RefreshPage } from './ui/PullToRefresh.tsx';
-import { AppLoadingScreen, CardPageSkeleton, CollageSkeleton } from './ui/Skeleton.tsx';
+import { AppLoadingScreen, CollageSkeleton } from './ui/Skeleton.tsx';
 import { CollageTopBar } from './features/card/CollageTopBar.tsx';
 import { CARD_RATIO, readCardSize } from './features/card/cardSize.ts';
 import { loadCookCardPage, loadFootprintPage } from './features/card/cardPages.ts';
-import { TopBar } from './features/shell/SubPage.tsx';
 import { t } from './i18n/index.ts';
 import { markNow } from './perf/marks.ts';
 import { PhotoSync } from './photos/PhotoSync.tsx';
@@ -115,11 +114,11 @@ const signedInRoutes = (
         <Route path="cook/:id" element={<CookRoute />} />
         <Route
           path="cooks/:id/card"
-          element={<Suspense fallback={<CardPageSkeleton bar={<TopBar title={t('card.cook.title')} />} ratio={CARD_RATIO[readCardSize()]} tabs={1} />}><CookCardPage /></Suspense>}
+          element={<Suspense fallback={<CollageSkeleton bar={<CollageTopBar title={t('card.cook.title')} />} ratio={CARD_RATIO[readCardSize()]} />}><CookCardPage /></Suspense>}
         />
         <Route
           path="mine/footprint"
-          element={<Suspense fallback={<CollageSkeleton bar={<CollageTopBar />} ratio={CARD_RATIO[readCardSize()]} />}><FootprintPage /></Suspense>}
+          element={<Suspense fallback={<CollageSkeleton bar={<CollageTopBar title={t('card.footprint.pageTitle')} />} ratio={CARD_RATIO[readCardSize()]} />}><FootprintPage /></Suspense>}
         />
         <Route path="wishes/done" element={<WishDonePage />} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />

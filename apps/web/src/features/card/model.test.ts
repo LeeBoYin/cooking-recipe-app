@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardBody, cookCardPlan, photoBoxes, wrapText } from './model.ts';
+import { cardBody, cookCardPlan, fullCardPlan, photoBoxes, wrapText } from './model.ts';
 
 describe('文字', () => {
   const measure = (s: string) => [...s].length;
@@ -42,12 +42,28 @@ describe('cookCardPlan', () => {
 describe('photoBoxes', () => {
   const area = { x: 64, y: 224, width: 952, height: 1000 };
 
-  it.each([1, 2, 3, 4])('%i 張都把照片區填滿', (count) => {
-    const boxes = photoBoxes(count, area);
-    expect(boxes).toHaveLength(count);
-    expect(boxes[0]).toMatchObject({ x: area.x, y: area.y, width: area.width });
-    expect(Math.max(...boxes.map((b) => b.x + b.width))).toBe(area.x + area.width);
-    expect(Math.max(...boxes.map((b) => b.y + b.height))).toBe(area.y + area.height);
+  it.each([1, 2, 3, 4])('%i 張兩種排法都把照片區填滿、不重疊，第一張最大', (count) => {
+    for (const arrangement of [0, 1]) {
+      const boxes = photoBoxes(count, area, arrangement);
+      expect(boxes).toHaveLength(count);
+      expect(Math.min(...boxes.map((b) => b.x))).toBe(area.x);
+      expect(Math.min(...boxes.map((b) => b.y))).toBe(area.y);
+      expect(Math.max(...boxes.map((b) => b.x + b.width))).toBe(area.x + area.width);
+      expect(Math.max(...boxes.map((b) => b.y + b.height))).toBe(area.y + area.height);
+      const sizes = boxes.map((b) => b.width * b.height);
+      expect(sizes[0]).toBe(Math.max(...sizes));
+      boxes.forEach((a, i) =>
+        boxes.slice(i + 1).forEach((b) =>
+          expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true),
+        ),
+      );
+    }
+  });
+
+  it('另一種排法：2 張左右平分；3、4 張大圖在下面', () => {
+    expect(photoBoxes(2, area, 1).map((b) => b.y)).toEqual([area.y, area.y]);
+    const [big, ...small] = photoBoxes(3, area, 1);
+    expect(big!.y).toBeGreaterThan(small[0]!.y);
   });
 
   it('4 張的小圖是一排 3 張', () => {
@@ -55,5 +71,22 @@ describe('photoBoxes', () => {
     expect(new Set(small.map((b) => b.y)).size).toBe(1);
     expect(small.map((b) => b.width)).toEqual([309, 309, 310]);
     expect(big!.height + 12 + small[0]!.height).toBe(area.height);
+  });
+});
+
+describe('fullCardPlan', () => {
+  it.each([
+    [1350, 40],
+    [1920, 160],
+  ])('高 %i：最長的菜名、副標題和 3 行心得，照片還有 60%%', (height, bottom) => {
+    const plan = fullCardPlan({ height, bottom, titleLines: 2, subtitle: true, bodyLines: 30 });
+    expect(plan.bodyMax).toBe(3);
+    expect(height - plan.barHeight).toBeGreaterThanOrEqual(height * 0.6);
+  });
+
+  it('沒放心得時黑底比較矮；放不下時先截心得', () => {
+    const base = { height: 1350, bottom: 40, titleLines: 1, subtitle: false };
+    expect(fullCardPlan({ ...base, bodyLines: 0 }).barHeight).toBeLessThan(fullCardPlan({ ...base, bodyLines: 1 }).barHeight);
+    expect(fullCardPlan({ ...base, height: 900, titleLines: 2, subtitle: true, bodyLines: 3 }).bodyMax).toBeLessThan(3);
   });
 });

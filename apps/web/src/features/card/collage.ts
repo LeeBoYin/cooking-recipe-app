@@ -2,18 +2,19 @@
 // 範圍、挑照片、「日子」分列、換照片，以及成品上每張照片的位置。畫圖在 draw.ts。
 // 日期一律是 'YYYY-MM-DD' 字串，直接比較、直接拆；要算星期時才用 UTC 的 Date，免得時區位移。
 import { CARD_PIXELS, GAP, type CardSize, type Rect } from './model.ts';
+import { POLAROID_ARRANGEMENTS } from './polaroid.ts';
 
 export type Range = 'all' | 'year' | 'month' | 'week';
-export type Layout = 'mosaic' | 'full' | 'days' | 'grid';
+export type Layout = 'mosaic' | 'full' | 'polaroid' | 'days' | 'grid';
 // 「日子」的一列是多久
 export type Unit = 'day' | 'week' | 'month';
 
 export const RANGES: readonly Range[] = ['all', 'year', 'month', 'week'];
-export const LAYOUTS: readonly Layout[] = ['mosaic', 'full', 'days', 'grid'];
+export const LAYOUTS: readonly Layout[] = ['mosaic', 'full', 'polaroid', 'days', 'grid'];
 // 版型的張數：至少、建議、上限
-export const MIN_PHOTOS: Record<Layout, number> = { mosaic: 2, full: 1, days: 2, grid: 4 };
-export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, full: 3, days: 18, grid: 4 };
-export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, full: 4, days: 18, grid: 36 };
+export const MIN_PHOTOS: Record<Layout, number> = { mosaic: 2, full: 1, polaroid: 3, days: 2, grid: 4 };
+export const SUGGESTED_PHOTOS: Record<Layout, number> = { mosaic: 6, full: 3, polaroid: 5, days: 18, grid: 4 };
+export const MAX_PHOTOS: Record<Layout, number> = { mosaic: 9, full: 4, polaroid: 6, days: 18, grid: 36 };
 export const MAX_DAY_ROWS = 6;
 export const MAX_PER_ROW = 4;
 export const TITLE_MAX = 12;
@@ -234,7 +235,7 @@ function pickedDayRows(picked: readonly CollagePhoto[], unit: Unit): DayRow[] {
 
 // ── 挑照片 ──
 
-/** 大小拼、滿版、格子的自動挑：每道菜的代表照在前（新做的菜在前），不夠再用這些菜的其他照片輪流補 */
+/** 大小拼、滿版、拍立得、格子的自動挑：每道菜的代表照在前（新做的菜在前），不夠再用這些菜的其他照片輪流補 */
 export function autoPick(layout: Exclude<Layout, 'days'>, photos: readonly CollagePhoto[], starred: ReadonlyMap<string, string>): CollagePhoto[] {
   const covers: CollagePhoto[] = [];
   const others: CollagePhoto[][] = [];
@@ -436,50 +437,74 @@ function cropped(photo: { width: number; height: number }, box: Rect): number {
   return 1 - Math.min(a / b, b / a);
 }
 
-/** 挑整體裁掉最少的排法（裁掉的面積加起來），不改照片順序 */
-export function mosaicBoxes(photos: readonly { width: number; height: number }[], area: Rect): Rect[] {
+/** 排法照整體裁掉多少排（裁掉的面積加起來，不改照片順序）：第一種是裁掉最少的，換排法時依序往下換 */
+export function mosaicBoxes(photos: readonly { width: number; height: number }[], area: Rect, arrangement = 0): Rect[] {
   if (photos.length <= 1) return [area];
-  let best: Rect[] = [];
-  let bestLoss = Infinity;
-  for (const node of MOSAICS[Math.min(photos.length, MAX_PHOTOS.mosaic)]!) {
+  const ranked = MOSAICS[Math.min(photos.length, MAX_PHOTOS.mosaic)]!.map((node) => {
     const boxes = mosaicFrames(node, area);
     const loss = boxes.reduce((sum, box, i) => sum + box.width * box.height * cropped(photos[i]!, box), 0);
-    if (loss < bestLoss - 0.5) {
-      best = boxes;
-      bestLoss = loss;
-    }
-  }
-  return best;
+    return { boxes, loss: Math.round(loss) };
+  });
+  ranked.sort((a, b) => a.loss - b.loss);
+  return ranked[arrangement % ranked.length]!.boxes;
 }
 
-/** 滿版：1 張整塊；2 張上下平分；3、4 張是上面一大、下面一排 */
-export function fullBoxes(count: number, area: Rect): Rect[] {
+/** 滿版：1 張整塊；2 張上下平分；3、4 張是上面一大、下面一排。
+ * 另一種排法：2 張左右平分；3、4 張大圖在下面。第一個框一律放第一張（大圖） */
+export function fullBoxes(count: number, area: Rect, arrangement = 0): Rect[] {
   if (count <= 1) return [area];
-  const rows = split(area.height, count === 2 ? [1, 1] : [2, 1], FULL_GAP);
-  const top = { x: area.x, y: area.y + rows[0]!.at, width: area.width, height: rows[0]!.size };
-  const bottom = split(area.width, Array.from({ length: count - 1 }, () => 1), FULL_GAP);
-  return [top, ...bottom.map((c) => ({ x: area.x + c.at, y: area.y + rows[1]!.at, width: c.size, height: rows[1]!.size }))];
+  const other = arrangement % 2 === 1;
+  if (count === 2) {
+    return split(other ? area.width : area.height, [1, 1], FULL_GAP).map((c) =>
+      other ? { ...area, x: area.x + c.at, width: c.size } : { ...area, y: area.y + c.at, height: c.size },
+    );
+  }
+  const rows = split(area.height, other ? [1, 2] : [2, 1], FULL_GAP);
+  const [big, small] = other ? [rows[1]!, rows[0]!] : [rows[0]!, rows[1]!];
+  const cells = split(area.width, Array.from({ length: count - 1 }, () => 1), FULL_GAP);
+  return [
+    { x: area.x, y: area.y + big.at, width: area.width, height: big.size },
+    ...cells.map((c) => ({ x: area.x + c.at, y: area.y + small.at, width: c.size, height: small.size })),
+  ];
 }
 
-/** 格子：一定排滿照片區。每排高度相同、各自平分寬度，各排張數最多差 1，少的排在上面（新的照片大一點）。
+// 換欄數時，每一格的長邊最多是短邊的兩倍；最多三種排法
+const GRID_MAX_STRETCH = 2;
+const GRID_ARRANGEMENTS = 3;
+
+/** 格子的排法：每排幾張。第一個是最接近正方形的；其他的是換欄數，太扁、太瘦的不算。
  * 排數看最不方的那一格：寬高比和 1 差最少的排法。這樣量，扁格子比瘦高格子扣得重；4～36 張裡，
- * 排得出全部落在 4:5～5:4 的排法時一定挑到它，排不出來就超出。
- * names：9 張以內每格下面放菜名的位置 */
-export function gridBoxes(count: number, area: Rect): { boxes: Rect[]; names: Rect[] | null } {
+ * 排得出全部落在 4:5～5:4 的排法時一定挑到它，排不出來就超出。 */
+export function gridRows(count: number, area: Rect): number[][] {
   const nameHeight = count <= 9 ? NAME_HEIGHT : 0;
-  let best: { counts: number[]; off: number } | null = null;
+  const all: { counts: number[]; off: number; stretch: number }[] = [];
   for (let rows = 1; rows <= count; rows += 1) {
     const base = Math.floor(count / rows);
     const counts = Array.from({ length: rows }, (_, i) => (i < rows - (count % rows) ? base : base + 1));
     const height = (area.height - GAP * (rows - 1)) / rows - nameHeight;
     if (height <= 0) break;
-    const off = Math.max(...counts.map((n) => Math.abs((area.width - GAP * (n - 1)) / n / height - 1)));
-    if (!best || off < best.off) best = { counts, off };
+    const ratios = counts.map((n) => (area.width - GAP * (n - 1)) / n / height);
+    all.push({
+      counts,
+      off: Math.max(...ratios.map((r) => Math.abs(r - 1))),
+      stretch: Math.max(...ratios.map((r) => Math.max(r, 1 / r))),
+    });
   }
+  all.sort((a, b) => a.off - b.off);
+  const [best, ...rest] = all;
+  return [best!, ...rest.filter((r) => r.stretch <= GRID_MAX_STRETCH)].slice(0, GRID_ARRANGEMENTS).map((r) => r.counts);
+}
+
+/** 格子：一定排滿照片區。每排高度相同、各自平分寬度，各排張數最多差 1，少的排在上面（新的照片大一點）。
+ * names：9 張以內每格下面放菜名的位置 */
+export function gridBoxes(count: number, area: Rect, arrangement = 0): { boxes: Rect[]; names: Rect[] | null } {
+  const nameHeight = count <= 9 ? NAME_HEIGHT : 0;
+  const options = gridRows(count, area);
+  const counts = options[arrangement % options.length]!;
   const boxes: Rect[] = [];
   const names: Rect[] = [];
-  const rows = split(area.height, best!.counts.map(() => 1), GAP);
-  best!.counts.forEach((inRow, i) => {
+  const rows = split(area.height, counts.map(() => 1), GAP);
+  counts.forEach((inRow, i) => {
     const { at, size } = rows[i]!;
     const y = area.y + at;
     const height = size - nameHeight;
@@ -489,6 +514,15 @@ export function gridBoxes(count: number, area: Rect): { boxes: Rect[]; names: Re
     }
   });
   return { boxes, names: nameHeight > 0 ? names : null };
+}
+
+/** 這個版型在這個張數、尺寸下有幾種排法（02 L〈換排法〉）。1 表示再點沒有動作 */
+export function arrangementCount(layout: Layout, count: number, size: CardSize): number {
+  if (count <= 1 || layout === 'days') return 1;
+  if (layout === 'mosaic') return MOSAICS[Math.min(count, MAX_PHOTOS.mosaic)]!.length;
+  if (layout === 'grid') return gridRows(count, photoArea('grid', size)).length;
+  if (layout === 'polaroid') return POLAROID_ARRANGEMENTS;
+  return 2;
 }
 
 export interface DayRowFrame {
