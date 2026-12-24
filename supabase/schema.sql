@@ -2613,7 +2613,7 @@ CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with
     SET search_path TO ''
     AS $$
   select max(n.updated_at) from public.notifications n
-  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft');
+  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft', 'join_request');
 $$;
 
 --

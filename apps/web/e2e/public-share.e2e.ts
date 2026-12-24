@@ -94,6 +94,24 @@ test('公開一筆：沒登入看得到，好友能回到 App，停止後打不�
   await expect(guest.getByText('公開三杯雞')).toHaveCount(0);
 });
 
+test('頁尾：會員看不到這筆時沒有頁尾；登入了但沒加入的人看得到「我也想加入」', async ({ page }) => {
+  const author = createUser('阿美');
+  const path = `/s/${sharePublicly(author, publishCook(author, '頁尾的炒飯'))}`;
+  const stranger = createUser('小路');
+  await loginToApp(page, stranger);
+  // 等兩個查詢都回來才看：還沒確定時本來就沒有頁尾
+  const settled = page.waitForResponse((r) => r.url().includes('/rest/v1/user_settings') && r.request().method() === 'GET');
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1, name: '頁尾的炒飯' })).toBeVisible();
+  await (await settled).finished();
+  await expect(page.locator('footer')).toHaveCount(0);
+
+  // 沒有邀請就用 Google 登入的人：有登入狀態、沒有註冊資料
+  sql(`delete from public.user_settings where user_id = '${stranger.id}';`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: t('publicPage.join') })).toBeVisible();
+});
+
 test('公開中換了代表照，儲存後預覽圖重做', async ({ page }) => {
   const author = createUser('阿美');
   const cookId = await publishWithPhotos(page, author, '換照片的滷肉');
