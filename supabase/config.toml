@@ -463,3 +463,7 @@ verify_jwt = false
 # google-avatar 自己用 Auth 驗證 token（註冊完成後下載 Google 大頭貼，見 functions/google-avatar/handle.ts）
 [functions.google-avatar]
 verify_jwt = false
+
+# share 給沒登入的訪客看公開分享頁，憑網址裡的 token 驗證，不走使用者的 JWT（見 functions/share/handle.ts）
+[functions.share]
+verify_jwt = false
