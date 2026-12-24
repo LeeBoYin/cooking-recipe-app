@@ -161,7 +161,6 @@ export type DishReviewStatus = 'new' | 'seen' | 'skip';
 export interface UnmatchedDish {
   name_key: string;
   name: string;
-  last_seen_at: string;
   review_status: DishReviewStatus;
 }
 

@@ -21,7 +21,7 @@ describe('searchDishes', () => {
 
 describe('unmatchedText', () => {
   const row = (name: string, review_status: UnmatchedDish['review_status']): UnmatchedDish => ({
-    name_key: name, name, review_status, last_seen_at: '2026-12-01T00:00:00Z',
+    name_key: name, name, review_status,
   });
   it('一行一個菜名，不收的不放', () => {
     const lines = unmatchedText([row('清冰箱鍋', 'new'), row('晚餐', 'skip'), row('怪怪湯', 'seen')]).split('\n');

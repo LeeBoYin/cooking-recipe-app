@@ -879,13 +879,14 @@ interface VersionDishObjection {      // 菜名結尾對到一道菜、AI 卻認
 
 interface UnmatchedDishName {         // 後台「字典審查」：紀錄與想做裡沒對到字典的菜名
   nameNormalized: string;             // 通用菜名，沒有就用原本的菜名；去空白、全半形統一後；唯一
+  suggestedName?: string;             // 這一組有 AI 給的通用菜名時才有；只有一個人寫過的，後台只看得到這個
   userCount: number;                  // 幾個不同的人寫過
   suggestedDishId?: string;           // AI 覺得最接近的一道菜
   status: 'open' | 'added' | 'ignored';
   firstSeenAt: Instant;
   lastSeenAt: Instant;
 }
-// 只有一個人寫過的，後台只列 AI 給的通用菜名、不顯示原文，沒有通用菜名的不列；人數只用來排序，不回傳，避免從菜名看出某個人的生活
+// 只有一個人寫過的，後台只列 AI 給的通用菜名、不顯示原文，沒有通用菜名的不列；人數只用來排序，人數與時間都不回傳，避免從菜名看出某個人的生活
 
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;

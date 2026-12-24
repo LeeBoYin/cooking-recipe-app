@@ -1,4 +1,4 @@
--- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
+-- 2-09a 後台與數據：字典審查只列可以列的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
 begin;
 select plan(33);
 
@@ -25,7 +25,7 @@ select is((select count(*)::int from public.unmatched_dish_names), 2, '每日匯
 select is((select user_count from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 2, '空白與大小寫合併、算兩個人');
 
 set local role service_role;
-select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 1, '只列兩個人以上寫過的');
+select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 1, '一個人寫過、沒有通用菜名的不列');
 select is((public.admin_list_unmatched_dishes(:'admin') -> 0 ->> 'name'), '阿嬤的神秘湯', '列出的是兩人寫過的菜名');
 select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '私人內文', '字典審查不含紀錄內文');
 select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ (:'a' || '|' || :'b'), '字典審查不含使用者 ID');
@@ -41,7 +41,7 @@ select is((select count(*)::int from public.admin_audit_logs where action = 'dis
 select private.refresh_unmatched_dish_names();
 select is((select review_status from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 'seen', '重新匯總不洗掉審查狀態');
 
--- 有通用菜名的用它分組：兩個人寫不同的長菜名，合成一筆；只有一個人的不列
+-- 有通用菜名的用它分組：兩個人寫不同的長菜名，合成一筆；只有一個人的只列通用菜名
 select private.uuid_v7() as v5 \gset
 select private.uuid_v7() as v6 \gset
 select private.uuid_v7() as v7 \gset
@@ -56,7 +56,7 @@ select is((select user_count from public.unmatched_dish_names where name_key = '
 select is((select count(*)::int from public.unmatched_dish_names where name_key in ('櫛瓜番茄怪怪鍋', '週末清冰箱鍋')), 0, '原本的菜名不另外算');
 set local role service_role;
 select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "清冰箱鍋"}]', '後台看到通用菜名');
-select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|獨門', '不列原本的長菜名，也不列只有一個人的');
+select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|阿丙', '不列原本的長菜名；只有一個人的也看不到原文');
 select lives_ok(format($$select public.admin_review_dish_name(%L, '清冰箱鍋', 'seen')$$, :'admin'), '通用菜名可以審查');
 reset role;
 

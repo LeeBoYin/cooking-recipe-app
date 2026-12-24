@@ -3666,9 +3666,9 @@ begin
     from cook_names n where n.suggested is not null
     order by lower(n.title), n.at desc, n.suggested
   ), names as (
-    select n.user_id, coalesce(n.suggested, n.title) as name, n.at from cook_names n
+    select n.user_id, coalesce(n.suggested, n.title) as name, n.suggested, n.at from cook_names n
     union all
-    select w.user_id, coalesce(s.suggested, btrim(w.title)), w.created_at
+    select w.user_id, coalesce(s.suggested, btrim(w.title)), s.suggested, w.created_at
     from public.wishes w
     left join suggested s on s.title_key = lower(btrim(w.title))
     left join public.cooks sc on sc.id = w.source_cook_id
@@ -3679,17 +3679,18 @@ begin
   ), agg as (
     select lower(btrim(n.name)) as name_key,
            (array_agg(btrim(n.name) order by n.at desc))[1] as name,
+           (array_agg(btrim(n.suggested) order by n.at desc) filter (where n.suggested is not null))[1] as suggested_name,
            count(distinct n.user_id)::integer as user_count,
            count(*)::integer as cook_count,
            max(n.at) as last_seen_at
     from names n
     group by 1
   ), up as (
-    insert into public.unmatched_dish_names as u (name_key, name, user_count, cook_count, last_seen_at)
-      select name_key, name, user_count, cook_count, last_seen_at from agg
+    insert into public.unmatched_dish_names as u (name_key, name, suggested_name, user_count, cook_count, last_seen_at)
+      select name_key, name, suggested_name, user_count, cook_count, last_seen_at from agg
       on conflict (name_key) do update
-        set name = excluded.name, user_count = excluded.user_count, cook_count = excluded.cook_count,
-            last_seen_at = excluded.last_seen_at, updated_at = now()
+        set name = excluded.name, suggested_name = excluded.suggested_name, user_count = excluded.user_count,
+            cook_count = excluded.cook_count, last_seen_at = excluded.last_seen_at, updated_at = now()
     returning 1
   )
   delete from public.unmatched_dish_names u where not exists (select 1 from agg a where a.name_key = u.name_key);
@@ -3978,13 +3979,13 @@ $_$;
 -- Name: reviewable_dish_names(); Type: FUNCTION; Schema: private; Owner: -
 --
 
-CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, name text, last_seen_at timestamp with time zone, review_status text, user_count integer)
+CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, name text, review_status text, user_count integer)
     LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$
-  select u.name_key, u.name, u.last_seen_at, u.review_status, u.user_count
+  select u.name_key, case when u.user_count >= 2 then u.name else u.suggested_name end, u.review_status, u.user_count
   from public.unmatched_dish_names u
-  where u.user_count >= 2
+  where u.user_count >= 2 or u.suggested_name is not null
 $$;
 
 --
@@ -5784,9 +5785,8 @@ begin
     raise exception 'invalid_input' using errcode = '22023';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object(
-      'name_key', u.name_key, 'name', u.name, 'last_seen_at', u.last_seen_at, 'review_status', u.review_status
-    ) order by u.user_count desc, u.last_seen_at desc, u.name_key)
+    select jsonb_agg(jsonb_build_object('name_key', u.name_key, 'name', u.name, 'review_status', u.review_status)
+                     order by u.user_count desc, u.name_key)
     from private.reviewable_dish_names() u
     where p_status = 'all' or u.review_status = p_status
   ), '[]'::jsonb);
@@ -12539,6 +12539,7 @@ CREATE TABLE public.unmatched_dish_names (
     last_seen_at timestamp with time zone NOT NULL,
     review_status text DEFAULT 'new'::text NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    suggested_name text,
     CONSTRAINT unmatched_dish_names_cook_count_check CHECK ((cook_count >= 1)),
     CONSTRAINT unmatched_dish_names_name_key_check CHECK (((name_key = lower(btrim(name_key))) AND (name_key <> ''::text))),
     CONSTRAINT unmatched_dish_names_review_status_check CHECK ((review_status = ANY (ARRAY['new'::text, 'seen'::text, 'skip'::text]))),

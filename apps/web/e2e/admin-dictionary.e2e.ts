@@ -1,4 +1,4 @@
-// 後台的字典審查（02 N）：三塊都看得到、只列兩個人以上寫過的、修正一道菜、維持現在的、操作紀錄。
+// 後台的字典審查（02 N）：三塊都看得到、一個人寫過的只列通用菜名、修正一道菜、維持現在的、操作紀錄。
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
@@ -11,16 +11,19 @@ test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: fa
 test('看三塊、修正一道菜、維持現在的', async ({ page }) => {
   // 菜名加尾碼，重跑才不會和上次的混在一起
   const tag = randomBytes(3).toString('hex');
-  const names = { disputed: `${tag}神奇蛋糕`, kept: `${tag}懷舊蛋糕`, ai: `${tag}黑黑一鍋`, unmatched: `${tag}怪怪湯`, alone: `${tag}獨門蛋糕` };
+  const names = { disputed: `${tag}神奇蛋糕`, kept: `${tag}懷舊蛋糕`, ai: `${tag}黑黑一鍋`, unmatched: `${tag}怪怪湯`, alone: `${tag}獨門蛋糕`, secret: `${tag}老王的鍋`, generic: `${tag}燉鍋` };
   const people = [createUser('阿美'), createUser('阿傑')];
   for (const p of people) for (const n of [names.disputed, names.kept, names.ai, names.unmatched]) publishCook(p, n);
   publishCook(people[0]!, names.alone);
+  publishCook(people[0]!, names.secret);
   // 背景整理（AI）做完的樣子
   sql(`insert into private.version_dish_objections (version_id, dish_id, name)
     select v.id, v.dish_id, '提拉米蘇' from public.versions v join public.cooks c on c.version_id = v.id
     where c.title in ('${names.disputed}', '${names.kept}', '${names.alone}') and v.dish_matched_by = 'suffix';
   update public.versions v set dish_id = 'cake', dish_matched_by = 'ai' from public.cooks c
     where c.version_id = v.id and c.title = '${names.ai}';
+  insert into private.version_suggested_names (version_id, name)
+    select c.version_id, '${names.generic}' from public.cooks c where c.title = '${names.secret}';
   select private.refresh_unmatched_dish_names();`);
   const dishOf = (title: string) => sql(`select string_agg(distinct v.dish_id || ':' || v.dish_matched_by, ',')
     from public.versions v join public.cooks c on c.version_id = v.id where c.title = '${title}'`);
@@ -31,6 +34,8 @@ test('看三塊、修正一道菜、維持現在的', async ({ page }) => {
   await expect(row(names.ai)).toBeVisible();
   await expect(row(names.disputed).getByText(t('admin.dict.disputed.ai', { names: '提拉米蘇' }))).toBeVisible();
   await expect(row(names.alone)).toHaveCount(0);
+  await expect(row(names.generic)).toBeVisible();
+  await expect(row(names.secret)).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('admin-dictionary.png'), fullPage: true });
 
   // 修正：AI 說的先帶進搜尋，選了再確定

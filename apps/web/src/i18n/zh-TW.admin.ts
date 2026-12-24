@@ -71,7 +71,7 @@ export const zhTWAdmin = {
   "admin.dict.action.skip": "不收",
   "admin.dict.action.new": "改回新的",
   "admin.dict.unmatched.title": "字典裡沒有的菜名",
-  "admin.dict.unmatched.hint": "紀錄與想做裡沒對到字典的菜名，用 AI 認的通用菜名分組，沒有就用原本的菜名。只列兩個人以上寫過的，越多人寫過的越前面，每天凌晨更新。要收的複製起來貼給 Claude，開 PR 改字典；這裡只標記。",
+  "admin.dict.unmatched.hint": "紀錄與想做裡沒對到字典的菜名，用 AI 認的通用菜名分組，沒有就用原本的菜名。只有一個人寫過的只列通用菜名，沒有通用菜名的不列。每天凌晨更新。要收的複製起來貼給 Claude，開 PR 改字典；這裡只標記。",
   "admin.dict.unmatched.empty": "沒有符合的菜名。",
   "admin.dict.unmatched.copy": "複製這份清單",
   "admin.dict.unmatched.copyHead": "字典裡沒有的菜名，請看要補成別名還是新的菜：",
