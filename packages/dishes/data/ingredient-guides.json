@@ -737,7 +737,7 @@
     "name": "毛豆",
     "photos": [],
     "about": "還沒成熟就採下來的大豆，連豆莢水煮就是常見的小菜。",
-    "season": "國產的盛產期是 2 到 4 月和 9 到 11 月。",
+    "season": "國產的盛產期是 4 到 6 月和 10 到 12 月。",
     "pick": "豆莢翠綠、飽滿結實、沒有裂開，茸毛明顯，聞起來沒有酸味。",
     "store": "密封冷藏 3 到 5 天；要放久就稍微燙過，分裝冷凍。",
     "use": "一定要煮熟。剪掉豆莢兩端比較入味，滾水煮幾分鐘後沖涼。",
@@ -752,7 +752,8 @@
       "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=70",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=70",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=70",
-      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=70"
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=70",
+      "https://amis.afa.gov.tw/"
     ]
   },
   {
@@ -803,7 +804,7 @@
     "name": "秋葵",
     "photos": [],
     "about": "果實細長有稜角，像羊角，所以也叫羊角豆；切開有黏液。",
-    "season": "6 到 8 月盛產。",
+    "season": "5 到 11 月盛產。",
     "pick": "長度 5 到 10 公分的比較嫩，顏色鮮豔、飽滿、有細毛。",
     "store": "平放冷藏、不要擠壓（擦傷會變黑），約 4 到 5 天；也可以冷凍。",
     "use": "用一點鹽搓掉細毛，燙幾分鐘泡冰水，沾醬就很好吃。",
@@ -817,7 +818,8 @@
       "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=397",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=397",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=397",
-      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=397"
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=397",
+      "https://amis.afa.gov.tw/"
     ]
   },
   {
@@ -1057,7 +1059,7 @@
     "name": "鯖魚",
     "photos": [],
     "about": "油脂多的洄游魚，常見鹽漬和罐頭。",
-    "season": "12 月到隔年 1 月最肥美；3 月後肉質較粗，秋天起再變好。",
+    "season": "7 到 9 月市場上量最多，12 月、1 月的最肥美。",
     "pick": "眼睛清澈、鰓鮮紅、肚子有彈性、沒有異味。",
     "store": "馬上去鰓去內臟，冷藏或冷凍。不新鮮會產生組織胺，加熱也去不掉。",
     "use": "抹鹽乾煎、烤，或煮味噌湯都好。",
@@ -1071,7 +1073,8 @@
       "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=185",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=185",
       "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=185",
-      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=185"
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=185",
+      "https://efish.fa.gov.tw/efish/"
     ]
   },
   {
@@ -1104,7 +1107,7 @@
     "about": "就是牡蠣，台灣西南沿海養殖。",
     "season": "4 到 6 月起收成，夏天到中秋前最肥美。",
     "pick": "完整飽滿有光澤、貝柱透明、沒有腥味；發綠、泛黃或死白的不要買。",
-    "store": "裝袋封緊冷藏，4 到 5 天內吃完，越早越好。",
+    "store": "裝袋封緊冷藏，盡快吃完。",
     "use": "洗掉碎殼，一定要煮熟再吃。",
     "makes": [
       "蚵仔煎",
@@ -1167,7 +1170,7 @@
   {
     "name": "麻竹筍",
     "photos": [],
-    "about": "竹筍裡個頭最大的，纖維較粗，價格也平實。",
+    "about": "竹筍裡個頭最大的，纖維較粗。",
     "season": "5 到 9 月採收。",
     "pick": "筍尖不要太綠，切口潔白、毛孔細緻；底部越寬肉越多。",
     "store": "買回來先煮熟再冷藏，放著會越來越苦。",
@@ -1188,7 +1191,7 @@
     "name": "地瓜",
     "photos": [],
     "about": "又叫番薯，品種多：黃肉的常見，紅心的適合煮粥，栗子地瓜有栗香。",
-    "season": "一年四季都有，12 月到隔年 3 月產量較多。",
+    "season": "一年四季都有。",
     "pick": "飽滿、表面光滑沒有黑洞，沒發芽、鬚根少。",
     "store": "放陰涼通風處、避光。發芽把芽剝掉還能吃；發霉、腐爛、發臭的不要吃。",
     "use": "蒸、烤、煮稀飯或煮甜湯都好。",
@@ -1404,7 +1407,7 @@
     "name": "甜柿",
     "photos": [],
     "about": "在樹上就脫掉澀味，脆脆的就能吃，不用等軟。常見品種是富有。",
-    "season": "富有甜柿大約 11 月上旬到 12 月初。",
+    "season": "次郎大約 9 月下旬到 10 月中旬採收，富有在 11 月上旬到 12 月初。",
     "pick": "端正飽滿、橙紅色、葉子翠綠，沒有凹陷、褐斑和裂縫。",
     "store": "用紙巾包好裝塑膠袋冷藏，可以延緩變軟，約 20 到 30 天。",
     "use": "洗淨削皮切片，直接吃最脆；也能拌沙拉。",
@@ -1536,7 +1539,7 @@
     "name": "花枝",
     "photos": [],
     "about": "就是烏賊，身體胖圓，鰭像裙邊繞一圈，體內有一片白色硬殼。和軟絲、透抽的透明軟殼不同。",
-    "season": "澎湖近海以冬季為主；東北角 3 到 6 月靠岸繁殖。",
+    "season": "9、10 月市場上量多；澎湖近海以冬季為主。",
     "pick": "眼睛清澈、外膜完整有彈性，肉色透亮，沒有腥臭味。",
     "store": "冷凍保存；不用完全退冰就能處理，比較好切。",
     "use": "取出硬殼、墨囊和內臟，切花刀快炒或燙，不要煮太久。",
@@ -1551,8 +1554,8 @@
       "https://health.udn.com/health/story/6036/8053311",
       "https://epost.moa.gov.tw/theme_data.php?theme=epost&sub_theme=photo&id=1118",
       "https://www.tfrin.gov.tw/theme_data.php?theme=epaper_data&sub_theme=G&id=349",
-      "https://www.ntpc.gov.tw/ch/home.jsp?id=28&dataserno=202405030006",
-      "https://health.udn.com/health/story/6037/475129"
+      "https://health.udn.com/health/story/6037/475129",
+      "https://efish.fa.gov.tw/efish/"
     ]
   },
   {
