@@ -1,5 +1,5 @@
 // 2d 分享連結（02 L〈公開分享頁〉、17 畫面 2d）：自己那一筆的分享面板。
-// 兩個選項；第一次選公開連結時同一個面板換成確認，成功後換成連結與「分享」「複製」。
+// 沒公開時三個選項：做成圖卡、建立公開連結、分享連結給煮啥的朋友；公開中只剩前兩個（一條連結傳給誰都可以）。第一次選公開連結時同一個面板換成確認，成功後換成連結與「分享」「複製」。
 import { useEffect, useState } from 'react';
 import { sharePreviewText } from '@zhusha/core';
 import { enablePublicShare, publicShareUrl, uploadSharePreview, type ShareLink } from '../../data/publicShare.ts';
@@ -11,6 +11,7 @@ import { shareOrCopy } from '../../share/shareLink.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { Icon, type IconName } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
 // 預覽圖還沒好或做不出來時，貼出去的是全站預設的分享圖
@@ -29,6 +30,19 @@ export function useSharePublicLink() {
   };
 }
 
+// 只複製公開連結，不打開系統分享選單
+export function useCopyPublicLink() {
+  const toast = useToast();
+  return (token: string) =>
+    navigator.clipboard.writeText(publicShareUrl(publicOrigin(), token)).then(
+      () => {
+        track('public_share.shared', { channel: 'copy' });
+        toast(t('cook.share.copied'));
+      },
+      () => toast(t('cook.share.failed')),
+    );
+}
+
 export interface ShareCook {
   id: string;
   title: string;
@@ -44,6 +58,7 @@ export function ShareSheet({
   userId,
   authorName,
   link,
+  onMakeCard,
   onShareFriends,
   onChanged,
   onClose,
@@ -53,12 +68,14 @@ export function ShareSheet({
   authorName: string;
   /** 公開中的連結；null 是沒公開，undefined 是還在讀 */
   link: ShareLink | null | undefined;
+  onMakeCard: () => void;
   onShareFriends: () => void;
   onChanged: () => void;
   onClose: () => void;
 }) {
   const toast = useToast();
   const sharePublic = useSharePublicLink();
+  const copyPublicLink = useCopyPublicLink();
   const [view, setView] = useState<View>({ step: 'choose' });
   const [busy, setBusy] = useState(false);
   // 確認畫面上的預覽圖；按「公開」時上傳的就是這一張
@@ -102,7 +119,7 @@ export function ShareSheet({
   };
 
   const card = sharePreviewText({ title: cook.title, subtitle: cook.subtitle, body: cook.body, authorName });
-  const title = view.step === 'confirm' ? t('publicShare.confirm.title') : view.step === 'done' ? t('publicShare.done.title') : t('cook.share');
+  const title = view.step === 'confirm' ? t('publicShare.confirm.title') : view.step === 'done' ? t('publicShare.done.title') : t('publicShare.title');
   const friendsOnly = cook.visibility !== 'friends';
 
   return (
@@ -114,51 +131,45 @@ export function ShareSheet({
       footer={
         view.step === 'confirm'
           ? (close) => (
-              <div className="flex flex-col gap-1">
-                <Button className="w-full" disabled={busy || !preview} onClick={() => void publish()}>
-                  {t('publicShare.confirm.publish')}
-                </Button>
-                <Button variant="text" className="w-full" disabled={busy} onClick={close}>
+              <div className="flex gap-3">
+                <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>
                   {t('common.cancel')}
+                </Button>
+                <Button className="flex-[2]" disabled={busy || !preview} onClick={() => void publish()}>
+                  {t('publicShare.confirm.publish')}
                 </Button>
               </div>
             )
           : view.step === 'done'
             ? () => (
-                <div className="flex gap-3">
-                  <Button
-                    variant="secondary"
-                    className="flex-1"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(publicShareUrl(publicOrigin(), view.token)).then(
-                        () => {
-                          track('public_share.shared', { channel: 'copy' });
-                          toast(t('cook.share.copied'));
-                        },
-                        () => toast(t('cook.share.failed')),
-                      );
-                    }}
-                  >
-                    {t('publicShare.copy')}
-                  </Button>
-                  <Button className="flex-[2]" onClick={() => void sharePublic(view.token)}>
-                    {t('publicShare.share')}
-                  </Button>
-                </div>
+                <Button className="w-full" onClick={() => void sharePublic(view.token)}>
+                  {t('publicShare.share')}
+                </Button>
               )
             : undefined
       }
     >
       {(close) => {
         if (view.step === 'done') {
+          const url = publicShareUrl(publicOrigin(), view.token);
           return (
-            <input
-              readOnly
-              aria-label={t('publicShare.done.url')}
-              value={publicShareUrl(publicOrigin(), view.token)}
-              onFocus={(e) => e.currentTarget.select()}
-              className="mb-1 h-12 w-full shrink-0 rounded-full border border-solid border-line bg-bg px-4 font-[inherit] text-caption text-ink"
-            />
+            <div className="relative mb-1 shrink-0">
+              <input
+                readOnly
+                aria-label={t('publicShare.done.url')}
+                value={url}
+                onFocus={(e) => e.currentTarget.select()}
+                className="h-12 w-full rounded-full border border-solid border-line bg-bg pr-12 pl-4 font-[inherit] text-caption text-ink"
+              />
+              <button
+                type="button"
+                aria-label={t('publicShare.copy')}
+                onClick={() => void copyPublicLink(view.token)}
+                className="absolute top-1 right-1 grid size-10 place-items-center rounded-full border-0 bg-surface-2 p-0 text-ink"
+              >
+                <Icon name="copy" size={20} />
+              </button>
+            </div>
           );
         }
         if (view.step === 'confirm') {
@@ -177,37 +188,38 @@ export function ShareSheet({
               </figure>
               <Visibility heading={t('publicShare.confirm.visible')} items={t('publicShare.confirm.visibleItems')} />
               <Visibility heading={t('publicShare.confirm.hidden')} items={t('publicShare.confirm.hiddenItems')} />
-              <ul className="m-0 flex shrink-0 list-disc flex-col gap-1 pl-5 text-small text-ink">
-                <li>{t('publicShare.confirm.warnNames')}</li>
-                <li>{t('publicShare.confirm.warnLive')}</li>
-                <li>{t('publicShare.confirm.warnStop')}</li>
-              </ul>
             </>
           );
         }
         return (
           <ListGroup>
+            {/* 換頁時面板會自己關掉（Sheet） */}
+            <Choice icon="collage" label={t('card.cook.title')} description={t('publicShare.cardDescription')} onClick={onMakeCard} />
             <Choice
-              label={t('publicShare.friends')}
-              description={t('publicShare.friendsDescription')}
-              onClick={() => {
-                onShareFriends();
-                close();
-              }}
-            />
-            <Choice
-              label={t('publicShare.public')}
+              icon="link"
+              label={t(link ? 'publicShare.copyLink' : 'publicShare.public')}
               description={friendsOnly ? t('publicShare.publicPrivateCook') : t('publicShare.publicDescription')}
               badge={link ? t('publicShare.on') : undefined}
               disabled={friendsOnly || link === undefined}
               onClick={() => {
-                // 已經公開的直接分享同一條，不再問
+                // 已經公開的直接複製同一條，不再問
                 if (link) {
-                  void sharePublic(link.token);
+                  void copyPublicLink(link.token);
                   close();
                 } else setView({ step: 'confirm' });
               }}
             />
+            {!link && (
+              <Choice
+                icon="people"
+                label={t('publicShare.friends')}
+                description={t('publicShare.friendsDescription')}
+                onClick={() => {
+                  onShareFriends();
+                  close();
+                }}
+              />
+            )}
           </ListGroup>
         );
       }}
@@ -215,7 +227,7 @@ export function ShareSheet({
   );
 }
 
-function Choice({ label, description, badge, disabled, onClick }: { label: string; description: string; badge?: string; disabled?: boolean; onClick: () => void }) {
+function Choice({ icon, label, description, badge, disabled, onClick }: { icon: IconName; label: string; description: string; badge?: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -224,6 +236,7 @@ function Choice({ label, description, badge, disabled, onClick }: { label: strin
       onClick={onClick}
       className="flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-ink disabled:opacity-50"
     >
+      <Icon name={icon} size={22} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-list">{label}</span>
         <span className="text-small text-ink-muted">{description}</span>

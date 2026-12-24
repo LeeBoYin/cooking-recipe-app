@@ -1,5 +1,6 @@
 // 2e 公開頁 /s/:token（02 L〈公開分享頁〉、17 畫面 2e）：不用登入。獨立打包，不進啟動檔與預先快取（04 ADR-07、vite.config.ts）。
-// 內容只有 share 函式給的白名單欄位；登入的人只多查自己是不是會員。頁尾：沒加入的人是「我也想加入」，看得到這筆的會員是「在煮啥打開」，看不到的會員沒有頁尾。
+// 內容只有 share 函式給的白名單欄位；登入的人只多查自己是不是會員。看得到這筆的朋友直接進 App 裡那一筆。
+// 頁尾：沒加入的人是「我也想加入」，作者是「在煮啥打開」，看不到這筆的會員沒有頁尾。
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
@@ -7,7 +8,8 @@ import { parseLink, sharePreviewText } from '@zhusha/core';
 import { getMySettings, settingsExist } from '../../data/account.ts';
 import { useSession } from '../../data/auth.ts';
 import { photoFrameRatio } from '../../data/photoHints.ts';
-import { fetchPublicCook, openShareLink, type PublicCook } from '../../data/publicShare.ts';
+import { fetchPublicCook, openShareLink, shareLinkQueryOptions, type PublicCook } from '../../data/publicShare.ts';
+import { rememberShareReturn } from '../../data/shareReturn.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
@@ -62,6 +64,13 @@ export function PublicSharePage() {
     enabled: !!userId && own.data === null,
   });
   const cook = page.data;
+  // 分出作者和朋友：公開中的連結只有作者讀得到
+  const mine = useQuery(shareLinkQueryOptions(own.data ?? ''));
+  const redirectTo = own.data && mine.data === null ? own.data : null;
+  // 公開頁和 App 是兩套路由，整頁換過去
+  useEffect(() => {
+    if (redirectTo) window.location.replace(`/cook/${redirectTo}`);
+  }, [redirectTo]);
 
   useEffect(() => {
     if (cook) document.title = sharePreviewText({ title: cook.title, subtitle: cook.subtitle, body: cook.body, authorName: cook.authorName }).title;
@@ -69,6 +78,14 @@ export function PublicSharePage() {
 
   // 還沒確定（或查不到）時不畫頁尾：按鈕不會換來換去，也不會叫會員再加入一次
   const footer = own.data ? 'open' : session === null || member.data === false ? 'join' : null;
+
+  // 登入狀態、看不看得到、是不是作者都確定了才畫內容：要進 App 的人不會先閃過訪客版
+  const deciding =
+    !!cook &&
+    (session === undefined ||
+      (!!userId && own.isPending && own.fetchStatus === 'fetching') ||
+      (!!own.data && mine.isPending && mine.fetchStatus === 'fetching') ||
+      !!redirectTo);
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -78,7 +95,7 @@ export function PublicSharePage() {
         </a>
       </header>
       <main className="mx-auto max-w-[560px] px-4 pb-[calc(32px+env(safe-area-inset-bottom))]">
-        {page.isPending ? (
+        {page.isPending || deciding ? (
           <CookSkeleton />
         ) : cook === null ? (
           <EmptyState
@@ -91,16 +108,20 @@ export function PublicSharePage() {
         ) : (
           <>
             <Content cook={cook} />
+            {/* 只有一顆「在煮啥打開」時不套灰底 */}
             {footer && (
-              <footer className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface p-4 text-center">
+              <footer className={`mt-6 flex flex-col items-center gap-3 text-center ${footer === 'open' ? '' : 'rounded-card bg-surface p-4'}`}>
                 {footer === 'open' ? (
                   <a href={`/cook/${own.data}`} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-4 text-body font-bold text-on-brand no-underline">
                     {t('publicPage.openInApp')}
                   </a>
                 ) : (
                   <>
-                    <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('publicPage.invite')}</p>
+                    <p className="m-0 w-full text-left text-caption leading-relaxed text-ink-muted">{t('publicPage.invite')}</p>
                     <JoinButton token={token} authorName={cook.authorName} onGone={() => void page.refetch()} />
+                    {!userId && (
+                      <a href="/login" onClick={() => rememberShareReturn(token)} className={TEXT_LINK}>{t('publicPage.login')}</a>
+                    )}
                     <a href={HOME} className={TEXT_LINK}>{t('publicPage.about')}</a>
                   </>
                 )}
