@@ -17,10 +17,10 @@ function publicOriginInHtml(mode: string): Plugin {
   };
 }
 
-// 管理後台（02 L、04 ADR-15）與未登入的 Landing Page、邀請頁：用 lazy() 分開打包，也不放進預先快取，
+// 管理後台（02 L、04 ADR-15）、未登入的 Landing Page、邀請頁與公開分享頁：用 lazy() 分開打包，也不放進預先快取，
 // 已登入使用者不下載。啟動時載入的檔案不能落在這裡：部署新版後舊檔名會是 404，舊版畫面就打不開。
-const LAZY_ONLY = ['**/AdminApp-*.js', '**/LandingPage-*.{js,css}', '**/InvitePage-*.{js,css}'];
-const LAZY_ONLY_FILE = /^assets\/(AdminApp|LandingPage|InvitePage)-/;
+const LAZY_ONLY = ['**/AdminApp-*.js', '**/LandingPage-*.{js,css}', '**/InvitePage-*.{js,css}', '**/PublicSharePage-*.{js,css}'];
+const LAZY_ONLY_FILE = /^assets\/(AdminApp|LandingPage|InvitePage|PublicSharePage)-/;
 
 // 建置檢查：從進入點一路靜態匯入到的檔案，不能是沒有預先快取的那幾個
 function startupFilesArePrecached(): Plugin {
@@ -96,6 +96,8 @@ export default defineConfig(({ mode }) => ({
         // 推播：收 push 與 notificationclick（public/push-sw.js）
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
+        // 公開頁的預覽圖由 Edge Function 給，直接打開網址時不能換成 App 的頁面
+        navigateFallbackDenylist: [/^\/s\/[^/]+\/og\.jpg/],
       },
     }),
   ],

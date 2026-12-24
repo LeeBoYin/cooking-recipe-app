@@ -147,6 +147,10 @@ export const TRACK_EVENTS = {
   // 點推播打開 App：落在哪個畫面；start：warm＝App 開著、自己換頁，cold＝重新打開。不記通知 ID
   'push.open': { screen: e(TRACK_SCREENS), start: e(['cold', 'warm']) },
   // 回報問題／給建議送出：類型與幾張截圖，不記文字
+  // 公開分享頁（14）：公開一筆、把公開連結傳出去（channel：copy、share）、停止公開。不記是哪一筆；看公開頁的訪客沒登入，不記
+  'public_share.enabled': {},
+  'public_share.shared': { channel: e(['copy', 'share']) },
+  'public_share.stopped': {},
   'feedback.sent': { kind: e(['bug', 'idea']), screenshots: i(3) },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},

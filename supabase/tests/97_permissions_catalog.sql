@@ -52,6 +52,7 @@ select set_eq(
     'draft_expiry()',
     'dish_name_in_text(text)',
     'enable_public_share(uuid)',
+    'open_share_link(text)',
     'dismiss_friend_suggestion(uuid)',
     'feed_page(timestamp with time zone,uuid,integer)',
     'feed_recap_peek()',

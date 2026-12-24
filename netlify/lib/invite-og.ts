@@ -1,5 +1,8 @@
 // 邀請連結動態 OG Meta 的純邏輯（Deno 2.1 相容，不依賴 Netlify 執行期，方便單元測試）。
 import { spaced } from '../../packages/core/src/text/spacing.ts';
+import { escapeHtml, rewriteOgHtml } from './og-html.ts';
+
+export { escapeHtml, rewriteOgHtml };
 
 export interface InviteOgTags {
   title: string;
@@ -19,16 +22,6 @@ export function extractInviteToken(pathname: string): string | null {
   }
   if (token.length < 16 || token.length > 200) return null;
   return token;
-}
-
-// 寫進 HTML 屬性或 <title> 前完整跳脫，防止暱稱含引號或角括號造成 XSS
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 }
 
 export function normalizeInviterName(raw: unknown): string | null {
@@ -55,29 +48,4 @@ export function buildInviteOgTags(origin: string, token: string, rawInviterName:
     description: '只給朋友看的料理小地方。記下自己做的每一次，也看朋友今天煮了什麼。',
     url,
   };
-}
-
-// 改寫 index.html 裡的標題與 OG meta 標籤（使用 callback 避免暱稱裡的 $ 被當成 replace 語法）
-export function rewriteOgHtml(html: string, tags: InviteOgTags): string {
-  const title = escapeHtml(tags.title);
-  const desc = escapeHtml(tags.description);
-  const url = escapeHtml(tags.url);
-  return html
-    .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
-    .replace(
-      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
-      () => `<meta name="description" content="${desc}" />`,
-    )
-    .replace(
-      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-      () => `<meta property="og:title" content="${title}" />`,
-    )
-    .replace(
-      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
-      () => `<meta property="og:description" content="${desc}" />`,
-    )
-    .replace(
-      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
-      () => `<meta property="og:url" content="${url}" />`,
-    );
 }

@@ -63,6 +63,8 @@ const LandingPage = lazy(() => import('./features/landing/LandingPage.tsx').then
 // 下載期間顯示同形的骨架；進「我的菜」或自己的紀錄時會先在背景下載（cardPages.ts）
 const FootprintPage = lazy(loadFootprintPage);
 const CookCardPage = lazy(loadCookCardPage);
+// 公開分享頁 /s/:token（02 L、04 ADR-07）：登入與否都是同一頁，獨立打包、不進預先快取
+const PublicSharePage = lazy(() => import('./features/publicShare/PublicSharePage.tsx').then((m) => ({ default: m.PublicSharePage })));
 const InvitePage = lazy(() => import('./features/auth/InvitePage.tsx').then((m) => ({ default: m.InvitePage })));
 
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
@@ -150,8 +152,26 @@ export function App() {
   const session = useSession();
   // 停在登入頁：這次的「開 App 到動態可用」不算
   useEffect(() => {
-    if (session === null) markNow('void');
+    if (session === null || window.location.pathname.startsWith('/s/')) markNow('void');
   }, [session]);
+
+  // 公開分享頁自己一套路由：不等登入狀態、不走 Google 與新手引導的關卡。離開這一頁的連結都整頁重新載入
+  if (window.location.pathname.startsWith('/s/')) {
+    return (
+      <>
+        <BrowserRouter>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="s/:token" element={<PublicSharePage />} />
+              <Route path="*" element={<PublicSharePage />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        <OfflineBanner />
+        <UpdatePrompt />
+      </>
+    );
+  }
 
   return (
     <>

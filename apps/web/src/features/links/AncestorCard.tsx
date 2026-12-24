@@ -22,7 +22,8 @@ export function AncestorCard({
   reference = false,
   large = false,
 }: {
-  ancestor: Ancestor;
+  // 公開分享頁沒有資料庫的 ID，只給畫面用得到的欄位
+  ancestor: Pick<Ancestor, 'url' | 'kind' | 'key' | 'title' | 'thumbnail_url' | 'site_name' | 'domain' | 'embeddable'>;
   reference?: boolean;
   large?: boolean;
 }) {
@@ -83,7 +84,7 @@ export function AncestorCard({
 }
 
 // 縮圖；沒有縮圖或載入失敗時顯示連結圖示。縮圖來自外部網站，不送來源網址（no-referrer）
-function Thumb({ ancestor }: { ancestor: Ancestor }) {
+function Thumb({ ancestor }: { ancestor: Pick<Ancestor, 'kind' | 'thumbnail_url'> }) {
   const [broken, setBroken] = useState(false);
   const src = ancestor.thumbnail_url;
   return (
