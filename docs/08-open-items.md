@@ -59,7 +59,7 @@
 |---|---|
 | 回覆的通知（2-124） | 測試站用三個互為好友的帳號：A 留言、B 回覆、C 再回覆，A 收到「C 回覆了你在…的留言」、B 收到「C 也在…的留言裡回覆了」，動態的作者收到「C 在你的…留言」；B 的手機收到推播，點了直接到留言 |
 | 草稿自動刪除（2-115） | 合併部署後先看測試專案：把 `app_config.draft_expiry_not_before` 改成過去、跑一次 `private.run_daily_maintenance()`，只有超過 30 天沒修改的草稿不見、`error_logs` 有 `daily_maintenance_ok`；正式專案在部署滿 14 天後那次每日維護之後，看後台沒有 `daily_maintenance_failed` |
-| 時節卡的日曆（2-117） | 合併部署後約 3 分鐘，測試專案與正式專案各查一次：`background_jobs` 的 `seasonal_calendar` 是 `done`、`calendar_days` 有 2026～2028 年；2026-02-17、06-19、09-25 的農曆是正月初一、五月初五、八月十五；2027 年有放假資料 |
+| 時節卡的日曆（2-117） | 合併部署後約 3 分鐘，測試專案與正式專案各查一次：`background_jobs` 的 `seasonal_calendar` 是 `done`、`calendar_days` 有 2026～2028 年；2026-02-17、06-19、09-25 的農曆是正月初一、五月初五、八月十五；2027 年有放假資料。任務失敗時看 `last_error`：`fetch_failed:<原因>:<主機>`（原因是 `http_狀態碼`、`timeout`、`tls`、`network`） |
 | 時節卡的可見範圍（2-118） | 在測試專案跑一次 `private.publish_seasonal_card()`，測試站用兩個互不認識的帳號：都看得到同一張；卡片與內頁沒有反應列和留言 |
 | 時節卡的草稿、發佈與推播（2-119） | 測試專案：跑 `private.enqueue_seasonal_draft()`，約 3 分鐘後 `seasonal_cards` 有下個月的草稿、`source` 是 `ai`，標題與短文讀起來自然、事實都對；`ai_usage_records` 有 `seasonal_card`、`user_id` 是空的；管理員收到「N 月的時節卡草稿好了」。若是 `template`，看 `background-jobs` 的紀錄裡哪一條沒過，誤判就調整 `seasonal.ts`。跑 `private.publish_seasonal_card()`：開著推播的手機收到標題是卡片標題的推播，把 `notify.seasonal_card` 設成 `false` 的不會。正式專案：25 日看草稿、1 日 08:00 看發佈 |
 | 時節卡的畫面（2-120） | 測試站與 iPhone 主畫面版：動態的卡片、內頁、上個月與下個月、所有月份（縮圖的線條清楚、深色模式正常）；點時節卡的推播直接進內頁，返回回到動態；設定關掉「每個月的時節卡」後收不到 |

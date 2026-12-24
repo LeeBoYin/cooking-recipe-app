@@ -5,8 +5,8 @@
 // 氣象署的資料放在公開的 S3：節氣的發生日期與時刻、國農曆日期對照
 export const CWA_SOLAR_TERMS_URL = 'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-003.csv';
 export const CWA_LUNAR_URL = 'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-001.csv';
-// 辦公日曆一年一個檔案，下載網址從資料集頁面讀
-export const DGPA_DATASET_URL = 'https://data.gov.tw/dataset/14718';
+// 辦公日曆一年一個檔案，下載網址從資料集的官方 API 讀（給程式用的入口）
+export const DGPA_DATASET_URL = 'https://data.gov.tw/api/v2/rest/dataset/14718';
 
 // 欄位名稱和 public.calendar_days 一樣，整包直接交給 save_calendar_days
 export interface CalendarDay {
@@ -37,7 +37,7 @@ export interface OfficeDay {
   note: string | null;
 }
 
-export type CalendarErrorCode = 'fetch_failed' | 'bad_format' | 'dgpa_page_changed' | 'incomplete_year';
+export type CalendarErrorCode = 'fetch_failed' | 'bad_format' | 'dgpa_dataset_changed' | 'incomplete_year';
 
 export class CalendarError extends Error {
   constructor(readonly code: CalendarErrorCode, detail: string) {
@@ -91,14 +91,25 @@ export function parseOfficeCalendar(text: string): OfficeDay[] {
   });
 }
 
-// 資料集頁面上某一年的下載網址；還沒公布回 null。
+// 資料集 API 回的 JSON 裡所有的下載網址；讀不出來回空陣列
+function downloadUrls(json: string): string[] {
+  try {
+    const list: unknown = JSON.parse(json)?.result?.distribution;
+    if (!Array.isArray(list)) return [];
+    return list
+      .map((item) => String(item?.resourceDownloadUrl ?? ''))
+      .filter((u) => u.startsWith('https://www.dgpa.gov.tw/FileConversion?'));
+  } catch {
+    return [];
+  }
+}
+
+// 某一年辦公日曆的下載網址；還沒公布回 null。
 // 同一年有好幾版時取最後上傳的（filename 裡帶上傳的年月）；「Google 行事曆專用」的格式不同，不用。
-export function officeCalendarUrl(html: string, year: number): string | null {
-  const urls = [...html.matchAll(/https:\/\/www\.dgpa\.gov\.tw\/FileConversion\?filename=[^"'<>\s]+/g)].map((m) =>
-    m[0].replaceAll('&amp;', '&')
-  );
-  // 一個網址都找不到是頁面改版了，不能當成「還沒公布」
-  if (urls.length === 0) throw new CalendarError('dgpa_page_changed', 'no_links');
+export function officeCalendarUrl(json: string, year: number): string | null {
+  const urls = downloadUrls(json);
+  // 一個網址都找不到是來源改版了，不能當成「還沒公布」
+  if (urls.length === 0) throw new CalendarError('dgpa_dataset_changed', 'no_links');
   const param = (u: string, key: string) => new URL(u).searchParams.get(key) ?? '';
   const rocYear = String(year - 1911);
   const candidates = [...new Set(urls)].filter((u) => param(u, 'name').startsWith(rocYear) && !param(u, 'name').includes('Google'));
