@@ -42,6 +42,7 @@ export type AdminRequest =
   | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'list_disputed_dishes' | 'seasonal_cards' }
   | { action: 'seasonal_card_update'; cardId: string; title: string; body: string }
   | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
+  | { action: 'list_errors'; days: 7 | 30; criticalOnly: boolean }
   | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
   | { action: 'resolve_feedback'; feedbackId: string; reply: string | null }
   | { action: 'list_unmatched_dishes'; status: 'new' | 'seen' | 'skip' | 'all' }
@@ -110,6 +111,12 @@ export function parseRequest(body: unknown): ParseResult {
       if (platform !== null && platform !== 'ios' && platform !== 'android' && platform !== 'desktop') return bad;
       if (installed !== null && typeof installed !== 'boolean') return bad;
       return { ok: true, value: { action: 'get_perf', days, platform, installed } };
+    }
+    case 'list_errors': {
+      const days = b.days === undefined ? 7 : b.days;
+      const criticalOnly = b.criticalOnly === undefined ? false : b.criticalOnly;
+      if ((days !== 7 && days !== 30) || typeof criticalOnly !== 'boolean') return bad;
+      return { ok: true, value: { action: 'list_errors', days, criticalOnly } };
     }
     case 'list_feedback': {
       const status = b.status === undefined ? 'new' : b.status;

@@ -2060,7 +2060,6 @@ declare
   v_problems text[] := '{}';
   v_recent bigint;
   v_before bigint;
-  v_last timestamptz;
 begin
   -- critical 突然變多（排程的另外算）
   select coalesce(sum(e.count), 0) into v_recent from public.error_logs e
@@ -2092,27 +2091,11 @@ begin
     v_problems := v_problems || 'cron_failed'::text;
   end if;
 
-  -- 每天的維護有排程卻沒成功
-  if exists (select 1 from cron.job j where j.jobname = 'daily-maintenance' and j.active)
-     and not exists (select 1 from public.error_logs e
-                      where e.source = 'cron' and e.kind = 'daily_maintenance_ok'
-                        and e.last_at > now() - interval '26 hours') then
-    v_problems := v_problems || 'maintenance_missing'::text;
-  end if;
-
-  -- 每週的喚醒（GitHub Actions）
-  select max(e.last_at) into v_last from public.error_logs e
-   where e.source = 'cron' and e.kind = 'weekly_wake_ok';
-  if v_last < now() - interval '8 days' then
-    v_problems := v_problems || 'weekly_missing'::text;
-  end if;
-
-  -- Mac 上的每天備份
-  select max(e.last_at) into v_last from public.error_logs e
-   where e.source = 'backup' and e.kind = 'backup_ok';
-  if v_last < now() - interval '2 days' then
-    v_problems := v_problems || 'backup_stale'::text;
-  end if;
+  -- 每日維護、每週喚醒、Mac 上的備份太久沒成功
+  select v_problems || coalesce(array_agg(case r.id
+      when 'maintenance' then 'maintenance_missing' when 'weekly' then 'weekly_missing' else 'backup_stale' end
+    order by r.ord), '{}') into v_problems
+  from private.scheduled_runs() r where r.stale;
 
   -- 資料一致性
   if exists (select 1 from jsonb_each_text(private.data_invariants()) x where x.value::bigint > 0) then
@@ -4297,6 +4280,30 @@ end;
 $$;
 
 --
+-- Name: scheduled_runs(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.scheduled_runs() RETURNS TABLE(ord integer, id text, last_ok_at timestamp with time zone, stale boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select r.ord, r.id, l.last_ok_at,
+    case r.id
+      when 'maintenance' then exists (select 1 from cron.job j where j.jobname = 'daily-maintenance' and j.active)
+        and coalesce(l.last_ok_at <= now() - r.max_age, true)
+      else coalesce(l.last_ok_at < now() - r.max_age, false)
+    end
+  from (values
+    (1, 'maintenance', 'cron', 'daily_maintenance_ok', interval '26 hours'),
+    (2, 'weekly', 'cron', 'weekly_wake_ok', interval '8 days'),
+    (3, 'backup', 'backup', 'backup_ok', interval '2 days')
+  ) as r (ord, id, source, kind, max_age)
+  cross join lateral (
+    select max(e.last_at) as last_ok_at from public.error_logs e where e.source = r.source and e.kind = r.kind
+  ) l
+$$;
+
+--
 -- Name: seasonal_greeting(integer); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -5542,6 +5549,7 @@ CREATE FUNCTION public.admin_get_overview(p_admin uuid) RETURNS jsonb
     SET search_path TO ''
     AS $$
 declare
+  v_month date := date_trunc('month', now() at time zone 'Asia/Taipei')::date;
   v_budget jsonb := private.ai_budget_state(now());
 begin
   perform private.assert_admin(p_admin);
@@ -5565,7 +5573,23 @@ begin
       select coalesce(sum(e.count), 0) from public.error_logs e
       where e.last_at >= now() - interval '7 days' and e.severity = 'critical'
     ),
-    'health_problems', to_jsonb(private.health_problems())
+    'health_problems', to_jsonb(private.health_problems()),
+    -- 待處理：這個月或下個月還沒發佈、沒改過的草稿，取最早一張（1 日 08:00 前等發佈的是這個月的）
+    'seasonal_draft', (
+      select jsonb_build_object('year', c.year, 'month', c.month, 'publish_on', make_date(c.year, c.month, 1))
+      from public.seasonal_cards c
+      where c.status = 'draft' and c.edited_at is null
+        and make_date(c.year, c.month, 1) in (v_month, (v_month + interval '1 month')::date)
+      order by c.year, c.month
+      limit 1
+    ),
+    -- 和字典審查的清單同一份條件；只回有幾個菜名，不回人數
+    'unmatched_new', (select count(*) from private.reviewable_dish_names() u where u.review_status = 'new'),
+    'open_ai_alerts', (select count(*) from public.ai_usage_alerts a where a.resolved_at is null),
+    -- 容量的上限：人數由後台設定，其他是 Supabase 免費方案的額度（04〈免費方案的限制〉）
+    'max_users', (select c.max_users from public.app_config c),
+    'storage_limit_bytes', 1024::bigint * 1024 * 1024,
+    'database_limit_bytes', 500::bigint * 1024 * 1024
   );
 end;
 $$;
@@ -5793,6 +5817,42 @@ begin
       limit least(greatest(coalesce(p_limit, 100), 1), 200)
     ) r
   ), '[]'::jsonb);
+end;
+$$;
+
+--
+-- Name: admin_list_errors(uuid, integer, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_list_errors(p_admin uuid, p_days integer DEFAULT 7, p_critical_only boolean DEFAULT false) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.assert_admin(p_admin);
+  if p_days is null or p_days not in (7, 30) or p_critical_only is null then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  return jsonb_build_object(
+    -- 從沒回報過的不標成過期
+    'runs', (
+      select jsonb_agg(jsonb_build_object('id', r.id, 'last_ok_at', r.last_ok_at, 'stale', r.stale and r.last_ok_at is not null) order by r.ord)
+      from private.scheduled_runs() r
+    ),
+    'errors', coalesce((
+      select jsonb_agg(to_jsonb(t) order by t.last_at desc, t.source, t.kind, t.location)
+      from (
+        select e.source, e.kind, e.location, e.severity, e.app_version, e.platform,
+               sum(e.count) as count, min(e.first_at) as first_at, max(e.last_at) as last_at
+        from public.error_logs e
+        where e.last_at >= now() - make_interval(days => p_days)
+          and (e.severity = 'critical' or (e.severity = 'warning' and not p_critical_only))
+        group by e.source, e.kind, e.location, e.severity, e.app_version, e.platform
+        order by max(e.last_at) desc, e.source, e.kind, e.location
+        limit 100
+      ) t
+    ), '[]'::jsonb)
+  );
 end;
 $$;
 
@@ -16123,6 +16183,12 @@ REVOKE ALL ON FUNCTION private.run_daily_maintenance() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.run_health_check() FROM PUBLIC;
 
 --
+-- Name: FUNCTION scheduled_runs(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.scheduled_runs() FROM PUBLIC;
+
+--
 -- Name: FUNCTION seasonal_greeting(p_month integer); Type: ACL; Schema: private; Owner: -
 --
 
@@ -16402,6 +16468,13 @@ GRANT ALL ON FUNCTION public.admin_list_audit_logs(p_admin uuid, p_limit integer
 
 REVOKE ALL ON FUNCTION public.admin_list_disputed_dishes(p_admin uuid, p_limit integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_list_disputed_dishes(p_admin uuid, p_limit integer) TO service_role;
+
+--
+-- Name: FUNCTION admin_list_errors(p_admin uuid, p_days integer, p_critical_only boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_list_errors(p_admin uuid, p_days integer, p_critical_only boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_list_errors(p_admin uuid, p_days integer, p_critical_only boolean) TO service_role;
 
 --
 -- Name: FUNCTION admin_list_feedback(p_admin uuid, p_status text, p_before_created_at timestamp with time zone, p_before_id uuid, p_limit integer); Type: ACL; Schema: public; Owner: -

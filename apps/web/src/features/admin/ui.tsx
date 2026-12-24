@@ -27,6 +27,20 @@ export function ErrorText({ error }: { error: unknown }) {
   );
 }
 
+// 現在的狀況（和每天早上的健康檢查同一個判斷）：總覽與錯誤紀錄頁都列
+export function HealthList({ problems }: { problems: string[] }) {
+  return (
+    <>
+      <span className="font-bold">{t('admin.health.title')}</span>
+      <ul className="m-0 mt-1 list-none p-0 text-caption">
+        {problems.map((code) => (
+          <li key={code}>{tOr(`admin.health.${code}`, code)}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function useCopy(): { copied: string | null; copy: (key: string, text: string) => void } {
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {

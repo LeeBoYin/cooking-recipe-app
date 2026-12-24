@@ -1098,6 +1098,9 @@ isOneToOne: false
 "admin_list_disputed_dishes":
 { Args: { "p_admin": string,"p_limit"?: number }; Returns: Json
                            },
+"admin_list_errors":
+{ Args: { "p_admin": string,"p_critical_only"?: boolean,"p_days"?: number }; Returns: Json
+                           },
 "admin_list_feedback":
 { Args: { "p_admin": string,"p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
               "app_version": string,"avatar_path": string,"created_at": string,"display_name": string,"handled_at": string,"id": string,"installed": boolean,"kind": string,"message": string,"platform": string,"reply": string,"screenshot_count": number,"screenshots_deleted_at": string,"status": string,"user_id": string
