@@ -633,6 +633,7 @@ type NotificationType =
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
+  | 'join_request'                    // 有人想加入煮啥（公開頁的訪客，沒有動作的人；不寫對方填的名字；點了去加好友頁）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'system_alert'                    // 只給系統管理員：每天的健康檢查發現狀況（沒有動作的人；不能關；點了去後台總覽）
   | 'seasonal_draft'                  // 只給系統管理員：下個月的時節卡草稿好了（用了程式版本時文案註明；沒有動作的人；不能關；點了去後台的時節卡）
@@ -662,18 +663,36 @@ interface Notification {
 - 只送和「你的菜」直接相關的人的互動；動作的人和收件人封鎖了彼此、或收件人關掉了那一類時不建立。
 - 只有本人能讀；通知不含任何內容文字，畫面顯示時再讀動態。
 
-### ShareLink — 公開分享頁（階段四）
+### ShareLink — 公開分享頁
 
 ```ts
 interface ShareLink extends UserEntity {
-  cookId: string;
-  token: string;                      // 公開網址用，不可猜測
-  snapshot: CookSnapshot;             // 分享當下的菜名、心得與代表照（jsonb）；不自動更新，作者可以手動「更新分享內容」
-  ogImagePath?: string;               // LINE、Facebook 預覽卡片用的圖
-  revokedAt?: Instant;                // 作者撤銷
-  takenDownAt?: Instant;              // 管理員下架
+  cookId: string;                     // 同一筆紀錄最多一條沒撤銷的
+  token: string;                      // 公開網址用，不可猜測；撤銷後不再使用，重新公開產生新的一列
+  ogImageId?: string;                 // 預覽圖的 ID；空的代表用全站預設的分享圖
+  revokedAt?: Instant;                // 停止公開（作者按的，或紀錄改成只有自己、刪除時自動）
 }
 ```
+
+- 不存快照：公開頁讀現在的紀錄（04 ADR-07）。
+- 停用的帳號不用改這張表，讀的時候判斷。
+
+### JoinRequest — 想加入
+
+```ts
+interface JoinRequest {
+  id: string;
+  ownerUserId: string;                // 公開頁的作者，只有他讀得到
+  cookId?: string;                    // 從哪一筆來；紀錄永久刪除後是空的
+  name: string;                       // 對方自己填的，1–20 字，沒有驗證過
+  status: 'pending' | 'invited' | 'dismissed';
+  inviteId?: string;                  // 產生的邀請，「給阿明・還沒有人用」從這裡來
+  createdAt: Instant;                 // 30 天後刪除，不管處理了沒
+}
+```
+
+- 同一位作者、同一個名字（去掉前後空白）只有一個 `pending`。
+- 限速用的來源雜湊另外存在只有後端讀得到的表，一天後刪除，不和名字放在一起。
 
 ---
 
@@ -1158,14 +1177,14 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 
 **內嵌 JSON 的格式**
 
-- `CookDiff.data`、`Photo.edit`、`UserSettings.notify`、`AppConfig.aiProtection`、`ShareLink.snapshot` 等 `jsonb` 欄位，寫入時用 `pg_jsonschema` 檢查，並帶 `schemaVersion`。
+- `CookDiff.data`、`Photo.edit`、`UserSettings.notify`、`AppConfig.aiProtection` 等 `jsonb` 欄位，寫入時用 `pg_jsonschema` 檢查，並帶 `schemaVersion`。
 
 **照片的存放路徑**（Storage 的存取權限依路徑前綴判斷）
 
 | 照片 | 路徑 |
 |------|------|
 | 個人的（紀錄、大頭貼） | `users/{userId}/{photoId}.webp` |
-| 分享頁的公開副本（階段四） | `public/{shareToken}/{photoId}.webp` |
+| 公開分享頁的預覽圖（另一個私有 bucket `share-previews`） | `{userId}/{ogImageId}.jpg` |
 
 每張紀錄的照片另有 `{photoId}_feed.webp`（1080px）與 `{photoId}_thumb.webp`（400px），放在同一個資料夾。
 
