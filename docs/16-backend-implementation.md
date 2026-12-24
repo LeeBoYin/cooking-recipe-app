@@ -127,6 +127,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `friend_request_waiting` | `(requester_id, target_id)` | 兩位使用者（連動） | 二 |
 | `posts` | `id` | `author_id`（空值）；`venue_user_id`（空值）；`dish_id`（空值） | 二。`id` 等於 `cooks.id` 或 `wishes.id`（歡迎卡片等於新朋友的使用者 ID，時節卡等於 `seasonal_cards.id`），不設外鍵，由建立它的函式保證；本體真正刪除時由同一個函式刪（歡迎卡片在新朋友刪除帳號或拿掉時刪） |
 | `seasonal_cards` | `id` | — | 二。時節卡（05 `SeasonalCard`），`(year, month)` 唯一 |
+| `seasonal_links` | `id` | — | 二。食材的延伸閱讀（05 `SeasonalLink`），`(year, month, item_name, url)` 唯一；用年月對應時節卡，不設外鍵，因為比草稿早建立 |
 | `comments` | `id` | `post_id` → `posts`（連動）；`user_id`（空值）；`parent_comment_id`（空值，回覆保留） | 二 |
 | `reactions` | `id` | `post_id`（連動）；`user_id`（連動） | 二 |
 | `comment_reactions` | `id` | `comment_id` → `comments`（連動）；`user_id`（連動） | 二 |
@@ -140,7 +141,7 @@ supabase stop --no-backup --workdir "$tmp"
 |-------|------|------|
 | `app_config` | 一 | 單列設定，欄位見 05 `AppConfig` |
 | `error_logs` | 一 | ADR-21 |
-| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`seasonal_calendar`、`seasonal_draft`、`dish_review`、`storage_cleanup`、`push`（保留；推播直接由觸發器叫 `push` 函式，不走佇列）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
+| `background_jobs` | 一 | 背景任務佇列。使用者不能讀寫。`kind`：`organize_cook`、`compare_versions`（階段三）、`seasonal_calendar`、`seasonal_draft`、`seasonal_links`、`dish_review`、`storage_cleanup`、`push`（保留；推播直接由觸發器叫 `push` 函式，不走佇列）。變成 `dead` 時由觸發器 `log_dead_job` 寫一筆 `error_logs`（只有任務種類與錯誤代號）。完成的 7 天後、放棄的 30 天後刪除 |
 | `ai_usage_records`、`ai_spend_monthly`、`ai_rate_counters`、`ai_usage_alerts` | 一 | AI 用量與保護。沒有任何角色能直接存取，只經 `ai_guard_check`、`ai_record_usage`、`rate_check` 與 `admin_*`。`ai_usage_records.outcome`：`passed`／`rewritten`（部分項目被丟掉；時節卡是重寫後才過）／`blocked`。`user_id` 可以是空的：不是為哪一個人做的任務（時節卡），只算進全站的花費，不看個人的上限與異常 |
 | `private.match_items` | 二 | 判斷兩筆是不是同一道菜要用的資料，每筆發佈的紀錄、每則想做一列（`cook_id` 或 `wish_id`）：`title_key`（菜名拿掉空白、標點）、`title_dish`（菜名完全等於哪一道菜的名稱或別名）、`source_keys`（自己的版本或想做，加上一路追到源頭的版本、想做、祖先的 ID，GIN 索引）、`has_source`（追得到網址或別人的紀錄、想做）。放在 `private`：來源會追到看的人看不到的紀錄；不加在 `cooks`、`wishes` 上，重算才不會動到 `updated_at`。只由觸發器與字典匯入寫，任何 API 角色都不能讀寫 |
 | `private.version_suggested_names` | 二 | AI 認不出一道菜時的通用菜名，一個版本一列。放在 `private`：`versions` 看得到紀錄的朋友讀得到整列。只由 `complete_organize_cook` 寫；每日匯總與字典更新後的重新比對讀。任何 API 角色都不能存取 |
@@ -160,11 +161,11 @@ supabase stop --no-backup --workdir "$tmp"
 
 ### 字典（唯讀）
 
-`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列；時節卡用），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
+`dict_ingredients`、`dict_techniques`、`dict_equipment_types`、`dict_calendar`（台灣的日曆，一列；時節卡用）、`dict_ingredient_guides`（食材的介紹，一樣一列，主鍵 `name`），以及記錄目前版本的 `dict_version`；一道菜匯入 `dishes`（因為還有新長出來的菜，不能整批取代）。
 
 - 唯一來源是程式碼庫裡的字典檔（見 [07](07-equipment-techniques.md)）；每次部署由 GitHub Actions 匯入，使用者與 App 都不能寫。
 - 匯入：`scripts/dictionaries-sql.ts` 把字典檔轉成一行 `select private.import_dictionaries(…)`，在同一個交易裡更新所有字典表並記下版本（字典內容的雜湊）。部署時先套用 migration，再用 `psql` 經連線池執行；本機的 `pnpm db:reset` 會一起匯入。
-- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`、當季食材的 `ingredientId` 參照的 ID 都要存在、24 節氣各一筆、1–12 月每個月都有當季食材、同名食材的月份不重疊、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
+- 匯入時檢查：ID 不能從字典檔消失、`relativeIds`、`replacedBy` 與節日的 `dishIds`、當季食材的 `ingredientId` 參照的 ID 都要存在、24 節氣各一筆、1–12 月每個月都有當季食材、同名食材的月份不重疊、食材的介紹對得到當季食材、名稱不能是空的、`dishes` 的字典 ID 不能和 `emerged` 的撞到、同一份字典裡沒淘汰的項目不能共用名稱或別名（一道菜、食材、手法、廚具都一樣）。比對鍵由 `private.normalize_term` 計算，和 `packages/core` 的 `normalizeTerm` 是同一套規則。
 - 匯入之後，同一個交易裡重新比對（`private.rematch_dishes`，不用叫 AI）：先 `private.match_dish`（`dish_matched_by = 'dictionary'`），對不到再 `private.match_dish_suffix`（`suffix`）。**程式比對出來的結果都重算**，字典拆細或補了別名，舊的資料跟著變準（例：起司蛋糕拆出巴斯克後，「巴斯克起司蛋糕」的想做改對到巴斯克）。
   - 版本：`dish_id` 是空的、或 `dish_matched_by` 是 `dictionary`、`suffix` 的原版，用第一筆發佈的紀錄的菜名重算；另開的版本跟著原版。`ai`、`admin` 的不動。
   - 菜名還是對不到、但有 AI 給的通用菜名（`private.version_suggested_names`）的版本：通用菜名用 `private.match_dish` 完全相同才補上，記 `ai`，原版和它另開的版本一起。字典補了新的菜或別名，舊紀錄不必再叫 AI 就跟上。
@@ -213,6 +214,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `posts` | `can_view_post` | 函式 | 函式 | 函式 |
 | `comments` | 看得到那則動態、沒和留言的人互相封鎖、而且沒刪除（刪除的留言有回覆時，畫面依回覆的 `parent_comment_id` 顯示「這則留言已刪除」） | 看得到那則動態的人（經 `add_comment`；時節卡不行） | 函式（`update_comment`：留言的人本人） | 函式（`delete_comment`：留言的人、動態的作者） |
 | `seasonal_cards` | 所有已登入的人，只讀已發佈的 | 函式（背景工作） | 函式（`admin`） | — |
+| `seasonal_links` | 不能直接讀，只經 `seasonal_card_page` | 函式（背景工作） | 函式（`admin`） | — |
 | `reactions` | 看得到那則動態的人（不含和自己互相封鎖的人的反應） | 看得到那則動態的人（經 `toggle_reaction`；時節卡不行） | — | 本人（經 `toggle_reaction`） |
 | `comment_reactions` | 看得到那則留言的人（不含和自己互相封鎖的人按的） | 看得到那則留言的人（經 `toggle_comment_reaction`） | — | 本人（經 `toggle_comment_reaction`） |
 | `friendships`、`friend_preferences`、`blocks` | 當事人（封鎖只有封鎖的人讀得到） | 函式 | 函式 | 函式 |
@@ -334,14 +336,17 @@ supabase stop --no-backup --workdir "$tmp"
 
 | 函式 | 誰能呼叫 | 做什麼 |
 |------|---------|-------|
-| `seasonal_card_page` | 已登入的人 | 內頁：`p_year`、`p_month`。回傳那個月已發佈的時節卡（還沒發佈回零列）、動態的 ID、那個月的 `calendar_days`（`days`）、節氣與節日落在哪天（`holidays`：代碼與日期，由 `private.calendar_holidays` 依字典的規則算）、連假（`long_weekends`，由 `private.calendar_long_weekends` 算）、上個月與下個月有沒有已發佈的；字典的部分由 App 讀 `dict_calendar` |
+| `seasonal_card_page` | 已登入的人 | 內頁：`p_year`、`p_month`。回傳那個月已發佈的時節卡（還沒發佈回零列）、動態的 ID、那個月的 `calendar_days`（`days`）、節氣與節日落在哪天（`holidays`：代碼與日期，由 `private.calendar_holidays` 依字典的規則算）、連假（`long_weekends`，由 `private.calendar_long_weekends` 算）、上個月與下個月有沒有已發佈的、延伸閱讀（`links`：食材名稱、標題、網址、網站代碼、年月；拿掉的不回，一樣最多 3 篇）；字典的部分由 App 讀 `dict_calendar` 與那個月食材的 `dict_ingredient_guides` |
 | `seasonal_card_months` | 已登入的人 | 「所有月份」：已發佈的年月與 ID |
 | `save_calendar_days` | 只有背景工作（`service_role`） | 整年覆寫 `calendar_days`：給的每一年都要完整；這次沒有放假資料的日子保留原本的；帶任務 ID 時一併把任務標成完成 |
 | `request_calendar_dataset`、`calendar_dataset_response` | 只有背景工作（`service_role`） | 用 `pg_net` 抓辦公日曆的資料集清單（網址寫死）、讀回應（還沒回來是 null） |
 | `seasonal_draft_context` | 只有背景工作（`service_role`） | 下個月的節氣節日（日期、說明、應景菜名）、連假、字典的當季食材、上一張的標題與短文；`known_terms`（字典所有的食材、菜名、節氣、節日）只給程式檢查用，不送給 AI。已經有那一張就只回 `exists` |
 | `complete_seasonal_draft` | 只有背景工作（`service_role`） | 寫入草稿（`source`、標題、短文；短文前面接字典裡那個月的問候語，`private.seasonal_greeting`），沒給文字就用程式版本（`private.seasonal_template`，草稿和發佈共用）；已經有草稿或已發佈就不覆蓋；通知系統管理員 |
+| `seasonal_links_context` | 只有背景工作（`service_role`） | 一樣食材的名稱、別名、分類、月份、上個月沒被拿掉的文章、所有被拿掉過的網址；那個月這樣食材已經有文章就只回 `exists` |
+| `complete_seasonal_links` | 只有背景工作（`service_role`） | 寫入一樣食材的文章（最多 3 篇；只收 `https`、網域在名單上、沒被拿掉過的），已經有就不覆蓋；同時把任務標成完成。可以是空的 |
 | `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
-| `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
+| `admin` 的 `seasonal_link_set_hidden` | 系統管理員 | 拿掉或放回一篇延伸閱讀，留操作紀錄 |
+| `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的（連同延伸閱讀，拿掉的也列）；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 
 - `feed_page` 把時節卡照發佈時間排進動態，只放 `published_at` 在加入的那個月 1 號（`user_profiles.created_at`，台灣時間）之後的；條件在 `private.feed_candidates`，不在 `can_view_post`，所以內頁與所有月份照樣有以前的。`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
 - 時節卡不能留言、按反應：`comments` 與 `reactions` 共用新增前的觸發器 `reject_seasonal_interaction`，遇到時節卡回 `post_not_interactive`。讀取的規則不必有例外，`post_card` 也不回時節卡。
@@ -469,6 +474,7 @@ supabase stop --no-backup --workdir "$tmp"
 | 每日維護 | 每天凌晨（UTC） | 沒修改超過 `draft_retention_days` 的草稿（`purge_stale_drafts`：現在早於 `draft_expiry_not_before` 時整步略過；一筆一筆鎖住再確認還是草稿、`updated_at` 還是舊的才刪，剛好有人在存或發佈的就跳過；刪法和 `discard_draft` 相同，照片檔留給每週的孤兒照片檔掃描）；超過 30 天的想加入要求、超過一天的限速紀錄；軟刪除到期的想做的清單（`purge_deleted_wish_collections`，連同清單裡的關係）、紀錄與想做（`purge_deleted_wishes` 先、`purge_deleted_cooks` 後：想做先刪掉，它參考的紀錄才可能整筆刪除。照 05〈刪除〉：沒有人參考就整筆刪除（連同照片資料列、來源、差異，版本空了一起刪），有人參考就留墓碑；有沒有人參考由 `private.cook_is_referenced` 判斷，階段二、三加來源表時在那裡補）、90 天的通知與錯誤紀錄、過期的速率計數、13 個月以上的產品事件與 AI 用量明細、7 天前的排程執行紀錄（`cron.job_run_details`）、完成與放棄很久的背景任務、建立超過 24 小時還沒有註冊資料的 Google 帳號（沒認領到邀請）；重新匯總 `dish_change_stats`（階段三）與 `unmatched_dish_names`（階段二）；重算本月與上個月的 `product_metrics_monthly`，之後才刪 13 個月前的產品事件（只刪已經匯總過的月份）；`private.rollup_perf_daily` 把載入與操作速度匯總進 `perf_daily`（重算最近 3 天，停過就從匯總到的那天接著算），之後 `private.purge_old_perf_samples` 才刪 90 天前的原始資料（只刪已經匯總過的日子）；刪掉主人已經不是好友或封鎖了彼此的 `version_comparisons`；AI 費用對帳 |
 | 每月匯總 | 每月 1 日（台灣時間 3:30） | 產生上個月的 `product_metrics_monthly`（階段二）；每日維護也會重算，所以月底後一定有完整的一份 |
 | 時節卡的日曆 | 每月 2 日（台灣時間 4:00，`seasonal-calendar`） | `private.enqueue_seasonal_calendar` 排一個 `seasonal_calendar` 任務；上線時 migration 也排一次 |
+| 食材的延伸閱讀 | 每月 25 日（台灣時間 8:30，`seasonal-links`） | `private.enqueue_seasonal_links`：下個月的當季食材一樣排一個 `seasonal_links` 任務（已經有文章的不排）；AI 關閉或預算用完時不排，直接沿用上個月的文章 |
 | 時節卡的草稿 | 每月 25 日（台灣時間 9:00，`seasonal-draft`） | `private.enqueue_seasonal_draft` 排一個 `seasonal_draft` 任務（台灣時間的下個月；已經有那一張就不排） |
 | 時節卡發佈 | 每月 1 日（台灣時間 8:00，`seasonal-publish`） | `private.publish_seasonal_card` |
 | 每月檢討字典 | 每月 10 日（台灣時間 5:00，`dish-review`） | `private.enqueue_dish_review`：AI 開著、預算沒用完、要檢討的菜名滿 20 個時，排一個 `dish_review` 任務 |
@@ -497,6 +503,7 @@ supabase stop --no-backup --workdir "$tmp"
 | 階段三 | `try_laters`、`cook_sources` 的 `adopt`、`dish_change_stats`、`version_comparisons` 與 `compare_versions`、`comparison_for_cook`、`dish_page`、`search`、`lineage`、`emerge_dish`、公告 |
 | 階段三（3-06b） | `push_subscriptions` 與 `push` |
 | 試用期（2-116～2-121） | `dict_calendar` 的新格式、`calendar_days`、`seasonal_cards`、`posts.kind = 'seasonal'` 與可見規則；`seasonal_card_page`、`seasonal_card_months`；背景任務 `seasonal_calendar`、`seasonal_draft`；發佈與推播；後台的時節卡 |
+| 試用期（2-144～2-147） | `dict_ingredient_guides`；`seasonal_links` 與背景任務；`seasonal_card_page` 加 `links`；後台拿掉與放回 |
 | 試用期（2-140～2-142） | `share_links`、`share`、bucket `share-previews`；`join_requests`、`join_request_attempts` 與 `join_request` 通知 |
 | 階段四 | 食曆與時節卡的「去年這時候」 |
 
