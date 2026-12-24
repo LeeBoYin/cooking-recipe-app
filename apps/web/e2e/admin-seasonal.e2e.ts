@@ -32,6 +32,11 @@ test('管理員看草稿的樣子、改標題與短文', async ({ page }) => {
   await item.getByRole('button', { name: t('admin.seasonal.preview.page') }).click();
   await expect(item.getByRole('heading', { name: t('seasonal.days') })).toBeVisible();
   await expect(item.getByRole('heading', { name: t('seasonal.items') })).toBeVisible();
+  // 預覽的食材一樣能點
+  await item.getByRole('button', { name: /高麗菜/ }).click();
+  await expect(page.getByRole('dialog', { name: '高麗菜' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await item.getByRole('button', { name: t('admin.seasonal.preview.card') }).click();
 
   await item.getByRole('button', { name: t('admin.seasonal.save') }).click();
