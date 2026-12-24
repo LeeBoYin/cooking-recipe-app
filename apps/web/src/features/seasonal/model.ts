@@ -92,9 +92,9 @@ export function monthGrid({ year, month }: YearMonth, holidays: HolidayEntry[], 
   });
 }
 
-const GROUPS = ['vegetable', 'fruit', 'seafood'] as const;
+const GROUPS = ['vegetable', 'seafood', 'fruit'] as const;
 
-// 這個月的當季食材，蔬菜、水果、海鮮分組；沒有的組不出現
+// 這個月的當季食材，蔬菜、海鮮、水果分組（能料理的在前面）；沒有的組不出現
 export function monthItems(calendar: TaiwanCalendar, month: number): { group: SeasonalItem['group']; items: SeasonalItem[] }[] {
   const inMonth = calendar.items.filter((i) => i.months.includes(month));
   return GROUPS.map((group) => ({ group, items: inMonth.filter((i) => i.group === group) })).filter((g) => g.items.length > 0);
@@ -105,4 +105,9 @@ export function byYear(months: YearMonth[]): { year: number; months: number[] }[
   const years = new Map<number, number[]>();
   for (const { year, month } of months) years.set(year, [...(years.get(year) ?? []), month]);
   return [...years].sort(([a], [b]) => b - a).map(([year, list]) => ({ year, months: list.sort((a, b) => a - b) }));
+}
+
+// 有介紹的食材（卡片可以點）。介紹還沒讀到或讀取失敗時是空的
+export function guidesByName<T extends { name: string }>(guides: T[] | undefined): Map<string, T> {
+  return new Map((guides ?? []).map((g) => [g.name, g]));
 }

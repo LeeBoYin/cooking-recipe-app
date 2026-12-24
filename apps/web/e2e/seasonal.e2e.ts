@@ -1,6 +1,7 @@
 // 時節卡（02 G）：動態裡的卡片 → 內頁 → 上下個月與所有月份；設定裡的推播開關。
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
+import { back, recordWatchers } from './back.ts';
 import { createUser, sql } from './db.ts';
 import { loginToApp } from './ui.ts';
 
@@ -59,6 +60,34 @@ update public.user_profiles set created_at = '2026-01-01 00:00+08' where user_id
   await expect(page.locator('html')).not.toHaveAttribute('data-vt');
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('食材卡片點開看介紹，返回關閉；沒有介紹的不能點', async ({ page }) => {
+  const user = createUser('時節');
+  await recordWatchers(page);
+  await loginToApp(page, user);
+  await page.goto('/seasonal/2026/1');
+  await expect(page.getByText(t('seasonal.itemsHint'))).toBeVisible();
+  await page.getByRole('button', { name: /高麗菜/ }).click();
+
+  const sheet = page.getByRole('dialog', { name: '高麗菜' });
+  await expect(sheet.getByText(t('seasonal.guide.pick'))).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: t('seasonal.guide.makes') })).toBeVisible();
+  // 字典裡這一樣有照片，抽屜不顯示
+  await expect(sheet.locator('img, figure')).toHaveCount(0);
+
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/seasonal\/2026\/1$/);
+
+  // 2 月有還沒寫介紹的食材：不是按鈕，也沒有箭頭
+  await page.goto('/seasonal/2026/2');
+  const card = page.getByRole('listitem').filter({ hasText: '豌豆莢' });
+  await expect(card).toBeVisible();
+  // 同一頁有介紹的已經變成按鈕，才看得出沒有的那張真的沒有
+  await expect(page.getByRole('button', { name: /白蘿蔔/ })).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(card.locator('svg')).toHaveCount(1); // 只剩食材的插圖
 });
 
 test('設定裡可以關掉時節卡的推播', async ({ page }) => {
