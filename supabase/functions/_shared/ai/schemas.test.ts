@@ -4,6 +4,7 @@
 // 與 type／properties 放在同一層的 anyOf、additionalProperties 以外的值。這些限制改由各任務的 check.ts 或輸出驗證做。
 import { assert } from 'jsr:@std/assert@1';
 import { OUTPUT_SCHEMA as ORGANIZE_COOK_SCHEMA } from '../../background-jobs/organize.ts';
+import { OUTPUT_SCHEMA as DISH_REVIEW_SCHEMA } from '../../background-jobs/dish-review.ts';
 import { OUTPUT_SCHEMA as SEASONAL_CARD_SCHEMA } from '../../background-jobs/seasonal.ts';
 import { badRequestDetail } from './claude.ts';
 
@@ -45,4 +46,8 @@ Deno.test('organize_cook 的輸出格式沒有不支援的關鍵字', () => {
 
 Deno.test('seasonal_card 的輸出格式沒有不支援的關鍵字', () => {
   assert(unsupported(SEASONAL_CARD_SCHEMA).length === 0, unsupported(SEASONAL_CARD_SCHEMA).join('\n'));
+});
+
+Deno.test('dish_review 的輸出格式沒有不支援的關鍵字', () => {
+  assert(unsupported(DISH_REVIEW_SCHEMA).length === 0, unsupported(DISH_REVIEW_SCHEMA).join('\n'));
 });
