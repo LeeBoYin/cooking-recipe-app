@@ -8,35 +8,31 @@ import {
   WORDMARK_GLYPH_STROKE,
   WORDMARK_GLYPH_TRANSFORM,
 } from '../../ui/wordmarkPaths.ts';
-import { CARD_FONT, loadCardFont } from './font.ts';
 import {
-  CARD_BODY_LINE,
-  CARD_PIXELS,
-  GAP,
-  MONTH_LABEL_WIDTH,
-  cookCardPlan,
-  gridLayout,
-  photoBoxes,
-  timelineLayout,
-  timelineRows,
-  wrapText,
-  type CardSize,
-  type FootprintDish,
+  CARD_MARGIN,
+  FOOTER_HEIGHT,
+  FULL_BAR,
+  STORY_SAFE,
+  cardInner,
+  dayFrames,
+  fileFor,
+  fullBoxes,
+  gridBoxes,
+  mosaicBoxes,
+  photoArea,
+  type CollagePhoto,
+  type DayRow,
+  type DayRowFrame,
   type Layout,
-  type Rect,
-} from './model.ts';
+} from './collage.ts';
+import { CARD_FONT, loadCardFont } from './font.ts';
+import { CARD_BODY_LINE, CARD_PIXELS, cookCardPlan, photoBoxes, wrapText, type CardSize, type Rect } from './model.ts';
 
 const INK = '#111111';
 const MUTED = '#666666';
 const BRAND = '#E2553B';
-const MARGIN = 64;
-// 限時動態上下各多留給 IG 的介面
-const STORY_SAFE = 160;
-const FOOTER_HEIGHT = 48;
 const FOOTER_GAP = 32;
 const RADIUS = 12;
-// 格子比這個大就要 1080px 那一份照片，否則用 400px
-export const THUMB_CELL = 400;
 
 export type PhotoSource = ImageBitmap;
 
@@ -50,8 +46,7 @@ function canvasFor(size: CardSize): { canvas: HTMLCanvasElement; ctx: CanvasRend
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
   ctx.imageSmoothingQuality = 'high';
-  const safe = size === 'story' ? STORY_SAFE : 0;
-  return { canvas, ctx, inner: { x: MARGIN, y: MARGIN + safe, width: width - MARGIN * 2, height: height - (MARGIN + safe) * 2 } };
+  return { canvas, ctx, inner: cardInner(size) };
 }
 
 const font = (ctx: CanvasRenderingContext2D, px: number) => {
@@ -74,15 +69,15 @@ function line(
   ctx.fillText(text, x, y + lineHeight / 2);
 }
 
-// 置中裁切填滿框，圓角
-function photo(ctx: CanvasRenderingContext2D, image: PhotoSource, box: Rect) {
+// 置中裁切填滿框，預設圓角
+function photo(ctx: CanvasRenderingContext2D, image: PhotoSource, box: Rect, radius = RADIUS) {
   const scale = Math.max(box.width / image.width, box.height / image.height);
   const sw = box.width / scale;
   const sh = box.height / scale;
   ctx.save();
   ctx.beginPath();
   const { x, y, width: w, height: h } = box;
-  const r = Math.min(RADIUS, w / 2, h / 2);
+  const r = Math.min(radius, w / 2, h / 2);
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -104,19 +99,18 @@ function applyTransform(ctx: CanvasRenderingContext2D, value: string) {
   }
 }
 
-// 右下角：網址在左、字標「煮啥」在右（高 48px）
-function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
-  const markWidth = (FOOTER_HEIGHT * 81) / 32;
-  const right = inner.x + inner.width;
-  const top = inner.y + inner.height - FOOTER_HEIGHT;
+const MARK_WIDTH = (FOOTER_HEIGHT * 81) / 32;
+
+// 字標「煮啥」（高 48px），火苗一律 brand
+function wordmark(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {
   ctx.save();
-  ctx.translate(right - markWidth, top);
+  ctx.translate(x, y);
   ctx.scale(FOOTER_HEIGHT / 32, FOOTER_HEIGHT / 32);
   ctx.save();
   applyTransform(ctx, WORDMARK_GLYPH_TRANSFORM);
   const glyph = new Path2D(WORDMARK_GLYPH);
-  ctx.fillStyle = INK;
-  ctx.strokeStyle = INK;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
   ctx.lineWidth = WORDMARK_GLYPH_STROKE;
   ctx.lineJoin = 'round';
   ctx.fill(glyph);
@@ -126,8 +120,15 @@ function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
   ctx.fillStyle = BRAND;
   ctx.fill(new Path2D(WORDMARK_FLAME));
   ctx.restore();
+}
+
+// 右下角：網址在左、字標在右
+function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
+  const right = inner.x + inner.width;
+  const top = inner.y + inner.height - FOOTER_HEIGHT;
+  wordmark(ctx, right - MARK_WIDTH, top, INK);
   font(ctx, 24);
-  line(ctx, host, right - markWidth - 16, top + 12, 32, MUTED, 'right');
+  line(ctx, host, right - MARK_WIDTH - 16, top + 12, 32, MUTED, 'right');
 }
 
 // 手繪底線（和介紹圖卡同一條）
@@ -152,80 +153,141 @@ const toJpeg = (canvas: HTMLCanvasElement) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.9);
   });
 
+export interface FootprintHits {
+  // 圖上每張照片與標題的位置（成品的像素），畫面上在這些位置疊按鈕
+  photos: { id: string; rect: Rect }[];
+  title: Rect;
+}
+
 export interface FootprintCard {
   size: CardSize;
   layout: Layout;
-  dishes: FootprintDish[];
+  // 圖上的照片，照圖上的順序
+  placed: CollagePhoto[];
+  // 只有「日子」有
+  rows: DayRow[] | null;
   title: string;
   date: string;
   host: string;
-  monthLabel: (month: number) => string;
+  rowLabel: (row: DayRow) => string;
   yearLabel: (year: number) => string;
-  // cell：照片畫出來多大（px），呼叫端決定用哪一種尺寸的檔案
-  load: (dish: FootprintDish, cell: number) => Promise<PhotoSource>;
+  load: (path: string) => Promise<PhotoSource>;
 }
 
-export async function drawFootprint(card: FootprintCard): Promise<Blob> {
-  const rows = card.layout === 'timeline' ? timelineRows(card.dishes) : [];
+// 一行放得下的最大字級；縮到 floor 還放不下就照那個字級畫
+function fitFont(ctx: CanvasRenderingContext2D, text: string, px: number, maxWidth: number, floor: number) {
+  font(ctx, px);
+  const width = ctx.measureText(text).width;
+  if (width > maxWidth) font(ctx, Math.max(floor, Math.floor((px * maxWidth) / width)));
+}
+
+// 標題可以點的範圍：字的寬度再往外一點
+function titleHit(centerX: number, y: number, width: number, height: number): Rect {
+  const w = Math.max(width + 48, 240);
+  return { x: Math.round(centerX - w / 2), y: y - 16, width: Math.round(w), height: height + 32 };
+}
+
+export async function drawFootprint(card: FootprintCard): Promise<{ blob: Blob; hits: FootprintHits }> {
+  const rows = card.rows ?? [];
   await loadCardFont(
     [
       card.title,
       card.date,
       card.host,
       '…',
-      ...card.dishes.map((d) => d.title),
-      ...rows.flatMap((r) => [card.monthLabel(r.month), card.yearLabel(r.year)]),
+      ...card.placed.map((p) => p.title),
+      ...rows.flatMap((r) => [card.rowLabel(r), card.yearLabel(Number(r.key.slice(0, 4)))]),
     ].join(''),
   );
   const { canvas, ctx, inner } = canvasFor(card.size);
-  const centerX = inner.x + inner.width / 2;
+  const area = photoArea(card.layout, card.size);
 
-  let y = inner.y;
-  font(ctx, 56);
-  line(ctx, card.title, centerX, y, 72, INK, 'center');
-  const titleWidth = ctx.measureText(card.title).width;
-  y += 76;
-  underline(ctx, centerX, y, titleWidth);
-  y += 32;
-  font(ctx, 32);
-  line(ctx, card.date, centerX, y, 44, MUTED, 'center');
-  y += 44 + 40;
-  const area: Rect = { x: inner.x, y, width: inner.width, height: inner.y + inner.height - FOOTER_HEIGHT - FOOTER_GAP - y };
-
-  if (card.layout === 'grid') {
-    const { cell, nameHeight, cells } = gridLayout(card.dishes.length, area);
-    const images = await Promise.all(card.dishes.map((d) => card.load(d, cell)));
-    card.dishes.forEach((dish, i) => {
-      const at = cells[i]!;
-      photo(ctx, images[i]!, { x: at.x, y: at.y, width: cell, height: cell });
-      if (nameHeight > 0) {
-        font(ctx, 28);
-        line(ctx, oneLine(ctx, dish.title, cell), at.x + cell / 2, at.y + cell + 8, 40, INK, 'center');
-      }
-    });
-  } else {
-    const { cell, left, rowY } = timelineLayout(rows.length, area);
-    const images = await Promise.all(rows.map((r) => Promise.all(r.dishes.map((d) => card.load(d, cell)))));
-    const spansYears = new Set(rows.map((r) => r.year)).size > 1;
-    rows.forEach((row, i) => {
-      const top = rowY[i]!;
-      // 跨年時，每一年最上面那一列多寫年份
-      const showYear = spansYears && rows[i - 1]?.year !== row.year;
-      const middle = top + cell / 2;
-      if (showYear) {
-        font(ctx, 24);
-        line(ctx, card.yearLabel(row.year), left, middle - 36, 32, MUTED);
-      }
-      font(ctx, 36);
-      line(ctx, card.monthLabel(row.month), left, showYear ? middle - 4 : middle - 22, 44, INK);
-      images[i]!.forEach((image, j) => {
-        photo(ctx, image, { x: left + MONTH_LABEL_WIDTH + j * (cell + GAP), y: top, width: cell, height: cell });
-      });
-    });
+  let boxes: Rect[];
+  let names: Rect[] | null = null;
+  let days: DayRowFrame[] = [];
+  if (card.layout === 'mosaic') boxes = mosaicBoxes(card.placed, area);
+  else if (card.layout === 'full') boxes = fullBoxes(card.placed.length, area);
+  else if (card.layout === 'grid') ({ boxes, names } = gridBoxes(card.placed.length, area));
+  else {
+    days = dayFrames(rows.map((r) => r.photos.length), area);
+    boxes = days.flatMap((d) => d.boxes);
   }
 
-  footer(ctx, inner, card.host);
-  return toJpeg(canvas);
+  const images = await Promise.all(card.placed.map((p, i) => card.load(fileFor(p, boxes[i]!, card.layout))));
+  images.forEach((image, i) => photo(ctx, image, boxes[i]!, card.layout === 'full' ? 0 : RADIUS));
+
+  let title: Rect;
+  if (card.layout === 'full') {
+    title = fullBar(ctx, card, area);
+  } else {
+    const centerX = inner.x + inner.width / 2;
+    font(ctx, 56);
+    const text = oneLine(ctx, card.title, inner.width);
+    line(ctx, text, centerX, inner.y, 72, INK, 'center');
+    const width = ctx.measureText(text).width;
+    underline(ctx, centerX, inner.y + 76, width);
+    font(ctx, 32);
+    line(ctx, card.date, centerX, inner.y + 108, 44, MUTED, 'center');
+    title = titleHit(centerX, inner.y, width, 72);
+
+    if (names) {
+      font(ctx, 28);
+      names.forEach((at, i) => line(ctx, oneLine(ctx, card.placed[i]!.title, at.width), at.x + at.width / 2, at.y, at.height, INK, 'center'));
+    }
+    const spansYears = new Set(rows.map((r) => r.key.slice(0, 4))).size > 1;
+    let next = 0;
+    days.forEach(({ label, name }, i) => {
+      const row = rows[i]!;
+      const year = row.key.slice(0, 4);
+      // 跨年時，每一年最上面那一列多寫年份
+      const showYear = spansYears && rows[i - 1]?.key.slice(0, 4) !== year;
+      const middle = label.y + label.height / 2;
+      if (showYear) {
+        font(ctx, 24);
+        line(ctx, card.yearLabel(Number(year)), label.x, middle - 36, 32, MUTED);
+      }
+      const text = card.rowLabel(row);
+      fitFont(ctx, text, 32, label.width, 24);
+      line(ctx, text, label.x, showYear ? middle - 4 : middle - 22, 44, INK);
+      if (name) {
+        font(ctx, 28);
+        const lines = wrapText(card.placed[next]!.title.replace(/\s+/g, ' ').trim(), name.width, 2, (s) => ctx.measureText(s).width);
+        lines.forEach((l, j) => line(ctx, l, name.x, middle - (lines.length * 38) / 2 + j * 38, 38, INK));
+      }
+      next += row.photos.length;
+    });
+    footer(ctx, inner, card.host);
+  }
+
+  return {
+    blob: await toJpeg(canvas),
+    hits: { photos: card.placed.map((p, i) => ({ id: p.id, rect: boxes[i]! })), title },
+  };
+}
+
+// 滿版下面的黑底：左邊標題與日期，右邊字標（上）與網址（下）。限時動態最下面 160px 留給 IG 的介面
+function fullBar(ctx: CanvasRenderingContext2D, card: FootprintCard, area: Rect): Rect {
+  const { width } = CARD_PIXELS[card.size];
+  const top = area.y + area.height;
+  const barHeight = FULL_BAR[card.size];
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, top, width, barHeight);
+  const middle = top + (barHeight - (card.size === 'story' ? STORY_SAFE : 0)) / 2;
+
+  font(ctx, 24);
+  const right = width - CARD_MARGIN;
+  const side = Math.max(ctx.measureText(card.host).width, MARK_WIDTH);
+  line(ctx, card.host, right, middle + 8, 32, 'rgba(255,255,255,0.7)', 'right');
+  wordmark(ctx, right - MARK_WIDTH, middle - 48, '#FFFFFF');
+
+  const room = width - CARD_MARGIN * 2 - side - 24;
+  font(ctx, 56);
+  const text = oneLine(ctx, card.title, room);
+  line(ctx, text, CARD_MARGIN, middle - 56, 72, '#FFFFFF');
+  const titleWidth = ctx.measureText(text).width;
+  font(ctx, 28);
+  line(ctx, card.date, CARD_MARGIN, middle + 16, 40, 'rgba(255,255,255,0.7)');
+  return titleHit(CARD_MARGIN + titleWidth / 2, middle - 56, titleWidth, 72);
 }
 
 export interface CookCard {
