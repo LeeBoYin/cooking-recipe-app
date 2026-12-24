@@ -16,7 +16,7 @@
 | 手法 | `packages/equipment/data/techniques.json` | `dict_techniques` | 32 種 | 一 |
 | 廚具 | `packages/equipment/data/equipment-types.json` | `dict_equipment_types` | 70 種 | 一 |
 | 台灣的日曆 | `packages/dishes/data/calendar.json` | `dict_calendar` | 季節、24 節氣與節日的說明與應景菜、每月 8～12 樣當季食材 | 二（時節卡） |
-| 食材的介紹 | `packages/dishes/data/ingredient-guides.json` | `dict_ingredient_guides` | 當季食材 75 樣，照月份分批補 | 二（時節卡） |
+| 食材的介紹 | `packages/dishes/data/ingredient-guides.json` | `dict_ingredient_guides` | 當季食材 77 樣，照月份分批補 | 二（時節卡） |
 
 - **字典檔是唯一來源**：隨 App 版本發佈；部署時整批匯入資料庫的唯讀表，背景整理用資料庫裡的那一份。
 - 欄位定義見 [05 字典](05-data-model.md#字典全站共用唯讀)。這份文件不重複列出每一筆內容，內容以字典檔為準。
