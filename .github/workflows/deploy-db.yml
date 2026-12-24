@@ -2,7 +2,10 @@ name: Deploy database
 
 # 資料庫的部署（04 ADR-11、16 第三節〈字典〉）：
 # - PR 改到資料庫或字典時：對測試專案試跑（dry run），列出會套用哪些 migration、確認連得上，不改資料庫
-# - 合併到 main 後：先部署到測試專案，成功才部署到正式專案；每次都是先套用 migration，再整批匯入字典
+# - 合併到 develop 後：部署到測試專案
+# - 合併到 main 後（發布）：部署到正式專案；develop 最近一次的測試部署沒有成功就擋下來
+# 每次都是先套用 migration，再整批匯入字典。
+# main 不部署測試專案：develop 通常比較新，用舊的版本部署會因為缺 migration 而失敗，也會刪掉新的函式。
 # 正式專案只透過這個流程部署，不從本機直接推。
 # Edge Functions 跟著資料庫一起部署（supabase/functions/），儲存庫裡沒有的函式會從專案上刪掉（--prune）；通行證等秘密設定存在各專案的 Edge Function Secrets，不在這裡。
 # 匯入字典用 psql 經連線池（IPv4）連線，只需要資料庫密碼，存取權杖不必開資料庫權限。
@@ -21,7 +24,7 @@ on:
       - "packages/core/src/**"
       - ".github/workflows/deploy-db.yml"
   push:
-    branches: [main]
+    branches: [develop, main]
     paths:
       - "supabase/**"
       - "packages/ingredients/data/**"
@@ -35,9 +38,14 @@ on:
       - ".github/workflows/deploy-db.yml"
   workflow_dispatch:
 
+# 每個分支各自排隊：共用一組的話，develop 的部署會取消還在排隊的正式部署
 concurrency:
-  group: deploy-db
+  group: deploy-db-${{ github.ref }}
   cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
 
 env:
   SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -71,7 +79,7 @@ jobs:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_STAGING }}
 
   staging:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,9 +103,17 @@ jobs:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_STAGING }}
 
   production:
-    needs: staging
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: 確認 develop 最近一次的測試部署成功
+        run: |
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-db.yml --branch develop --limit 50 \
+            --json event,status,conclusion --jq '[.[] | select(.event != "pull_request")][0] | "\(.status) \(.conclusion)"')
+          echo "develop 最近一次的測試部署：$result"
+          [ "$result" = "completed success" ] || { echo "::error::先讓 develop 的測試部署成功，再重跑這個流程"; exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

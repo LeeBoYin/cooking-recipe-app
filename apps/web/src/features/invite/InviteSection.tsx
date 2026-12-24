@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { useAvatar } from '../../data/hooks.ts';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
+import { useAvatar, useMyIdentity } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError, type InviteSlot } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
+import { JoinRequests } from './JoinRequests.tsx';
 import { shareOrCopy } from '../../share/shareLink.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
@@ -13,7 +15,7 @@ import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 
-const QUERY_KEY = ['my-invites'];
+const INVITES_QUERY_KEY = ['my-invites'];
 const shortDate = (v: string) => formatDate(v, { month: 'long', day: 'numeric' });
 
 // 「加好友」頁的下半段（02 M〈邀請連結〉）：朋友還沒加入。「我發出的邀請」：只列產生過的，依產生的順序編號。
@@ -22,9 +24,10 @@ const shortDate = (v: string) => formatDate(v, { month: 'long', day: 'numeric' }
 export function InviteSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const invites = useQuery({ queryKey: QUERY_KEY, queryFn: getMyInvites });
+  const invites = useQuery({ queryKey: INVITES_QUERY_KEY, queryFn: getMyInvites });
   const [openId, setOpenId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<CreateInviteError | null>(null);
+  const { hash, key } = useLocation();
 
   const create = useMutation({
     mutationFn: createMyInvite,
@@ -32,11 +35,11 @@ export function InviteSection() {
       if (r.ok) {
         track('invite.created');
         setCreateError(null);
-        await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+        await queryClient.invalidateQueries({ queryKey: INVITES_QUERY_KEY });
         setOpenId(r.id); // 產生之後那一格直接展開
       } else {
         setCreateError(r.error);
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: INVITES_QUERY_KEY });
       }
     },
   });
@@ -45,15 +48,20 @@ export function InviteSection() {
     onSuccess: () => {
       toast(t('inviteFriends.revoked'));
       setOpenId(null);
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: INVITES_QUERY_KEY });
     },
     onError: () => {
       toast(t('inviteFriends.revokeFailed'));
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: INVITES_QUERY_KEY });
     },
   });
 
   const data = invites.data;
+  // 點「有人想加入」的通知進來：資料出現後捲到這一段。key：已經在這一頁又點一次推播時再捲一次
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && hash === '#add-new') document.getElementById('add-new')?.scrollIntoView();
+  }, [ready, hash, key]);
   if (invites.isError) {
     return <p role="alert" className="m-0 text-caption text-error">{t('inviteFriends.loadError')}</p>;
   }
@@ -62,6 +70,8 @@ export function InviteSection() {
   const hasQuota = data.quota - data.slots.length > 0;
   return (
     <div className="flex flex-col gap-3">
+      <JoinRequests onInvited={setOpenId} />
+
       <div className="flex flex-col gap-1">
         <p className="m-0 text-caption text-ink-muted">
           {data.siteFull
@@ -156,9 +166,10 @@ function PendingRow({
   onRevoke: () => void;
 }) {
   const toast = useToast();
+  const identity = useMyIdentity();
   // 分享帶一句邀請的話加連結；複製只複製連結
   const share = async () => {
-    const r = await shareOrCopy(t('inviteFriends.message', { url: slot.url }));
+    const r = await shareOrCopy(t('inviteFriends.message', { name: identity.data?.display_name ?? '我', url: slot.url }));
     if (r === 'copied') {
       track('invite.shared', { channel: 'copy' });
       toast(t('inviteFriends.copied'));
@@ -184,7 +195,9 @@ function PendingRow({
       >
         <Number n={index} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-list">{t('inviteFriends.pending.title')}</span>
+          <span className="break-words text-list">
+            {slot.joinName ? t('inviteFriends.pending.for', { name: slot.joinName }) : t('inviteFriends.pending.title')}
+          </span>
           <span className="text-small text-ink-muted">{t('inviteFriends.pending.expires', { date: shortDate(slot.expiresAt) })}</span>
         </span>
         <Icon name={open ? 'down' : 'right'} size={18} className="text-ink-muted" />

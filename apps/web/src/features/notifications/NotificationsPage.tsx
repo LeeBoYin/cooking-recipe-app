@@ -42,6 +42,8 @@ export function notificationText(n: NotificationItem): string {
     case 'invitee_joined': return t('notifications.invitee_joined', { who });
     case 'friend_request': return t('notifications.friend_request', { who });
     case 'look_invite': return t('notifications.look_invite', { who, dish });
+    // 不寫對方填的名字：那是陌生人能自由輸入的字
+    case 'join_request': return t('notifications.join_request');
     case 'feedback_reply': return t('notifications.feedback_reply');
     // 只給系統管理員：幾件事，點了去後台總覽看是哪幾件
     case 'system_alert': return t('notifications.system_alert', { count: n.itemCount });
@@ -64,7 +66,7 @@ export function NotificationsPage() {
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
   // 12 第三節：第一次看到朋友的回應，問要不要開推播（系統給的通知不算）
-  const hasFriendActivity = items.some((n) => n.type !== 'feedback_reply' && n.type !== 'system_alert' && n.type !== 'seasonal_draft');
+  const hasFriendActivity = items.some((n) => n.type !== 'feedback_reply' && n.type !== 'system_alert' && n.type !== 'seasonal_draft' && n.type !== 'join_request');
   const hasCookActivity = items.some((n) => n.type === 'wish_your_cook' || n.type === 'continued_your_cook' || n.type === 'adopted_your_cook');
   useEffect(() => {
     if (hasFriendActivity) void requestPushAsk(hasCookActivity ? 'cook_activity' : 'friend_activity');

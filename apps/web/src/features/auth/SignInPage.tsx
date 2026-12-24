@@ -73,7 +73,7 @@ export function SignInPage() {
             <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
               {t('signIn.google')}
             </button>
-            <p className="m-0 text-center text-small text-ink-muted">{t('signIn.googleHint')}</p>
+            <p className="m-0 text-small text-ink-muted">{t('signIn.googleHint')}</p>
             {googleError && <ErrorLine id={googleError} />}
           </>
         )}
@@ -131,7 +131,7 @@ export function SignInPage() {
           {t('signIn.backToLanding')}
         </Link>
       )}
-      <p className="mt-auto mb-0 max-w-[320px] pt-8 text-center text-small text-ink-muted">
+      <p className="mt-auto mb-0 max-w-[320px] pt-8 text-left text-small text-ink-muted">
         {t('signIn.inviteOnly')}
       </p>
       <PrivacyLink className="mt-3" />

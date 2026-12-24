@@ -2,7 +2,7 @@
 # 環境變數 VITE_SUPABASE_URL、VITE_SUPABASE_PUBLISHABLE_KEY 在 Netlify 後台依部署情境設定：
 # 推播的 VITE_VAPID_PUBLIC_KEY 也在後台設（三種情境同一個值就好；沒設就不顯示推播畫面）。
 # 正式網站（tsu-siann.today）連正式專案，預覽網址與分支部署連測試專案。
-# 測試站（staging.tsu-siann.today）是 `staging` 分支的部署，由 .github/workflows/sync-staging.yml 隨 main 同步。
+# 測試站（staging.tsu-siann.today）是 `staging` 分支的部署，由 .github/workflows/sync-staging.yml 隨 develop 同步。
 # PR 不建部署預覽（Netlify 後台關掉，省建置時間）：PR 由 CI 的建置與端對端測試把關，要看畫面用本機或測試站。
 # 下面 deploy-preview 的設定留著，需要時在後台暫時打開預覽就能用。
 [build]
@@ -23,6 +23,11 @@
 [[edge_functions]]
   path = "/invite/*"
   function = "invite-og"
+
+# 公開分享頁的預覽卡片與預覽圖：只在 /s/* 執行（02 L〈公開頁的預覽卡片〉、04 ADR-07）
+[[edge_functions]]
+  path = "/s/*"
+  function = "share-og"
 
 # 打包後的程式檔（檔名帶雜湊）：檔案存在就照常提供；缺檔（舊版頁面要找已經被新版取代的檔名）直接 404，
 # 不能回 index.html（回了 HTML，瀏覽器會把它當成程式檔載入，App 就停在啟動畫面）。

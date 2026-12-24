@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { takeShareReturn } from './data/shareReturn.ts';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildren, matchRoutes } from 'react-router';
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
@@ -63,6 +64,8 @@ const LandingPage = lazy(() => import('./features/landing/LandingPage.tsx').then
 // 下載期間顯示同形的骨架；進「我的菜」或自己的紀錄時會先在背景下載（cardPages.ts）
 const FootprintPage = lazy(loadFootprintPage);
 const CookCardPage = lazy(loadCookCardPage);
+// 公開分享頁 /s/:token（02 L、04 ADR-07）：登入與否都是同一頁，獨立打包、不進預先快取
+const PublicSharePage = lazy(() => import('./features/publicShare/PublicSharePage.tsx').then((m) => ({ default: m.PublicSharePage })));
 const InvitePage = lazy(() => import('./features/auth/InvitePage.tsx').then((m) => ({ default: m.InvitePage })));
 
 // 登入後 onboarding_completed_at 還是空的，就先走新手引導（12 第三節）
@@ -146,12 +149,39 @@ function isInnerPath(pathname: string): boolean {
   return matchRoutes(signedInRouteObjects, pathname)?.some((m) => (m.route.handle as { inner?: boolean } | undefined)?.inner) ?? false;
 }
 
+// 從公開分享頁去登入的人，登入完回那一頁（那一頁再帶到紀錄）
+function ShareReturn() {
+  useEffect(() => {
+    const token = takeShareReturn();
+    if (token) window.location.replace(`/s/${token}`);
+  }, []);
+  return null;
+}
+
 export function App() {
   const session = useSession();
   // 停在登入頁：這次的「開 App 到動態可用」不算
   useEffect(() => {
-    if (session === null) markNow('void');
+    if (session === null || window.location.pathname.startsWith('/s/')) markNow('void');
   }, [session]);
+
+  // 公開分享頁自己一套路由：不等登入狀態、不走 Google 與新手引導的關卡。離開這一頁的連結都整頁重新載入
+  if (window.location.pathname.startsWith('/s/')) {
+    return (
+      <>
+        <BrowserRouter>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="s/:token" element={<PublicSharePage />} />
+              <Route path="*" element={<PublicSharePage />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        <OfflineBanner />
+        <UpdatePrompt />
+      </>
+    );
+  }
 
   return (
     <>
@@ -161,6 +191,7 @@ export function App() {
         {/* key：換帳號時重新掛載，記住的捲動位置不沿用 */}
         <TransitionRouter key={session.user.id} isInner={isInnerPath}>
           <BootPrefetch userId={session.user.id} isInner={isInnerPath} />
+          <ShareReturn />
           <PhotoSync />
           <PushHost />
           <PushOpenHost />

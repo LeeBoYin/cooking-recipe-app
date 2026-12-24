@@ -233,7 +233,7 @@ test('再點一次選中的版型換排法，換完一輪回到第一種；提�
   await expect(hint).toHaveCount(0);
 });
 
-test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、只有圖、分享', async ({ page }) => {
+test('做成圖卡：從紀錄的分享面板進來；照張數排、選照片、只有圖、分享', async ({ page }) => {
   await fakeShare(page);
   const tracked = await trackEvents(page);
   const user = createUser('小安');
@@ -241,8 +241,11 @@ test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、�
   await servePhotos(page);
   await loginToApp(page, user);
   await page.goto(`/cook/${cook}`);
-  await page.getByRole('button', { name: t('card.cook.title') }).click();
+  await page.getByRole('button', { name: t('publicShare.title'), exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('card.cook.title') }).click();
   await expect(page).toHaveURL(new RegExp(`/cooks/${cook}/card$`));
+  // 圖卡頁的程式下載完之前，紀錄頁（頂端列也有「分享」）還在畫面上
+  await expect(collage(page)).toBeVisible();
 
   // 沒有版型可以選；直式貼文只放代表照，限時動態心得短就放全部
   const swap = (n: number) => collage(page).getByRole('button', { name: t('card.photos.swap', { n }) });
@@ -352,5 +355,5 @@ test('做成圖卡：一張照片沒有選照片，沒寫心得沒有內文切�
 
   await page.goto(`/cook/${theirs}`);
   await expect(page.getByRole('heading', { name: '三杯雞', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: t('card.cook.title') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: t('publicShare.title'), exact: true })).toHaveCount(0);
 });

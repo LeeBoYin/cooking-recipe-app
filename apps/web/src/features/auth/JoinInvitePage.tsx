@@ -23,7 +23,7 @@ export function JoinInvitePage() {
   const key = result === 'befriended' ? 'join.befriended' : result === 'noop' ? 'join.noop' : result === 'network' ? 'join.network' : 'join.invalid';
   return (
     <AuthLayout title={t(`${key}.title`)}>
-      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{t(`${key}.body`)}</p>
+      <p className="m-0 text-list leading-relaxed text-ink-muted">{t(`${key}.body`)}</p>
       <Button onClick={() => void navigate('/', { replace: true })}>{t('join.home')}</Button>
     </AuthLayout>
   );

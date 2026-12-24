@@ -26,14 +26,14 @@ export function SignupForm({ token, inviterName = null }: { token: string; invit
   return (
     <AuthLayout title={t('signup.title')}>
       {inviterName && <p className="m-0 text-center text-body font-bold">{t('signup.invitedBy', { name: inviterName })}</p>}
-      <p className="m-0 text-center text-caption text-ink-muted">{t('signup.lead')}</p>
+      <p className="m-0 text-caption text-ink-muted">{t('signup.lead')}</p>
       <InAppBrowserNotice />
       <button type="button" disabled={pending} onClick={() => void onGoogle()} className={primaryButton}>
         {t('signup.google')}
       </button>
       {failed && <ErrorLine id="signIn.error.googleOther" />}
-      <p className="m-0 text-center text-small text-ink-muted">{t('signup.googleHint')}</p>
-      {inviterName && <p className="m-0 text-center text-small text-ink-muted">{t('signup.welcomeNote', { name: inviterName })}</p>}
+      <p className="m-0 text-small text-ink-muted">{t('signup.googleHint')}</p>
+      {inviterName && <p className="m-0 text-small text-ink-muted">{t('signup.welcomeNote', { name: inviterName })}</p>}
     </AuthLayout>
   );
 }
