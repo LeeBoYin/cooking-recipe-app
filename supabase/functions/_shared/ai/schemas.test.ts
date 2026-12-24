@@ -6,6 +6,7 @@ import { assert } from 'jsr:@std/assert@1';
 import { OUTPUT_SCHEMA as ORGANIZE_COOK_SCHEMA } from '../../background-jobs/organize.ts';
 import { OUTPUT_SCHEMA as DISH_REVIEW_SCHEMA } from '../../background-jobs/dish-review.ts';
 import { OUTPUT_SCHEMA as SEASONAL_CARD_SCHEMA } from '../../background-jobs/seasonal.ts';
+import { LINKS_SCHEMA } from '../../background-jobs/seasonal-links.ts';
 import { badRequestDetail } from './claude.ts';
 
 const FORBIDDEN = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'maxItems', 'uniqueItems', 'oneOf', 'not', 'patternProperties', 'minProperties', 'maxProperties', '$ref', '$defs', 'definitions'];
@@ -46,6 +47,10 @@ Deno.test('organize_cook 的輸出格式沒有不支援的關鍵字', () => {
 
 Deno.test('seasonal_card 的輸出格式沒有不支援的關鍵字', () => {
   assert(unsupported(SEASONAL_CARD_SCHEMA).length === 0, unsupported(SEASONAL_CARD_SCHEMA).join('\n'));
+});
+
+Deno.test('seasonal_links 的輸出格式沒有不支援的關鍵字', () => {
+  assert(unsupported(LINKS_SCHEMA).length === 0, unsupported(LINKS_SCHEMA).join('\n'));
 });
 
 Deno.test('dish_review 的輸出格式沒有不支援的關鍵字', () => {

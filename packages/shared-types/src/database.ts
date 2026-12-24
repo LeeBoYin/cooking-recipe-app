@@ -375,6 +375,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dict_ingredient_guides": {
+                  Row: {
+                    "data": NonNullable<Json>,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data": NonNullable<Json>,"name": string
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"dict_ingredients": {
                   Row: {
                     "aliases": (string)[],"category": string,"deprecated": boolean,"family": string,"id": string,"name": string,"replaced_by": string | null,"season_months": (number)[]
@@ -859,6 +873,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"seasonal_links": {
+                  Row: {
+                    "created_at": string,"hidden_at": string | null,"id": string,"item_name": string,"month": number,"position": number,"published_month": string | null,"source": string,"title": string,"updated_at": string,"url": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"hidden_at"?: string | null,"id"?: string,"item_name": string,"month": number,"position": number,"published_month"?: string | null,"source": string,"title": string,"updated_at"?: string,"url": string,"year": number
+                  }
+                  Update: {
+                    "created_at"?: string,"hidden_at"?: string | null,"id"?: string,"item_name"?: string,"month"?: number,"position"?: number,"published_month"?: string | null,"source"?: string,"title"?: string,"updated_at"?: string,"url"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"share_links": {
                   Row: {
                     "cook_id": string,"created_at": string,"id": string,"og_image_id": string | null,"revoked_at": string | null,"token": string,"updated_at": string,"user_id": string
@@ -1176,7 +1204,7 @@ isOneToOne: false
                            },
 "admin_list_seasonal_cards":
 { Args: { "p_admin": string }; Returns: {
-              "body": string,"edited_at": string,"holidays": Json,"id": string,"long_weekends": Json,"month": number,"published_at": string,"source": string,"status": string,"title": string,"year": number
+              "body": string,"edited_at": string,"holidays": Json,"id": string,"links": Json,"long_weekends": Json,"month": number,"published_at": string,"source": string,"status": string,"title": string,"year": number
             }[]
                            },
 "admin_list_unmatched_dishes":
@@ -1201,6 +1229,9 @@ isOneToOne: false
                            },
 "admin_revoke_invite":
 { Args: { "p_admin": string,"p_invite_id": string }; Returns: undefined
+                           },
+"admin_set_seasonal_link_hidden":
+{ Args: { "p_admin": string,"p_hidden": boolean,"p_id": string }; Returns: undefined
                            },
 "admin_set_user_ai_paused":
 { Args: { "p_admin": string,"p_paused": boolean,"p_user_id": string }; Returns: undefined
@@ -1285,6 +1316,9 @@ isOneToOne: false
                            },
 "complete_seasonal_draft":
 { Args: { "p_body"?: string,"p_job": string,"p_title"?: string }; Returns: string
+                           },
+"complete_seasonal_links":
+{ Args: { "p_job": string,"p_links": Json }; Returns: number
                            },
 "cook_also_cooked_list":
 { Args: { "p_before_id"?: string,"p_before_on"?: string,"p_cook_id": string,"p_limit"?: number }; Returns: {
@@ -1780,10 +1814,13 @@ isOneToOne: false
                            },
 "seasonal_card_page":
 { Args: { "p_month": number,"p_year": number }; Returns: {
-              "body": string,"days": Json,"has_next": boolean,"has_prev": boolean,"holidays": Json,"long_weekends": Json,"month": number,"post_id": string,"published_at": string,"title": string,"year": number
+              "body": string,"days": Json,"has_next": boolean,"has_prev": boolean,"holidays": Json,"links": Json,"long_weekends": Json,"month": number,"post_id": string,"published_at": string,"title": string,"year": number
             }[]
                            },
 "seasonal_draft_context":
+{ Args: { "p_job": string }; Returns: Json
+                           },
+"seasonal_links_context":
 { Args: { "p_job": string }; Returns: Json
                            },
 "send_friend_request":

@@ -23,3 +23,6 @@ test-results-perf/
 
 # 只放在本機的東西（例：調濾鏡用的照片）
 .local/
+
+# 給 Codex 用的說明，只放在本機
+AGENTS.md

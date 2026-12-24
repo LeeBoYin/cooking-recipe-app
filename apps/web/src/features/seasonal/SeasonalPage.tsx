@@ -70,7 +70,14 @@ function MonthPage({ year, month }: YearMonth) {
       ) : (
         // 插圖直接接在頂端列下面
         <div className="-mt-3 pb-4">
-          <SeasonalContent year={year} month={month} data={data} dictionary={dictionary.data} />
+          <SeasonalContent
+            year={year}
+            month={month}
+            data={data}
+            dictionary={dictionary.data}
+            onItemOpen={() => track('seasonal.item_opened')}
+            onLinkOpen={() => track('seasonal.link_opened')}
+          />
         </div>
       )}
 

@@ -1,7 +1,16 @@
 // 時節卡的內頁與所有月份（02 G〈時節卡〉）。資料庫只回那一張卡片、那個月的日子與落點；
 // 節氣節日的說明、應景菜與當季食材讀字典（dict_calendar）。
-import type { TaiwanCalendar } from '@zhusha/dishes';
+import type { IngredientGuide, TaiwanCalendar } from '@zhusha/dishes';
 import { supabase } from './supabase.ts';
+
+// 延伸閱讀的一篇（05 SeasonalLink）
+export interface SeasonalLink {
+  item_name: string;
+  title: string;
+  url: string;
+  source: string; // 網站代碼，名稱在 i18n 的 seasonal.site.*
+  published_month: string | null; // '2026-03'
+}
 
 export interface SeasonalPageData {
   title: string;
@@ -9,6 +18,7 @@ export interface SeasonalPageData {
   // 節氣與節日落在哪天，照日期排
   holidays: { id: string; date: string }[];
   longWeekends: { start: string; end: string; notes: string[] }[];
+  links: SeasonalLink[]; // 每樣食材最多 3 篇，已照順序排
   hasPrev: boolean;
   hasNext: boolean;
 }
@@ -24,6 +34,8 @@ export async function loadSeasonalPage(year: number, month: number): Promise<Sea
     body: r.body,
     holidays: r.holidays as unknown as SeasonalPageData['holidays'],
     longWeekends: r.long_weekends as unknown as SeasonalPageData['longWeekends'],
+    // 前端比資料庫早更新的那幾分鐘沒有這一欄
+    links: (r.links ?? []) as unknown as SeasonalLink[],
     hasPrev: r.has_prev,
     hasNext: r.has_next,
   };
@@ -50,4 +62,14 @@ export async function loadCalendarDictionary(): Promise<CalendarDictionary> {
   const dishes = await supabase().from('dishes').select('id, name').in('id', ids);
   if (dishes.error) throw dishes.error;
   return { calendar, dishNames: Object.fromEntries(dishes.data.map((d) => [d.id, d.name])) };
+}
+
+// 抽屜用到的欄位（02 G〈食材的介紹〉）。照片目前不顯示，字典裡有也不用
+export type ItemGuide = Pick<IngredientGuide, 'name' | 'about' | 'season' | 'pick' | 'store' | 'use' | 'makes'>;
+
+// 只讀那個月用得到的幾樣；還沒寫介紹的食材不會回來
+export async function loadIngredientGuides(names: string[]): Promise<ItemGuide[]> {
+  const { data, error } = await supabase().from('dict_ingredient_guides').select('data').in('name', names);
+  if (error) throw error;
+  return data.map((r) => r.data as unknown as ItemGuide);
 }

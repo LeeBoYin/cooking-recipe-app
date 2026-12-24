@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calendar } from '@zhusha/dishes';
 import { ITEM_ICONS } from './itemIcons.ts';
-import { byYear, dayLabel, monthGrid, monthHolidays, monthItems, parseYearMonth, shiftMonth, taiwanDate, taiwanMonth, weekdayLabel } from './model.ts';
+import { byYear, dayLabel, monthGrid, guidesByName, linkSource, monthHolidays, monthItems, parseYearMonth, shiftMonth, taiwanDate, taiwanMonth, weekdayLabel } from './model.ts';
 
 describe('時節卡的年月', () => {
   it('照台灣時間換月', () => {
@@ -44,10 +44,17 @@ describe('時節卡內頁的內容', () => {
     expect(entry).toMatchObject({ date: '2027-01-05', dishes: ['火鍋'], holiday: { name: '小寒' } });
   });
 
-  it('當季食材照蔬菜、水果、海鮮分組', () => {
+  it('當季食材照蔬菜、海鮮、水果分組', () => {
     const groups = monthItems(calendar, 1);
-    expect(groups.map((g) => g.group)).toEqual(['vegetable', 'fruit', 'seafood'].filter((g) => groups.some((x) => x.group === g)));
+    expect(groups.map((g) => g.group)).toEqual(['vegetable', 'seafood', 'fruit'].filter((g) => groups.some((x) => x.group === g)));
     expect(groups.flatMap((g) => g.items).every((i) => i.months.includes(1))).toBe(true);
+  });
+
+  it('有介紹的食材才查得到，介紹沒讀到就都沒有', () => {
+    const guides = guidesByName([{ name: '高麗菜' }]);
+    expect(guides.has('高麗菜')).toBe(true);
+    expect(guides.has('茼蒿')).toBe(false);
+    expect(guidesByName(undefined).size).toBe(0);
   });
 
   it('每一樣當季食材都有插圖', () => {
@@ -81,5 +88,12 @@ describe('月曆', () => {
       { first: false, last: true, label: false },
     ]);
     expect(grid[2]!.weekend).toBeNull();
+  });
+});
+
+describe('延伸閱讀的來源', () => {
+  it('網站名稱與年月；沒有年月只寫網站', () => {
+    expect(linkSource({ source: 'agriharvest', published_month: '2026-03' })).toBe('農傳媒・2026 年 3 月');
+    expect(linkSource({ source: 'fae', published_month: null })).toBe('食農教育資訊整合平臺');
   });
 });

@@ -149,6 +149,17 @@ Deno.test('錯誤紀錄：天數只有 7 與 30', () => {
   assertEquals(parseRequest({ action: 'list_errors', criticalOnly: 'yes' }).ok, false);
 });
 
+Deno.test('時節卡：拿掉或放回延伸閱讀', () => {
+  const link = '01890000-0000-7000-8000-000000000001';
+  assertEquals(parseRequest({ action: 'seasonal_link_set_hidden', linkId: link, hidden: true }), {
+    ok: true,
+    value: { action: 'seasonal_link_set_hidden', linkId: link, hidden: true },
+  });
+  assertEquals(parseRequest({ action: 'seasonal_link_set_hidden', linkId: link }).ok, false);
+  assertEquals(parseRequest({ action: 'seasonal_link_set_hidden', linkId: 'x', hidden: false }).ok, false);
+  assertEquals(mapDbError('seasonal_link_not_found'), { error: 'seasonal_link_not_found', status: 404 });
+});
+
 Deno.test('時節卡：標題與短文的長度', () => {
   const card = '01890000-0000-7000-8000-000000000001';
   assertEquals(parseRequest({ action: 'seasonal_cards' }), { ok: true, value: { action: 'seasonal_cards' } });
