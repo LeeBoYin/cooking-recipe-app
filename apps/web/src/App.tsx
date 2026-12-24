@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { takeShareReturn } from './data/shareReturn.ts';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, createRoutesFromChildren, matchRoutes } from 'react-router';
 import { useSession } from './data/auth.ts';
 import { useMySettings } from './data/hooks.ts';
@@ -148,6 +149,15 @@ function isInnerPath(pathname: string): boolean {
   return matchRoutes(signedInRouteObjects, pathname)?.some((m) => (m.route.handle as { inner?: boolean } | undefined)?.inner) ?? false;
 }
 
+// 從公開分享頁去登入的人，登入完回那一頁（那一頁再帶到紀錄）
+function ShareReturn() {
+  useEffect(() => {
+    const token = takeShareReturn();
+    if (token) window.location.replace(`/s/${token}`);
+  }, []);
+  return null;
+}
+
 export function App() {
   const session = useSession();
   // 停在登入頁：這次的「開 App 到動態可用」不算
@@ -181,6 +191,7 @@ export function App() {
         {/* key：換帳號時重新掛載，記住的捲動位置不沿用 */}
         <TransitionRouter key={session.user.id} isInner={isInnerPath}>
           <BootPrefetch userId={session.user.id} isInner={isInnerPath} />
+          <ShareReturn />
           <PhotoSync />
           <PushHost />
           <PushOpenHost />

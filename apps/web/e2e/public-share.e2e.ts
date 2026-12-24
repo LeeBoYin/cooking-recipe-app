@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, publishCook, raiseUserLimit, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
+import { befriend, createUser, PASSWORD, publishCook, raiseUserLimit, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
 import { backend } from './env.ts';
 import { loginToApp, photoFile, pickPhotos } from './ui.ts';
 
@@ -25,9 +25,8 @@ async function publishWithPhotos(page: Page, author: User, title: string): Promi
 }
 
 async function openSharePanel(page: Page) {
-  await page.getByRole('button', { name: t('cook.more') }).click();
-  await page.getByRole('dialog').getByRole('button', { name: t('cook.share') }).click();
-  return page.getByRole('dialog', { name: t('cook.share') });
+  await page.getByRole('button', { name: t('publicShare.title'), exact: true }).click();
+  return page.getByRole('dialog', { name: t('publicShare.title'), exact: true });
 }
 
 /** 公開這一筆，回傳公開頁的路徑 */
@@ -78,10 +77,29 @@ test('公開一筆：沒登入看得到，好友能回到 App，停止後打不�
 
   const other = await visitor(browser);
   await loginToApp(other, friend);
+  // 已登入的朋友直接進紀錄
   await other.goto(path);
-  await other.getByRole('link', { name: t('publicPage.openInApp') }).click();
   await expect(other).toHaveURL(new RegExp(`/cook/${cookId}$`));
   await expect(other.getByRole('heading', { level: 2, name: '公開三杯雞' })).toBeVisible();
+
+  // 沒登入的朋友：從公開頁登入後回到同一筆
+  const later = await visitor(browser);
+  await later.goto(path);
+  await later.getByRole('link', { name: t('publicPage.login') }).click();
+  await later.getByLabel(t('signIn.email')).fill(friend.email);
+  await later.getByLabel(t('signIn.password')).fill(PASSWORD);
+  await later.getByRole('button', { name: t('signIn.submit'), exact: true }).click();
+  await expect(later).toHaveURL(new RegExp(`/cook/${cookId}$`));
+
+  // 公開中只有一條連結；作者打開公開頁停在那裡
+  const panel = await openSharePanel(page);
+  await expect(panel.getByRole('button', { name: t('publicShare.copyLink') })).toBeVisible();
+  await expect(panel.getByRole('button', { name: t('publicShare.friends') })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const own = await page.context().newPage();
+  await own.goto(path);
+  await expect(own.getByRole('link', { name: t('publicPage.openInApp') })).toBeVisible();
+  await own.close();
 
   await page.getByRole('button', { name: t('publicShare.line') }).click();
   await page.getByRole('dialog').getByRole('button', { name: t('publicShare.stop') }).click();

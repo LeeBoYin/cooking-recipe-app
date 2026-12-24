@@ -37,7 +37,7 @@ export function JoinButton({ token, authorName, onGone }: { token: string; autho
   }
 
   if (sent) {
-    return <p role="status" className="m-0 text-caption leading-relaxed text-ink">{t('publicPage.join.sent', { name: authorName })}</p>;
+    return <p role="status" className="m-0 w-full text-left text-caption leading-relaxed text-ink">{t('publicPage.join.sent', { name: authorName })}</p>;
   }
   return (
     <>

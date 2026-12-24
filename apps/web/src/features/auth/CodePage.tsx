@@ -32,7 +32,7 @@ export function CodePage({ onBack }: { onBack: () => void }) {
 
   return (
     <AuthLayout title={t('invite.enter.title')}>
-      <p className="m-0 text-center text-caption text-ink-muted">{t('invite.enter.body')}</p>
+      <p className="m-0 text-caption text-ink-muted">{t('invite.enter.body')}</p>
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-card bg-surface p-4" noValidate>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-bold">{t('invite.enter.label')}</span>

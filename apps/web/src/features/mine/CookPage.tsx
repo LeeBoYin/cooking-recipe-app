@@ -61,10 +61,10 @@ import { TopBar } from '../shell/SubPage.tsx';
 import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../shell/Toast.tsx';
-import { useShareCook } from '../../share/useShareCook.ts';
 import { clearSharePreview, shareLinkQueryOptions, stopPublicShare } from '../../data/publicShare.ts';
 import { remakeSharePreview } from '../../share/previewImage.ts';
-import { ShareSheet, useSharePublicLink } from '../publicShare/ShareSheet.tsx';
+import { useShareCook } from '../../share/useShareCook.ts';
+import { ShareSheet, useCopyPublicLink } from '../publicShare/ShareSheet.tsx';
 import { startAgain } from './HistoryPage.tsx';
 import { cookOrdinal, dayLabel } from './model.ts';
 
@@ -107,7 +107,7 @@ export function OwnCookPage() {
   // 公開分享（02 L）：share＝分享面板、manage＝點「公開中」那一行、stop＝停止公開的確認
   const [shareSheet, setShareSheet] = useState<'share' | 'manage' | 'stop' | null>(null);
   const shareLink = useQuery({ ...shareLinkQueryOptions(id), enabled: cook?.status === 'published' });
-  const sharePublic = useSharePublicLink();
+  const copyPublicLink = useCopyPublicLink();
   // 公開中但沒有自己的預覽圖（換了代表照、上次沒傳成）：補做一張。失敗就先用預設的分享圖，下次打開再試
   const myId = identity.data?.user_id;
   const previewMissing = shareLink.data && !shareLink.data.ogImageId ? shareLink.data : null;
@@ -205,11 +205,11 @@ export function OwnCookPage() {
           <>
             <button
               type="button"
-              aria-label={t('card.cook.title')}
-              onClick={() => void navigate(`/cooks/${id}/card`)}
+              aria-label={t('publicShare.title')}
+              onClick={() => setShareSheet('share')}
               className="grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-ink"
             >
-              <Icon name="collage" size={22} />
+              <Icon name="share" size={22} />
             </button>
             <button
               type="button"
@@ -246,7 +246,7 @@ export function OwnCookPage() {
           onClick={() => setShareSheet('manage')}
           className="mt-1 flex min-h-11 items-center gap-1.5 self-start border-0 bg-transparent p-0 font-[inherit] text-small text-ink-muted"
         >
-          <Icon name="share" size={16} />
+          <Icon name="link" size={16} />
           {t('publicShare.line')}
         </button>
       )}
@@ -278,7 +278,6 @@ export function OwnCookPage() {
           {(close) => (
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
-              <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); setMenu(false); setShareSheet('share'); }} />
               {shareLink.data && <ListRow icon="lock" label={t('publicShare.stop')} onClick={() => { close(); setMenu(false); setShareSheet('stop'); }} />}
               <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setMenu(false); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
@@ -293,6 +292,7 @@ export function OwnCookPage() {
           authorName={name}
           link={shareLink.data}
           onShareFriends={() => void shareCook()}
+          onMakeCard={() => void navigate(`/cooks/${id}/card`)}
           onChanged={() => void queryClient.invalidateQueries({ queryKey: ['share-link', id] })}
           onClose={() => setShareSheet(null)}
         />
@@ -301,7 +301,7 @@ export function OwnCookPage() {
         <Sheet label={t('publicShare.manage')} onClose={() => setShareSheet((s) => (s === 'manage' ? null : s))}>
           {(close) => (
             <ListGroup>
-              <ListRow icon="share" label={t('publicShare.share')} onClick={() => { void sharePublic(shareLink.data!.token); close(); }} />
+              <ListRow icon="link" label={t('publicShare.copyLink')} onClick={() => { void copyPublicLink(shareLink.data!.token); close(); }} />
               <ListRow icon="lock" label={t('publicShare.stop')} onClick={() => { setShareSheet('stop'); }} />
             </ListGroup>
           )}

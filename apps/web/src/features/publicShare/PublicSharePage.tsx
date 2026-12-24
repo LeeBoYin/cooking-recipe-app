@@ -1,12 +1,13 @@
 // 2e 公開頁 /s/:token（02 L〈公開分享頁〉、17 畫面 2e）：不用登入。獨立打包，不進啟動檔與預先快取（04 ADR-07、vite.config.ts）。
-// 內容只有 share 函式給的白名單欄位；這裡不讀任何資料表。已登入而且看得到這筆時，頁尾換成「在煮啥打開」。
+// 內容只有 share 函式給的白名單欄位；這裡不讀任何資料表。已登入而且看得到這筆的人直接進 App 裡那一筆；作者停在這一頁，頁尾是「在煮啥打開」。
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { parseLink, sharePreviewText } from '@zhusha/core';
 import { useSession } from '../../data/auth.ts';
 import { photoFrameRatio } from '../../data/photoHints.ts';
-import { fetchPublicCook, openShareLink, type PublicCook } from '../../data/publicShare.ts';
+import { fetchPublicCook, openShareLink, shareLinkQueryOptions, type PublicCook } from '../../data/publicShare.ts';
+import { rememberShareReturn } from '../../data/shareReturn.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { PhotoDots } from '../../ui/PhotoDots.tsx';
@@ -55,13 +56,25 @@ export function PublicSharePage() {
     enabled: !!userId && !!page.data,
   });
   const cook = page.data;
+  // 分出作者和朋友：公開中的連結只有作者讀得到
+  const mine = useQuery(shareLinkQueryOptions(own.data ?? ''));
+  const redirectTo = own.data && mine.data === null ? own.data : null;
+  // 公開頁和 App 是兩套路由，整頁換過去
+  useEffect(() => {
+    if (redirectTo) window.location.replace(`/cook/${redirectTo}`);
+  }, [redirectTo]);
 
   useEffect(() => {
     if (cook) document.title = sharePreviewText({ title: cook.title, subtitle: cook.subtitle, body: cook.body, authorName: cook.authorName }).title;
   }, [cook]);
 
-  // 登入狀態與看不看得到還沒確定時先不畫頁尾，避免按鈕換來換去
-  const footerReady = session !== undefined && !(userId && own.isPending && own.fetchStatus !== 'idle');
+  // 登入狀態、看不看得到、是不是作者都確定了才畫內容：要進 App 的人不會先閃過訪客版
+  const deciding =
+    !!cook &&
+    (session === undefined ||
+      (!!userId && own.isPending && own.fetchStatus === 'fetching') ||
+      (!!own.data && mine.isPending && mine.fetchStatus === 'fetching') ||
+      !!redirectTo);
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -71,7 +84,7 @@ export function PublicSharePage() {
         </a>
       </header>
       <main className="mx-auto max-w-[560px] px-4 pb-[calc(32px+env(safe-area-inset-bottom))]">
-        {page.isPending ? (
+        {page.isPending || deciding ? (
           <CookSkeleton />
         ) : cook === null ? (
           <EmptyState
@@ -84,21 +97,23 @@ export function PublicSharePage() {
         ) : (
           <>
             <Content cook={cook} />
-            {footerReady && (
-              <footer className="mt-6 flex flex-col items-center gap-3 rounded-card bg-surface p-4 text-center">
-                {own.data ? (
-                  <a href={`/cook/${own.data}`} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-4 text-body font-bold text-on-brand no-underline">
-                    {t('publicPage.openInApp')}
-                  </a>
-                ) : (
-                  <>
-                    <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('publicPage.invite')}</p>
-                    <JoinButton token={token} authorName={cook.authorName} onGone={() => void page.refetch()} />
-                    <a href={HOME} className={TEXT_LINK}>{t('publicPage.about')}</a>
-                  </>
-                )}
-              </footer>
-            )}
+            {/* 只有一顆「在煮啥打開」時不套灰底 */}
+            <footer className={`mt-6 flex flex-col items-center gap-3 text-center ${own.data ? '' : 'rounded-card bg-surface p-4'}`}>
+              {own.data ? (
+                <a href={`/cook/${own.data}`} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-brand px-4 text-body font-bold text-on-brand no-underline">
+                  {t('publicPage.openInApp')}
+                </a>
+              ) : (
+                <>
+                  <p className="m-0 w-full text-left text-caption leading-relaxed text-ink-muted">{t('publicPage.invite')}</p>
+                  <JoinButton token={token} authorName={cook.authorName} onGone={() => void page.refetch()} />
+                  {!userId && (
+                    <a href="/login" onClick={() => rememberShareReturn(token)} className={TEXT_LINK}>{t('publicPage.login')}</a>
+                  )}
+                  <a href={HOME} className={TEXT_LINK}>{t('publicPage.about')}</a>
+                </>
+              )}
+            </footer>
           </>
         )}
       </main>

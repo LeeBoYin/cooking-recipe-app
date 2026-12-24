@@ -34,7 +34,7 @@ export const linkButton = 'min-h-11 border-0 bg-transparent px-2 text-caption fo
 export function Notice({ title, body }: { title: string; body: string }) {
   return (
     <AuthLayout title={title}>
-      <p className="m-0 text-center text-list leading-relaxed text-ink-muted">{body}</p>
+      <p className="m-0 text-list leading-relaxed text-ink-muted">{body}</p>
       <a href="/" className="mt-2 grid h-12 place-items-center rounded-full border-2 border-ink text-body font-bold text-ink no-underline">
         {t('auth.backToSignIn')}
       </a>

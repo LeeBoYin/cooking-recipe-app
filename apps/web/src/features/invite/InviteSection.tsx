@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { useAvatar } from '../../data/hooks.ts';
+import { useAvatar, useMyIdentity } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError, type InviteSlot } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
@@ -166,9 +166,10 @@ function PendingRow({
   onRevoke: () => void;
 }) {
   const toast = useToast();
+  const identity = useMyIdentity();
   // 分享帶一句邀請的話加連結；複製只複製連結
   const share = async () => {
-    const r = await shareOrCopy(t('inviteFriends.message', { url: slot.url }));
+    const r = await shareOrCopy(t('inviteFriends.message', { name: identity.data?.display_name ?? '我', url: slot.url }));
     if (r === 'copied') {
       track('invite.shared', { channel: 'copy' });
       toast(t('inviteFriends.copied'));

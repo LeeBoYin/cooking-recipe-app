@@ -301,11 +301,11 @@ export function LandingPage({
                   {failed && <ErrorLine id="signIn.error.googleOther" />}
                 </>
               )}
-              <p className="m-0 text-small leading-relaxed text-ink-muted">
+              <p className="m-0 text-left text-small leading-relaxed text-ink-muted">
                 {t('signup.googleHint')}
               </p>
               {inviterName && (
-                <p className="m-0 text-small leading-relaxed text-ink-muted">
+                <p className="m-0 text-left text-small leading-relaxed text-ink-muted">
                   {t('signup.welcomeNote', { name: inviterName })}
                 </p>
               )}
@@ -314,7 +314,7 @@ export function LandingPage({
             <div className="flex w-full max-w-[360px] flex-col gap-3 pt-2">
               <div className="flex flex-col gap-1.5 rounded-card bg-surface px-5 py-4 text-center">
                 <b className="text-list text-ink">{t('landing.inviteOnly.title')}</b>
-                <p className="m-0 text-caption leading-relaxed text-ink-muted">
+                <p className="m-0 text-left text-caption leading-relaxed text-ink-muted">
                   {t('landing.inviteOnly.body')}
                 </p>
               </div>
