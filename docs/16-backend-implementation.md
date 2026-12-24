@@ -336,7 +336,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
 | `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 
-- `feed_page` 把時節卡照發佈時間排進動態；`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
+- `feed_page` 把時節卡照發佈時間排進動態，只放 `published_at` 在加入的那個月 1 號（`user_profiles.created_at`，台灣時間）之後的；條件在 `private.feed_candidates`，不在 `can_view_post`，所以內頁與所有月份照樣有以前的。`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
 - 時節卡不能留言、按反應：`comments` 與 `reactions` 共用新增前的觸發器 `reject_seasonal_interaction`，遇到時節卡回 `post_not_interactive`。讀取的規則不必有例外，`post_card` 也不回時節卡。
 
 ### 一道菜的頁面（階段三）

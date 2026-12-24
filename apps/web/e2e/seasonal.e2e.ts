@@ -4,7 +4,7 @@ import { t } from '../src/i18n/index.ts';
 import { createUser, sql } from './db.ts';
 import { loginToApp } from './ui.ts';
 
-// 發佈的時節卡每個人的動態都看得到，會讓別的測試多出卡片：這一支排在其他測試之後（playwright.config.ts），跑完清掉。
+// 發佈的時節卡會出現在那個月以前加入的每個人的動態，可能讓別的測試多出卡片：這一支排在其他測試之後（playwright.config.ts），跑完清掉。
 test.describe.configure({ mode: 'serial' });
 
 const clean = () =>
@@ -29,6 +29,11 @@ select private.publish_seasonal_card('2026-02-01 00:00+00');
 
 test('從動態點進時節卡，換月份與看所有月份', async ({ page }) => {
   const user = createUser('時節');
+  // 動態從加入的那個月開始放時節卡：讓這個人 1 月就加入（加入時間平常改不了，這個連線先不跑觸發器）
+  sql(`
+set session_replication_role = replica;
+update public.user_profiles set created_at = '2026-01-01 00:00+08' where user_id = '${user.id}';
+`);
   await loginToApp(page, user);
 
   // 還沒有自己的紀錄：時節卡之外，空畫面的入口照樣在

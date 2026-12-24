@@ -1,11 +1,14 @@
 -- 時節卡的資料與可見範圍（2-118；02 G〈時節卡〉、05〈可見範圍〉）
--- V 看的人；F 是 V 的好友；S 誰都不認識；N 發佈之後才加入
+-- V 看的人；F 是 V 的好友；S 誰都不認識；N 的加入時間會換
 begin;
-select plan(44);
+select plan(50);
 
 select tests.create_user('v@zhusha.test') as v \gset
 select tests.create_user('f@zhusha.test') as f \gset
 select tests.create_user('s@zhusha.test') as s \gset
+-- 這三個人早就加入了：每一張時節卡都在動態裡（加入時間平常改不了，先停用觸發器）
+alter table public.user_profiles disable trigger set_timestamps;
+update public.user_profiles set created_at = now() - interval '1 year' where user_id in (:'v', :'f', :'s');
 insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
 select least(x, y), greatest(x, y), 'accepted', x, 'invite', now()
 from (values (:'v'::uuid, :'f'::uuid)) t(x, y);
@@ -38,15 +41,43 @@ select throws_ok($$ insert into public.seasonal_cards (year, month, source, titl
 select throws_ok($$ update public.seasonal_cards set title = 'x' $$, '42501', null, 'App 不能改時節卡');
 select is((select f.seasonal from public.feed_page() f where f.post_id = :'card'),
   '{"year": 2027, "month": 2, "title": "年快到了", "body": "立春過後就是年。"}'::jsonb, '動態帶年月、標題、短文');
-select is((select array_agg(f.kind) from public.feed_page() f), array['seasonal', 'seasonal'], '沒有朋友的人，動態裡是每一張發佈過的');
+select is((select array_agg(f.kind) from public.feed_page() f), array['seasonal', 'seasonal'], '沒有朋友的人，動態裡是加入以來的每一張');
 select ok(not private.can_view_post(:'s', :'draft'), '草稿沒有動態');
 select tests.logout();
 
+-- 動態從加入的那個月（台灣時間）開始放；內頁與所有月份照樣看得到以前的 ----------
+-- 發佈時間先換成固定的，邊界才不會跟著今天的日期跑
 select tests.create_user('n@zhusha.test') as n \gset
+update public.posts set published_at = '2026-01-01 08:00+08' where id = :'prev';
+update public.posts set published_at = '2026-02-01 08:00+08' where id = :'card';
+
+update public.user_profiles set created_at = '2026-01-31 23:59+08' where user_id = :'n';
 select tests.login_as(:'n');
-select ok(exists (select 1 from public.feed_page() f where f.post_id = :'card'), '發佈之後才加入的人看得到');
-select ok(exists (select 1 from public.feed_page() f where f.post_id = :'prev'), '加入之前的月份也看得到');
+select results_eq($$ select post_id from public.feed_page() $$, format($$ values (%L::uuid), (%L) $$, :'card', :'prev'),
+  '前一個月最後一天加入：那個月的與之後的都有');
 select tests.logout();
+
+update public.user_profiles set created_at = '2026-02-01 00:00+08' where user_id = :'n';
+select tests.login_as(:'n');
+select results_eq($$ select post_id from public.feed_page() $$, format($$ values (%L::uuid) $$, :'card'),
+  '1 號零點加入（發佈之前，UTC 還是上個月）：只有那個月的');
+select tests.logout();
+
+update public.user_profiles set created_at = '2026-02-28 23:59+08' where user_id = :'n';
+select tests.login_as(:'n');
+select results_eq($$ select post_id from public.feed_page() $$, format($$ values (%L::uuid) $$, :'card'),
+  '發佈之後才加入：有這個月的，沒有加入之前的月份');
+select is((select count(*)::int from public.seasonal_card_page(2027, 1)), 1, '加入之前的月份，內頁看得到');
+select ok((select has_prev from public.seasonal_card_page(2027, 2)), '內頁可以往前翻到加入之前的月份');
+select is((select count(*)::int from public.seasonal_card_months()), 2, '所有月份包括加入之前的');
+select tests.logout();
+select ok(private.can_view_post(:'n', :'prev'), '沒放進動態的，權限上照樣看得到');
+
+update public.user_profiles set created_at = '2026-03-01 00:00+08' where user_id = :'n';
+select tests.login_as(:'n');
+select is((select count(*)::int from public.feed_page()), 0, '加入的那個月還沒發佈：動態裡沒有時節卡');
+select tests.logout();
+update public.posts p set published_at = c.published_at from public.seasonal_cards c where c.id = p.id;
 
 update public.user_profiles set status = 'suspended' where user_id = :'n';
 select ok(not private.can_view_post(:'n', :'card'), '停用的人看不到');
