@@ -1575,5 +1575,109 @@
       "https://www.moa.gov.tw/ws.php?id=2505707",
       "https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=7d7ddf30529e7507fd821b01119a0d21"
     ]
+  },
+  {
+    "name": "芥藍",
+    "photos": [],
+    "about": "梗脆葉厚的葉菜，帶一點獨特的苦味。",
+    "season": "喜歡涼爽天氣，9 月到隔年 6 月都有。",
+    "pick": "莖細嫩硬挺、皮薄，葉子濃綠、沒有黃葉，還沒開花。",
+    "store": "不要洗，用白報紙包好、套戳了洞的塑膠袋冷藏。",
+    "use": "洗乾淨再切。怕苦可以先燙一下，或加一點糖再炒。",
+    "makes": [
+      "蠔油芥藍",
+      "芥藍炒牛肉",
+      "薑炒芥藍",
+      "芥藍炒羊肉",
+      "燙芥藍"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=412",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=412",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=412",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=412"
+    ]
+  },
+  {
+    "name": "大頭菜",
+    "photos": [],
+    "about": "就是結頭菜，吃的是圓胖的球莖，清甜爽脆。",
+    "season": "一年四季都有，冬天最好吃。",
+    "pick": "葉梗堅韌、心葉新鮮，球莖端正、表皮有一層霧白的粉。",
+    "store": "不耐放，放久容易變老、纖維變粗，趁新鮮吃完。",
+    "use": "皮要削厚一點口感才好；涼拌先用鹽抓醃，熱炒、煮湯都行。",
+    "makes": [
+      "涼拌大頭菜",
+      "大頭菜排骨湯",
+      "清炒大頭菜",
+      "滷大頭菜"
+    ],
+    "references": [
+      "https://health.udn.com/health/story/6036/7643693",
+      "https://health.udn.com/health/story/6037/584082",
+      "https://health.udn.com/health/story/6037/346851"
+    ]
+  },
+  {
+    "name": "椪柑",
+    "photos": [],
+    "about": "皮鬆好剝的寬皮柑，酸甜多汁。",
+    "season": "10、11 月青皮的先上市，之後轉成橙黃色。",
+    "pick": "果形完整、蒂頭飽滿、底部稍凹，果皮光滑，拿起來沉。",
+    "store": "放陰涼處，不要疊壓，2 週內吃完；覺得酸的可以放幾天。",
+    "use": "直接剝來吃最方便，也能榨汁或做果醬。",
+    "makes": [
+      "椪柑果醬",
+      "椪柑汁",
+      "椪柑沙拉",
+      "橘子果凍"
+    ],
+    "references": [
+      "https://health.udn.com/health/story/6037/7575890",
+      "https://kmweb.moa.gov.tw/theme_data.php?theme=news&sub_theme=agri_life&id=54507",
+      "https://www.kdais.gov.tw/ws.php?id=2849&print=Y"
+    ]
+  },
+  {
+    "name": "鳳梨釋迦",
+    "photos": [],
+    "about": "果肉 Q 彈、甜中帶酸，有鳳梨般的香氣；臺東的特色水果。",
+    "season": "冬期果大約 12 月到隔年 4 月。",
+    "pick": "果形圓整端正、黃綠色；輕壓中段微軟就可以吃了。",
+    "store": "硬的放室溫後熟，約 5 到 7 天；變軟前不要冰，也不要密封。",
+    "use": "最適合直接吃，冰鎮後更好；果肉加熱容易變苦，少拿來煮。",
+    "makes": [
+      "鳳梨釋迦冰沙",
+      "鳳梨釋迦牛奶",
+      "鳳梨釋迦沙拉"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=431",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=431",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=431",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=431"
+    ]
+  },
+  {
+    "name": "烏魚",
+    "photos": [],
+    "about": "冬天洄游南下的魚，也有養殖。魚肉之外，烏魚子、魚膘、魚胗也很受歡迎。",
+    "season": "11 月到隔年 2 月，冬至前後最盛。",
+    "pick": "眼睛明亮、鰓紅、鱗和鰭完整，肉緊有彈性、沒有異味。",
+    "store": "去鰓和內臟後冷藏，3 天內吃完。",
+    "use": "清蒸、煮米粉湯都鮮美；烏魚子另外煎或烤來吃。",
+    "makes": [
+      "清蒸烏魚",
+      "烏魚米粉湯",
+      "蒜苗烏魚子",
+      "烏魚子炒飯",
+      "麻油烏魚膘"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=241",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=241",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=241",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS07&id=241"
+    ]
   }
 ]
