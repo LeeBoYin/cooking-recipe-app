@@ -17,6 +17,7 @@ import { Wordmark } from '../../ui/Wordmark.tsx';
 import { CookBody } from '../body/CookBody.tsx';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { dayLabel } from '../mine/model.ts';
+import { JoinButton } from './JoinButton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { ClocheIllustration } from '../shell/illustrations/index.tsx';
 
@@ -92,6 +93,7 @@ export function PublicSharePage() {
                 ) : (
                   <>
                     <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('publicPage.invite')}</p>
+                    <JoinButton token={token} authorName={cook.authorName} onGone={() => void page.refetch()} />
                     <a href={HOME} className={TEXT_LINK}>{t('publicPage.about')}</a>
                   </>
                 )}

@@ -101,6 +101,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'friend_request': title = spaced`${w}想加你好友`; break;
     case 'look_invite': title = spaced`${w}做了${dish}，請你來看看`; break;
     case 'feedback_reply': title = '煮啥回覆了你的回報'; break;
+    case 'join_request': title = '有人想加入煮啥'; break;
     case 'system_alert': title = alertTitle(p.alert_codes ?? []); break;
     case 'seasonal_draft': title = draftTitle(p.seasonal); break;
     default: return null;

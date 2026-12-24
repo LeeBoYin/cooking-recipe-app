@@ -44,6 +44,24 @@ export interface ShareDeps {
   sign(paths: string[], ttlSeconds: number): Promise<Record<string, string>>;
   /** 檔案不在時回 null */
   downloadPreview(path: string): Promise<Blob | null>;
+  /** 限速用：呼叫者位址打亂後的代碼（source.ts） */
+  sourceHash(req: Request): Promise<string>;
+  join(token: string, name: string, sourceHash: string): Promise<JoinResult>;
+}
+
+export type JoinResult = 'ok' | 'not_found' | 'limited';
+
+export const JOIN_NAME_MAX = 20;
+
+/** 訪客填的名字：換行、控制字元併成一個空格，拿掉看不見的方向控制字元；空白或超過 20 字回 null */
+export function cleanName(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 200) return null;
+  const name = raw
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim();
+  const length = Array.from(name).length;
+  return length >= 1 && length <= JOIN_NAME_MAX ? name : null;
 }
 
 const HEADERS = {
@@ -60,14 +78,18 @@ function json(body: unknown, status = 200): Response {
 
 const notFound = () => json({ error: 'not_found' }, 404);
 
-export type ShareRequest = { action: 'og' | 'image' | 'view'; token: string | null };
+export type ShareRequest = { action: 'og' | 'image' | 'view' | 'join'; token: string | null; name: string | null };
 
 /** 動作不認得回 null；token 格式不對時是 null，之後和不存在的一樣回 not_found */
 export function parseRequest(raw: unknown): ShareRequest | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { action, token } = raw as Record<string, unknown>;
-  if (action !== 'og' && action !== 'image' && action !== 'view') return null;
-  return { action, token: typeof token === 'string' && /^[A-Za-z0-9_-]{22}$/.test(token) ? token : null };
+  const { action, token, name } = raw as Record<string, unknown>;
+  if (action !== 'og' && action !== 'image' && action !== 'view' && action !== 'join') return null;
+  return {
+    action,
+    token: typeof token === 'string' && /^[A-Za-z0-9_-]{22}$/.test(token) ? token : null,
+    name: action === 'join' ? cleanName(name) : null,
+  };
 }
 
 async function og(deps: ShareDeps, token: string): Promise<Response> {
@@ -117,6 +139,15 @@ async function view(deps: ShareDeps, token: string): Promise<Response> {
   });
 }
 
+// 沒登入的人唯一能寫入的地方。名字不寫進紀錄
+async function join(deps: ShareDeps, req: Request, token: string, name: string | null): Promise<Response> {
+  if (!name) return json({ error: 'invalid_request' }, 400);
+  const result = await deps.join(token, name, await deps.sourceHash(req));
+  if (result === 'not_found') return notFound();
+  if (result === 'limited') return json({ error: 'limited' }, 429);
+  return json({ ok: true });
+}
+
 export async function handleShare(req: Request, deps: ShareDeps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -137,6 +168,8 @@ export async function handleShare(req: Request, deps: ShareDeps): Promise<Respon
         return await image(deps, parsed.token);
       case 'view':
         return await view(deps, parsed.token);
+      case 'join':
+        return await join(deps, req, parsed.token, parsed.name);
     }
   } catch (err) {
     console.error('share failed', parsed.action, err instanceof Error ? err.message : 'unknown');

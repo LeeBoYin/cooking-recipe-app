@@ -1,5 +1,6 @@
-import { assertEquals } from 'jsr:@std/assert@1';
+import { assertEquals, assertNotEquals } from 'jsr:@std/assert@1';
 import { handleShare, PHOTO_URL_TTL_SECONDS, type CookRow, type OgRow, type ShareDeps } from './handle.ts';
+import { clientNetwork, sourceHash } from './source.ts';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt_-';
 const COOK: CookRow = {
@@ -17,6 +18,8 @@ function deps(over: Partial<ShareDeps> = {}): ShareDeps {
     og: (t) => Promise.resolve(t === TOKEN ? OG : null),
     sign: (paths) => Promise.resolve(Object.fromEntries(paths.map((p, i) => [p, `https://signed/${i}`]))),
     downloadPreview: () => Promise.resolve(new Blob(['jpeg'])),
+    sourceHash: () => Promise.resolve('hash'),
+    join: (t) => Promise.resolve(t === TOKEN ? 'ok' : 'not_found'),
     ...over,
   };
 }
@@ -98,4 +101,47 @@ Deno.test('資料庫出錯回 server_error，不當成連結失效', async () =>
     console.error = original;
   }
   assertEquals(logs.some((l) => l.includes(TOKEN)), false);
+});
+
+Deno.test('join：名字整理過才送進資料庫，回應不帶名字', async () => {
+  const sent: string[][] = [];
+  const res = await handleShare(post({ action: 'join', token: TOKEN, name: ' 阿\u202E明\n  同學 ' }), deps({
+    join: (token, name, source) => {
+      sent.push([token, name, source]);
+      return Promise.resolve('ok');
+    },
+  }));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { ok: true });
+  assertEquals(sent, [[TOKEN, '阿明 同學', 'hash']]);
+});
+
+Deno.test('join：空白、超過 20 字不送；限速回 429；看不到回 not_found', async () => {
+  let calls = 0;
+  const counting = deps({ join: () => { calls += 1; return Promise.resolve('limited'); } });
+  for (const name of ['   ', '名'.repeat(21), 5, undefined]) {
+    assertEquals((await handleShare(post({ action: 'join', token: TOKEN, name }), counting)).status, 400);
+  }
+  assertEquals(calls, 0);
+  const limited = await handleShare(post({ action: 'join', token: TOKEN, name: '名'.repeat(20) }), counting);
+  assertEquals(limited.status, 429);
+  assertEquals(await limited.json(), { error: 'limited' });
+  const gone = await handleShare(post({ action: 'join', token: 'x'.repeat(22), name: '阿明' }), deps());
+  assertEquals(gone.status, 404);
+  assertEquals(await gone.json(), { error: 'not_found' });
+});
+
+Deno.test('限速的來源：優先用 Cloudflare 給的位址，IPv6 只看前 64 位元，雜湊裡沒有位址', async () => {
+  assertEquals(clientNetwork(new Headers({ 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '9.9.9.9' })), '1.2.3.4');
+  assertEquals(clientNetwork(new Headers({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' })), '1.2.3.4');
+  assertEquals(clientNetwork(new Headers({ 'cf-connecting-ip': '2001:db8:1:2:aaaa::1' })), '2001:db8:1:2');
+  assertEquals(clientNetwork(new Headers({ 'cf-connecting-ip': '2001:0DB8:1:2::9' })), '2001:db8:1:2');
+  assertEquals(clientNetwork(new Headers({ 'cf-connecting-ip': '2001:db8::1' })), '2001:db8:0:0');
+  assertEquals(clientNetwork(new Headers({ 'x-forwarded-for': '::ffff:1.2.3.4' })), '1.2.3.4');
+  assertEquals(clientNetwork(new Headers()), 'unknown');
+  const headers = new Headers({ 'cf-connecting-ip': '1.2.3.4' });
+  const hash = await sourceHash(headers, 'secret');
+  assertEquals(hash, await sourceHash(headers, 'secret'));
+  assertNotEquals(hash, await sourceHash(headers, 'other'));
+  assertEquals(/^[0-9a-f]{64}$/.test(hash), true);
 });

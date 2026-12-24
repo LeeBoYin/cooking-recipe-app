@@ -89,6 +89,28 @@ select public.publish_cook(${q(cookId)}::uuid) is not null;`);
   return cookId;
 }
 
+/** 以 user 的身分公開一筆紀錄，回傳公開連結的 token */
+export function sharePublicly(user: User, cookId: string): string {
+  return asUser(user, `select token from public.enable_public_share(${q(cookId)}::uuid);`).split('\n').at(-1)!;
+}
+
+/** 清掉「想加入」的限速紀錄：本機每次跑的來源都一樣 */
+export function resetJoinLimit() {
+  sql('delete from public.join_request_attempts;');
+}
+
+/** 拿邀請連結用 Google 第一次登入（Google 沒辦法自動化：直接建帳號、走和 App 一樣的函式） */
+export function signUpWithInvite(token: string, displayName: string) {
+  const user = { id: newId(), email: `e2e-${randomBytes(3).toString('hex')}@zhusha.test`, name: displayName };
+  sql(`insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', ${q(user.id)}, 'authenticated', 'authenticated', ${q(user.email)}, now(),
+  '{"provider":"google","providers":["google"]}', ${q(JSON.stringify({ full_name: displayName }))}, now(), now());
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+values (gen_random_uuid(), ${q(user.id)}, ${q(user.id)}, 'google',
+  ${q(JSON.stringify({ sub: user.id, email: user.email, full_name: displayName }))}, now(), now(), now());`);
+  asUser(user, `select public.complete_google_signup(p_token => ${q(token)}, p_timezone => 'Asia/Taipei') is not null;`);
+}
+
 /** 以 user 的身分存一筆草稿（沒有發佈） */
 export function draftCook(user: User, title: string): string {
   const cookId = newId();
