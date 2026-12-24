@@ -5,8 +5,8 @@
 // 氣象署的資料放在公開的 S3：節氣的發生日期與時刻、國農曆日期對照
 export const CWA_SOLAR_TERMS_URL = 'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-003.csv';
 export const CWA_LUNAR_URL = 'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-001.csv';
-// 辦公日曆一年一個檔案，下載網址從資料集的官方 API 讀（給程式用的入口）
-export const DGPA_DATASET_URL = 'https://data.gov.tw/api/v2/rest/dataset/14718';
+// 辦公日曆一年一個檔案，下載網址在 data.gov.tw 的資料集 API 裡。它擋 Edge Function（403），
+// 所以這一個請求由資料庫送（public.request_calendar_dataset，網址寫在那裡）
 
 // 欄位名稱和 public.calendar_days 一樣，整包直接交給 save_calendar_days
 export interface CalendarDay {

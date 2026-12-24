@@ -5,7 +5,6 @@ import {
   CalendarError,
   CWA_LUNAR_URL,
   CWA_SOLAR_TERMS_URL,
-  DGPA_DATASET_URL,
   officeCalendarUrl,
   type OfficeDay,
   parseLunar,
@@ -19,6 +18,8 @@ export interface CalendarDeps {
   rpc: Rpc;
   // 抓一個網址的內容；HTTP 狀態不是 2xx 要丟 Error('http_<狀態碼>')
   fetchBytes(url: string): Promise<Uint8Array>;
+  // 兩次讀資料集回應之間的等待；抓檔案的時間用完要丟 TimeoutError
+  wait(): Promise<void>;
 }
 
 export interface CalendarSummary {
@@ -44,6 +45,34 @@ function fetchFailure(e: unknown): string {
   return /certificate|tls|handshake/i.test(e.message) ? 'tls' : 'network';
 }
 
+interface DatasetResponse {
+  status: number | null;
+  content: string | null;
+  timed_out: boolean | null;
+  error: string | null;
+}
+
+// 資料集清單請資料庫抓：先送出，再一直讀到回應回來
+async function fetchDataset(deps: CalendarDeps): Promise<string> {
+  const fail = (reason: string) => new CalendarError('fetch_failed', `${reason}:data.gov.tw`);
+  const requested = await deps.rpc('request_calendar_dataset', {});
+  if (requested.error) throw fail('rpc');
+  for (;;) {
+    try {
+      await deps.wait();
+    } catch (e) {
+      throw fail(fetchFailure(e));
+    }
+    const read = await deps.rpc('calendar_dataset_response', { p_id: requested.data });
+    if (read.error) throw fail('rpc');
+    const res = read.data as DatasetResponse | null;
+    if (!res) continue;
+    if (res.status === null) throw fail(res.timed_out ? 'timeout' : fetchFailure(new Error(res.error ?? '')));
+    if (res.status < 200 || res.status > 299) throw fail(`http_${res.status}`);
+    return res.content ?? '';
+  }
+}
+
 async function collect(deps: CalendarDeps) {
   const get = async (url: string) => {
     try {
@@ -53,7 +82,7 @@ async function collect(deps: CalendarDeps) {
       throw new CalendarError('fetch_failed', `${fetchFailure(e)}:${new URL(url).hostname}`);
     }
   };
-  const [lunarText, termsText, datasetJson] = await Promise.all([get(CWA_LUNAR_URL), get(CWA_SOLAR_TERMS_URL), get(DGPA_DATASET_URL)]);
+  const [lunarText, termsText, datasetJson] = await Promise.all([get(CWA_LUNAR_URL), get(CWA_SOLAR_TERMS_URL), fetchDataset(deps)]);
   const terms = parseSolarTerms(termsText);
   const offices = new Map<number, OfficeDay[]>();
   await Promise.all(

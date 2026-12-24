@@ -1184,6 +1184,9 @@ isOneToOne: false
 "block_user":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"calendar_dataset_response":
+{ Args: { "p_id": number }; Returns: Json
+                           },
 "can_import_google_avatar":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1563,6 +1566,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"request_calendar_dataset":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "respond_friend_request":
 { Args: { "p_accept": boolean,"p_friendship_id": string }; Returns: string
                            },
