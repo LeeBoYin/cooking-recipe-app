@@ -135,7 +135,7 @@ export const TRACK_EVENTS = {
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關
-  'push.ask': { reason: e(['cook_activity', 'wish_shared', 'friend_activity']), answer: e(['accepted', 'declined', 'needs_install']) },
+  'push.ask': { reason: e(['cook_activity', 'wish_shared', 'friend_activity']), answer: e(['accepted', 'declined', 'needs_install', 'dismissed']) },
   'push.permission': { result: e(['granted', 'denied', 'dismissed']) },
   'push.toggled': { enabled: b },
   // 點推播打開 App：落在哪個畫面；start：warm＝App 開著、自己換頁，cold＝重新打開。不記通知 ID

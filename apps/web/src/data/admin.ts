@@ -107,17 +107,39 @@ export interface AdminUser {
 
 export interface AdminOverview {
   registered_users: number;
-  active_users_30d: number;
   pending_invites: number;
   new_feedback: number;
   ai_spent_usd: number;
   ai_budget_usd: number;
   storage_bytes: number;
   database_bytes: number;
-  errors_7d: number;
-  critical_errors_7d: number;
-  // 現在的狀況（和每天早上的檢查同一個判斷，有就會推播給管理員）；舊版資料庫沒有這個欄位
-  health_problems?: string[];
+  // 現在的狀況（和每天早上的檢查同一個判斷，有就會推播給管理員）
+  health_problems: string[];
+  // 以下的欄位，資料庫比前端晚部署的那幾分鐘會沒有
+  seasonal_draft?: { year: number; month: number; publish_on: string } | null; // 還沒發佈、沒改過的草稿
+  unmatched_new?: number; // 待審的菜名有幾個
+  open_ai_alerts?: number;
+  max_users?: number;
+  storage_limit_bytes?: number;
+  database_limit_bytes?: number;
+}
+
+// 錯誤紀錄（02 N）：同一種合成一列，只有代號與次數，沒有分析 ID
+export interface AdminErrorRow {
+  source: string;
+  kind: string;
+  location: string;
+  severity: 'warning' | 'critical';
+  app_version: string | null;
+  platform: string | null;
+  count: number;
+  first_at: string;
+  last_at: string;
+}
+
+export interface AdminErrors {
+  runs: { id: 'maintenance' | 'weekly' | 'backup'; last_ok_at: string | null; stale: boolean }[]; // 從沒回報過是 null
+  errors: AdminErrorRow[];
 }
 
 export interface AdminSeasonalCard {
@@ -158,10 +180,22 @@ export interface AdminFeedback {
 
 export type DishReviewStatus = 'new' | 'seen' | 'skip';
 
+// 每月檢討的建議（AI 給、程式檢查過）。issue 是沒通過檢查的原因
+export interface DishSuggestion {
+  kind: 'alias' | 'new_dish' | 'too_broad' | 'not_dish';
+  dish_id: string | null;
+  dish_name: string | null;
+  new_name: string | null;
+  reason: string;
+  issue: 'invalid' | 'taken' | 'conflict' | 'broad' | null;
+  issue_dish_name: string | null;
+}
+
 export interface UnmatchedDish {
   name_key: string;
   name: string;
   review_status: DishReviewStatus;
+  suggestion: DishSuggestion | null; // 還沒檢討的是 null
 }
 
 export interface AiMatchedDish {
@@ -405,6 +439,7 @@ export interface LinkResult {
 export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
+  errors: (days: 7 | 30, criticalOnly: boolean) => adminCall<AdminErrors>({ action: 'list_errors', days, criticalOnly }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
   perf: (filter: PerfFilter) => adminCall<AdminPerf>({ action: 'get_perf', ...filter }),
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),

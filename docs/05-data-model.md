@@ -848,7 +848,7 @@ interface AppConfig {                 // 人數上限與邀請名額在後台的
 ```ts
 interface BackgroundJob {             // 背景任務佇列
   id: string;
-  kind: 'organize_cook' | 'compare_versions' | 'storage_cleanup' | 'push';   // organize_cook：認出一道菜＋整理差異；compare_versions：比較兩個版本（階段三）；見 03。push 在階段四
+  kind: 'organize_cook' | 'compare_versions' | 'storage_cleanup' | 'push' | 'seasonal_calendar' | 'seasonal_draft' | 'dish_review';   // organize_cook：認出一道菜＋整理差異；dish_review：每月檢討字典；compare_versions：比較兩個版本（階段三）；見 03。push 在階段四
   dedupeKey: string;                  // 同一種任務、同一個鍵，排隊或執行中只有一筆（organize_cook 用紀錄的 ID；compare_versions 用比較的 ID）
   payload: unknown;                   // 例 { cookId }；不放內容
   requestedBy?: string;               // AI 用量算在誰身上；帳號刪除後為空
@@ -888,10 +888,23 @@ interface UnmatchedDishName {         // 後台「字典審查」：紀錄與想
 }
 // 只有一個人寫過的，後台只列 AI 給的通用菜名、不顯示原文，沒有通用菜名的不列；人數只用來排序，人數與時間都不回傳，避免從菜名看出某個人的生活
 
+interface DishNameSuggestion {        // 每月檢討的建議；一個菜名一筆，只在後端
+  nameKey: string;                    // UnmatchedDishName 的鍵；菜名不在匯總裡了（對到字典、紀錄刪了）就跟著刪
+  kind: 'alias' | 'new_dish' | 'too_broad' | 'not_dish';
+  dishId?: string;                    // 只有 alias：補到哪一道
+  newName?: string;                   // 只有 new_dish：10 字以內
+  reason: string;                     // AI 給的理由，60 字以內
+  issue?: 'invalid' | 'taken' | 'conflict' | 'broad';   // 沒通過程式檢查的原因（見 03）
+  issueDishId?: string;               // 只有 taken：說法已經是哪一道的
+  model: string;
+  createdAt: Instant;
+}
+// 和匯總分開存，每天重新匯總才不會蓋掉。dishId 或 issueDishId 那道菜淘汰了、newName 已經在字典裡（taken 除外）時不算數，下次重新檢討
+
 interface AiUsageRecord {             // 每次呼叫 AI 一筆；保留 13 個月，之後只留 AiSpendMonthly
   id: string;
-  userId?: string;                    // 沒有＝不是為哪一個人做的（時節卡），只算進全站的累計
-  task: string;                       // 'organize_cook' | 'compare_versions' | 'seasonal_card'（見 03）
+  userId?: string;                    // 沒有＝不是為哪一個人做的（時節卡、每月檢討字典），只算進全站的累計
+  task: string;                       // 'organize_cook' | 'compare_versions' | 'seasonal_card' | 'dish_review'（見 03）
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -1041,7 +1054,7 @@ interface AnalyticsIdentity {
 interface ProductMetricMonthly {      // 每月匯總；長期保留
   month: string;
   metric: string;
-  segment?: string;                   // 少於 5 人的分組不產生
+  segment?: string;                   // 依平台等分人的分組少於 5 人不產生；看事件屬性的分段（step:…、enabled:true、result:done）是全站次數
   value: number;
   sampleSize: number;
 }

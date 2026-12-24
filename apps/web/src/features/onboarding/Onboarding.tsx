@@ -58,7 +58,7 @@ function Steps({ completed }: { completed: string[] }) {
       {current === 'inviter_cooks' && (
         <InviterCooksStep onDone={() => advance('inviter_cooks', true)} onAutoSkip={() => advance('inviter_cooks', false)} />
       )}
-      {current === 'install' && <InstallStep onDone={() => advance('install', true)} onAutoSkip={() => advance('install', false)} />}
+      {current === 'install' && <InstallStep onDone={(action) => advance('install', true, action)} onAutoSkip={() => advance('install', false)} />}
       {current === 'done' && <DoneStep onStart={() => advance('done', true)} />}
     </div>
   );

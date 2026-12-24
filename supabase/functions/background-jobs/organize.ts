@@ -221,7 +221,7 @@ export function labelOk(label: string): boolean {
 }
 
 // 通用菜名：去掉空白後和標籤同一套規則（10 字以內、只有文字與數字、不含網址）；不合格就當成沒有
-function checkSuggestedName(name: unknown): string | null {
+export function checkSuggestedName(name: unknown): string | null {
   if (typeof name !== 'string') return null;
   const t = name.replace(/\s+/g, '');
   return labelOk(t) ? t : null;

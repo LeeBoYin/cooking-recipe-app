@@ -1098,6 +1098,9 @@ isOneToOne: false
 "admin_list_disputed_dishes":
 { Args: { "p_admin": string,"p_limit"?: number }; Returns: Json
                            },
+"admin_list_errors":
+{ Args: { "p_admin": string,"p_critical_only"?: boolean,"p_days"?: number }; Returns: Json
+                           },
 "admin_list_feedback":
 { Args: { "p_admin": string,"p_before_created_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
               "app_version": string,"avatar_path": string,"created_at": string,"display_name": string,"handled_at": string,"id": string,"installed": boolean,"kind": string,"message": string,"platform": string,"reply": string,"screenshot_count": number,"screenshots_deleted_at": string,"status": string,"user_id": string
@@ -1203,6 +1206,9 @@ isOneToOne: false
               "created_at": string,"display_name": string,"kind": string,"level": string,"person": number,"user_id": string
             }[]
                            },
+"complete_dish_review":
+{ Args: { "p_items"?: Json,"p_job": string,"p_model"?: string }; Returns: number
+                           },
 "complete_google_signup":
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_token": string }; Returns: undefined
                            },
@@ -1280,6 +1286,9 @@ isOneToOne: false
                            },
 "dish_name_in_text":
 { Args: { "p_text": string }; Returns: string
+                           },
+"dish_review_context":
+{ Args: { "p_job": string }; Returns: Json
                            },
 "dismiss_friend_suggestion":
 { Args: { "p_user_id": string }; Returns: undefined
