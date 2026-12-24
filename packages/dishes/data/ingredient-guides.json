@@ -61,7 +61,26 @@
   },
   {
     "name": "高麗菜",
-    "photos": [],
+    "photos": [
+      {
+        "file": "cabbage-market.webp",
+        "kind": "market",
+        "alt": "堆在一起的扁圓高麗菜",
+        "credit": "Tomwsulcer",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:White_cabbages_at_Asian_supermarket_in_New_Jersey.jpg"
+      },
+      {
+        "file": "cabbage-field.webp",
+        "kind": "field",
+        "alt": "田裡結球的高麗菜，外葉攤開",
+        "credit": "Oliver515",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upper_of_cabbage_with_other_vegetables_2023_western_Taiwan.jpg"
+      }
+    ],
     "about": "台灣常見的是軟葉種，甜脆多汁、葉球蓬鬆。",
     "season": "平地在 10 月到隔年 5 月盛產，11 月到 4 月最好吃，天冷比較甜。",
     "pick": "球形完整、結球緊密；葉片新鮮有光澤，沒有萎縮、腐爛或碰傷。",
@@ -122,7 +141,17 @@
   },
   {
     "name": "白蘿蔔",
-    "photos": [],
+    "photos": [
+      {
+        "file": "daikon-market.webp",
+        "kind": "market",
+        "alt": "店頭堆著賣的白蘿蔔",
+        "credit": "nesnad",
+        "license": "CC BY",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daikon_radish_on_sale_-_Tokyo_area_-_Nov_18_2017_.jpg"
+      }
+    ],
     "about": "國產的矮胖、纖維少、甘甜多汁，容易煮透。",
     "season": "11 月到隔年 3 月盛產，天冷比較甜、不辣。",
     "pick": "皮白光滑、結實有重量；手指輕彈聲音清脆厚實。",
@@ -199,7 +228,17 @@
   },
   {
     "name": "土魠魚",
-    "photos": [],
+    "photos": [
+      {
+        "file": "spanish-mackerel-market.webp",
+        "kind": "market",
+        "alt": "盆子裡四尾整尾的土魠魚",
+        "credit": "Tristan Wang570",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_catch_of_Narrow-banded_Spanish_Mackerel.jpg"
+      }
+    ],
     "about": "肉質鮮甜紮實、有油脂。",
     "season": "9 月到隔年 4 月洄游到台灣海峽，冬天最肥美，澎湖產量最多。",
     "pick": "眼睛清澈、魚身沒損傷、按起來硬、沒臭味。小心石喬混充：土魠身形較圓、條紋較密。",
