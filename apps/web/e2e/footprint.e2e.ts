@@ -237,7 +237,7 @@ test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、�
   await fakeShare(page);
   const tracked = await trackEvents(page);
   const user = createUser('小安');
-  const cook = publishCook(user, '滷肉飯', { photoCount: 3, body: '滷一個小時' });
+  const cook = publishCook(user, '滷肉飯', { photoCount: 4, body: '滷一個小時' });
   await servePhotos(page);
   await loginToApp(page, user);
   await page.goto(`/cook/${cook}`);
@@ -253,29 +253,63 @@ test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、�
   await expect(swap(1)).toBeVisible();
   await expect(page.getByRole('button', { name: t('card.layout.label') })).toHaveCount(0);
   await size('story');
-  await expect(photos).toHaveCount(3);
+  await expect(photos).toHaveCount(4);
   await size('post');
   await expect(photos).toHaveCount(1);
 
-  // 挑兩張：兩種尺寸都照挑的放
-  await expect(share(page)).toBeEnabled();
-  await page.getByRole('button', { name: t('card.photos') }).click();
-  const pick = page.getByRole('dialog', { name: t('card.photos') });
-  await pick.getByRole('button', { name: t('card.photos.item', { n: 3 }) }).click();
-  await pick.getByRole('button', { name: t('card.pick.done') }).click();
+  // 挑照片：點一下挑上、再點一下拿掉
+  const choose = async (...numbers: number[]) => {
+    await expect(share(page)).toBeEnabled();
+    await page.getByRole('button', { name: t('card.photos') }).click();
+    const pick = page.getByRole('dialog', { name: t('card.photos') });
+    for (const n of numbers) await pick.getByRole('button', { name: new RegExp(`^${t('card.photos.item', { n })}`) }).click();
+    await pick.getByRole('button', { name: t('card.pick.done') }).click();
+    await expect(pick).toBeHidden();
+  };
+  const boxes = () =>
+    photos.evaluateAll((all) =>
+      all.map((b) => {
+        const { x, y, width } = b.getBoundingClientRect();
+        return { x: Math.round(x), y: Math.round(y), width: Math.round(width) };
+      }),
+    );
+
+  // 1 張：整塊
+  await choose(1, 2);
+  await expect(photos).toHaveCount(1);
+  await expect(swap(2)).toBeVisible();
+
+  // 2 張：上下平分
+  await choose(3);
   await expect(photos).toHaveCount(2);
+  const [upper, lower] = await boxes();
+  expect(lower!.x).toBe(upper!.x);
+  expect(lower!.width).toBe(upper!.width);
+  expect(lower!.y).toBeGreaterThan(upper!.y);
 
   // 點圖換一張；拿掉剩一張
   const dialog = page.getByRole('dialog', { name: t('card.collage.swapTitle') });
   await expect(share(page)).toBeEnabled();
   await swap(3).click();
-  await dialog.getByRole('button', { name: t('card.photos.item', { n: 2 }) }).click();
-  await expect(swap(2)).toBeVisible();
+  await dialog.getByRole('button', { name: t('card.photos.item', { n: 4 }) }).click();
+  await expect(swap(4)).toBeVisible();
   await expect(swap(3)).toHaveCount(0);
   await expect(share(page)).toBeEnabled();
-  await swap(2).click();
+  await swap(4).click();
   await dialog.getByRole('button', { name: t('card.collage.remove') }).click();
   await expect(photos).toHaveCount(1);
+
+  // 4 張：第一張大圖在上，其他三張一排在下；兩種尺寸都照挑的放
+  await choose(1, 3, 4);
+  for (const name of ['post', 'story'] as const) {
+    await size(name);
+    await expect(share(page)).toBeEnabled();
+    await expect(photos).toHaveCount(4);
+    const [big, ...small] = await boxes();
+    expect(new Set(small.map((b) => b.y)).size).toBe(1);
+    expect(small[0]!.y).toBeGreaterThan(big!.y);
+    expect(big!.width).toBeGreaterThan(small[0]!.width * 2);
+  }
 
   // 有圖有文｜只有圖；最窄的螢幕左右兩組不重疊
   const withText = page.getByRole('button', { name: t('card.body.with') });
