@@ -3415,7 +3415,7 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
 $$;
 
 --
@@ -9403,6 +9403,20 @@ CREATE FUNCTION public.my_wish_collections() RETURNS TABLE(id uuid, name text, c
 $$;
 
 --
+-- Name: open_share_link(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.open_share_link(p_token text) RETURNS uuid
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select x.cook_id
+  from private.public_share_cook(p_token) x
+  where private.is_active_user()
+    and private.can_view_cook((select auth.uid()), x.cook_id);
+$$;
+
+--
 -- Name: organize_cook_context(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -11180,7 +11194,7 @@ CREATE FUNCTION public.set_share_preview(p_cook_id uuid, p_image_id uuid) RETURN
 declare
   v_user uuid := private.require_active_user();
 begin
-  if not exists (
+  if p_image_id is not null and not exists (
     select 1 from storage.objects o
     where o.bucket_id = 'share-previews' and o.name = format('%s/%s.jpg', v_user, p_image_id)
   ) then
@@ -17551,6 +17565,13 @@ GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO authenticated;
 
 REVOKE ALL ON FUNCTION public.my_wish_collections() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.my_wish_collections() TO authenticated;
+
+--
+-- Name: FUNCTION open_share_link(p_token text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.open_share_link(p_token text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.open_share_link(p_token text) TO authenticated;
 
 --
 -- Name: FUNCTION organize_cook_context(p_job uuid); Type: ACL; Schema: public; Owner: -

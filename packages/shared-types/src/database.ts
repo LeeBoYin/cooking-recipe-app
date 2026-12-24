@@ -1526,6 +1526,9 @@ isOneToOne: false
               "cover_wish_ids": (string)[],"created_at": string,"done_count": number,"id": string,"name": string,"open_count": number
             }[]
                            },
+"open_share_link":
+{ Args: { "p_token": string }; Returns: string
+                           },
 "organize_cook_context":
 { Args: { "p_job": string }; Returns: Json
                            },

@@ -382,7 +382,8 @@ supabase stop --no-backup --workdir "$tmp"
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
 | `my_invites` | 本人 | 「我發出的邀請」的格子：自己發的、占名額的邀請裡，還沒過期的待接受（建立時間、到期日、token；從想加入的要求產生的另帶對方填的名字）與已接受（加入的日期、對方的 `user_id`、暱稱、頭像，彼此有封鎖時也照樣給名字與頭像，另外回 `blocked` 讓畫面不能點開），依建立時間排序；加上名額總數與全站是否額滿 |
 | `enable_public_share`、`stop_public_share` | 作者（啟用中） | 公開與停止公開一筆紀錄（02 L）。公開：要已發佈、沒刪除、`visibility = 'friends'`，否則回 `cook_not_shareable`（不是自己的回 `cook_not_found`）；已經公開時回同一條，不產生第二條。token 由資料庫產生（128 bits，22 個字）。停止：沒有公開中的連結也算成功 |
-| `set_share_preview` | 作者（啟用中） | 記下新的預覽圖 ID；檔案要已經在自己的資料夾，否則回 `preview_missing`；這一筆沒有公開時回 `share_not_found`。舊圖由 `maintenance` 清掉 |
+| `set_share_preview` | 作者（啟用中） | 記下新的預覽圖 ID；檔案要已經在自己的資料夾，否則回 `preview_missing`；傳空的是把預覽圖拿掉（改用全站預設的分享圖）；這一筆沒有公開時回 `share_not_found`。舊圖由 `maintenance` 清掉 |
+| `open_share_link` | 本人（啟用中） | 已登入的人在公開頁上回到 App：連結有效（和 `public_cook` 同一套檢查）而且 `can_view_cook` 看得到這筆，才回紀錄 ID，否則回空的 |
 | `public_cook`、`public_cook_og` | 只有 `service_role` | 用 token 讀公開頁的內容與預覽文字。每次都重新檢查：沒撤銷、已發佈、好友看得到、沒刪除、作者啟用中。只回 02 L 列的欄位；反應只回人數、留言只回沒刪除的則數；和作者有封鎖關係的人不算，數字和作者在 App 裡看到的一樣；接著朋友的紀錄（`continue`、`adopt`）只回「有」，不回 ID、菜名與名字；「用了」別的紀錄不回 |
 | `list_stale_share_previews` | 只有 `service_role` | 該刪的預覽圖：公開中的連結沒在用、上傳超過 24 小時的（換掉的、停止公開的、帳號刪除的、傳了沒用的） |
 | `submit_join_request` | 只有 `service_role` | 建立想加入的要求並通知作者（`join_request`，還沒讀的合併）。照來源的雜湊限速、每位作者最多 20 個 `pending`；同一個名字重複送當作成功，不多一列、不再通知 |

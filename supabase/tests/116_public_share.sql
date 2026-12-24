@@ -2,7 +2,7 @@
 -- public_cook、public_cook_og、預覽圖的 Storage 與清理（02 L〈公開分享頁〉、04 ADR-07）
 -- A 是作者；B、C 是 A 的好友；A 封鎖了 X。
 begin;
-select plan(94);
+select plan(106);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -158,6 +158,33 @@ select is(public.public_cook(:'t1') ->> 'title', '改過的三杯雞', '改了�
 select isnt((select id from public.share_links where token = :'t1' and revoked_at is null), null, '改內容不會停止公開');
 
 ---------------------------------------------------------------------------
+-- 從公開頁回到 App（open_share_link）
+---------------------------------------------------------------------------
+select tests.create_user('s@zhusha.test') as s \gset
+select tests.login_as(:'a');
+select is(public.open_share_link(:'t1'), :'cook'::uuid, '作者拿得到紀錄 ID');
+select tests.logout();
+select tests.login_as(:'b');
+select is(public.open_share_link(:'t1'), :'cook'::uuid, '看得到這筆的好友拿得到紀錄 ID');
+select is(public.open_share_link('AAAAAAAAAAAAAAAAAAAAAA'), null, '不存在的 token');
+select is(public.open_share_link(null), null, '沒有 token');
+select tests.logout();
+select tests.login_as(:'s');
+select is(public.open_share_link(:'t1'), null, '不是好友的人拿不到，即使有連結');
+select tests.logout();
+select tests.login_as(:'x');
+select is(public.open_share_link(:'t1'), null, '被封鎖的人拿不到');
+select tests.logout();
+insert into public.blocks (user_id, blocked_user_id) values (:'a', :'c');
+select tests.login_as(:'c');
+select is(public.open_share_link(:'t1'), null, '原本是好友、被封鎖後也拿不到');
+select tests.logout();
+delete from public.blocks where user_id = :'a' and blocked_user_id = :'c';
+set local role anon;
+select throws_ok(format($$select public.open_share_link('%s')$$, :'t1'), '42501', null, '沒登入不能呼叫 open_share_link');
+reset role;
+
+---------------------------------------------------------------------------
 -- 預覽圖
 ---------------------------------------------------------------------------
 select private.uuid_v7() as og1 \gset
@@ -179,7 +206,14 @@ select tests.logout();
 select is(public.public_cook_og(:'t1') ->> 'image_id', :'og1', '回預覽圖的 ID');
 select is(public.public_cook_og(:'t1') ->> 'image_path', format('%s/%s.jpg', :'a', :'og1'), '回預覽圖的路徑');
 
+select tests.login_as(:'a');
+select lives_ok(format($$select public.set_share_preview('%s', null)$$, :'cook'), '可以把預覽圖拿掉');
+select is((select og_image_id from public.share_links where token = :'t1'), null, '拿掉後用預設的分享圖');
+select public.set_share_preview(:'cook', :'og1');
+select tests.logout();
+
 select tests.login_as(:'b');
+select throws_ok(format($$select public.set_share_preview('%s', null)$$, :'cook'), 'P0002', 'share_not_found', '別人不能拿掉作者的預覽圖');
 select throws_ok(format($$select public.set_share_preview('%s', '%s')$$, :'cook', :'og1'), '23514', 'preview_missing', '別人不能用作者的圖');
 insert into storage.objects (bucket_id, name) values ('share-previews', format('%s/%s.jpg', :'b', :'og2'));
 select throws_ok(format($$select public.set_share_preview('%s', '%s')$$, :'cook', :'og2'), 'P0002', 'share_not_found', '別人不能換作者的預覽圖');
@@ -210,6 +244,9 @@ select lives_ok(format($$select public.stop_public_share('%s')$$, :'cook'), '再
 select tests.logout();
 select is(public.public_cook(:'t1'), null, '停止後讀不到');
 select is(public.public_cook_og(:'t1'), null, '停止後預覽也讀不到');
+select tests.login_as(:'b');
+select is(public.open_share_link(:'t1'), null, '停止後拿不到紀錄 ID');
+select tests.logout();
 select ok(format('%s/%s.jpg', :'a', :'og1') in (select public.list_stale_share_previews()), '停止後預覽圖會被清掉');
 
 select tests.login_as(:'a');

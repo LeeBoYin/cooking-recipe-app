@@ -179,6 +179,7 @@ flowchart LR
   - **預覽卡片**：Netlify Edge Function 攔截 `/s/*`，向 `share` 查標題、說明與圖片，改寫 `index.html` 的 meta（和邀請連結共用改寫的程式）。查不到、失敗或超過 1.5 秒時退回預設值。HTML 用 `private, no-store`，停止公開後邊緣節點不會留著。不另外由 Supabase 輸出 HTML，只維護一套版面。
   - **預覽圖**：公開時（與換代表照後儲存時）由作者的手機用 Canvas 裁成 1200×630 的 JPEG，存在私有 bucket `share-previews`。用 JPEG 是因為不是每個平台都保證讀得到 WebP；在手機上做，伺服器就不用處理圖片。對外網址是 `/s/{token}/og.jpg?v={圖的 ID}`，由 Edge Function 確認連結還有效才給圖；換圖就換 `v`，平台才會重抓。
   - **照片**：`share` 簽一小時的網址，不建立公開副本。停止公開後，已經拿到的網址最多再有效一小時。
+  - **回到 App**：`share` 的回應不含紀錄 ID。已登入的人另外呼叫資料庫函式 `open_share_link`，看得到這筆才拿得到 ID，看不看得到和 App 裡是同一套判斷。
   - **不收錄**：回應帶 `X-Robots-Tag: noindex`，頁面也寫 `noindex`。不用 `robots.txt` 擋，否則平台抓不到預覽。頁面設 `Referrer-Policy: no-referrer`，點外部連結不會把 token 帶出去。
   - **想加入**：沒登入的人唯一能寫入的地方，只經 `share`；限速用來源的雜湊，不存 IP。邀請仍由作者自己傳，公開頁不發 token。
 - **料理足跡與紀錄圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。「拼一張」畫圖時一併回傳每張照片與標題的位置，畫面在成品上疊透明按鈕，點了才知道是哪一張。不上傳、不在伺服器產生圖片。

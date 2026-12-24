@@ -62,6 +62,9 @@ import { PinchZoomImage } from '../../ui/PinchZoomImage.tsx';
 import { CookSkeleton } from '../../ui/Skeleton.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { useShareCook } from '../../share/useShareCook.ts';
+import { clearSharePreview, shareLinkQueryOptions, stopPublicShare } from '../../data/publicShare.ts';
+import { remakeSharePreview } from '../../share/previewImage.ts';
+import { ShareSheet, useSharePublicLink } from '../publicShare/ShareSheet.tsx';
 import { startAgain } from './HistoryPage.tsx';
 import { cookOrdinal, dayLabel } from './model.ts';
 
@@ -101,9 +104,23 @@ export function OwnCookPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationKey]);
   const shareCook = useShareCook(cook);
+  // 公開分享（02 L）：share＝分享面板、manage＝點「公開中」那一行、stop＝停止公開的確認
+  const [shareSheet, setShareSheet] = useState<'share' | 'manage' | 'stop' | null>(null);
+  const shareLink = useQuery({ ...shareLinkQueryOptions(id), enabled: cook?.status === 'published' });
+  const sharePublic = useSharePublicLink();
+  // 公開中但沒有自己的預覽圖（換了代表照、上次沒傳成）：補做一張。失敗就先用預設的分享圖，下次打開再試
+  const myId = identity.data?.user_id;
+  const previewMissing = shareLink.data && !shareLink.data.ogImageId ? shareLink.data : null;
+  useEffect(() => {
+    if (!previewMissing || !myId) return;
+    void remakeSharePreview(id, myId).then(
+      () => queryClient.invalidateQueries({ queryKey: ['share-link', id] }),
+      () => undefined,
+    );
+  }, [previewMissing, myId, id, queryClient]);
 
   const invalidate = () => {
-    for (const key of [['cook', id], ['cook-photos', id], ['post-card'], ['cook-extras', id], ['cook-origin', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks']]) {
+    for (const key of [['cook', id], ['cook-photos', id], ['post-card'], ['cook-extras', id], ['cook-origin', id], ['cook-sources', id], ['cook-uses', id], ['history', versionId], ['version', versionId], ['my-dishes'], ['published-cooks'], ['share-link', id]]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -129,6 +146,7 @@ export function OwnCookPage() {
     return (
       <EditView
         cook={cook}
+        isPublic={!!shareLink.data}
         initialSources={(sources.data ?? []).flatMap((s) => (s.ancestors ? [s.ancestors] : []))}
         sourcesReady={sources.isSuccess && uses.isSuccess}
         initialUses={(uses.data ?? []).filter((u) => u.direction === 'uses').map(fromCookUse)}
@@ -222,6 +240,16 @@ export function OwnCookPage() {
           </span>
         )}
       </div>
+      {shareLink.data && (
+        <button
+          type="button"
+          onClick={() => setShareSheet('manage')}
+          className="mt-1 flex min-h-11 items-center gap-1.5 self-start border-0 bg-transparent p-0 font-[inherit] text-small text-ink-muted"
+        >
+          <Icon name="share" size={16} />
+          {t('publicShare.line')}
+        </button>
+      )}
       {/* 菜名很長時在左邊換行，按鈕固定在右邊、對齊第一行 */}
       <div className="mt-3 flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -250,12 +278,54 @@ export function OwnCookPage() {
           {(close) => (
             <ListGroup>
               <ListRow icon="star" label={t(starred ? 'cook.unstar' : 'cook.star')} onClick={() => { close(); void toggleStar(); }} />
-              <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); void shareCook(); }} />
+              <ListRow icon="share" label={t('cook.share')} onClick={() => { close(); setMenu(false); setShareSheet('share'); }} />
+              {shareLink.data && <ListRow icon="lock" label={t('publicShare.stop')} onClick={() => { close(); setMenu(false); setShareSheet('stop'); }} />}
               <ListRow icon="edit" label={t('cook.edit')} onClick={() => { close(); setMenu(false); setEditing(true); }} />
               <ListRow danger icon="trash" label={t('cook.delete')} onClick={() => { close(); void remove(); }} />
             </ListGroup>
           )}
         </Sheet>
+      )}
+      {shareSheet === 'share' && cook.user_id && (
+        <ShareSheet
+          cook={cook}
+          userId={cook.user_id}
+          authorName={name}
+          link={shareLink.data}
+          onShareFriends={() => void shareCook()}
+          onChanged={() => void queryClient.invalidateQueries({ queryKey: ['share-link', id] })}
+          onClose={() => setShareSheet(null)}
+        />
+      )}
+      {shareSheet === 'manage' && shareLink.data && (
+        <Sheet label={t('publicShare.manage')} onClose={() => setShareSheet((s) => (s === 'manage' ? null : s))}>
+          {(close) => (
+            <ListGroup>
+              <ListRow icon="share" label={t('publicShare.share')} onClick={() => { void sharePublic(shareLink.data!.token); close(); }} />
+              <ListRow icon="lock" label={t('publicShare.stop')} onClick={() => { setShareSheet('stop'); }} />
+            </ListGroup>
+          )}
+        </Sheet>
+      )}
+      {shareSheet === 'stop' && (
+        <ConfirmDialog
+          title={t('publicShare.stop.title')}
+          body={t('publicShare.stop.body')}
+          cancelLabel={t('common.cancel')}
+          confirmLabel={t('publicShare.stop')}
+          onConfirm={(close) => {
+            stopPublicShare(id).then(
+              () => {
+                track('public_share.stopped');
+                void queryClient.invalidateQueries({ queryKey: ['share-link', id] });
+                toast(t('publicShare.stop.done'));
+              },
+              () => toast(t('publicShare.stop.failed')),
+            );
+            close();
+          }}
+          onClose={() => setShareSheet(null)}
+        />
       )}
     </section>
   );
@@ -355,6 +425,7 @@ function CarouselSlide({ src, thumb, alt }: { src: string | undefined; thumb: st
 // 編輯：照片（加、拿掉、排序）、菜名、做法和心得、日期、誰看得到、參考連結（版本不變，不算改版本）
 function EditView({
   cook,
+  isPublic,
   initialSources,
   sourcesReady,
   initialUses,
@@ -362,6 +433,8 @@ function EditView({
   onSaved,
 }: {
   cook: Cook;
+  /** 公開分享中：儲存的地方提醒訪客也看得到 */
+  isPublic: boolean;
   initialSources: Ancestor[];
   sourcesReady: boolean;
   initialUses: UsedItem[];
@@ -483,6 +556,8 @@ function EditView({
           : undefined;
       if (abort.signal.aborted) return;
       submitted.current = true;
+      // 代表照換了（含重新裁切、調色）：先拿掉公開頁的舊預覽圖，拿不掉就不儲存，免得拿掉的照片還掛在預覽上
+      if (photoList && photoList[0]?.id !== initialPhotoIds.current[0]) await clearSharePreview(cook.id);
       await updateCook(
         cook.id,
         cook.updated_at,
@@ -566,7 +641,12 @@ function EditView({
         </ListGroup>
       </div>
       <BottomActionBar
-        above={progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
+        above={
+          <>
+            {isPublic && visibility === 'friends' && <p className="m-0 mb-2 text-center text-small text-ink-muted">{t('publicShare.editNotice')}</p>}
+            {progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
+          </>
+        }
         secondary={<Button variant="secondary" disabled={busy} onClick={tryClose}>{t('common.cancel')}</Button>}
         primary={
           <Button
