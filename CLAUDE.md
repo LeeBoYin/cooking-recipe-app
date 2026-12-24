@@ -41,6 +41,12 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 **進行方式**
 - 一個功能做成一條直線：資料表與 RLS → 權限的自動化測試 → 資料庫函式 → 前端資料存取層 → 畫面 → 端對端測試。
 - 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾、更新目前狀態。
+- **分支與發布**：平常的開發都進 `develop`，累積一批再發布到正式站。
+  - `develop` 暫存做好但還沒要發布的功能與修正；`main` 就是正式站的版本。
+  - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。CI 照跑。
+  - 要發布時，由使用者決定，從 `develop` 開**一個** PR 進 `main`，用 merge commit 合併（不用 squash，兩個分支的歷史才接得起來）。合併後正式站與資料庫就會部署。
+  - 需要分很多段、開很多個 session 的大功能：先從 `develop` 開一個**功能分支**，各段的 PR 合併回它，全部做完才開一個 PR 進 `develop`。沒做完的東西不進 `develop`，這樣 `develop` 隨時可以發布。
+  - 測試站跟著 `main`，不跟著 `develop`：還沒發布的東西在本機確認。
 
 **資料庫**
 - 資料庫與資料存取層一律 snake_case；TypeScript 型別用 `supabase gen types` 產生，不手寫重複的型別。
