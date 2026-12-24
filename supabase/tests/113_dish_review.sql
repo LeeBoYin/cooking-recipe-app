@@ -189,7 +189,7 @@ select set_eq(format($$select x ->> 'name' from jsonb_array_elements(public.admi
   array['謎之料理甲', '清冰箱鍋', '只有想做'],
   '紀錄與想做合起來兩個人以上寫過的；從朋友帶過來的菜名不算第二個人，刪掉的不算');
 select set_eq(format($$select distinct k from jsonb_array_elements(public.admin_list_unmatched_dishes(%L)) x, jsonb_object_keys(x) k$$, :'admin'),
-  array['name_key', 'name', 'review_status'], '不回人數、筆數與時間');
+  array['name_key', 'name', 'review_status', 'suggestion'], '不回人數、筆數與時間');
 reset role;
 -- 改過菜名的算自己寫的
 update public.wishes set title = '我改過的菜名' where title = '謎之料理丙';

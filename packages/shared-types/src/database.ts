@@ -1203,6 +1203,9 @@ isOneToOne: false
               "created_at": string,"display_name": string,"kind": string,"level": string,"person": number,"user_id": string
             }[]
                            },
+"complete_dish_review":
+{ Args: { "p_items"?: Json,"p_job": string,"p_model"?: string }; Returns: number
+                           },
 "complete_google_signup":
 { Args: { "p_display_name"?: string,"p_timezone"?: string,"p_token": string }; Returns: undefined
                            },
@@ -1280,6 +1283,9 @@ isOneToOne: false
                            },
 "dish_name_in_text":
 { Args: { "p_text": string }; Returns: string
+                           },
+"dish_review_context":
+{ Args: { "p_job": string }; Returns: Json
                            },
 "dismiss_friend_suggestion":
 { Args: { "p_user_id": string }; Returns: undefined

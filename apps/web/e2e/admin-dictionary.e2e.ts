@@ -1,4 +1,4 @@
-// 後台的字典審查（02 N）：三塊都看得到、一個人寫過的只列通用菜名、修正一道菜、維持現在的、操作紀錄。
+// 後台的字典審查（02 N）：三塊都看得到、每月檢討的建議、一個人寫過的只列通用菜名、修正一道菜、維持現在的、操作紀錄。
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
@@ -24,13 +24,15 @@ test('看三塊、修正一道菜、維持現在的', async ({ page }) => {
     where c.version_id = v.id and c.title = '${names.ai}';
   insert into private.version_suggested_names (version_id, name)
     select c.version_id, '${names.generic}' from public.cooks c where c.title = '${names.secret}';
-  select private.refresh_unmatched_dish_names();`);
+  select private.refresh_unmatched_dish_names();
+  insert into private.dish_name_suggestions (name_key, kind, dish_id, reason, model)
+    select name_key, 'alias', 'cake', '測試的理由', 'test' from public.unmatched_dish_names where name = '${names.unmatched}';`);
   const dishOf = (title: string) => sql(`select string_agg(distinct v.dish_id || ':' || v.dish_matched_by, ',')
     from public.versions v join public.cooks c on c.version_id = v.id where c.title = '${title}'`);
 
   await openAdmin(page, '/admin/dictionary');
   const row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
-  await expect(row(names.unmatched)).toBeVisible();
+  await expect(row(names.unmatched).getByText(`${t('admin.dict.suggest.alias', { name: '蛋糕' })}｜測試的理由`)).toBeVisible();
   await expect(row(names.ai)).toBeVisible();
   await expect(row(names.disputed).getByText(t('admin.dict.disputed.ai', { names: '提拉米蘇' }))).toBeVisible();
   await expect(row(names.alone)).toHaveCount(0);

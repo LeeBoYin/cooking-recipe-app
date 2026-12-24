@@ -158,10 +158,22 @@ export interface AdminFeedback {
 
 export type DishReviewStatus = 'new' | 'seen' | 'skip';
 
+// 每月檢討的建議（AI 給、程式檢查過）。issue 是沒通過檢查的原因
+export interface DishSuggestion {
+  kind: 'alias' | 'new_dish' | 'too_broad' | 'not_dish';
+  dish_id: string | null;
+  dish_name: string | null;
+  new_name: string | null;
+  reason: string;
+  issue: 'invalid' | 'taken' | 'conflict' | 'broad' | null;
+  issue_dish_name: string | null;
+}
+
 export interface UnmatchedDish {
   name_key: string;
   name: string;
   review_status: DishReviewStatus;
+  suggestion: DishSuggestion | null; // 還沒檢討的是 null
 }
 
 export interface AiMatchedDish {

@@ -1514,6 +1514,45 @@ end;
 $$;
 
 --
+-- Name: dish_candidates(text, text, integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.dish_candidates(p_title text, p_first text DEFAULT NULL::text, p_limit integer DEFAULT 10) RETURNS TABLE(id text, name text, ord bigint)
+    LANGUAGE plpgsql STABLE
+    SET search_path TO ''
+    AS $$
+declare
+  v_q text := private.normalize_term(btrim(p_title));
+  v_clean text := private.clean_dish_title(p_title);
+  v_first text := coalesce(p_first, private.match_dish_suffix(p_title));
+begin
+  return query
+  select s.id, s.name, row_number() over (order by s.tier, s.score desc, s.id)
+  from (
+    select d.id, d.name,
+      case when d.id = v_first then 1 when t.len is not null then 2 else 3 end as tier,
+      coalesce(t.len, greatest(
+        extensions.similarity(private.dish_trgm_text(d.match_terms), v_q),
+        extensions.word_similarity(v_q, private.dish_trgm_text(d.match_terms)),
+        case when exists (
+          select 1 from unnest(d.match_terms) m
+          where char_length(m) >= 2 and v_clean <> '' and position(v_clean in m) > 0
+        ) then 1.0 else 0.0 end
+      ))::double precision as score
+    from public.dishes d
+    cross join lateral (
+      select max(char_length(m)) as len from unnest(d.match_terms) m
+      where char_length(m) >= 2 and position(m in v_clean) > 0
+    ) t
+    where not d.deprecated
+  ) s
+  where s.tier < 3 or s.score >= 0.2
+  order by s.tier, s.score desc, s.id
+  limit p_limit;
+end;
+$$;
+
+--
 -- Name: dish_trgm_text(text[]); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -1690,6 +1729,26 @@ CREATE FUNCTION private.drop_version_if_empty(p_version_id uuid) RETURNS void
   delete from public.versions v
   where v.id = p_version_id
     and not exists (select 1 from public.cooks c where c.version_id = v.id);
+$$;
+
+--
+-- Name: enqueue_dish_review(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.enqueue_dish_review(p_now timestamp with time zone DEFAULT now()) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if not coalesce((select c.ai_enabled from public.app_config c), false)
+     or private.ai_budget_state(p_now) ->> 'state' = 'exhausted'
+     or (select count(*) from private.pending_dish_names()) < 20 then
+    return;
+  end if;
+  insert into public.background_jobs (kind, dedupe_key, payload)
+    values ('dish_review', to_char(p_now at time zone 'Asia/Taipei', 'YYYY-MM'), '{"batch": 1}')
+    on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+end;
 $$;
 
 --
@@ -2558,6 +2617,45 @@ CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with
 $$;
 
 --
+-- Name: dish_name_suggestions; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.dish_name_suggestions (
+    name_key text NOT NULL,
+    kind text NOT NULL,
+    dish_id text,
+    new_name text,
+    reason text NOT NULL,
+    issue text,
+    issue_dish_id text,
+    model text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT dish_name_suggestions_check CHECK (((dish_id IS NULL) OR (kind = 'alias'::text))),
+    CONSTRAINT dish_name_suggestions_check1 CHECK (((new_name IS NULL) OR (kind = 'new_dish'::text))),
+    CONSTRAINT dish_name_suggestions_check2 CHECK (((issue IS NOT NULL) OR (kind <> 'alias'::text) OR (dish_id IS NOT NULL))),
+    CONSTRAINT dish_name_suggestions_check3 CHECK (((issue IS NOT NULL) OR (kind <> 'new_dish'::text) OR (new_name IS NOT NULL))),
+    CONSTRAINT dish_name_suggestions_check4 CHECK (((issue_dish_id IS NOT NULL) = (NOT (issue IS DISTINCT FROM 'taken'::text)))),
+    CONSTRAINT dish_name_suggestions_issue_check CHECK ((issue = ANY (ARRAY['invalid'::text, 'taken'::text, 'conflict'::text, 'broad'::text]))),
+    CONSTRAINT dish_name_suggestions_kind_check CHECK ((kind = ANY (ARRAY['alias'::text, 'new_dish'::text, 'too_broad'::text, 'not_dish'::text]))),
+    CONSTRAINT dish_name_suggestions_model_check CHECK (((char_length(model) >= 1) AND (char_length(model) <= 80))),
+    CONSTRAINT dish_name_suggestions_new_name_check CHECK (((char_length(new_name) >= 1) AND (char_length(new_name) <= 10))),
+    CONSTRAINT dish_name_suggestions_reason_check CHECK ((char_length(reason) <= 60))
+);
+
+--
+-- Name: live_dish_suggestions(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.live_dish_suggestions() RETURNS SETOF private.dish_name_suggestions
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select s.* from private.dish_name_suggestions s
+  where not exists (select 1 from public.dishes d where d.id in (s.dish_id, s.issue_dish_id) and d.deprecated)
+    and (s.new_name is null or s.issue is not distinct from 'taken' or private.match_dish(s.new_name) is null)
+$$;
+
+--
 -- Name: log_dead_background_job(); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3198,6 +3296,19 @@ begin
   end if;
   return null;
 end;
+$$;
+
+--
+-- Name: pending_dish_names(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.pending_dish_names() RETURNS TABLE(name_key text, name text)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select r.name_key, r.name from private.reviewable_dish_names() r
+  where r.review_status = 'new'
+    and not exists (select 1 from private.live_dish_suggestions() s where s.name_key = r.name_key)
 $$;
 
 --
@@ -5785,9 +5896,16 @@ begin
     raise exception 'invalid_input' using errcode = '22023';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('name_key', u.name_key, 'name', u.name, 'review_status', u.review_status)
-                     order by u.user_count desc, u.name_key)
+    select jsonb_agg(jsonb_build_object(
+        'name_key', u.name_key, 'name', u.name, 'review_status', u.review_status,
+        'suggestion', case when s.name_key is not null then jsonb_build_object(
+          'kind', s.kind, 'dish_id', s.dish_id, 'dish_name', d.name, 'new_name', s.new_name, 'reason', s.reason,
+          'issue', s.issue, 'issue_dish_name', x.name) end)
+      order by u.user_count desc, u.name_key)
     from private.reviewable_dish_names() u
+    left join private.live_dish_suggestions() s on s.name_key = u.name_key
+    left join public.dishes d on d.id = s.dish_id
+    left join public.dishes x on x.id = s.issue_dish_id
     where p_status = 'all' or u.review_status = p_status
   ), '[]'::jsonb);
 end;
@@ -6660,6 +6778,68 @@ end;
 $$;
 
 --
+-- Name: complete_dish_review(uuid, jsonb, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.complete_dish_review(p_job uuid, p_items jsonb DEFAULT NULL::jsonb, p_model text DEFAULT NULL::text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_job public.background_jobs;
+  v_count integer := 0;
+  v_batch integer;
+begin
+  select * into v_job from public.background_jobs j
+    where j.id = p_job and j.kind = 'dish_review' and j.status = 'running' for update;
+  if not found then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+
+  if p_items is not null then
+    perform private.assert_json_matches('items', '{
+      "type": "array", "maxItems": 20, "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["key", "kind", "dish_id", "new_name", "reason", "issue", "issue_dish_id"],
+        "properties": {
+          "key": { "type": "string" },
+          "kind": { "enum": ["alias", "new_dish", "too_broad", "not_dish"] },
+          "dish_id": { "type": ["string", "null"] },
+          "new_name": { "type": ["string", "null"] },
+          "reason": { "type": "string" },
+          "issue": { "enum": ["invalid", "taken", "conflict", "broad", null] },
+          "issue_dish_id": { "type": ["string", "null"] }
+        }
+      }
+    }', p_items);
+    -- 讀取之後紀錄刪了、菜名不在匯總裡的就不存。
+    -- 新菜名已經在字典裡（程式該擋下，這裡是最後一道）：記成 taken，不然會一直算成過期、每次重送
+    insert into private.dish_name_suggestions as s (name_key, kind, dish_id, new_name, reason, issue, issue_dish_id, model)
+      select u.name_key, i.kind, i.dish_id, i.new_name, i.reason,
+             case when m.dish_id is not null then 'taken' else i.issue end,
+             coalesce(m.dish_id, i.issue_dish_id), p_model
+      from jsonb_to_recordset(p_items) as i(key text, kind text, dish_id text, new_name text, reason text, issue text, issue_dish_id text)
+      join public.unmatched_dish_names u on u.name_key = i.key
+      cross join lateral (select case when i.issue is distinct from 'taken' then private.match_dish(i.new_name) end as dish_id) m
+      on conflict (name_key) do update
+        set kind = excluded.kind, dish_id = excluded.dish_id, new_name = excluded.new_name, reason = excluded.reason,
+            issue = excluded.issue, issue_dish_id = excluded.issue_dish_id, model = excluded.model, created_at = now();
+    get diagnostics v_count = row_count;
+  end if;
+
+  update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
+
+  v_batch := coalesce((v_job.payload ->> 'batch')::integer, 1);
+  if v_count > 0 and v_batch < 10 and exists (select 1 from private.pending_dish_names()) then
+    insert into public.background_jobs (kind, dedupe_key, payload)
+      values ('dish_review', v_job.dedupe_key, jsonb_build_object('batch', v_batch + 1))
+      on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+  end if;
+  return v_count;
+end;
+$$;
+
+--
 -- Name: complete_google_signup(text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -7391,6 +7571,33 @@ CREATE FUNCTION public.dish_name_in_text(p_text text) RETURNS text
   where t.text <> '' and m <> '' and not d.deprecated and strpos(t.text, m) > 0
   order by length(m) desc, length(d.name), d.id
   limit 1;
+$$;
+
+--
+-- Name: dish_review_context(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.dish_review_context(p_job uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if not exists (select 1 from public.background_jobs j where j.id = p_job and j.kind = 'dish_review' and j.status = 'running') then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+  return jsonb_build_object(
+    'ai_enabled', (select c.ai_enabled from public.app_config c),
+    'names', coalesce((
+      select jsonb_agg(jsonb_build_object('key', p.name_key, 'name', p.name, 'candidates', coalesce((
+          select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'aliases', to_jsonb(d.aliases[1:5])) order by c.ord)
+          from private.dish_candidates(p.name, null, 8) c join public.dishes d on d.id = c.id
+        ), '[]'::jsonb)) order by p.name_key)
+      from (select n.name_key, n.name from private.pending_dish_names() n order by n.name_key limit 100) p
+    ), '[]'::jsonb),
+    'dictionary', (
+      select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'terms', to_jsonb(d.match_terms)) order by d.id), '[]'::jsonb)
+      from public.dishes d where not d.deprecated));
+end;
 $$;
 
 --
@@ -8982,11 +9189,8 @@ declare
   v_uses jsonb;
   v_dishes jsonb := '[]';
   v_all text;
-  v_q text;
   v_dict jsonb;
   v_need_dish boolean;
-  v_clean text;
-  v_suffix text;
 begin
   select * into v_job from public.background_jobs j
     where j.id = p_job and j.kind = 'organize_cook' and j.status = 'running';
@@ -9035,37 +9239,8 @@ begin
   -- 一道菜的候選：版本還沒有一道菜，或是結尾對到的（可以改得更準）
   v_need_dish := v_version.dish_id is null or v_version.dish_matched_by = 'suffix';
   if v_need_dish then
-    v_q := private.normalize_term(btrim(v_cook.title));
-    v_clean := private.clean_dish_title(v_cook.title);
-    v_suffix := coalesce(case when v_version.dish_matched_by = 'suffix' then v_version.dish_id end,
-                         private.match_dish_suffix(v_cook.title));
-    -- 依序：結尾對到的那一道、菜名裡出現的其他字典菜（比對詞長的先）、剩下的照相似度補
-    select coalesce(jsonb_agg(jsonb_build_object('id', top.id, 'name', top.name) order by top.tier, top.score desc, top.id), '[]')
-      into v_dishes
-    from (
-      select s.id, s.name, s.tier, s.score
-      from (
-        select d.id, d.name,
-          case when d.id = v_suffix then 1 when t.len is not null then 2 else 3 end as tier,
-          coalesce(t.len, greatest(
-            extensions.similarity(private.dish_trgm_text(d.match_terms), v_q),
-            extensions.word_similarity(v_q, private.dish_trgm_text(d.match_terms)),
-            case when exists (
-              select 1 from unnest(d.match_terms) m
-              where char_length(m) >= 2 and v_clean <> '' and position(v_clean in m) > 0
-            ) then 1.0 else 0.0 end
-          ))::double precision as score
-        from public.dishes d
-        cross join lateral (
-          select max(char_length(m)) as len from unnest(d.match_terms) m
-          where char_length(m) >= 2 and position(m in v_clean) > 0
-        ) t
-        where not d.deprecated
-      ) s
-      where s.tier < 3 or s.score >= 0.2
-      order by s.tier, s.score desc, s.id
-      limit 10
-    ) top;
+    select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name) order by d.ord), '[]') into v_dishes
+      from private.dish_candidates(v_cook.title, case when v_version.dish_matched_by = 'suffix' then v_version.dish_id end) d;
   end if;
 
   -- 食材、手法、廚具的候選
@@ -11831,7 +12006,7 @@ CREATE TABLE public.background_jobs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT background_jobs_dedupe_key_check CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 60))),
-    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text, 'seasonal_draft'::text]))),
+    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text, 'seasonal_draft'::text, 'dish_review'::text]))),
     CONSTRAINT background_jobs_last_error_check CHECK ((char_length(last_error) <= 40)),
     CONSTRAINT background_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'dead'::text])))
 );
@@ -12673,6 +12848,13 @@ CREATE TABLE public.wish_collection_items (
 );
 
 --
+-- Name: dish_name_suggestions dish_name_suggestions_pkey; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.dish_name_suggestions
+    ADD CONSTRAINT dish_name_suggestions_pkey PRIMARY KEY (name_key);
+
+--
 -- Name: match_items match_items_cook_id_key; Type: CONSTRAINT; Schema: private; Owner: -
 --
 
@@ -13175,6 +13357,18 @@ ALTER TABLE ONLY public.wish_collections
 
 ALTER TABLE ONLY public.wishes
     ADD CONSTRAINT wishes_pkey PRIMARY KEY (id);
+
+--
+-- Name: dish_name_suggestions_dish_id_idx; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX dish_name_suggestions_dish_id_idx ON private.dish_name_suggestions USING btree (dish_id);
+
+--
+-- Name: dish_name_suggestions_issue_dish_id_idx; Type: INDEX; Schema: private; Owner: -
+--
+
+CREATE INDEX dish_name_suggestions_issue_dish_id_idx ON private.dish_name_suggestions USING btree (issue_dish_id);
 
 --
 -- Name: match_items_source_keys; Type: INDEX; Schema: private; Owner: -
@@ -13897,6 +14091,27 @@ CREATE TRIGGER wishes_before_write BEFORE INSERT OR UPDATE ON public.wishes FOR 
 CREATE TRIGGER wishes_notify AFTER INSERT OR UPDATE OF shared_to_feed ON public.wishes FOR EACH ROW EXECUTE FUNCTION private.notify_wish_shared();
 
 --
+-- Name: dish_name_suggestions dish_name_suggestions_dish_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.dish_name_suggestions
+    ADD CONSTRAINT dish_name_suggestions_dish_id_fkey FOREIGN KEY (dish_id) REFERENCES public.dishes(id);
+
+--
+-- Name: dish_name_suggestions dish_name_suggestions_issue_dish_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.dish_name_suggestions
+    ADD CONSTRAINT dish_name_suggestions_issue_dish_id_fkey FOREIGN KEY (issue_dish_id) REFERENCES public.dishes(id);
+
+--
+-- Name: dish_name_suggestions dish_name_suggestions_name_key_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.dish_name_suggestions
+    ADD CONSTRAINT dish_name_suggestions_name_key_fkey FOREIGN KEY (name_key) REFERENCES public.unmatched_dish_names(name_key) ON DELETE CASCADE;
+
+--
 -- Name: match_items match_items_cook_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
 --
 
@@ -14490,6 +14705,12 @@ ALTER TABLE ONLY public.wishes
 
 ALTER TABLE ONLY public.wishes
     ADD CONSTRAINT wishes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: dish_name_suggestions; Type: ROW SECURITY; Schema: private; Owner: -
+--
+
+ALTER TABLE private.dish_name_suggestions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: match_items; Type: ROW SECURITY; Schema: private; Owner: -
@@ -15359,6 +15580,12 @@ REVOKE ALL ON FUNCTION private.data_invariants() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.delete_welcome_post_with_user() FROM PUBLIC;
 
 --
+-- Name: FUNCTION dish_candidates(p_title text, p_first text, p_limit integer); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.dish_candidates(p_title text, p_first text, p_limit integer) FROM PUBLIC;
+
+--
 -- Name: FUNCTION dish_trgm_text(p_terms text[]); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15393,6 +15620,12 @@ REVOKE ALL ON FUNCTION private.dispatch_push() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.drop_version_if_empty(p_version_id uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION enqueue_dish_review(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.enqueue_dish_review(p_now timestamp with time zone) FROM PUBLIC;
 
 --
 -- Name: FUNCTION enqueue_organize_cook(p_cook_id uuid, p_delay interval); Type: ACL; Schema: private; Owner: -
@@ -15547,6 +15780,12 @@ REVOKE ALL ON FUNCTION private.keep_waiting(p_requester uuid, p_target uuid, p_e
 REVOKE ALL ON FUNCTION private.last_friend_activity(p_user uuid) FROM PUBLIC;
 
 --
+-- Name: FUNCTION live_dish_suggestions(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.live_dish_suggestions() FROM PUBLIC;
+
+--
 -- Name: FUNCTION log_dead_background_job(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -15683,6 +15922,12 @@ REVOKE ALL ON FUNCTION private.notify_merge(p_user uuid, p_type text, p_post_id 
 --
 
 REVOKE ALL ON FUNCTION private.notify_wish_shared() FROM PUBLIC;
+
+--
+-- Name: FUNCTION pending_dish_names(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.pending_dish_names() FROM PUBLIC;
 
 --
 -- Name: FUNCTION perf_rating(p_metric text, p_value double precision); Type: ACL; Schema: private; Owner: -
@@ -16379,6 +16624,13 @@ REVOKE ALL ON FUNCTION public.comment_reactors(p_comment_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.comment_reactors(p_comment_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION complete_dish_review(p_job uuid, p_items jsonb, p_model text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.complete_dish_review(p_job uuid, p_items jsonb, p_model text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.complete_dish_review(p_job uuid, p_items jsonb, p_model text) TO service_role;
+
+--
 -- Name: FUNCTION complete_google_signup(p_token text, p_display_name text, p_timezone text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -16512,6 +16764,13 @@ GRANT ALL ON FUNCTION public.discard_draft(p_id uuid, p_expected_updated_at time
 
 REVOKE ALL ON FUNCTION public.dish_name_in_text(p_text text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.dish_name_in_text(p_text text) TO authenticated;
+
+--
+-- Name: FUNCTION dish_review_context(p_job uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.dish_review_context(p_job uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.dish_review_context(p_job uuid) TO service_role;
 
 --
 -- Name: FUNCTION dismiss_friend_suggestion(p_user_id uuid); Type: ACL; Schema: public; Owner: -
