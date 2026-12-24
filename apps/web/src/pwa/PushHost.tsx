@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMySettings, useUpdateSettings } from '../data/hooks.ts';
 import { closePromptCard } from '../data/promptCard.ts';
 import { track } from '../data/track.ts';
@@ -32,13 +32,24 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
   const [picked, setPicked] = useState<NotifyMap | null>(null);
   const notify = picked ?? (settings.data?.notify as NotifyMap | undefined);
 
+  // 產品事件：面板出現一次只記一筆 push.ask（按了什麼；沒回答就關掉是 dismissed）
+  const asked = useRef(false);
+  const trackAsk = useCallback(
+    (answer: 'accepted' | 'declined' | 'needs_install' | 'dismissed') => {
+      if (asked.current) return;
+      asked.current = true;
+      track('push.ask', { reason, answer });
+    },
+    [reason],
+  );
+
   useEffect(() => {
     void getPushState().then((s) => {
       setState(s);
       markPushAsked();
-      if (s === 'needs_install') track('push.ask', { reason, answer: 'needs_install' });
+      if (s === 'needs_install') trackAsk('needs_install');
     });
-  }, [reason]);
+  }, [trackAsk]);
 
   if (!state) return null;
   const needsInstall = state === 'needs_install';
@@ -47,14 +58,17 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
   const accept = async (requestClose: () => void) => {
     setBusy(true);
     setFailed(false);
+    trackAsk('accepted');
     try {
       const result = await enablePush();
-      track('push.ask', { reason, answer: 'accepted' });
       if (picked) {
         update.mutate({ notify: picked });
         track('settings.changed', { key: 'notify' });
       }
-      if (result === 'on') closePromptCard('push', true).catch(() => {});
+      if (result === 'on') {
+        track('push.toggled', { enabled: true });
+        closePromptCard('push', true).catch(() => {});
+      }
       requestClose();
     } catch {
       setFailed(true);
@@ -64,14 +78,20 @@ function PushAskSheet({ reason }: { reason: PushAskReason }) {
   };
 
   const decline = (requestClose: () => void) => {
-    track('push.ask', { reason, answer: 'declined' });
+    trackAsk('declined');
     // 算提過一次：30 天後朋友又回應時，動態的通知小卡才再問一次
     closePromptCard('push').catch(() => {});
     requestClose();
   };
 
+  // 不管怎麼關的（往下滑、點背景、返回、換頁）都走這裡
+  const close = () => {
+    trackAsk('dismissed');
+    closePushAsk();
+  };
+
   return (
-    <Sheet label={t('push.ask.title')} onClose={closePushAsk} locked={busy}>
+    <Sheet label={t('push.ask.title')} onClose={close} locked={busy}>
       {(requestClose) => (
         <>
           <h2 className="m-0 text-card-title">{t(needsInstall ? 'push.install.title' : 'push.ask.title')}</h2>

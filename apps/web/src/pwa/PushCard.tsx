@@ -42,8 +42,8 @@ export function PushCard() {
     try {
       const next = await enablePush();
       setState(next);
-      track('push.toggled', { enabled: true });
       if (next === 'on') {
+        track('push.toggled', { enabled: true });
         setDone(true);
         closePromptCard('push', true).catch(() => {});
       }

@@ -1054,7 +1054,7 @@ interface AnalyticsIdentity {
 interface ProductMetricMonthly {      // 每月匯總；長期保留
   month: string;
   metric: string;
-  segment?: string;                   // 少於 5 人的分組不產生
+  segment?: string;                   // 依平台等分人的分組少於 5 人不產生；看事件屬性的分段（step:…、enabled:true、result:done）是全站次數
   value: number;
   sampleSize: number;
 }
