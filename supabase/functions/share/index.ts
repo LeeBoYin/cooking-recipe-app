@@ -3,9 +3,11 @@
 // - og：預覽卡片的標題、說明、預覽圖的 ID（給 Netlify Edge Function 改寫 meta）。
 // - image：確認連結還有效，回預覽圖的 JPEG。
 // - view：公開頁的內容，照片簽一小時的網址。
-// 流程與往外送的欄位在 handle.ts；看不看得到由資料庫的 public_cook、public_cook_og 判斷。
+// - join：訪客留下名字（02 L〈想加入〉）。
+// 流程與往外送的欄位在 handle.ts；看不看得到由資料庫的 public_cook、public_cook_og 判斷，限速在 submit_join_request。
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { handleShare, type CookRow, type OgRow } from './handle.ts';
+import { handleShare, type CookRow, type JoinResult, type OgRow } from './handle.ts';
+import { sourceHash } from './source.ts';
 
 Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL');
@@ -44,6 +46,13 @@ Deno.serve(async (req) => {
         return null;
       }
       return data;
+    },
+    // 用服務金鑰當雜湊的密鑰：只有後端算得出來，換金鑰後舊的代碼對不起來也沒關係（一天就刪）
+    sourceHash: (request) => sourceHash(request.headers, serviceKey),
+    async join(token, name, source) {
+      const { data, error } = await client.rpc('submit_join_request', { p_token: token, p_name: name, p_source_hash: source });
+      if (error) throw new Error(`submit_join_request ${error.code}`);
+      return data as JoinResult;
     },
   });
 });

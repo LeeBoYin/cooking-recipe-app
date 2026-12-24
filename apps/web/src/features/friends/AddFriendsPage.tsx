@@ -28,7 +28,7 @@ export function AddFriendsPage() {
 
         <section aria-labelledby="add-new" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <h2 id="add-new" className="m-0 text-bar font-bold">{t('addFriends.new.title')}</h2>
+            <h2 id="add-new" className="m-0 scroll-mt-[calc(64px+env(safe-area-inset-top))] text-bar font-bold">{t('addFriends.new.title')}</h2>
             <p className="m-0 text-caption leading-relaxed text-ink-muted">{t('addFriends.new.hint')}</p>
           </div>
           <InviteSection />

@@ -203,7 +203,8 @@ export async function befriendViaInvite(token: string): Promise<BefriendResult> 
 
 // 「我發出的邀請」的一格：有人用了（accepted）或還沒有人用（pending）。依建立時間排序，名額用掉幾個就有幾格
 export type InviteSlot =
-  | { id: string; status: 'pending'; createdAt: string; expiresAt: string; url: string }
+  // joinName：從「想加入」產生的，對方在公開頁填的名字
+  | { id: string; status: 'pending'; createdAt: string; expiresAt: string; url: string; joinName: string | null }
   | {
       id: string;
       status: 'accepted';
@@ -233,6 +234,7 @@ interface MyInvitesRow {
   user_id?: string | null;
   display_name?: string | null;
   blocked?: boolean;
+  join_name?: string | null;
 }
 
 export async function getMyInvites(): Promise<MyInvites> {
@@ -246,7 +248,14 @@ export async function getMyInvites(): Promise<MyInvites> {
     siteFull: d.site_full,
     slots: d.invites.map((i): InviteSlot =>
       i.status === 'pending'
-        ? { id: i.id, status: 'pending', createdAt: i.created_at, expiresAt: i.expires_at ?? '', url: inviteUrl(origin, i.token ?? '') }
+        ? {
+            id: i.id,
+            status: 'pending',
+            createdAt: i.created_at,
+            expiresAt: i.expires_at ?? '',
+            url: inviteUrl(origin, i.token ?? ''),
+            joinName: i.join_name ?? null,
+          }
         : {
             id: i.id,
             status: 'accepted',
@@ -288,6 +297,50 @@ export async function revokeMyInvite(id: string): Promise<void> {
 // 邀請連結。最後的參數讓 LINE 用手機的瀏覽器打開（Google 不允許在 LINE 內建的瀏覽器登入）
 export function inviteUrl(origin: string, token: string): string {
   return `${origin}/invite/${token}?openExternalBrowser=1`;
+}
+
+// ---- 想加入（看公開分享頁的人留下的名字，02 L〈想加入〉）----
+
+export interface JoinRequest {
+  id: string;
+  name: string;
+  createdAt: string;
+  // 從哪一筆來；那一筆刪掉了是 null
+  cookTitle: string | null;
+}
+
+export async function getJoinRequests(): Promise<JoinRequest[]> {
+  const { data, error } = await supabase().rpc('my_join_requests');
+  if (error) throw error;
+  return (data as unknown as { id: string; name: string; created_at: string; cook_title: string | null }[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    createdAt: r.created_at,
+    cookTitle: r.cook_title,
+  }));
+}
+
+// 產生邀請連結：名額與全站人數和一般邀請一樣；失敗時要求還在。gone＝在別台裝置處理過、或已經超過 30 天
+export async function acceptJoinRequest(id: string): Promise<{ ok: true; inviteId: string } | { ok: false; error: CreateInviteError | 'gone' }> {
+  try {
+    const { data, error } = await supabase().rpc('accept_join_request', { p_id: id, p_invite_id: newId() });
+    if (error) {
+      if (error.message.includes('invite_quota_used')) return { ok: false, error: 'quota_used' };
+      if (error.message.includes('invite_capacity')) return { ok: false, error: 'capacity' };
+      if (error.message.includes('join_request_not_found')) return { ok: false, error: 'gone' };
+      return { ok: false, error: 'network' };
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as { invite_id: string } | undefined;
+    return row ? { ok: true, inviteId: row.invite_id } : { ok: false, error: 'network' };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function dismissJoinRequest(id: string): Promise<void> {
+  const { error } = await supabase().rpc('dismiss_join_request', { p_id: id });
+  // 別台裝置已經產生邀請或超過 30 天：清單重讀就好
+  if (error && !error.message.includes('join_request_not_found')) throw error;
 }
 
 // 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）：要不要出現由資料庫決定

@@ -3415,7 +3415,7 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'join_request.handled', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
 $$;
 
 --
@@ -3642,6 +3642,18 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
+$$;
+
+--
+-- Name: purge_old_join_requests(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.purge_old_join_requests() RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  delete from public.join_requests r where r.created_at < now() - interval '30 days';
+  delete from public.join_request_attempts a where a.created_at < now() - interval '1 day';
 $$;
 
 --
@@ -4326,6 +4338,7 @@ begin
   -- 草稿與想做先處理：它們刪掉之後，參考的紀錄才可能真正刪除；匯總一定在刪除原始資料之前（產品事件、效能）
   foreach v_step in array array[
     'purge_old_error_logs', 'purge_old_ai_usage', 'purge_old_notifications',
+    'purge_old_join_requests',
     'purge_stale_drafts',
     'purge_deleted_wish_collections', 'purge_deleted_wishes', 'purge_deleted_cooks', 'purge_unclaimed_accounts',
     'refresh_unmatched_dish_names', 'rollup_recent_product_metrics', 'purge_old_product_events',
@@ -4831,7 +4844,7 @@ CREATE TABLE public.notifications (
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
     CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
-    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text])))
+    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text])))
 );
 
 --
@@ -5142,6 +5155,39 @@ begin
   perform private.assert_text_limit('wish_note', new.note);
   perform private.assert_text_limit('wish_share_text', new.share_text);
   return new;
+end;
+$$;
+
+--
+-- Name: accept_join_request(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.accept_join_request(p_id uuid, p_invite_id uuid) RETURNS TABLE(invite_id uuid, token text, expires_at timestamp with time zone)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_request public.join_requests;
+  v_invite record;
+begin
+  select * into v_request from public.join_requests r
+    where r.id = p_id and r.owner_user_id = v_user for update;
+  if not found or v_request.status = 'dismissed' then
+    raise exception 'join_request_not_found' using errcode = 'P0002';
+  end if;
+  if v_request.status = 'invited' then
+    return query select i.id, i.token, i.expires_at from public.invites i
+      where i.id = v_request.invite_id and i.status = 'pending';
+    if not found then
+      raise exception 'join_request_not_found' using errcode = 'P0002';
+    end if;
+    return;
+  end if;
+
+  select * into v_invite from public.create_invite(p_invite_id);
+  update public.join_requests r set status = 'invited', invite_id = v_invite.invite_id where r.id = p_id;
+  return query select v_invite.invite_id, v_invite.token, v_invite.expires_at;
 end;
 $$;
 
@@ -7785,6 +7831,25 @@ end;
 $$;
 
 --
+-- Name: dismiss_join_request(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.dismiss_join_request(p_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+begin
+  update public.join_requests r set status = 'dismissed'
+    where r.id = p_id and r.owner_user_id = v_user and r.status in ('pending', 'dismissed');
+  if not found then
+    raise exception 'join_request_not_found' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+--
 -- Name: draft_expiry(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -9275,7 +9340,9 @@ begin
       select jsonb_agg(
         case when i.status = 'pending' then
           jsonb_build_object('id', i.id, 'status', 'pending', 'created_at', i.created_at,
-            'expires_at', i.expires_at, 'token', i.token)
+            'expires_at', i.expires_at, 'token', i.token,
+            'join_name', (select r.name from public.join_requests r
+                          where r.invite_id = i.id and r.owner_user_id = v_uid limit 1))
         else
           jsonb_build_object('id', i.id, 'status', 'accepted', 'created_at', i.created_at,
             'accepted_at', i.accepted_at, 'user_id', i.accepted_user_id,
@@ -9289,6 +9356,28 @@ begin
         and (i.status = 'accepted' or (i.status = 'pending' and i.expires_at > now()))
     ), '[]'::jsonb)
   );
+end;
+$$;
+
+--
+-- Name: my_join_requests(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.my_join_requests() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+begin
+  return coalesce((
+    select jsonb_agg(
+      jsonb_build_object('id', r.id, 'name', r.name, 'created_at', r.created_at, 'cook_title', c.title)
+      order by r.created_at desc, r.id desc)
+    from public.join_requests r
+    left join public.cooks c on c.id = r.cook_id and c.deleted_at is null and c.purged_at is null
+    where r.owner_user_id = v_user and r.status = 'pending' and r.created_at > now() - interval '30 days'
+  ), '[]'::jsonb);
 end;
 $$;
 
@@ -11517,6 +11606,63 @@ end;
 $_$;
 
 --
+-- Name: submit_join_request(text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.submit_join_request(p_token text, p_name text, p_source_hash text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_name text := btrim(p_name);
+  v_cook uuid;
+  v_owner uuid;
+begin
+  if v_name is null or char_length(v_name) not between 1 and 20
+     or p_source_hash is null or char_length(p_source_hash) not between 1 and 128 then
+    raise exception 'invalid_argument' using errcode = '22023';
+  end if;
+  select x.cook_id, x.user_id into v_cook, v_owner from private.public_share_cook(p_token) x;
+  if not found then
+    return 'not_found';
+  end if;
+
+  -- 同一個來源、同一位作者同時送時排隊，免得超過上限
+  perform pg_advisory_xact_lock(hashtextextended('join-source:' || p_source_hash, 0));
+  if (select count(*) from public.join_request_attempts a
+        where a.source_hash = p_source_hash and a.created_at > now() - interval '1 hour') >= 3
+     or (select count(*) from public.join_request_attempts a
+        where a.source_hash = p_source_hash and a.created_at > now() - interval '24 hours') >= 5 then
+    return 'limited';
+  end if;
+  insert into public.join_request_attempts (source_hash) values (p_source_hash);
+
+  perform pg_advisory_xact_lock(hashtextextended('join-owner:' || v_owner::text, 0));
+  if exists (select 1 from public.join_requests r
+              where r.owner_user_id = v_owner and r.status = 'pending' and btrim(r.name) = v_name) then
+    return 'ok';
+  end if;
+  if (select count(*) from public.join_requests r
+        where r.owner_user_id = v_owner and r.status = 'pending'
+          and r.created_at > now() - interval '30 days') >= 20 then
+    return 'limited';
+  end if;
+  insert into public.join_requests (owner_user_id, cook_id, name) values (v_owner, v_cook, v_name);
+
+  -- 通知不寫對方填的名字；還沒讀過的合併成一則
+  if private.notify_enabled(v_owner, 'join_request') then
+    update public.notifications n set item_count = n.item_count + 1, updated_at = now()
+      where n.user_id = v_owner and n.type = 'join_request' and n.read_at is null;
+    if not found then
+      insert into public.notifications (user_id, type, actor_ids, actor_count, item_count)
+        values (v_owner, 'join_request', '{}', 0, 1);
+    end if;
+  end if;
+  return 'ok';
+end;
+$$;
+
+--
 -- Name: subscribe_push(text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -12850,6 +12996,36 @@ COMMENT ON COLUMN public.invites.counts_toward_quota IS '使用者發的為 true
 COMMENT ON COLUMN public.invites.token IS '邀請連結本身，只有發的人讀得到（經 my_invites）；accepted 或 revoked 後清掉';
 
 --
+-- Name: join_request_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.join_request_attempts (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    source_hash text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT join_request_attempts_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT join_request_attempts_source_hash_check CHECK (((char_length(source_hash) >= 1) AND (char_length(source_hash) <= 128)))
+);
+
+--
+-- Name: join_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.join_requests (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    owner_user_id uuid NOT NULL,
+    cook_id uuid,
+    name text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    invite_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT join_requests_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT join_requests_name_check CHECK ((((char_length(name) >= 1) AND (char_length(name) <= 20)) AND (name = btrim(name)))),
+    CONSTRAINT join_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'invited'::text, 'dismissed'::text])))
+);
+
+--
 -- Name: perf_daily; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13164,25 +13340,26 @@ CREATE TABLE public.user_settings (
         }
       }'::json, invite_card)),
     CONSTRAINT user_settings_notify_check CHECK (extensions.jsonb_matches_schema('{
-      "type": "object",
-      "required": ["schemaVersion"],
-      "additionalProperties": false,
-      "properties": {
-        "schemaVersion": { "const": 1 },
-        "wish_your_cook": { "type": "boolean" },
-        "continued_your_cook": { "type": "boolean" },
-        "comment": { "type": "boolean" },
-        "comment_reply": { "type": "boolean" },
-        "reaction": { "type": "boolean" },
-        "comment_reaction": { "type": "boolean" },
-        "invitee_joined": { "type": "boolean" },
-        "friend_request": { "type": "boolean" },
-        "try_later_your_cook": { "type": "boolean" },
-        "adopted_your_cook": { "type": "boolean" },
-        "look_invite": { "type": "boolean" },
-        "seasonal_card": { "type": "boolean" }
-      }
-    }'::json, notify)),
+  "type": "object",
+  "required": ["schemaVersion"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "wish_your_cook": { "type": "boolean" },
+    "continued_your_cook": { "type": "boolean" },
+    "comment": { "type": "boolean" },
+    "comment_reply": { "type": "boolean" },
+    "reaction": { "type": "boolean" },
+    "comment_reaction": { "type": "boolean" },
+    "invitee_joined": { "type": "boolean" },
+    "friend_request": { "type": "boolean" },
+    "try_later_your_cook": { "type": "boolean" },
+    "adopted_your_cook": { "type": "boolean" },
+    "look_invite": { "type": "boolean" },
+    "seasonal_card": { "type": "boolean" },
+    "join_request": { "type": "boolean" }
+  }
+}'::json, notify)),
     CONSTRAINT user_settings_prompt_cards_check CHECK (extensions.jsonb_matches_schema('{
         "type": "object",
         "additionalProperties": false,
@@ -13569,6 +13746,20 @@ ALTER TABLE ONLY public.invites
 
 ALTER TABLE ONLY public.invites
     ADD CONSTRAINT invites_token_key UNIQUE (token);
+
+--
+-- Name: join_request_attempts join_request_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.join_request_attempts
+    ADD CONSTRAINT join_request_attempts_pkey PRIMARY KEY (id);
+
+--
+-- Name: join_requests join_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.join_requests
+    ADD CONSTRAINT join_requests_pkey PRIMARY KEY (id);
 
 --
 -- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -13992,6 +14183,48 @@ CREATE INDEX invites_invited_by ON public.invites USING btree (invited_by) WHERE
 CREATE INDEX invites_status_expires ON public.invites USING btree (status, expires_at);
 
 --
+-- Name: join_request_attempts_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_request_attempts_created ON public.join_request_attempts USING btree (created_at);
+
+--
+-- Name: join_request_attempts_source; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_request_attempts_source ON public.join_request_attempts USING btree (source_hash, created_at);
+
+--
+-- Name: join_requests_cook; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_requests_cook ON public.join_requests USING btree (cook_id);
+
+--
+-- Name: join_requests_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_requests_created ON public.join_requests USING btree (created_at);
+
+--
+-- Name: join_requests_invite; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_requests_invite ON public.join_requests USING btree (invite_id);
+
+--
+-- Name: join_requests_owner; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX join_requests_owner ON public.join_requests USING btree (owner_user_id, created_at);
+
+--
+-- Name: join_requests_pending_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX join_requests_pending_name ON public.join_requests USING btree (owner_user_id, btrim(name)) WHERE (status = 'pending'::text);
+
+--
 -- Name: notifications_feedback; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14326,6 +14559,12 @@ CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.friend_codes FOR EACH ROW 
 --
 
 CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.friend_preferences FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
+
+--
+-- Name: join_requests set_timestamps; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.join_requests FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
 
 --
 -- Name: posts set_timestamps; Type: TRIGGER; Schema: public; Owner: -
@@ -14886,6 +15125,27 @@ ALTER TABLE ONLY public.invites
     ADD CONSTRAINT invites_invited_by_fkey FOREIGN KEY (invited_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 --
+-- Name: join_requests join_requests_cook_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.join_requests
+    ADD CONSTRAINT join_requests_cook_id_fkey FOREIGN KEY (cook_id) REFERENCES public.cooks(id) ON DELETE SET NULL;
+
+--
+-- Name: join_requests join_requests_invite_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.join_requests
+    ADD CONSTRAINT join_requests_invite_id_fkey FOREIGN KEY (invite_id) REFERENCES public.invites(id) ON DELETE SET NULL;
+
+--
+-- Name: join_requests join_requests_owner_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.join_requests
+    ADD CONSTRAINT join_requests_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
 -- Name: notifications notifications_feedback_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15370,6 +15630,18 @@ ALTER TABLE public.invite_code_attempts ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.invites ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: join_request_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.join_request_attempts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: join_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.join_requests ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: notifications; Type: ROW SECURITY; Schema: public; Owner: -
@@ -16453,6 +16725,12 @@ REVOKE ALL ON FUNCTION private.purge_old_cron_runs() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.purge_old_error_logs() FROM PUBLIC;
 
 --
+-- Name: FUNCTION purge_old_join_requests(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.purge_old_join_requests() FROM PUBLIC;
+
+--
 -- Name: FUNCTION purge_old_notifications(); Type: ACL; Schema: private; Owner: -
 --
 
@@ -16739,6 +17017,13 @@ REVOKE ALL ON FUNCTION private.wish_origin(p_user uuid, p_wish_id uuid) FROM PUB
 --
 
 REVOKE ALL ON FUNCTION private.wish_social(p_viewer uuid, p_ids uuid[]) FROM PUBLIC;
+
+--
+-- Name: FUNCTION accept_join_request(p_id uuid, p_invite_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.accept_join_request(p_id uuid, p_invite_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.accept_join_request(p_id uuid, p_invite_id uuid) TO authenticated;
 
 --
 -- Name: TABLE comments; Type: ACL; Schema: public; Owner: -
@@ -17268,6 +17553,13 @@ REVOKE ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) FROM PUB
 GRANT ALL ON FUNCTION public.dismiss_friend_suggestion(p_user_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION dismiss_join_request(p_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.dismiss_join_request(p_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.dismiss_join_request(p_id uuid) TO authenticated;
+
+--
 -- Name: FUNCTION draft_expiry(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17543,6 +17835,13 @@ GRANT ALL ON FUNCTION public.my_inviter() TO authenticated;
 REVOKE ALL ON FUNCTION public.my_invites() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.my_invites() TO service_role;
 GRANT ALL ON FUNCTION public.my_invites() TO authenticated;
+
+--
+-- Name: FUNCTION my_join_requests(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.my_join_requests() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.my_join_requests() TO authenticated;
 
 --
 -- Name: FUNCTION my_notifications(p_before_updated_at timestamp with time zone, p_before_id uuid, p_limit integer); Type: ACL; Schema: public; Owner: -
@@ -17910,6 +18209,13 @@ GRANT ALL ON FUNCTION public.stop_public_share(p_cook_id uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.submit_feedback(p_id uuid, p_kind text, p_message text, p_screenshot_count integer, p_app_version text, p_platform text, p_installed boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.submit_feedback(p_id uuid, p_kind text, p_message text, p_screenshot_count integer, p_app_version text, p_platform text, p_installed boolean) TO authenticated;
+
+--
+-- Name: FUNCTION submit_join_request(p_token text, p_name text, p_source_hash text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.submit_join_request(p_token text, p_name text, p_source_hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.submit_join_request(p_token text, p_name text, p_source_hash text) TO service_role;
 
 --
 -- Name: FUNCTION subscribe_push(p_endpoint text, p_p256dh text, p_auth_secret text, p_platform text); Type: ACL; Schema: public; Owner: -

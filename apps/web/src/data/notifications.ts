@@ -14,6 +14,8 @@ export type NotificationType =
   | 'invitee_joined'
   | 'friend_request'
   | 'look_invite'
+  // 看公開分享頁的人留了名字
+  | 'join_request'
   | 'feedback_reply'
   | 'system_alert'
   // 只給系統管理員：下個月的時節卡草稿好了

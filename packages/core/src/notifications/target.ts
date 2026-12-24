@@ -13,6 +13,7 @@ export type NotificationType =
   | 'invitee_joined'
   | 'friend_request'
   | 'look_invite'
+  | 'join_request'
   | 'feedback_reply'
   | 'system_alert'
   | 'seasonal_draft';
@@ -50,6 +51,9 @@ export function notificationPath(n: NotificationTargetInput): string {
     case 'friend_request':
     case 'invitee_joined':
       return '/me#friends';
+    // 有人想加入煮啥：「加好友」頁的「朋友還沒加入」段
+    case 'join_request':
+      return '/add-friend#add-new';
     // 朋友請你來看：那一筆紀錄
     case 'look_invite':
       return n.postId ? `/cook/${n.postId}` : '/';

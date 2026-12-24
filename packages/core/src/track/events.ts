@@ -137,7 +137,7 @@ export const TRACK_EVENTS = {
   'social.comment_reaction': { target: e(['cook', 'wish', 'welcome']), added: b, reply: b },
   // 通知：點開一則通知（記哪一類，不記內容）
   'notification.opened': {
-    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'thread_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite', 'feedback_reply', 'system_alert', 'seasonal_draft']),
+    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'thread_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite', 'join_request', 'feedback_reply', 'system_alert', 'seasonal_draft']),
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關
@@ -151,6 +151,8 @@ export const TRACK_EVENTS = {
   'public_share.enabled': {},
   'public_share.shared': { channel: e(['copy', 'share']) },
   'public_share.stopped': {},
+  // 作者處理「想加入」：產生邀請或略過（不記名字）
+  'join_request.handled': { action: e(['invite', 'dismiss']) },
   'feedback.sent': { kind: e(['bug', 'idea']), screenshots: i(3) },
   // 動態：看完了（最下面出現「你已經看完朋友最近的分享了」）、點了「有新的分享」
   'feed.end_reached': {},

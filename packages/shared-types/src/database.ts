@@ -623,6 +623,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"join_request_attempts": {
+                  Row: {
+                    "created_at": string,"id": string,"source_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"source_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"source_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"join_requests": {
+                  Row: {
+                    "cook_id": string | null,"created_at": string,"id": string,"invite_id": string | null,"name": string,"owner_user_id": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cook_id"?: string | null,"created_at"?: string,"id"?: string,"invite_id"?: string | null,"name": string,"owner_user_id": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "cook_id"?: string | null,"created_at"?: string,"id"?: string,"invite_id"?: string | null,"name"?: string,"owner_user_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "join_requests_cook_id_fkey"
+      columns: ["cook_id"]
+isOneToOne: false
+      referencedRelation: "cooks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "join_requests_invite_id_fkey"
+      columns: ["invite_id"]
+isOneToOne: false
+      referencedRelation: "invites"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "actor_count": number,"actor_ids": (string)[],"alert_codes": (string)[] | null,"created_at": string,"feedback_id": string | null,"id": string,"item_count": number,"post_id": string | null,"push_due_at": string | null,"read_at": string | null,"seasonal_card_id": string | null,"target_cook_id": string | null,"type": string,"updated_at": string,"user_id": string
@@ -1029,7 +1069,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_comment":
+            "accept_join_request":
+{ Args: { "p_id": string,"p_invite_id": string }; Returns: {
+              "expires_at": string,"invite_id": string,"token": string
+            }[]
+                           },
+"add_comment":
 { Args: { "p_id": string,"p_parent_id"?: string,"p_post_id": string,"p_text": string }; Returns: {
               "created_at": string,
 "deleted_at": string | null,
@@ -1316,6 +1361,9 @@ isOneToOne: false
 "dismiss_friend_suggestion":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"dismiss_join_request":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "draft_expiry":
 { Args: Record<PropertyKey, never>; Returns: {
               "draft_expiry_not_before": string,"draft_retention_days": number
@@ -1509,6 +1557,9 @@ isOneToOne: false
             }[]
                            },
 "my_invites":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_join_requests":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_notifications":
@@ -1836,6 +1887,9 @@ isOneToOne: false
                            },
 "submit_feedback":
 { Args: { "p_app_version": string,"p_id": string,"p_installed": boolean,"p_kind": string,"p_message": string,"p_platform": string,"p_screenshot_count": number }; Returns: undefined
+                           },
+"submit_join_request":
+{ Args: { "p_name": string,"p_source_hash": string,"p_token": string }; Returns: string
                            },
 "subscribe_push":
 { Args: { "p_auth_secret": string,"p_endpoint": string,"p_p256dh": string,"p_platform": string }; Returns: undefined

@@ -87,6 +87,38 @@ export async function fetchPublicCook(token: string): Promise<PublicCook | null>
   return data as PublicCook;
 }
 
+export type JoinResult = 'ok' | 'limited' | 'gone';
+
+/** 訪客留名字（02 L〈想加入〉）；連結已經看不到回 gone，讀不到（網路、伺服器）丟錯誤 */
+export async function requestToJoin(token: string, name: string): Promise<JoinResult> {
+  const { error } = await supabase().functions.invoke('share', { body: { action: 'join', token, name } });
+  if (!error) return 'ok';
+  const context = (error as { context?: unknown }).context;
+  if (context instanceof Response) {
+    const body = (await context.json().catch(() => null)) as { error?: unknown } | null;
+    if (body?.error === 'limited') return 'limited';
+    if (body?.error === 'not_found') return 'gone';
+  }
+  throw error;
+}
+
+// 這支手機送過哪幾條連結：再打開同一頁不再顯示表單
+const sentKey = (token: string) => `join-sent:${token}`;
+export function hasRequestedToJoin(token: string): boolean {
+  try {
+    return localStorage.getItem(sentKey(token)) !== null;
+  } catch {
+    return false;
+  }
+}
+export function rememberJoinRequest(token: string): void {
+  try {
+    localStorage.setItem(sentKey(token), '1');
+  } catch {
+    // 存不了就下次再顯示表單，後端同一個名字不會重複
+  }
+}
+
 /** 已登入的人：看得到這筆紀錄時回紀錄 ID，否則 null */
 export async function openShareLink(token: string): Promise<string | null> {
   const { data, error } = await supabase().rpc('open_share_link', { p_token: token });

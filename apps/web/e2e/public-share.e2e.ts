@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, sql, type User } from './db.ts';
+import { befriend, createUser, publishCook, raiseUserLimit, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
 import { backend } from './env.ts';
 import { loginToApp, photoFile, pickPhotos } from './ui.ts';
 
@@ -111,4 +111,64 @@ test('公開中換了代表照，儲存後預覽圖重做', async ({ page }) => 
   await expect(page.getByText(t('cook.edit.saved'))).toBeVisible();
 
   await expect.poll(() => ogImageId(cookId)).not.toMatch(new RegExp(`^(${before})?$`));
+});
+
+test('想加入：訪客留名 → 作者產生邀請 → 對方用連結加入', async ({ page, browser }) => {
+  raiseUserLimit();
+  resetJoinLimit();
+  const author = createUser('阿美');
+  const path = `/s/${sharePublicly(author, publishCook(author, '想加入的三杯雞'))}`;
+
+  const guest = await visitor(browser);
+  await guest.goto(path);
+  await guest.getByRole('button', { name: t('publicPage.join') }).click();
+  const dialog = guest.getByRole('dialog', { name: t('publicPage.join.who') });
+  await dialog.getByLabel(t('publicPage.join.who')).fill('阿明');
+  await dialog.getByRole('button', { name: t('publicPage.join.send') }).click();
+  const sent = guest.getByText(t('publicPage.join.sent', { name: author.name }));
+  await expect(sent).toBeVisible();
+  // 同一支手機再打開記得已經送過
+  await guest.reload();
+  await expect(sent).toBeVisible();
+  await expect(guest.getByRole('button', { name: t('publicPage.join') })).toHaveCount(0);
+
+  await loginToApp(page, author);
+  await page.goto('/notifications');
+  // 通知不寫對方填的名字，點了到「加好友」
+  await expect(page.getByText('阿明')).toHaveCount(0);
+  await page.getByRole('button', { name: t('notifications.join_request') }).click();
+  await expect(page).toHaveURL(/\/add-friend#add-new$/);
+  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toBeVisible();
+  await expect(page.getByText(t('addFriends.join.from', { dish: '想加入的三杯雞' }))).toBeVisible();
+  await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
+  await expect(page.getByText(t('inviteFriends.pending.for', { name: '阿明' }))).toBeVisible();
+  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toHaveCount(0);
+  const url = new URL(await page.getByLabel(t('inviteFriends.linkLabel')).inputValue());
+
+  const invitee = await visitor(browser);
+  await invitee.goto(url.pathname);
+  await expect(invitee.getByText(author.name).first()).toBeVisible();
+  signUpWithInvite(url.pathname.split('/').at(-1)!, '阿明本人');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /阿明本人/ })).toBeVisible();
+});
+
+test('想加入：略過就從清單拿掉', async ({ page, browser }) => {
+  resetJoinLimit();
+  const author = createUser('阿美');
+  const path = `/s/${sharePublicly(author, publishCook(author, '略過的滷肉'))}`;
+  const guest = await visitor(browser);
+  await guest.goto(path);
+  await guest.getByRole('button', { name: t('publicPage.join') }).click();
+  await guest.getByRole('dialog').getByLabel(t('publicPage.join.who')).fill('不認識的人');
+  await guest.getByRole('dialog').getByRole('button', { name: t('publicPage.join.send') }).click();
+  await expect(guest.getByText(t('publicPage.join.sent', { name: author.name }))).toBeVisible();
+
+  await loginToApp(page, author);
+  await page.goto('/add-friend');
+  const row = page.getByText(`不認識的人${t('addFriends.join.wants')}`);
+  await expect(row).toBeVisible();
+  await page.getByRole('button', { name: t('addFriends.join.dismiss') }).click();
+  await expect(row).toHaveCount(0);
 });
