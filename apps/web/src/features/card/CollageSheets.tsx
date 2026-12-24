@@ -1,4 +1,4 @@
-// 拼一張的兩個底部面板（02 L、17 第七節〈拼一張的畫布〉）：「選照片」挑要放哪些、「換照片」把圖上的一張換掉。
+// 「拼一張」與「做成圖卡」的底部面板（02 L、17 第七節〈拼一張的畫布〉）：「選照片」挑要放哪些、「換照片」把圖上的一張換掉。
 import { useState, type ReactNode } from 'react';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
@@ -11,8 +11,15 @@ import { MAX_PHOTOS, compose, inRange, type CollagePhoto, type Layout, type Rang
 
 const BATCH = 30;
 
+// 面板上的一張照片：label 是按鈕的名稱
+export interface Thumb {
+  id: string;
+  thumb: string;
+  label: string;
+}
+
 // 三欄正方形縮圖；捲到快到底時接著載入下一批
-function ThumbGrid({ photos, item }: { photos: CollagePhoto[]; item: (photo: CollagePhoto, image: ReactNode) => ReactNode }) {
+function ThumbGrid<P extends { id: string; thumb: string }>({ photos, item }: { photos: P[]; item: (photo: P, image: ReactNode) => ReactNode }) {
   const [count, setCount] = useState(BATCH);
   const shown = photos.slice(0, count);
   const urls = usePhotoUrls(shown.map((p) => p.thumb));
@@ -38,6 +45,46 @@ function ThumbGrid({ photos, item }: { photos: CollagePhoto[]; item: (photo: Col
 
 const THUMB = 'relative block aspect-square w-full overflow-hidden rounded-tag border-0 bg-surface-2 p-0';
 const FRAME = 'absolute inset-0 rounded-tag border-2 border-solid border-brand';
+
+// 可以挑的縮圖：挑中的加框、右上角標第幾張
+function PickThumb({
+  image,
+  label,
+  order,
+  full,
+  onToggle,
+}: {
+  image: ReactNode;
+  label: string;
+  // 第幾張；0 是沒挑
+  order: number;
+  // 挑滿了
+  full: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button type="button" aria-pressed={order > 0} aria-label={label} disabled={order === 0 && full} onClick={onToggle} className={`${THUMB} disabled:opacity-40`}>
+      {image}
+      {order > 0 && <span aria-hidden className={FRAME} />}
+      <span
+        aria-hidden
+        className={`absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-solid text-small font-bold ${order > 0 ? 'border-brand bg-brand text-on-brand' : 'border-line bg-bg/70'}`}
+      >
+        {order > 0 && order}
+      </span>
+    </button>
+  );
+}
+
+const toggled = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+
+function DoneButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  return (
+    <Button className="w-full" disabled={disabled} onClick={onClick}>
+      {t('card.pick.done')}
+    </Button>
+  );
+}
 
 export function PickSheet({
   photos,
@@ -74,16 +121,13 @@ export function PickSheet({
       onClose={onClose}
       size="tall"
       footer={(close) => (
-        <Button
-          className="w-full"
+        <DoneButton
           disabled={draft.length === 0}
           onClick={() => {
             onDone(range, draft);
             close();
           }}
-        >
-          {t('card.pick.done')}
-        </Button>
+        />
       )}
     >
       <h2 className="m-0 text-card-title font-bold">{t('card.photos')}</h2>
@@ -113,23 +157,66 @@ export function PickSheet({
         item={(p, image) => {
           const order = draft.indexOf(p.id) + 1;
           return (
-            <button
-              type="button"
-              aria-pressed={order > 0}
-              aria-label={order > 0 ? t('card.collage.thumbPicked', { dish: p.title, order }) : t('card.collage.thumb', { dish: p.title })}
-              disabled={order === 0 && draft.length >= max}
-              onClick={() => setDraft((prev) => (prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]))}
-              className={`${THUMB} disabled:opacity-40`}
-            >
-              {image}
-              {order > 0 && <span aria-hidden className={FRAME} />}
-              <span
-                aria-hidden
-                className={`absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border border-solid text-small font-bold ${order > 0 ? 'border-brand bg-brand text-on-brand' : 'border-line bg-bg/70'}`}
-              >
-                {order > 0 && order}
-              </span>
-            </button>
+            <PickThumb
+              image={image}
+              label={order > 0 ? t('card.collage.thumbPicked', { dish: p.title, order }) : t('card.collage.thumb', { dish: p.title })}
+              order={order}
+              full={draft.length >= max}
+              onToggle={() => setDraft((prev) => toggled(prev, p.id))}
+            />
+          );
+        }}
+      />
+    </Sheet>
+  );
+}
+
+// 「做成圖卡」的「選照片」：這一筆的照片，點的順序就是圖上的順序，第一張是大圖
+export function CookPickSheet({
+  photos,
+  max,
+  initial,
+  onDone,
+  onClose,
+}: {
+  photos: { id: string; thumb: string }[];
+  max: number;
+  // 圖上現在放的
+  initial: string[];
+  onDone: (ids: string[]) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  return (
+    <Sheet
+      label={t('card.photos')}
+      onClose={onClose}
+      size="tall"
+      footer={(close) => (
+        <DoneButton
+          disabled={draft.length === 0}
+          onClick={() => {
+            onDone(draft);
+            close();
+          }}
+        />
+      )}
+    >
+      <h2 className="m-0 text-card-title font-bold">{t('card.photos')}</h2>
+      <p className="m-0 text-caption text-ink-muted">{t('card.photos.hint', { max })}</p>
+      <ThumbGrid
+        photos={photos}
+        item={(p, image) => {
+          const order = draft.indexOf(p.id) + 1;
+          const n = photos.indexOf(p) + 1;
+          return (
+            <PickThumb
+              image={image}
+              label={order > 0 ? t('card.photos.itemPicked', { n, order }) : t('card.photos.item', { n })}
+              order={order}
+              full={draft.length >= max}
+              onToggle={() => setDraft((prev) => toggled(prev, p.id))}
+            />
           );
         }}
       />
@@ -145,9 +232,9 @@ export function SwapSheet({
   onRemove,
   onClose,
 }: {
-  current: CollagePhoto;
+  current: string;
   // 第一個是目前這張
-  choices: CollagePhoto[];
+  choices: Thumb[];
   removable: boolean;
   onSwap: (id: string) => void;
   onRemove: () => void;
@@ -183,8 +270,8 @@ export function SwapSheet({
             item={(p, image) => (
               <button
                 type="button"
-                aria-pressed={p.id === current.id}
-                aria-label={t('card.collage.thumb', { dish: p.title })}
+                aria-pressed={p.id === current}
+                aria-label={p.label}
                 onClick={() => {
                   onSwap(p.id);
                   close();
@@ -192,7 +279,7 @@ export function SwapSheet({
                 className={THUMB}
               >
                 {image}
-                {p.id === current.id && <span aria-hidden className={FRAME} />}
+                {p.id === current && <span aria-hidden className={FRAME} />}
               </button>
             )}
           />

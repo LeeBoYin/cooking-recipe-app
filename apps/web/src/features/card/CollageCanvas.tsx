@@ -1,4 +1,4 @@
-// 拼一張的畫布（17 第七節〈拼一張的畫布〉）：成品放在頂端列與浮動按鈕中間，兩指放大、放開後停住、一指拖曳；
+// 「拼一張」與「做成圖卡」的畫布（17 第七節〈拼一張的畫布〉）：成品放在頂端列與浮動按鈕中間，兩指放大、放開後停住、一指拖曳；
 // 每張照片與標題各疊一顆透明按鈕，跟著一起放大、移動。
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { t } from '../../i18n/index.ts';
@@ -10,6 +10,8 @@ export interface HitArea {
   key: string;
   label: string;
   rect: Rect;
+  // 斜放的相片（拍立得）：按鈕繞自己的中心轉
+  angle?: number;
   onClick: () => void;
 }
 
@@ -18,6 +20,8 @@ export interface Flash {
   // 換一次加一，同一句話也會重新出現
   n: number;
   text: string;
+  // 下面多一行小字
+  sub?: string;
   ms: number;
 }
 
@@ -163,6 +167,7 @@ export function CollageCanvas({
                   top: `${(hit.rect.y / height) * 100}%`,
                   width: `${(hit.rect.width / width) * 100}%`,
                   height: `${(hit.rect.height / height) * 100}%`,
+                  transform: hit.angle ? `rotate(${hit.angle}deg)` : undefined,
                 }}
               />
             ))}
@@ -179,10 +184,11 @@ export function CollageCanvas({
             key={flash.n}
             role="status"
             onAnimationEnd={onFlashEnd}
-            className="collage-flash pointer-events-none absolute m-0 rounded-full bg-bg/85 px-4 py-2 text-caption text-ink"
+            className={`collage-flash pointer-events-none absolute m-0 bg-bg/85 px-4 py-2 text-center text-caption text-ink ${flash.sub ? 'rounded-card' : 'rounded-full'}`}
             style={{ animationDuration: `${flash.ms}ms` }}
           >
             {flash.text}
+            {flash.sub && <span className="block text-small text-ink-muted">{flash.sub}</span>}
           </p>
         )}
       </div>

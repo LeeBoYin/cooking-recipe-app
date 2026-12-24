@@ -26,11 +26,28 @@ import {
   type Layout,
 } from './collage.ts';
 import { CARD_FONT, loadCardFont } from './font.ts';
-import { CARD_BODY_LINE, CARD_PIXELS, cookCardPlan, photoBoxes, wrapText, type CardSize, type Rect } from './model.ts';
+import {
+  CARD_BODY_LINE,
+  CARD_PIXELS,
+  FULL_DATE_LINE,
+  FULL_FOOTER,
+  FULL_PADDING,
+  FULL_SUBTITLE_LINE,
+  FULL_TITLE_LINE,
+  MAX_CARD_PHOTOS,
+  cookCardPlan,
+  fullCardPlan,
+  photoBoxes,
+  wrapText,
+  type CardSize,
+  type Rect,
+} from './model.ts';
+import { polaroidFrames, polaroidParts, type Polaroid } from './polaroid.ts';
 
 const INK = '#111111';
 const MUTED = '#666666';
 const BRAND = '#E2553B';
+const ON_INK_MUTED = 'rgba(255,255,255,0.7)';
 const FOOTER_GAP = 32;
 const RADIUS = 12;
 
@@ -155,13 +172,16 @@ const toJpeg = (canvas: HTMLCanvasElement) =>
 
 export interface FootprintHits {
   // 圖上每張照片與標題的位置（成品的像素），畫面上在這些位置疊按鈕
-  photos: { id: string; rect: Rect }[];
+  // angle：拍立得的相片是斜的，按鈕跟著轉
+  photos: { id: string; rect: Rect; angle?: number }[];
   title: Rect;
 }
 
 export interface FootprintCard {
   size: CardSize;
   layout: Layout;
+  // 這個版型的第幾種排法
+  arrangement: number;
   // 圖上的照片，照圖上的順序
   placed: CollagePhoto[];
   // 只有「日子」有
@@ -205,16 +225,21 @@ export async function drawFootprint(card: FootprintCard): Promise<{ blob: Blob; 
   let boxes: Rect[];
   let names: Rect[] | null = null;
   let days: DayRowFrame[] = [];
-  if (card.layout === 'mosaic') boxes = mosaicBoxes(card.placed, area);
-  else if (card.layout === 'full') boxes = fullBoxes(card.placed.length, area);
-  else if (card.layout === 'grid') ({ boxes, names } = gridBoxes(card.placed.length, area));
-  else {
+  let polaroids: Polaroid[] = [];
+  if (card.layout === 'mosaic') boxes = mosaicBoxes(card.placed, area, card.arrangement);
+  else if (card.layout === 'full') boxes = fullBoxes(card.placed.length, area, card.arrangement);
+  else if (card.layout === 'grid') ({ boxes, names } = gridBoxes(card.placed.length, area, card.arrangement));
+  else if (card.layout === 'polaroid') {
+    polaroids = polaroidFrames(card.placed.length, card.size, area, card.arrangement);
+    boxes = polaroids.map((p) => polaroidParts(p.card).photo);
+  } else {
     days = dayFrames(rows.map((r) => r.photos.length), area);
     boxes = days.flatMap((d) => d.boxes);
   }
 
   const images = await Promise.all(card.placed.map((p, i) => card.load(fileFor(p, boxes[i]!, card.layout))));
-  images.forEach((image, i) => photo(ctx, image, boxes[i]!, card.layout === 'full' ? 0 : RADIUS));
+  if (card.layout === 'polaroid') polaroids.forEach((at, i) => polaroid(ctx, images[i]!, at, card.placed[i]!.title));
+  else images.forEach((image, i) => photo(ctx, image, boxes[i]!, card.layout === 'full' ? 0 : RADIUS));
 
   let title: Rect;
   if (card.layout === 'full') {
@@ -261,8 +286,38 @@ export async function drawFootprint(card: FootprintCard): Promise<{ blob: Blob; 
 
   return {
     blob: await toJpeg(canvas),
-    hits: { photos: card.placed.map((p, i) => ({ id: p.id, rect: boxes[i]! })), title },
+    hits: {
+      photos: card.placed.map((p, i) => {
+        const at = polaroids[i];
+        return at ? { id: p.id, rect: at.card, angle: at.angle } : { id: p.id, rect: boxes[i]! };
+      }),
+      title,
+    },
   };
+}
+
+// 一張拍立得：白底相片（淡陰影、細邊），正方形照片，下面一行菜名
+function polaroid(ctx: CanvasRenderingContext2D, image: PhotoSource, { card, angle }: Polaroid, title: string) {
+  const { photo: box, name } = polaroidParts(card);
+  const cx = card.x + card.width / 2;
+  const cy = card.y + card.height / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((angle * Math.PI) / 180);
+  ctx.translate(-cx, -cy);
+  ctx.shadowColor = 'rgba(0,0,0,0.16)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(card.x, card.y, card.width, card.height);
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#E5E5E5';
+  ctx.strokeRect(card.x + 0.5, card.y + 0.5, card.width - 1, card.height - 1);
+  photo(ctx, image, box, 0);
+  font(ctx, 28);
+  line(ctx, oneLine(ctx, title, name.width), name.x + name.width / 2, name.y, name.height, INK, 'center');
+  ctx.restore();
 }
 
 // 滿版下面的黑底：左邊標題與日期，右邊字標（上）與網址（下）。限時動態最下面 160px 留給 IG 的介面
@@ -277,7 +332,7 @@ function fullBar(ctx: CanvasRenderingContext2D, card: FootprintCard, area: Rect)
   font(ctx, 24);
   const right = width - CARD_MARGIN;
   const side = Math.max(ctx.measureText(card.host).width, MARK_WIDTH);
-  line(ctx, card.host, right, middle + 8, 32, 'rgba(255,255,255,0.7)', 'right');
+  line(ctx, card.host, right, middle + 8, 32, ON_INK_MUTED, 'right');
   wordmark(ctx, right - MARK_WIDTH, middle - 48, '#FFFFFF');
 
   const room = width - CARD_MARGIN * 2 - side - 24;
@@ -286,12 +341,16 @@ function fullBar(ctx: CanvasRenderingContext2D, card: FootprintCard, area: Rect)
   line(ctx, text, CARD_MARGIN, middle - 56, 72, '#FFFFFF');
   const titleWidth = ctx.measureText(text).width;
   font(ctx, 28);
-  line(ctx, card.date, CARD_MARGIN, middle + 16, 40, 'rgba(255,255,255,0.7)');
+  line(ctx, card.date, CARD_MARGIN, middle + 16, 40, ON_INK_MUTED);
   return titleHit(CARD_MARGIN + titleWidth / 2, middle - 56, titleWidth, 72);
 }
 
+export type CookLayout = 'classic' | 'full';
+
 export interface CookCard {
   size: CardSize;
+  layout: CookLayout;
+  arrangement: number;
   title: string;
   subtitle: string;
   date: string;
@@ -301,16 +360,21 @@ export interface CookCard {
   // 有幾張可以放；picked：是不是自己挑的
   photos: number;
   picked: boolean;
-  // 前 count 張照片，第一張是大圖
-  load: (count: number) => Promise<PhotoSource[]>;
+  // 前面幾張照片（和框一樣多），第一張是大圖
+  load: (boxes: Rect[]) => Promise<PhotoSource[]>;
 }
 
-// 回傳成品與實際放了幾張（「選照片」打開時預先勾這幾張）
-export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; count: number }> {
+// 回傳成品與放了照片的位置（照圖上的順序）
+export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; boxes: Rect[] }> {
   await loadCardFont([card.title, card.subtitle, card.date, card.body, card.host, '…'].join(''));
   const { canvas, ctx, inner } = canvasFor(card.size);
-  const measure = (s: string) => ctx.measureText(s).width;
+  const boxes = card.layout === 'full' ? await cookFull(ctx, card, inner) : await cookClassic(ctx, card, inner, canvas.height);
+  return { blob: await toJpeg(canvas), boxes };
+}
 
+// 圖文：照片在上、字在下
+async function cookClassic(ctx: CanvasRenderingContext2D, card: CookCard, inner: Rect, cardHeight: number): Promise<Rect[]> {
+  const measure = (s: string) => ctx.measureText(s).width;
   font(ctx, 56);
   const title = wrapText(card.title, inner.width, 2, measure);
   font(ctx, 32);
@@ -322,18 +386,22 @@ export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; count:
   const bodyLines = card.body ? wrapText(card.body, inner.width, Infinity, measure).length : 0;
   const { count, bodyMax } = cookCardPlan({ size: card.size, available, fixed, bodyLines, photos: card.photos, picked: card.picked });
   const body = card.body ? wrapText(card.body, inner.width, bodyMax, measure) : [];
-  const images = await card.load(count);
 
   const textHeight = fixed - 32 + body.length * CARD_BODY_LINE;
   // 限時動態與多張照片：文字以外全給照片，上下不留白
   const fill = card.size === 'story' || count > 1;
-  // 直式貼文單張：寬度滿版、高度照原本比例，最多圖卡的 60%，也要留得下文字，整塊上下置中
-  const photoHeight = fill
-    ? available - 32 - textHeight
-    : Math.floor(Math.min((inner.width * images[0]!.height) / images[0]!.width, canvas.height * 0.6, available - 32 - textHeight));
-  let y = fill ? inner.y : inner.y + Math.max(0, Math.floor((available - photoHeight - 32 - textHeight) / 2));
-  photoBoxes(count, { x: inner.x, y, width: inner.width, height: photoHeight }).forEach((box, i) => photo(ctx, images[i]!, box));
-  y += photoHeight + 32;
+  // 直式貼文單張：寬度滿版、高度照原本比例，最多圖卡的 60%，也要留得下文字，整塊上下置中。
+  // 要知道照片的比例，所以先照最高的框抓照片
+  const most = Math.floor(Math.min(cardHeight * 0.6, available - 32 - textHeight));
+  const area = { x: inner.x, y: inner.y, width: inner.width, height: fill ? available - 32 - textHeight : most };
+  const images = await card.load(photoBoxes(count, area, card.arrangement));
+  if (!fill) {
+    area.height = Math.floor(Math.min((inner.width * images[0]!.height) / images[0]!.width, most));
+    area.y = inner.y + Math.max(0, Math.floor((available - area.height - 32 - textHeight) / 2));
+  }
+  const boxes = photoBoxes(count, area, card.arrangement);
+  boxes.forEach((box, i) => photo(ctx, images[i]!, box));
+  let y = area.y + area.height + 32;
 
   font(ctx, 56);
   for (const text of title) {
@@ -356,7 +424,60 @@ export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; count:
   }
 
   footer(ctx, inner, card.host);
-  return { blob: await toJpeg(canvas), count };
+  return boxes;
+}
+
+// 滿版：照片貼齊上、左、右三邊，字放在下面的黑底上
+async function cookFull(ctx: CanvasRenderingContext2D, card: CookCard, inner: Rect): Promise<Rect[]> {
+  const { width, height } = CARD_PIXELS[card.size];
+  const measure = (s: string) => ctx.measureText(s).width;
+  font(ctx, 56);
+  const title = wrapText(card.title, inner.width, 2, measure);
+  font(ctx, 32);
+  const subtitle = card.subtitle ? oneLine(ctx, card.subtitle, inner.width) : '';
+  font(ctx, 30);
+  const all = card.body ? wrapText(card.body, inner.width, Infinity, measure).length : 0;
+  // 限時動態最下面 160px 留給 IG 的介面
+  const bottom = card.size === 'story' ? STORY_SAFE : FULL_PADDING;
+  const { barHeight, bodyMax } = fullCardPlan({ height, titleLines: title.length, subtitle: subtitle !== '', bodyLines: all, bottom });
+  const body = bodyMax > 0 ? wrapText(card.body, inner.width, bodyMax, measure) : [];
+
+  const area = { x: 0, y: 0, width, height: height - barHeight };
+  // 沒挑過只放代表照
+  const boxes = fullBoxes(card.picked ? Math.min(card.photos, MAX_CARD_PHOTOS) : 1, area, card.arrangement);
+  const images = await card.load(boxes);
+  boxes.forEach((box, i) => photo(ctx, images[i]!, box, 0));
+
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, area.height, width, barHeight);
+  let y = area.height + FULL_PADDING;
+  font(ctx, 56);
+  for (const text of title) {
+    line(ctx, text, inner.x, y, FULL_TITLE_LINE, '#FFFFFF');
+    y += FULL_TITLE_LINE;
+  }
+  if (subtitle) {
+    font(ctx, 32);
+    line(ctx, subtitle, inner.x, y, FULL_SUBTITLE_LINE, ON_INK_MUTED);
+    y += FULL_SUBTITLE_LINE;
+  }
+  y += 8;
+  font(ctx, 28);
+  line(ctx, card.date, inner.x, y, FULL_DATE_LINE, ON_INK_MUTED);
+  y += FULL_DATE_LINE + 16;
+  font(ctx, 30);
+  for (const text of body) {
+    line(ctx, text, inner.x, y, CARD_BODY_LINE, '#FFFFFF');
+    y += CARD_BODY_LINE;
+  }
+
+  // 右下角：網址在左、字標在右
+  const right = width - CARD_MARGIN;
+  const top = height - bottom - FULL_FOOTER;
+  wordmark(ctx, right - MARK_WIDTH, top, '#FFFFFF');
+  font(ctx, 24);
+  line(ctx, card.host, right - MARK_WIDTH - 16, top + 12, 32, ON_INK_MUTED, 'right');
+  return boxes;
 }
 
 // 照片從簽名網址抓成 blob 再解碼

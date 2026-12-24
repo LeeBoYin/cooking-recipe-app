@@ -1,4 +1,4 @@
-// 「拼一張」的頂端列（17 第七節〈拼一張的畫布〉）：固定在畫布上面，不放底色；返回與右邊的按鈕各自有圓底。
+// 「拼一張」與「做成圖卡」的頂端列（17 第七節〈拼一張的畫布〉）：固定在畫布上面，不放底色；返回與右邊的按鈕各自有圓底。
 // 頁面的程式還在下載時，骨架也用這個，所以放在很小的獨立檔案。
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -10,7 +10,7 @@ export const FLOATING = 'border border-solid border-line bg-surface/85 text-ink 
 export const FLOATING_ROUND = `flex size-11 shrink-0 items-center justify-center rounded-full p-0 ${FLOATING}`;
 
 // zoomed：拼圖放大時把頁名淡出，免得和拼圖上的字疊在一起（深色模式是白字疊在白底上）
-export function CollageTopBar({ right, zoomed = false }: { right?: ReactNode; zoomed?: boolean }) {
+export function CollageTopBar({ title, right, zoomed = false }: { title: string; right?: ReactNode; zoomed?: boolean }) {
   const navigate = useNavigate();
   return (
     // 整列不擋畫布的手勢，只有按鈕可以按
@@ -26,7 +26,9 @@ export function CollageTopBar({ right, zoomed = false }: { right?: ReactNode; zo
       </button>
       <h1
         className={`m-0 min-w-0 flex-1 truncate text-bar leading-tight font-bold transition-opacity motion-reduce:transition-none ${zoomed ? 'opacity-0' : ''}`}
-      >{t('card.footprint.pageTitle')}</h1>
+      >
+        {title}
+      </h1>
       {right}
     </div>
   );
