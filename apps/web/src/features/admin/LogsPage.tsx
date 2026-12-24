@@ -37,6 +37,9 @@ function Detail({ log }: { log: AuditLog }) {
   if (log.action === 'seasonal_card.update') {
     return t('admin.logs.seasonal', { month: String(d.month), status: tOr(`admin.seasonal.status.${String(d.status)}`, '') });
   }
+  if (log.action === 'seasonal_link.hide' || log.action === 'seasonal_link.restore') {
+    return t('admin.logs.seasonalLink', { month: String(d.month), item: String(d.item), title: String(d.title) });
+  }
   if (log.action === 'invite.send') {
     const befriend = t(d.befriend_inviter === true ? 'admin.logs.befriend.yes' : 'admin.logs.befriend.no');
     // 只有舊紀錄會是進階方案；免費是預設值，不寫出來

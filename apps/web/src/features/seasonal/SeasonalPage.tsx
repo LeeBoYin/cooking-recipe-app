@@ -76,6 +76,7 @@ function MonthPage({ year, month }: YearMonth) {
             data={data}
             dictionary={dictionary.data}
             onItemOpen={() => track('seasonal.item_opened')}
+            onLinkOpen={() => track('seasonal.link_opened')}
           />
         </div>
       )}

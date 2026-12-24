@@ -142,6 +142,8 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_list_seasonal_cards', {});
     case 'seasonal_card_update':
       return await rpc('admin_update_seasonal_card', { p_id: req.cardId, p_title: req.title, p_body: req.body });
+    case 'seasonal_link_set_hidden':
+      return await rpc('admin_set_seasonal_link_hidden', { p_id: req.linkId, p_hidden: req.hidden });
     case 'list_users':
       return await rpc('admin_list_users', {});
     case 'set_user_plan':
