@@ -4,8 +4,7 @@ import { newId } from '@zhusha/core';
 import { queryOptions } from '@tanstack/react-query';
 import { supabase } from './supabase.ts';
 
-// openExternalBrowser：讓 LINE 用手機的瀏覽器打開，朋友在那裡多半登入著（和邀請連結一樣）
-export const publicShareUrl = (origin: string, token: string) => `${origin}/s/${token}?openExternalBrowser=1`;
+export const publicShareUrl = (origin: string, token: string) => `${origin}/s/${token}`;
 
 export interface ShareLink {
   token: string;

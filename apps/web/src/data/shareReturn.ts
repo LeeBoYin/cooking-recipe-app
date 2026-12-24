@@ -10,13 +10,23 @@ export function rememberShareReturn(token: string): void {
   }
 }
 
-/** 取出並清掉；沒有回 null */
-export function takeShareReturn(): string | null {
+/** 只看不清掉；沒有回 null */
+export function peekShareReturn(): string | null {
   try {
     const token = sessionStorage.getItem(KEY);
-    sessionStorage.removeItem(KEY);
     return token && /^[A-Za-z0-9_-]+$/.test(token) ? token : null;
   } catch {
     return null;
   }
+}
+
+/** 取出並清掉；沒有回 null */
+export function takeShareReturn(): string | null {
+  const token = peekShareReturn();
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // 清不掉就留著，分頁關掉就沒了
+  }
+  return token;
 }

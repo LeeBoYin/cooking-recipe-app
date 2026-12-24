@@ -1,6 +1,6 @@
 -- prompt_card、show_prompt_card、close_prompt_card（2-93）：安裝與通知小卡的出現與收起。時間用直接改資料列模擬
 begin;
-select plan(30);
+select plan(31);
 
 select tests.create_user('alice@zhusha.test') as alice \gset
 select tests.create_user('bob@zhusha.test') as bob \gset
@@ -46,6 +46,8 @@ $$;
 
 -- 通知小卡：朋友回應之後
 select is(pg_temp.card(:'alice', 'push'), '{"show": false, "expired": false}'::jsonb, '沒有朋友回應過不出現');
+insert into public.notifications (user_id, type, actor_ids, actor_count) values (:'alice', 'join_request', '{}', 0);
+select is(pg_temp.card(:'alice', 'push')->>'show', 'false', '陌生人想加入不算朋友回應');
 select pg_temp.activity(:'alice', :'bob', interval '4 days');
 select is(pg_temp.card(:'alice', 'push')->>'show', 'false', '朋友 3 天前以上回應的不算');
 select pg_temp.activity(:'alice', :'bob', interval '1 hour');
