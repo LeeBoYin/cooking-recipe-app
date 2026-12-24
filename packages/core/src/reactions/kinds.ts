@@ -1,11 +1,14 @@
-// 精選的料理反應（02 J 節）：24 個，代碼用英文，之後只加不刪。
-// 順序就是「＋」面板的順序，同類排在一起：臉、手勢、吃喝、符號。
-// 資料庫 `reactions.kind` 的檢查要和這份的代碼一致（有測試比對）。
+// 料理反應（02 J 節）：代碼用英文，只加不刪。
+// 順序就是「＋」面板的順序，同類排在一起：臉、手勢、符號、愛心、吃喝、食材。
+// 資料庫 `reactions.kind` 的檢查要和這份的代碼一致（apps/web/src/data/reactionKinds.test.ts 會比對）。
 export const REACTION_KINDS = [
   'yummy', 'drooling', 'want_to_learn', 'heart_eyes', 'warm', 'wow', 'lol', 'cool',
   'thumbs_up', 'amazing', 'chef_kiss', 'well_done', 'thanks', 'hug',
+  'fire', 'perfect_score', 'pretty', 'celebrate',
+  'love', 'heart_orange', 'heart_yellow', 'heart_green', 'heart_blue', 'heart_purple', 'heart_brown', 'heart_black',
   'goes_with_rice', 'spicy', 'want_to_eat', 'comfort_food', 'bento', 'cheers',
-  'love', 'fire', 'perfect_score', 'pretty',
+  'garlic', 'onion', 'egg', 'tomato', 'leafy_greens', 'mushroom', 'meat', 'shrimp',
+  'fish', 'drumstick', 'potato', 'carrot', 'corn', 'broccoli', 'cheese', 'herb',
 ] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 
@@ -13,8 +16,17 @@ export const REACTION_EMOJI: Record<ReactionKind, string> = {
   yummy: '😋', drooling: '🤤', want_to_learn: '🤩', heart_eyes: '😍', warm: '🥰', wow: '😮', lol: '😂', cool: '😎',
   thumbs_up: '👍', amazing: '👏', chef_kiss: '👌', well_done: '💪', thanks: '🙏', hug: '🫂',
   goes_with_rice: '🍚', spicy: '🌶️', want_to_eat: '🍽️', comfort_food: '🍲', bento: '🍱', cheers: '🍻',
-  love: '❤️', fire: '🔥', perfect_score: '💯', pretty: '✨',
+  garlic: '🧄', onion: '🧅', egg: '🥚', tomato: '🍅', leafy_greens: '🥬', mushroom: '🍄', meat: '🥩', shrimp: '🦐',
+  fish: '🐟', drumstick: '🍗', potato: '🥔', carrot: '🥕', corn: '🌽', broccoli: '🥦', cheese: '🧀', herb: '🌿',
+  love: '❤️', heart_orange: '🧡', heart_yellow: '💛', heart_green: '💚', heart_blue: '💙', heart_purple: '💜', heart_brown: '🤎', heart_black: '🖤',
+  fire: '🔥', perfect_score: '💯', pretty: '✨', celebrate: '🎉',
 };
+
+// 「＋」面板不再列出的反應。代碼與圖案留著：按過的照樣顯示，舊版 App 也還送得進來
+const RETIRED: ReadonlySet<ReactionKind> = new Set<ReactionKind>(['chef_kiss', 'hug', 'comfort_food', 'bento']);
+
+// 「＋」面板可以挑的反應
+export const REACTION_CHOICES: readonly ReactionKind[] = REACTION_KINDS.filter((k) => !RETIRED.has(k));
 
 // 一直顯示在第一個的反應：紀錄是「好好吃」，分享出去的想做是「流口水」，歡迎卡片是「乾杯」
 export function pinnedReaction(postKind: 'cook' | 'wish' | 'member_joined'): ReactionKind {

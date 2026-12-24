@@ -1,5 +1,5 @@
 // 留言與反應（02 J）。權限與封鎖都在資料庫；這裡只負責呼叫與轉換。
-import type { ReactionKind } from '@zhusha/core';
+import { isReactionKind, type ReactionKind } from '@zhusha/core';
 import { supabase } from './supabase.ts';
 
 export interface ReactionSummary {
@@ -78,7 +78,8 @@ export async function loadPostSocial(postIds: string[]): Promise<Record<string, 
   for (const r of data as SocialRow[]) {
     if (!r.post_id) continue;
     out[r.post_id] = {
-      reactions: (r.reactions as ReactionSummary[] | null) ?? [],
+      // 較新版本加的反應，這一版認不得，略過（沒有圖案與名稱可以畫）
+      reactions: ((r.reactions as ReactionSummary[] | null) ?? []).filter((x) => isReactionKind(x.kind)),
       reactorCount: r.reactor_count ?? 0,
       commentCount: r.comment_count ?? 0,
       previewComments: ((r.preview_comments as PreviewRow[] | null) ?? []).map((c) => ({
@@ -197,7 +198,7 @@ export interface Reactor {
 export async function loadReactors(postId: string): Promise<Reactor[]> {
   const { data, error } = await supabase().rpc('post_reactors', { p_post_id: postId });
   if (error) throw toError(error);
-  return data.map((r) => ({
+  return data.filter((r) => isReactionKind(r.kind)).map((r) => ({
     kind: r.kind as ReactionKind,
     person: r.person,
     level: r.level as Reactor['level'],
