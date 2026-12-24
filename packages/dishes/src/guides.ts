@@ -21,7 +21,7 @@ export interface IngredientGuide {
   pick: string; // 怎麼挑
   store: string; // 怎麼放
   use: string; // 怎麼用
-  makes: string[]; // 可以做成：4～6 個名字，每個最多 10 字
+  makes: string[]; // 可以做成：2～6 個名字，每個最多 10 字
   references: string[]; // 寫介紹時查的資料網址，只留在字典檔給人查證，不匯入
 }
 

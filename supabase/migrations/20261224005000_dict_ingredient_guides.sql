@@ -37,7 +37,7 @@ as $$
         "pick": { "$ref": "#/$defs/text" },
         "store": { "$ref": "#/$defs/text" },
         "use": { "$ref": "#/$defs/text" },
-        "makes": { "type": "array", "minItems": 4, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+        "makes": { "type": "array", "minItems": 2, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
       },
       "required": ["name", "photos", "about", "season", "pick", "store", "use", "makes"],
       "additionalProperties": false,

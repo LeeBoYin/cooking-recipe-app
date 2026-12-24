@@ -41,9 +41,9 @@ describe('食材的介紹', () => {
     }
   });
 
-  it('可以做成 4～6 個，每個 10 字以內', () => {
+  it('可以做成 2～6 個，每個 10 字以內', () => {
     for (const g of ingredientGuides) {
-      expect(g.makes.length, g.name).toBeGreaterThanOrEqual(4);
+      expect(g.makes.length, g.name).toBeGreaterThanOrEqual(2);
       expect(g.makes.length, g.name).toBeLessThanOrEqual(6);
       expect(new Set(g.makes).size, g.name).toBe(g.makes.length);
       for (const m of g.makes) expect([...m].length, `${g.name}：${m}`).toBeLessThanOrEqual(10);

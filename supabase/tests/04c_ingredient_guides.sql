@@ -1,6 +1,6 @@
 -- 食材的介紹：匯入的檢查、誰能讀寫（16 第三節〈字典〉）
 begin;
-select plan(18);
+select plan(19);
 
 delete from public.dict_ingredient_guides;
 
@@ -44,6 +44,7 @@ select throws_ok($$select pg_temp.import_guides(jsonb_build_array(jsonb_set((sel
 select throws_ok($$select pg_temp.import_guides(jsonb_build_array((select j from g), (select j from g)))$$, '23505', 'ingredient_guide_duplicated: 高麗菜', '同一樣不能有兩份');
 select throws_ok($$select pg_temp.import_guides(jsonb_build_array(jsonb_set((select j from g), '{photos,0,kind}', '"field"')))$$, '23514', null, '第一張要是市場的樣子');
 select throws_ok($$select pg_temp.import_guides(jsonb_build_array((select j from g) #- '{photos,0,sourceUrl}'))$$, '23514', null, 'own 以外要有來源網址');
+select throws_ok($$select pg_temp.import_guides(jsonb_build_array(jsonb_set((select j from g), '{makes}', '["清炒"]')))$$, '23514', null, '可以做成至少 2 個');
 
 select pg_temp.import_guides(jsonb_build_array((select j from g)));
 
