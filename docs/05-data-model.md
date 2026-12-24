@@ -787,13 +787,13 @@ interface SeasonalItem {
 ```ts
 interface IngredientGuide {           // 當季食材的介紹，時節卡的抽屜用
   name: string;                       // 對到 SeasonalItem.name；同名的兩筆共用一份
-  photos: GuidePhoto[];               // 1～2 張，第一張一定是 market
+  photos: GuidePhoto[];               // 0～2 張，有照片時第一張一定是 market；目前不顯示，等每樣都有照片才一起顯示
   about: string;                      // 特色與口味
   season: string;                     // 這個季節特別在哪；一年有兩季的寫在一起
   pick: string;                       // 怎麼挑
   store: string;                      // 怎麼放
   use: string;                        // 怎麼用
-  makes: string[];                    // 可以做成：4～6 個名字，每個最多 10 字
+  makes: string[];                    // 可以做成：2～6 個名字，每個最多 10 字
   references: string[];               // 寫介紹時查的資料網址，只留在字典檔給人查證，不匯入
 }
 
