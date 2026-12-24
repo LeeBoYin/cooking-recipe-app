@@ -126,21 +126,22 @@ export function availableRanges(cooks: readonly { cooked_on: string }[], today: 
 }
 
 export type DateLine =
-  | { kind: 'since'; year: number; month: number; day: number }
-  | { kind: 'year'; year: number }
-  | { kind: 'span'; from: { year: number; month: number; day: number }; to: { year: number; month: number; day: number } };
+  | { kind: 'day'; year: number; month: number; day: number }
+  | { kind: 'month'; year: number; month: number }
+  | { kind: 'months'; year: number; month: number; toMonth: number }
+  | { kind: 'years'; year: number; month: number; toYear: number; toMonth: number };
 
-const ymdOf = (ymd: string) => {
-  const [year, month, day] = parts(ymd);
-  return { year, month, day };
-};
-
-/** 標題下面那行日期；不寫幾道、幾次 */
-export function dateLine(range: Range, cooks: readonly { cooked_on: string }[], today: string): DateLine | null {
-  if (range === 'year') return { kind: 'year', year: parts(today)[0] };
-  if (range === 'month' || range === 'week') return { kind: 'span', from: ymdOf(rangeStart(range, today)!), to: ymdOf(today) };
-  const first = cooks.reduce<string | null>((min, c) => (min === null || c.cooked_on < min ? c.cooked_on : min), null);
-  return first === null ? null : { kind: 'since', ...ymdOf(first) };
+/** 標題下面那行：圖上這些料理是什麼時候做的（只看放上去的，不看範圍）；不寫幾道、幾次 */
+export function dateLine(placed: readonly { cookedOn: string }[]): DateLine | null {
+  const dates = placed.map((p) => p.cookedOn).sort();
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (first === undefined || last === undefined) return null;
+  const [year, month, day] = parts(first);
+  const [toYear, toMonth] = parts(last);
+  if (first === last) return { kind: 'day', year, month, day };
+  if (year !== toYear) return { kind: 'years', year, month, toYear, toMonth };
+  return month === toMonth ? { kind: 'month', year, month } : { kind: 'months', year, month, toMonth };
 }
 
 // ── 「日子」的分列 ──

@@ -108,16 +108,14 @@ describe('範圍', () => {
     expect(inRange(photos, 'all', '2026-12-24')).toHaveLength(2);
   });
 
-  it('日期那一行', () => {
-    const cooks = [{ cooked_on: '2026-11-20' }, { cooked_on: '2026-11-03' }];
-    expect(dateLine('all', cooks, '2026-12-24')).toEqual({ kind: 'since', year: 2026, month: 11, day: 3 });
-    expect(dateLine('all', [], '2026-12-24')).toBeNull();
-    expect(dateLine('year', cooks, '2026-12-24')).toEqual({ kind: 'year', year: 2026 });
-    expect(dateLine('month', cooks, '2026-12-24')).toEqual({
-      kind: 'span',
-      from: { year: 2026, month: 11, day: 24 },
-      to: { year: 2026, month: 12, day: 24 },
-    });
+  it('標題下面那行跟著圖上的料理：同一天、同一個月、跨月、跨年', () => {
+    const line = (...dates: string[]) => dateLine(dates.map((cookedOn) => ({ cookedOn })));
+    expect(line('2026-12-24', '2026-12-24')).toEqual({ kind: 'day', year: 2026, month: 12, day: 24 });
+    expect(line('2026-12-24', '2026-12-03')).toEqual({ kind: 'month', year: 2026, month: 12 });
+    // 圖上的順序不一定照日期
+    expect(line('2026-10-01', '2026-12-24', '2026-08-26')).toEqual({ kind: 'months', year: 2026, month: 8, toMonth: 12 });
+    expect(line('2026-12-24', '2025-12-24')).toEqual({ kind: 'years', year: 2025, month: 12, toYear: 2026, toMonth: 12 });
+    expect(line()).toBeNull();
   });
 });
 

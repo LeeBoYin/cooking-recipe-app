@@ -50,14 +50,18 @@ const LAYOUT_ICONS: Record<Layout, LayoutOption<Layout>['icon']> = {
 };
 
 function dateText(line: DateLine | null): string {
-  if (!line) return '';
-  if (line.kind === 'since') return t('card.footprint.since', { year: line.year, month: line.month, day: line.day });
-  if (line.kind === 'year') return t('card.footprint.year', { year: line.year });
-  const { from, to } = line;
-  const values = { year: from.year, month: from.month, day: from.day, toMonth: to.month, toDay: to.day };
-  return from.year === to.year
-    ? t('card.footprint.span', values)
-    : t('card.footprint.spanAcross', { ...values, toYear: to.year });
+  switch (line?.kind) {
+    case 'day':
+      return t('card.footprint.ask.day', line);
+    case 'month':
+      return t('card.footprint.ask.month', line);
+    case 'months':
+      return t('card.footprint.ask.months', line);
+    case 'years':
+      return t('card.footprint.ask.years', line);
+    default:
+      return '';
+  }
 }
 
 // 「日子」左邊那一欄：12/20、12/14～20、12 月
@@ -104,7 +108,7 @@ export function FootprintPage() {
   const [arrangement, nextArrangement] = useArrangement(`${composition.layout}:${size}`, placed.length || undefined);
 
   const title = ownTitle || t('card.footprint.title');
-  const date = ready ? dateText(dateLine(range, cooks.data, today)) : '';
+  const date = dateText(dateLine(placed));
   const key =
     ready && placed.length > 0
       ? JSON.stringify([size, composition.layout, arrangement, title, date, placed.map((p) => [p.id, p.title]), rows?.map((r) => [r.from, r.to, r.photos.length])])
