@@ -1,0 +1,114 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { t } from '../src/i18n/index.ts';
+import { befriend, createUser, sql, type User } from './db.ts';
+import { backend } from './env.ts';
+import { loginToApp, photoFile, pickPhotos } from './ui.ts';
+
+// 公開分享頁（02 L）：公開 → 沒登入打開 → 停止 → 打不開。照片從畫面發佈，預覽圖才真的畫得出來、傳得上去。
+// 權限由 pgTAP 測；Netlify 改寫 meta 由 netlify/lib/share-og.test.ts 測
+
+const ogImageId = (cookId: string) => sql(`select coalesce(og_image_id::text, '') from public.share_links where cook_id = '${cookId}' and revoked_at is null;`);
+
+async function publishWithPhotos(page: Page, author: User, title: string): Promise<string> {
+  await loginToApp(page, author);
+  await page.getByRole('button', { name: t('tab.add') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('add.record') }).click();
+  await pickPhotos(page, () => page.getByRole('button', { name: t('record.pick') }).click(), [
+    photoFile(1200, 1500, 'first.png'),
+    photoFile(1500, 1200, 'second.png'),
+  ]);
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await page.getByLabel(t('record.write.dishName')).fill(title);
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(page.getByText(t('record.celebrate.title'))).toBeVisible();
+  return sql(`select id from public.cooks where user_id = '${author.id}';`);
+}
+
+async function openSharePanel(page: Page) {
+  await page.getByRole('button', { name: t('cook.more') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('cook.share') }).click();
+  return page.getByRole('dialog', { name: t('cook.share') });
+}
+
+/** 公開這一筆，回傳公開頁的路徑 */
+async function publishLink(page: Page): Promise<string> {
+  const panel = await openSharePanel(page);
+  await panel.getByRole('button', { name: t('publicShare.public') }).click();
+  const confirm = page.getByRole('dialog', { name: t('publicShare.confirm.title') });
+  await expect(confirm.getByRole('img')).toHaveJSProperty('naturalWidth', 1200);
+  await expect(confirm.getByRole('img')).toHaveJSProperty('naturalHeight', 630);
+  await confirm.getByRole('button', { name: t('publicShare.confirm.publish') }).click();
+  const url = await page.getByLabel(t('publicShare.done.url')).inputValue();
+  return new URL(url).pathname;
+}
+
+async function visitor(browser: Browser) {
+  const context = await browser.newContext();
+  return await context.newPage();
+}
+
+test('公開一筆：沒登入看得到，好友能回到 App，停止後打不開', async ({ page, browser }) => {
+  const author = createUser('阿美');
+  const friend = createUser('小安');
+  befriend(author, friend);
+  const cookId = await publishWithPhotos(page, author, '公開三杯雞');
+  await page.goto(`/cook/${cookId}`);
+  const path = await publishLink(page);
+  expect(path).toMatch(/^\/s\/[A-Za-z0-9_-]{22}$/);
+  await expect.poll(() => ogImageId(cookId)).not.toBe('');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: t('publicShare.line') })).toBeVisible();
+
+  const guest = await visitor(browser);
+  await guest.goto(path);
+  await expect(guest.getByRole('heading', { level: 1, name: '公開三杯雞' })).toBeVisible();
+  await expect(guest.getByText(author.name)).toBeVisible();
+  await expect(guest.getByRole('img', { name: t('cook.photoOf', { index: 1, total: 2 }) })).not.toHaveJSProperty('naturalWidth', 0);
+  await expect(guest.getByRole('link', { name: t('publicPage.about') })).toBeVisible();
+  await expect(guest.getByRole('link', { name: t('publicPage.openInApp') })).toHaveCount(0);
+  await expect(guest.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+
+  // Netlify 給爬蟲的預覽圖走同一個函式
+  const image = await guest.request.post(`${backend().url}/functions/v1/share`, {
+    headers: { apikey: backend().publishableKey },
+    data: { action: 'image', token: path.slice(3) },
+  });
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/jpeg');
+
+  const other = await visitor(browser);
+  await loginToApp(other, friend);
+  await other.goto(path);
+  await other.getByRole('link', { name: t('publicPage.openInApp') }).click();
+  await expect(other).toHaveURL(new RegExp(`/cook/${cookId}$`));
+  await expect(other.getByRole('heading', { level: 2, name: '公開三杯雞' })).toBeVisible();
+
+  await page.getByRole('button', { name: t('publicShare.line') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('publicShare.stop') }).click();
+  await page.getByRole('button', { name: t('publicShare.stop'), exact: true }).click();
+  await expect(page.getByText(t('publicShare.stop.done'))).toBeVisible();
+  await expect(page.getByRole('button', { name: t('publicShare.line') })).toHaveCount(0);
+
+  await guest.reload();
+  await expect(guest.getByText(t('publicPage.gone'))).toBeVisible();
+  await expect(guest.getByText('公開三杯雞')).toHaveCount(0);
+});
+
+test('公開中換了代表照，儲存後預覽圖重做', async ({ page }) => {
+  const author = createUser('阿美');
+  const cookId = await publishWithPhotos(page, author, '換照片的滷肉');
+  await page.goto(`/cook/${cookId}`);
+  await publishLink(page);
+  await expect.poll(() => ogImageId(cookId)).not.toBe('');
+  const before = ogImageId(cookId);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: t('cook.more') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('cook.edit'), exact: true }).click();
+  await expect(page.getByText(t('publicShare.editNotice'))).toBeVisible();
+  await page.getByRole('button', { name: t('record.photos.remove', { index: 1 }) }).click();
+  await page.getByRole('button', { name: t('cook.edit.save'), exact: true }).click();
+  await expect(page.getByText(t('cook.edit.saved'))).toBeVisible();
+
+  await expect.poll(() => ogImageId(cookId)).not.toMatch(new RegExp(`^(${before})?$`));
+});
