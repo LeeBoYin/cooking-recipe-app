@@ -306,7 +306,7 @@ function topUp(layout: Layout, picked: CollagePhoto[], photos: readonly CollageP
 export const layoutAfterEdit = (layout: Layout, count: number): Layout => (count < MIN_PHOTOS[layout] ? 'mosaic' : layout);
 
 /** 換照片、拿掉照片時改的清單：自己挑的（含放不下、沒顯示的），加上圖上為了補到「至少」而放的 */
-export function editableIds(manual: Manual | null, placed: readonly { id: string }[]): string[] {
+export function editableIds(manual: Manual | null, placed: readonly CollagePhoto[]): string[] {
   const picked = manual?.ids ?? [];
   const have = new Set(picked);
   return [...picked, ...placed.map((p) => p.id).filter((id) => !have.has(id))];

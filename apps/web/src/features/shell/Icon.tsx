@@ -34,12 +34,6 @@ const PATHS = {
   collage: 'M4 4h7v10H4zM14 4h6v6h-6zM4 17h7v3H4zM14 13h6v7h-6z',
   // 拼一張的版型（填色的縮小輪廓）：大小拼、日子、格子
   layoutMosaic: 'M3.75 3.75h9v16.5h-9zM15.75 3.75h4.5v6.75h-4.5zM15.75 13.5h4.5v6.75h-4.5z',
-  // 紀錄圖卡的版型：一張、大圖在上、大圖在下；只有兩張時換成上下、左右各半
-  cardSingle: 'M4.75 4.75h14.5v14.5h-14.5z',
-  cardTop: 'M4.75 4.75h14.5v8h-14.5zM4.75 16.75h2.5v2.5h-2.5zM10.75 16.75h2.5v2.5h-2.5zM16.75 16.75h2.5v2.5h-2.5z',
-  cardBottom: 'M4.75 4.75h2.5v2.5h-2.5zM10.75 4.75h2.5v2.5h-2.5zM16.75 4.75h2.5v2.5h-2.5zM4.75 11.25h14.5v8h-14.5z',
-  cardStack: 'M4.75 4.75h14.5v5.5h-14.5zM4.75 13.75h14.5v5.5h-14.5z',
-  cardSide: 'M4.75 4.75h5.5v14.5h-5.5zM13.75 4.75h5.5v14.5h-5.5z',
   // 內文切換：圖片下面兩行字（有圖有文）、只有圖片（只有圖）
   withText: 'M4 3h16v9H4zM4 17h16M4 21h10',
   onlyPhoto: 'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15.5 8.5h.01',
@@ -105,7 +99,7 @@ const SOLID: Partial<Record<IconName, string>> = {
   people: 'M9 11.5a3 3 0 100-6 3 3 0 000 6zM3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8zM16.5 12a2.4 2.4 0 100-4.8 2.4 2.4 0 000 4.8zM16.5 14.2c2.2 0 3.7 1.5 4.1 4.3H17z',
 };
 
-const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled', 'layoutMosaic', 'layoutDays', 'layoutGrid', 'cardSingle', 'cardTop', 'cardBottom', 'cardStack', 'cardSide']);
+const FILLED = new Set<string>(['grid3', 'grid2', 'heartFilled', 'layoutMosaic', 'layoutDays', 'layoutGrid']);
 
 // solid：選取中的分頁用實心版；沒有實心版的圖示照樣畫線條
 export function Icon({ name, size = 24, solid = false, className }: { name: IconName; size?: number; solid?: boolean; className?: string }) {

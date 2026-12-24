@@ -12,12 +12,12 @@ import { t } from '../../i18n/index.ts';
 import { ClocheIllustration } from '../shell/illustrations/index.tsx';
 import { useBitmaps, useCardSize, useRendered } from './CardParts.tsx';
 import type { HitArea } from './CollageCanvas.tsx';
-import { Segmented, type LayoutOption, type Tool } from './CollageControls.tsx';
+import { Segmented, type Tool } from './CollageControls.tsx';
 import { CollageScreen, useCollageUi } from './CollageScreen.tsx';
 import { CookPickSheet, SwapSheet } from './CollageSheets.tsx';
-import { editableIds, fileFor, swapPhoto } from './collage.ts';
+import { fileFor, swapPhoto } from './collage.ts';
 import { drawCookCard } from './draw.ts';
-import { MAX_CARD_PHOTOS, cardBody, cardPhotos, layoutForCount, type CardSize, type CookLayout, type Rect } from './model.ts';
+import { MAX_CARD_PHOTOS, cardBody, type CardSize, type Rect } from './model.ts';
 
 export function CookCardPage() {
   const { id = '' } = useParams();
@@ -26,7 +26,6 @@ export function CookCardPage() {
   const photos = useQuery({ queryKey: ['cook-photos', id], queryFn: () => getCookPhotos(id), enabled: id !== '' });
   const ui = useCollageUi();
   const [size, setSize] = useCardSize();
-  const [chosenLayout, setLayout] = useState<CookLayout>('single');
   const [withBody, setWithBody] = useState(true);
   // 自己挑的照片（依順序，第一張是大圖）；null 是還沒挑、照自動的規則。離開頁面就回到自動
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -40,24 +39,21 @@ export function CookCardPage() {
   const mine = !!cook && cook.status === 'published' && !cook.deleted_at && !cook.purged_at && cook.user_id === identity.data?.user_id;
   const gone = (cookQuery.isSuccess && identity.isSuccess && !mine) || (photos.isSuccess && photos.data.length === 0);
   const all = photos.data ?? [];
-  // 只有一張照片時沒有別的版型
-  const layout = all.length > 1 ? chosenLayout : 'single';
-  const source = cardPhotos(layout, all, picked);
-  // 大圖在上、大圖在下會放幾張：兩張時名稱與圖示換成上下、左右
-  const many = cardPhotos(layout === 'single' ? 'top' : layout, all, picked).length;
+  const chosen = picked?.flatMap((photoId) => all.filter((p) => p.id === photoId)) ?? [];
+  const isPicked = chosen.length > 0;
+  const source = isPicked ? chosen : all;
   const body = cardBody(cook?.body ?? null);
   const shownBody = withBody ? body : '';
   const date = cook ? formatDay(cook.cooked_on) : '';
   const ready = mine && all.length > 0;
 
-  const key = ready ? JSON.stringify([size, layout, cook.title, cook.subtitle, date, shownBody, withBody, source.map((p) => p.id)]) : null;
+  const key = ready ? JSON.stringify([size, cook.title, cook.subtitle, date, shownBody, withBody, isPicked, source.map((p) => p.id)]) : null;
   // 每一版成品的尺寸與放了哪幾張、放在哪
   const drawn = useRef(new WeakMap<Blob, { size: CardSize; photos: { id: string; rect: Rect }[] }>());
   const rendered = useRendered(key, async () => {
     let used: CookPhoto[] = [];
     const card = await drawCookCard({
       size,
-      layout,
       title: cook!.title,
       subtitle: cook!.subtitle ?? '',
       date,
@@ -65,6 +61,7 @@ export function CookCardPage() {
       onlyPhoto: !withBody,
       host: new URL(publicOrigin()).host,
       photos: source.length,
+      picked: isPicked,
       load: async (boxes) => {
         used = source.slice(0, boxes.length);
         const paths = used.map((p, i) => fileFor({ thumb: p.thumb_path, feed: p.feed_path, full: p.storage_path, width: p.width, height: p.height }, boxes[i]!));
@@ -78,7 +75,7 @@ export function CookCardPage() {
   });
   const shown = rendered.shown ? drawn.current.get(rendered.shown) : undefined;
   // 圖上現在放的那幾張
-  const shownIds = shown?.photos.map((p) => p.id) ?? source.map((p) => p.id);
+  const shownIds = shown?.photos.map((p) => p.id) ?? source.slice(0, 1).map((p) => p.id);
 
   // 只有一張照片時沒有可以換的
   const hits: HitArea[] =
@@ -94,24 +91,7 @@ export function CookCardPage() {
         }))
       : [];
 
-  const two = many === 2;
-  const layouts: LayoutOption<CookLayout>[] =
-    all.length > 1
-      ? [
-          { id: 'single', label: t('card.layout.single'), icon: 'cardSingle' },
-          { id: 'top', label: t(two ? 'card.layout.stack' : 'card.layout.top'), icon: two ? 'cardStack' : 'cardTop' },
-          { id: 'bottom', label: t(two ? 'card.layout.side' : 'card.layout.bottom'), icon: two ? 'cardSide' : 'cardBottom' },
-        ]
-      : [];
   const tools: Tool[] = all.length > 1 ? [{ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) }] : [];
-  // 挑了新的一批：版型跟著張數走
-  const pick = (ids: string[]) => {
-    setPicked(ids);
-    setLayout(layoutForCount(layout, ids.length));
-  };
-  // 換照片、拿掉時改的清單：「一張」只顯示第一張，其他挑過的要留著
-  const editing = () => editableIds(picked && { ids: picked }, source);
-
   const empty = cookQuery.isError || photos.isError ? t('card.loadError') : gone ? t('cook.gone') : undefined;
 
   return (
@@ -134,13 +114,11 @@ export function CookCardPage() {
       share={{
         filename: 'tsu-siann-cook.jpg',
         // 沒寫心得的紀錄，withBody 記成沒放
-        onShared: (result) => track('cook_card.shared', { size, result, withBody: shownBody !== '', layout }),
+        onShared: (result) => track('cook_card.shared', { size, result, withBody: shownBody !== '' }),
       }}
       controls={
         ready && empty === undefined
           ? {
-              layouts,
-              layout,
               tools,
               // 沒寫心得的紀錄沒有這個切換
               toggle:
@@ -155,11 +133,6 @@ export function CookCardPage() {
                     onSelect={(next) => setWithBody(next === 'with')}
                   />
                 ),
-              onLayout: (next) => {
-                if (next === layout) return;
-                setLayout(next);
-                ui.announce(layouts.find((l) => l.id === next)!.label);
-              },
               onSize: (next) => {
                 if (next === size) return;
                 setSize(next);
@@ -176,7 +149,7 @@ export function CookCardPage() {
           initial={shownIds}
           onDone={(next) => {
             // 沒有改就維持原狀（自動的繼續照自動的規則）
-            if (next.join() !== shownIds.join()) pick(next);
+            if (next.join() !== shownIds.join()) setPicked(next);
           }}
           onClose={() => setPicking(false)}
         />
@@ -190,9 +163,9 @@ export function CookCardPage() {
           ].map((p) => ({ id: p.id, thumb: p.thumb_path, label: t('card.photos.item', { n: all.indexOf(p) + 1 }) }))}
           removable={swapping.shown.length > 1}
           onSwap={(next) => {
-            if (next !== swapping.current) setPicked(swapPhoto(editing(), swapping.current, next));
+            if (next !== swapping.current) setPicked(swapPhoto(swapping.shown, swapping.current, next));
           }}
-          onRemove={() => pick(editing().filter((photoId) => photoId !== swapping.current))}
+          onRemove={() => setPicked(swapping.shown.filter((photoId) => photoId !== swapping.current))}
           onClose={() => setSwapping(null)}
         />
       )}

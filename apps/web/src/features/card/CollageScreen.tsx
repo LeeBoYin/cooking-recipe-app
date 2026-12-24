@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { CollageCanvas, type Flash, type HitArea } from './CollageCanvas.tsx';
-import { CollageControls, type LayoutOption, type Tool } from './CollageControls.tsx';
+import { CollageControls, type Layouts, type Tool } from './CollageControls.tsx';
 import { CollageTopBar } from './CollageTopBar.tsx';
 import type { Rendered } from './CardParts.tsx';
 import type { CardSize } from './model.ts';
@@ -62,9 +62,7 @@ export function CollageScreen<L extends string>({
   share: { filename: string; onShared: (result: ImageShareResult) => void };
   // null：還沒有照片、或沒有東西可做，不放浮動按鈕
   controls: {
-    layouts: LayoutOption<L>[];
-    layout: L;
-    onLayout: (layout: L) => void;
+    layouts?: Layouts<L>;
     onSize: (size: CardSize) => void;
     tools: Tool[];
     toggle?: ReactNode;

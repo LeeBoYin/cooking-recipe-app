@@ -25,11 +25,10 @@ import { CARD_FONT, loadCardFont } from './font.ts';
 import {
   CARD_BODY_LINE,
   CARD_PIXELS,
-  cookBodyMax,
+  cookCardPlan,
   photoBoxes,
   wrapText,
   type CardSize,
-  type CookLayout,
   type Rect,
 } from './model.ts';
 
@@ -270,7 +269,6 @@ export async function drawFootprint(card: FootprintCard): Promise<{ blob: Blob; 
 
 export interface CookCard {
   size: CardSize;
-  layout: CookLayout;
   title: string;
   subtitle: string;
   date: string;
@@ -279,9 +277,10 @@ export interface CookCard {
   // 選了「只有圖」
   onlyPhoto: boolean;
   host: string;
-  // 放幾張
+  // 有幾張可以放；picked：是不是自己挑的
   photos: number;
-  // 照片（和框一樣多），第一張是大圖
+  picked: boolean;
+  // 前面幾張照片（和框一樣多），第一張是大圖
   load: (boxes: Rect[]) => Promise<PhotoSource[]>;
 }
 
@@ -302,23 +301,24 @@ export async function drawCookCard(card: CookCard): Promise<{ blob: Blob; boxes:
   const available = inner.height - FOOTER_HEIGHT - FOOTER_GAP;
   const fixed = 32 + title.length * 72 + (subtitle ? 44 : 0) + 8 + 40 + (card.body ? 16 : 0);
   font(ctx, 30);
-  const bodyMax = cookBodyMax({ size: card.size, available, fixed, photos: card.photos });
+  const bodyLines = card.body ? wrapText(card.body, inner.width, Infinity, measure).length : 0;
+  const { count, bodyMax } = cookCardPlan({ size: card.size, available, fixed, bodyLines, photos: card.photos, picked: card.picked });
   const body = card.body ? wrapText(card.body, inner.width, bodyMax, measure) : [];
 
   const textHeight = fixed - 32 + body.length * CARD_BODY_LINE;
   // 限時動態與多張照片：文字以外全給照片，上下不留白
-  const fill = card.size === 'story' || card.photos > 1;
+  const fill = card.size === 'story' || count > 1;
   // 直式貼文單張：寬度滿版、高度照原本比例，有上限，也要留得下文字，整塊上下置中。
   // 要知道照片的比例，所以先照最高的框抓照片
   const share = card.onlyPhoto ? MOST_ONLY_PHOTO : MOST_WITH_TEXT;
   const most = Math.floor(Math.min(canvas.height * share, available - 32 - textHeight));
   const area = { x: inner.x, y: inner.y, width: inner.width, height: fill ? available - 32 - textHeight : most };
-  const images = await card.load(photoBoxes(card.photos, area, card.layout));
+  const images = await card.load(photoBoxes(count, area));
   if (!fill) {
     area.height = Math.floor(Math.min((inner.width * images[0]!.height) / images[0]!.width, most));
     area.y = inner.y + Math.max(0, Math.floor((available - area.height - 32 - textHeight) / 2));
   }
-  const boxes = photoBoxes(card.photos, area, card.layout);
+  const boxes = photoBoxes(count, area);
   boxes.forEach((box, i) => photo(ctx, images[i]!, box));
   let y = area.y + area.height + 32;
 

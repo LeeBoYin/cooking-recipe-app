@@ -227,10 +227,8 @@ export function FootprintPage() {
       controls={
         placed.length > 0 && !failed
           ? {
-              layouts,
-              layout: composition.layout,
+              layouts: { options: layouts, selected: composition.layout, onSelect: chooseLayout },
               tools: [{ icon: 'photoPick', label: t('card.photos'), onClick: () => setPicking(true) }],
-              onLayout: chooseLayout,
               onSize: (next) => {
                 if (next === size) return;
                 setSize(next);

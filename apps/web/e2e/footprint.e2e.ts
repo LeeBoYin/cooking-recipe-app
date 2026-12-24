@@ -233,7 +233,7 @@ test('再點一次選中的版型換排法，換完一輪回到第一種；提�
   await expect(hint).toHaveCount(0);
 });
 
-test('做成圖卡：從紀錄的頂端列進來；換版型、選照片、只有圖、分享', async ({ page }) => {
+test('做成圖卡：從紀錄的頂端列進來；照張數排、選照片、只有圖、分享', async ({ page }) => {
   await fakeShare(page);
   const tracked = await trackEvents(page);
   const user = createUser('小安');
@@ -244,53 +244,28 @@ test('做成圖卡：從紀錄的頂端列進來；換版型、選照片、只�
   await page.getByRole('button', { name: t('card.cook.title') }).click();
   await expect(page).toHaveURL(new RegExp(`/cooks/${cook}/card$`));
 
-  // 預設「一張」、直式貼文，放代表照
+  // 沒有版型可以選；直式貼文只放代表照，限時動態心得短就放全部
   const swap = (n: number) => collage(page).getByRole('button', { name: t('card.photos.swap', { n }) });
   const photos = collage(page).getByRole('button');
+  const size = (name: 'post' | 'story') => page.getByRole('button', { name: t(`card.size.${name}`) }).click();
   await expect(share(page)).toBeEnabled();
   await expect(photos).toHaveCount(1);
   await expect(swap(1)).toBeVisible();
-
-  const layout = (name: string) => page.getByRole('button', { name, exact: true });
-  const openLayouts = () => page.getByRole('button', { name: t('card.layout.label') }).click();
-  const closeLayouts = () => page.getByRole('button', { name: t('card.collage.closeLayouts') }).click();
-
-  // 大圖在上照順序放三張；大圖在下只換位置，再點一次沒有動作
-  await openLayouts();
-  await layout(t('card.layout.top')).click();
+  await expect(page.getByRole('button', { name: t('card.layout.label') })).toHaveCount(0);
+  await size('story');
   await expect(photos).toHaveCount(3);
-  await expect(share(page)).toBeEnabled();
-  const top = await placement(page);
-  await layout(t('card.layout.bottom')).click();
-  await expect.poll(() => placement(page)).not.toBe(top);
-  await expect(share(page)).toBeEnabled();
-  const bottom = await placement(page);
-  await layout(t('card.layout.bottom')).click();
-  await expect(share(page)).toBeEnabled();
-  expect(await placement(page)).toBe(bottom);
-  await layout(t('card.layout.single')).click();
+  await size('post');
   await expect(photos).toHaveCount(1);
-  await closeLayouts();
 
-  // 在「一張」挑了兩張：改用大圖在上，兩張時名稱是上下、左右
+  // 挑兩張：兩種尺寸都照挑的放
+  await expect(share(page)).toBeEnabled();
   await page.getByRole('button', { name: t('card.photos') }).click();
   const pick = page.getByRole('dialog', { name: t('card.photos') });
   await pick.getByRole('button', { name: t('card.photos.item', { n: 3 }) }).click();
   await pick.getByRole('button', { name: t('card.pick.done') }).click();
   await expect(photos).toHaveCount(2);
-  await openLayouts();
-  await expect(layout(t('card.layout.stack'))).toHaveAttribute('aria-pressed', 'true');
-  await expect(layout(t('card.layout.side'))).toBeVisible();
-  // 換到「一張」只放第一張，換回來原本那幾張還在
-  await layout(t('card.layout.single')).click();
-  await expect(photos).toHaveCount(1);
-  await expect(swap(1)).toBeVisible();
-  await layout(t('card.layout.side')).click();
-  await expect(photos).toHaveCount(2);
-  await expect(swap(3)).toBeVisible();
-  await closeLayouts();
 
-  // 點圖換一張；拿掉到剩一張改用「一張」
+  // 點圖換一張；拿掉剩一張
   const dialog = page.getByRole('dialog', { name: t('card.collage.swapTitle') });
   await expect(share(page)).toBeEnabled();
   await swap(3).click();
@@ -315,16 +290,16 @@ test('做成圖卡：從紀錄的頂端列進來；換版型、選照片、只�
   await onlyPhoto.click();
   await expect(onlyPhoto).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByRole('button', { name: t('card.size.story') }).click();
+  await size('story');
   await expect(share(page)).toBeEnabled();
   await share(page).click();
   await expect.poll(() => sharedImage(page)).toEqual({ type: 'image/jpeg', width: 1080, height: 1920 });
   await expect
     .poll(() => tracked.find((e) => e.name === 'cook_card.shared')?.props, { timeout: 15_000 })
-    .toEqual({ size: 'story', result: 'shared', withBody: false, layout: 'single' });
+    .toEqual({ size: 'story', result: 'shared', withBody: false });
 });
 
-test('做成圖卡：一張照片沒有版型與選照片，沒寫心得沒有內文切換；朋友的紀錄沒有入口', async ({ page }) => {
+test('做成圖卡：一張照片沒有選照片，沒寫心得沒有內文切換；朋友的紀錄沒有入口', async ({ page }) => {
   const user = createUser('小安');
   const friend = createUser('阿美');
   befriend(user, friend);
