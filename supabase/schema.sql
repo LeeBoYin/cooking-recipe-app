@@ -6720,6 +6720,19 @@ end;
 $$;
 
 --
+-- Name: calendar_dataset_response(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.calendar_dataset_response(p_id bigint) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object('status', r.status_code, 'content', r.content, 'timed_out', r.timed_out, 'error', r.error_msg)
+  from net._http_response r
+  where r.id = p_id;
+$$;
+
+--
 -- Name: can_import_google_avatar(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -10210,6 +10223,17 @@ begin
   end if;
   return v_row;
 end;
+$$;
+
+--
+-- Name: request_calendar_dataset(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_calendar_dataset() RETURNS bigint
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select net.http_get(url := 'https://data.gov.tw/api/v2/rest/dataset/14718', timeout_milliseconds := 20000);
 $$;
 
 --
@@ -16701,6 +16725,13 @@ REVOKE ALL ON FUNCTION public.block_user(p_user_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.block_user(p_user_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION calendar_dataset_response(p_id bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.calendar_dataset_response(p_id bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.calendar_dataset_response(p_id bigint) TO service_role;
+
+--
 -- Name: FUNCTION can_import_google_avatar(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17304,6 +17335,13 @@ GRANT ALL ON FUNCTION public.remove_friend(p_friend_id uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.rename_wish_collection(p_id uuid, p_name text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.rename_wish_collection(p_id uuid, p_name text) TO authenticated;
+
+--
+-- Name: FUNCTION request_calendar_dataset(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_calendar_dataset() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_calendar_dataset() TO service_role;
 
 --
 -- Name: FUNCTION respond_friend_request(p_friendship_id uuid, p_accept boolean); Type: ACL; Schema: public; Owner: -

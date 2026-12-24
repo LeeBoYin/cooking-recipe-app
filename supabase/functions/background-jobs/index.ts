@@ -45,6 +45,10 @@ Deno.serve(async (req) => {
         if (!res.ok) throw new Error(`http_${res.status}`);
         return new Uint8Array(await res.arrayBuffer());
       },
+      wait: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        signal.throwIfAborted();
+      },
     });
     if (!apiKey) return json({ error: 'not_configured', calendar }, 500);
     const claude = createClaude(apiKey);
