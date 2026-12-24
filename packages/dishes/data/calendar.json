@@ -525,8 +525,7 @@
       "group": "vegetable",
       "months": [
         12,
-        1,
-        2
+        1
       ],
       "origin": "雲林、彰化",
       "note": "天冷才甜，葉子脆，大火炒一下就很好吃。",
@@ -565,6 +564,17 @@
       "origin": "雲林",
       "note": "夏天長得最快，梗脆葉嫩，大火加蒜頭快炒。",
       "ingredientId": "water-spinach"
+    },
+    {
+      "name": "莧菜",
+      "group": "vegetable",
+      "months": [
+        6,
+        7
+      ],
+      "origin": "桃園、雲林",
+      "note": "夏天的葉子最嫩，煮軟了滑滑的，加小魚乾煮湯最對味。",
+      "ingredientId": "amaranth"
     },
     {
       "name": "芥藍",
@@ -641,6 +651,16 @@
       "ingredientId": "cauliflower"
     },
     {
+      "name": "綠花椰菜",
+      "group": "vegetable",
+      "months": [
+        2
+      ],
+      "origin": "雲林、嘉義",
+      "note": "花球緊密翠綠，燙一下還是脆的，梗削了皮也好吃。",
+      "ingredientId": "broccoli"
+    },
+    {
       "name": "豌豆莢",
       "group": "vegetable",
       "months": [
@@ -684,7 +704,8 @@
       "name": "黑柿番茄",
       "group": "vegetable",
       "months": [
-        3
+        3,
+        4
       ],
       "origin": "嘉義、雲林",
       "note": "帶一點綠的時候酸得剛好，切盤沾薑汁醬油，或拿來炒蛋。",
@@ -726,7 +747,8 @@
       "group": "vegetable",
       "months": [
         5,
-        6
+        6,
+        9
       ],
       "origin": "屏東、嘉義",
       "note": "又嫩又多汁，不用加水，自己就會煮出一盤湯。",
@@ -814,6 +836,7 @@
       "name": "茭白筍",
       "group": "vegetable",
       "months": [
+        5,
         9,
         10
       ],
@@ -914,7 +937,6 @@
       "name": "椪柑",
       "group": "fruit",
       "months": [
-        10,
         11,
         12
       ],
@@ -971,8 +993,7 @@
       "name": "李子",
       "group": "fruit",
       "months": [
-        5,
-        6
+        5
       ],
       "origin": "苗栗",
       "note": "皮酸肉甜，紅肉李用糖漬一晚，冰冰的最開胃。"
@@ -1013,8 +1034,7 @@
       "name": "枇杷",
       "group": "fruit",
       "months": [
-        3,
-        4
+        3
       ],
       "origin": "臺中",
       "note": "一年只有春天這一小段，果肉細，酸甜剛好。"
@@ -1041,7 +1061,6 @@
       "name": "水梨",
       "group": "fruit",
       "months": [
-        8,
         9
       ],
       "origin": "臺中、苗栗",
@@ -1092,8 +1111,7 @@
       "name": "香瓜",
       "group": "fruit",
       "months": [
-        4,
-        5
+        4
       ],
       "origin": "雲林、臺南",
       "note": "香氣足、果肉細，冰過再切，清甜解渴。"
@@ -1113,8 +1131,7 @@
       "name": "芒果",
       "group": "fruit",
       "months": [
-        6,
-        7
+        6
       ],
       "origin": "臺南",
       "note": "愛文紅透了，香氣濃、果肉細，切開就能吃。",
@@ -1143,7 +1160,6 @@
       "name": "百香果",
       "group": "fruit",
       "months": [
-        9,
         10
       ],
       "origin": "南投埔里",
@@ -1226,7 +1242,8 @@
       "group": "seafood",
       "months": [
         6,
-        7
+        7,
+        8
       ],
       "origin": "基隆、澎湖",
       "note": "新鮮的透亮有彈性，整尾燙熟，沾薑絲醬油就好。",
@@ -1245,7 +1262,8 @@
       "name": "花枝",
       "group": "seafood",
       "months": [
-        9
+        9,
+        10
       ],
       "note": "肉厚彈牙，切花刀快炒，久煮就老了。",
       "ingredientId": "squid"
