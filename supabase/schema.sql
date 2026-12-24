@@ -13222,7 +13222,7 @@ CREATE TABLE public.reactions (
     kind text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT reactions_id_check CHECK (private.is_uuid_v7(id)),
-    CONSTRAINT reactions_kind_check CHECK ((kind = ANY (ARRAY['yummy'::text, 'want_to_learn'::text, 'amazing'::text, 'fire'::text, 'drooling'::text, 'heart_eyes'::text, 'love'::text, 'warm'::text, 'chef_kiss'::text, 'perfect_score'::text, 'thumbs_up'::text, 'wow'::text, 'lol'::text, 'pretty'::text, 'cheers'::text, 'goes_with_rice'::text, 'spicy'::text, 'want_to_eat'::text, 'comfort_food'::text, 'bento'::text, 'hug'::text, 'well_done'::text, 'thanks'::text, 'cool'::text])))
+    CONSTRAINT reactions_kind_check CHECK ((kind = ANY (ARRAY['yummy'::text, 'want_to_learn'::text, 'amazing'::text, 'fire'::text, 'drooling'::text, 'heart_eyes'::text, 'love'::text, 'warm'::text, 'chef_kiss'::text, 'perfect_score'::text, 'thumbs_up'::text, 'wow'::text, 'lol'::text, 'pretty'::text, 'cheers'::text, 'goes_with_rice'::text, 'spicy'::text, 'want_to_eat'::text, 'comfort_food'::text, 'bento'::text, 'hug'::text, 'well_done'::text, 'thanks'::text, 'cool'::text, 'garlic'::text, 'onion'::text, 'egg'::text, 'tomato'::text, 'leafy_greens'::text, 'mushroom'::text, 'meat'::text, 'shrimp'::text, 'fish'::text, 'drumstick'::text, 'potato'::text, 'carrot'::text, 'corn'::text, 'broccoli'::text, 'cheese'::text, 'herb'::text, 'celebrate'::text, 'heart_orange'::text, 'heart_yellow'::text, 'heart_green'::text, 'heart_blue'::text, 'heart_purple'::text, 'heart_brown'::text, 'heart_black'::text])))
 );
 
 --

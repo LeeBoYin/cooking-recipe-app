@@ -419,7 +419,7 @@ interface Reaction {
   id: string;
   userId: string;
   postId: string;                     // 紀錄和想做都能按
-  kind: ReactionKind;                 // 24 種精選反應之一的英文代碼（清單見 02 J 節）；text＋CHECK，只加不刪
+  kind: ReactionKind;                 // 料理反應的英文代碼（清單見 02 J 節）；text＋CHECK，只加不刪
   createdAt: Instant;
 }
 ```
