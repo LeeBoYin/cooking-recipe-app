@@ -1,6 +1,7 @@
 // 管理後台的資料存取（呼叫 `admin` Edge Function，見 16 第六節）與兩步驟驗證（Supabase Auth 的 TOTP）。
 // 後台只拿得到帳號資料與統計；回應與畫面都不把 token 寫進紀錄或網址。
 import type { PerfMetric, TrackPlatform } from '@zhusha/core';
+import type { SeasonalLink } from './seasonal.ts';
 import { supabase } from './supabase.ts';
 
 export type AdminError =
@@ -22,6 +23,7 @@ export type AdminError =
   | 'feedback_not_found'
   | 'feedback_handled'
   | 'seasonal_card_not_found'
+  | 'seasonal_link_not_found'
   | 'network'
   | 'server_error';
 
@@ -44,6 +46,7 @@ const KNOWN: ReadonlySet<string> = new Set<AdminError>([
   'feedback_not_found',
   'feedback_handled',
   'seasonal_card_not_found',
+  'seasonal_link_not_found',
   'server_error',
 ]);
 
@@ -155,6 +158,12 @@ export interface AdminSeasonalCard {
   // 內頁預覽用：和 seasonal_card_page 回的一樣
   holidays: { id: string; date: string }[];
   long_weekends: { start: string; end: string; notes: string[] }[];
+  links?: AdminSeasonalLink[]; // 拿掉的也在；資料庫還沒更新時沒有這一欄
+}
+
+export interface AdminSeasonalLink extends SeasonalLink {
+  id: string;
+  hidden: boolean;
 }
 
 export type FeedbackStatus = 'new' | 'done';
@@ -448,6 +457,7 @@ export const adminApi = {
   seasonalCards: () => adminCall<AdminSeasonalCard[]>({ action: 'seasonal_cards' }),
   updateSeasonalCard: (cardId: string, title: string, body: string) =>
     adminCall<null>({ action: 'seasonal_card_update', cardId, title, body }),
+  setSeasonalLinkHidden: (linkId: string, hidden: boolean) => adminCall<null>({ action: 'seasonal_link_set_hidden', linkId, hidden }),
   resolveFeedback: (feedbackId: string, reply: string | null) => adminCall<null>({ action: 'resolve_feedback', feedbackId, reply }),
   unmatchedDishes: (status: DishReviewStatus | 'all') => adminCall<UnmatchedDish[]>({ action: 'list_unmatched_dishes', status }),
   reviewDishName: (nameKey: string, status: DishReviewStatus) => adminCall<null>({ action: 'review_dish_name', nameKey, status }),

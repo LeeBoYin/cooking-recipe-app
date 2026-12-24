@@ -13,6 +13,7 @@ const clean = () =>
 delete from public.posts where id in (select id from public.seasonal_cards where year = 2026 and month in (1, 2));
 delete from public.seasonal_cards where year = 2026 and month in (1, 2);
 delete from public.calendar_days where date = '2026-01-05';
+delete from public.seasonal_links where year = 2026 and month in (1, 2);
 `);
 
 test.afterAll(clean);
@@ -25,6 +26,10 @@ values ('2026-01-05', '小寒', '16:23', 11, 17, false, false)
 on conflict (date) do nothing;
 select private.publish_seasonal_card('2026-01-01 00:00+00');
 select private.publish_seasonal_card('2026-02-01 00:00+00');
+insert into public.seasonal_links (year, month, item_name, url, title, source, published_month, position, hidden_at) values
+  (2026, 1, '高麗菜', 'https://www.agriharvest.tw/archives/e2e-1', '冬天的高麗菜特別甜', 'agriharvest', '2025-03', 1, null),
+  (2026, 1, '高麗菜', 'https://kmweb.moa.gov.tw/e2e-2', '高麗菜的百變神功', 'kmweb', null, 2, null),
+  (2026, 1, '高麗菜', 'https://www.foodnext.net/e2e-3', '拿掉的那篇', 'foodnext', null, 3, now());
 `);
 });
 
@@ -76,9 +81,23 @@ test('食材卡片點開看介紹，返回關閉；沒有介紹的不能點', as
   // 字典裡這一樣有照片，抽屜不顯示
   await expect(sheet.locator('img, figure')).toHaveCount(0);
 
+  // 延伸閱讀：拿掉的不出現，用新分頁打開
+  await expect(sheet.getByRole('heading', { name: t('seasonal.guide.links') })).toBeVisible();
+  await expect(sheet.getByRole('link')).toHaveCount(2);
+  const first = sheet.getByRole('link', { name: /冬天的高麗菜特別甜/ });
+  await expect(first).toContainText('農傳媒・2025 年 3 月');
+  await expect(first).toHaveAttribute('href', 'https://www.agriharvest.tw/archives/e2e-1');
+  await expect(first).toHaveAttribute('target', '_blank');
+  await expect(first).toHaveAttribute('rel', 'noopener noreferrer');
+
   await back(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/seasonal\/2026\/1$/);
+
+  // 沒有文章的食材：整個區塊不出現
+  await page.getByRole('button', { name: /白蘿蔔/ }).click();
+  await expect(page.getByRole('dialog', { name: '白蘿蔔' }).getByRole('heading', { name: t('seasonal.guide.makes') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: t('seasonal.guide.links') })).toHaveCount(0);
 
   // 2 月有還沒寫介紹的食材：不是按鈕，也沒有箭頭
   await page.goto('/seasonal/2026/2');

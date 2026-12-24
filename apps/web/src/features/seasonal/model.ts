@@ -1,5 +1,7 @@
 // 時節卡畫面的純函式：台灣的年月、上下個月、日期的寫法、這個月的日子與當季食材怎麼從字典挑。
 import type { Holiday, SeasonalItem, TaiwanCalendar } from '@zhusha/dishes';
+import type { SeasonalLink } from '../../data/seasonal.ts';
+import { t, tOr } from '../../i18n/index.ts';
 
 export type YearMonth = { year: number; month: number };
 
@@ -110,4 +112,10 @@ export function byYear(months: YearMonth[]): { year: number; months: number[] }[
 // 有介紹的食材（卡片可以點）。介紹還沒讀到或讀取失敗時是空的
 export function guidesByName<T extends { name: string }>(guides: T[] | undefined): Map<string, T> {
   return new Map((guides ?? []).map((g) => [g.name, g]));
+}
+
+// 延伸閱讀標題下面那一行：網站名稱與年月；沒有年月就只寫網站
+export function linkSource({ source, published_month }: Pick<SeasonalLink, 'source' | 'published_month'>): string {
+  const [year, month] = (published_month ?? '').split('-').map(Number);
+  return [tOr(`seasonal.site.${source}`, ''), year && month ? t('seasonal.heading', { year, month }) : ''].filter(Boolean).join('・');
 }

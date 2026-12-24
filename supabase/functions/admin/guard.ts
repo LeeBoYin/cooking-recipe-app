@@ -41,6 +41,7 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 export type AdminRequest =
   | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'list_disputed_dishes' | 'seasonal_cards' }
   | { action: 'seasonal_card_update'; cardId: string; title: string; body: string }
+  | { action: 'seasonal_link_set_hidden'; linkId: string; hidden: boolean }
   | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
   | { action: 'list_errors'; days: 7 | 30; criticalOnly: boolean }
   | { action: 'list_feedback'; status: 'new' | 'done'; before: string | null; beforeId: string | null; limit: number }
@@ -103,6 +104,10 @@ export function parseRequest(body: unknown): ParseResult {
         ? { ok: true, value: { action: 'seasonal_card_update', cardId: b.cardId, title, body } }
         : bad;
     }
+    case 'seasonal_link_set_hidden':
+      return id(b.linkId) && typeof b.hidden === 'boolean'
+        ? { ok: true, value: { action: 'seasonal_link_set_hidden', linkId: b.linkId, hidden: b.hidden } }
+        : bad;
     case 'get_perf': {
       const days = b.days === undefined ? 7 : b.days;
       const platform = b.platform ?? null;
@@ -248,6 +253,7 @@ const DB_ERRORS: ReadonlyArray<readonly [string, number]> = [
   ['dish_name_not_found', 404],
   ['feedback_not_found', 404],
   ['seasonal_card_not_found', 404],
+  ['seasonal_link_not_found', 404],
   ['feedback_handled', 409],
 ];
 

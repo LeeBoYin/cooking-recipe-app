@@ -11,11 +11,12 @@ import { MonthCalendar } from './MonthCalendar.tsx';
 import { ingredientGuidesQuery } from './queries.ts';
 
 // 時節卡內頁的內容（02 G）：開頭、這個月的日子（月曆與說明）、當季食材。內頁與後台的預覽共用
-export function SeasonalContent({ year, month, data, dictionary, onItemOpen }: YearMonth & {
-  data: Pick<SeasonalPageData, 'title' | 'body' | 'holidays' | 'longWeekends'>;
+export function SeasonalContent({ year, month, data, dictionary, onItemOpen, onLinkOpen }: YearMonth & {
+  data: Pick<SeasonalPageData, 'title' | 'body' | 'holidays' | 'longWeekends' | 'links'>;
   dictionary: CalendarDictionary;
-  // 打開食材介紹時（產品事件）；後台的預覽不給
+  // 打開食材介紹、點延伸閱讀時（產品事件）；後台的預覽不給
   onItemOpen?: () => void;
+  onLinkOpen?: () => void;
 }) {
   const holidays = monthHolidays(dictionary.calendar, dictionary.dishNames, data.holidays);
   // 節氣、節日、連假排在一起，照日期；同一天先寫節日
@@ -114,7 +115,14 @@ export function SeasonalContent({ year, month, data, dictionary, onItemOpen }: Y
         </section>
       )}
 
-      {opened && <ItemGuideSheet guide={opened} onClose={() => setOpened(null)} />}
+      {opened && (
+        <ItemGuideSheet
+          guide={opened}
+          links={data.links.filter((l) => l.item_name === opened.name)}
+          onLinkOpen={onLinkOpen}
+          onClose={() => setOpened(null)}
+        />
+      )}
     </div>
   );
 }

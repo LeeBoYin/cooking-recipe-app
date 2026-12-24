@@ -163,6 +163,8 @@ export const TRACK_EVENTS = {
   'seasonal.past_opened': { from: e(['switch', 'all_months']) },
   // 打開食材的介紹；不記是哪一樣
   'seasonal.item_opened': {},
+  // 點延伸閱讀；不記是哪一樣、哪一篇
+  'seasonal.link_opened': {},
   // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、收尾）
   'onboarding.step': {
     step: e(['vision', 'install', 'inviter_cooks', 'done']),

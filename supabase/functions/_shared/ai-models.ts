@@ -24,6 +24,8 @@ export const AI_TASKS = {
   compare_versions: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1000 },
   // 每月時節卡的標題與短文：一個月一次，不降級
   seasonal_card: { model: 'claude-sonnet-5-5', effort: 'medium', thinking: 'adaptive', maxOutputTokens: 1500, degrade: false },
+  // 找延伸閱讀（網路搜尋）：一個月約 12 次，不降級；搜尋費另外算（background-jobs/seasonal-links.ts）
+  seasonal_links: { model: 'claude-sonnet-5-5', effort: 'low', thinking: 'adaptive', maxOutputTokens: 1500, degrade: false },
   // 每月檢討字典：沒對到的菜名分類，一批 20 個；一個月最多一次，不降級
   dish_review: { model: 'claude-sonnet-5-5', effort: 'medium', thinking: 'adaptive', maxOutputTokens: 4000, degrade: false },
 } as const satisfies Record<string, TaskConfig>;

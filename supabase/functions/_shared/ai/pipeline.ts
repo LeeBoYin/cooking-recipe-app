@@ -83,6 +83,7 @@ export interface Deps {
     task: TaskName;
     model: string;
     usage: Usage;
+    extraUsd?: number; // token 以外的費用（網路搜尋）
     ok: boolean;
     latencyMs: number;
     inputHash: string;
