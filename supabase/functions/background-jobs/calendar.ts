@@ -17,7 +17,7 @@ import type { Rpc } from '../_shared/ai/usage.ts';
 
 export interface CalendarDeps {
   rpc: Rpc;
-  // 抓一個網址的內容；HTTP 狀態不是 2xx 要丟錯誤
+  // 抓一個網址的內容；HTTP 狀態不是 2xx 要丟 Error('http_<狀態碼>')
   fetchBytes(url: string): Promise<Uint8Array>;
 }
 
@@ -36,21 +36,29 @@ function decodeText(bytes: Uint8Array): string {
   }
 }
 
+// 抓不到的原因只留分類：錯誤訊息裡有整串網址，不記
+function fetchFailure(e: unknown): string {
+  if (!(e instanceof Error)) return 'network';
+  if (/^http_\d{3}$/.test(e.message)) return e.message;
+  if (e.name === 'TimeoutError') return 'timeout';
+  return /certificate|tls|handshake/i.test(e.message) ? 'tls' : 'network';
+}
+
 async function collect(deps: CalendarDeps) {
   const get = async (url: string) => {
     try {
       return decodeText(await deps.fetchBytes(url));
-    } catch {
-      // 只留是哪一台主機：網址很長，也不需要
-      throw new CalendarError('fetch_failed', new URL(url).hostname);
+    } catch (e) {
+      // 只留原因和哪一台主機。last_error 最多 40 字，原因放前面才不會被切掉
+      throw new CalendarError('fetch_failed', `${fetchFailure(e)}:${new URL(url).hostname}`);
     }
   };
-  const [lunarText, termsText, datasetHtml] = await Promise.all([get(CWA_LUNAR_URL), get(CWA_SOLAR_TERMS_URL), get(DGPA_DATASET_URL)]);
+  const [lunarText, termsText, datasetJson] = await Promise.all([get(CWA_LUNAR_URL), get(CWA_SOLAR_TERMS_URL), get(DGPA_DATASET_URL)]);
   const terms = parseSolarTerms(termsText);
   const offices = new Map<number, OfficeDay[]>();
   await Promise.all(
     yearsWithSolarTerms(terms).map(async (year) => {
-      const url = officeCalendarUrl(datasetHtml, year);
+      const url = officeCalendarUrl(datasetJson, year);
       if (url) offices.set(year, parseOfficeCalendar(await get(url)));
     })
   );

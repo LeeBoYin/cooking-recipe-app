@@ -42,19 +42,21 @@ Deno.test('欄位改了或值看不懂：整份不收', () => {
   assertThrows(() => parseOfficeCalendar('西元日期,星期,是否放假,備註\n20260101,四,1,'), CalendarError, 'office_row');
 });
 
-const link = (path: string, name: string) =>
-  `<a href="https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/${path}.csv&amp;nfix=&amp;name=${encodeURIComponent(name)}">`;
+const url = (path: string, name: string) =>
+  `https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/${path}.csv&nfix=&name=${name}`;
+const dataset = (...urls: string[]) => JSON.stringify({ result: { distribution: urls.map((u) => ({ resourceDownloadUrl: u })) } });
 
 Deno.test('辦公日曆的網址：同一年取最後上傳的、不用 Google 版，沒公布回 null', () => {
-  const html = [
-    link('202406/a', '114年中華民國政府行政機關辦公日曆表.csv'),
-    link('202510/b', '114年中華民國政府行政機關辦公日曆表(1141020更新).csv'),
-    link('202512/c', '114年中華民國政府行政機關辦公日曆表_Google行事曆專用.csv'),
-  ].join('\n');
-  const url = officeCalendarUrl(html, 2025);
-  assert(url?.includes('filename=dgpa/files/202510/b.csv&nfix='));
-  assertEquals(officeCalendarUrl(html, 2028), null);
-  assertThrows(() => officeCalendarUrl('<html></html>', 2026), CalendarError, 'dgpa_page_changed');
+  const json = dataset(
+    url('202406/a', '114年中華民國政府行政機關辦公日曆表.csv'),
+    url('202510/b', '114年中華民國政府行政機關辦公日曆表(1141020更新).csv'),
+    url('202512/c', '114年中華民國政府行政機關辦公日曆表_Google行事曆專用.csv')
+  );
+  assert(officeCalendarUrl(json, 2025)?.includes('filename=dgpa/files/202510/b.csv&nfix='));
+  assertEquals(officeCalendarUrl(json, 2028), null);
+  for (const broken of ['<html></html>', '{"result":{}}', dataset()]) {
+    assertThrows(() => officeCalendarUrl(broken, 2026), CalendarError, 'dgpa_dataset_changed');
+  }
 });
 
 const TERM_NAMES = ['小寒', '大寒', '立春', '雨水', '驚蟄', '春分', '清明', '穀雨', '立夏', '小滿', '芒種', '夏至', '小暑', '大暑', '立秋', '處暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
