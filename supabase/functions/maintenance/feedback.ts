@@ -1,4 +1,4 @@
-// 回報截圖的清理迴圈：一批一批要「該刪的檔案」，刪到沒有為止。
+// 回報截圖、公開分享頁預覽圖共用的清理迴圈：一批一批要「該刪的檔案」，刪到沒有為止。
 export const STALE_BATCH = 100;
 
 export interface StaleShots {

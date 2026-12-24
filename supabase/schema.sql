@@ -783,6 +783,19 @@ CREATE FUNCTION private.can_upload_feedback(p_name text) RETURNS boolean
 $_$;
 
 --
+-- Name: can_upload_share_preview(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_upload_share_preview(p_name text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+  select private.is_active_user()
+    and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
+    and split_part(p_name, '/', 1) = (select auth.uid())::text;
+$_$;
+
+--
 -- Name: can_view_ancestor(uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3467,6 +3480,26 @@ end;
 $$;
 
 --
+-- Name: public_share_cook(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.public_share_cook(p_token text) RETURNS TABLE(cook_id uuid, user_id uuid, og_image_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select c.id, c.user_id, s.og_image_id
+  from public.share_links s
+  join public.cooks c on c.id = s.cook_id and c.user_id = s.user_id
+  join public.user_profiles up on up.user_id = c.user_id and up.status = 'active'
+  where s.token = p_token
+    and s.revoked_at is null
+    and c.status = 'published'
+    and c.visibility = 'friends'
+    and c.deleted_at is null
+    and c.purged_at is null;
+$$;
+
+--
 -- Name: publish_seasonal_card(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -4084,6 +4117,21 @@ CREATE FUNCTION private.reviewable_dish_names() RETURNS TABLE(name_key text, nam
   select u.name_key, case when u.user_count >= 2 then u.name else u.suggested_name end, u.review_status, u.user_count
   from public.unmatched_dish_names u
   where u.user_count >= 2 or u.suggested_name is not null
+$$;
+
+--
+-- Name: revoke_share_link(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.revoke_share_link() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  update public.share_links s set revoked_at = now()
+  where s.cook_id = new.id and s.revoked_at is null;
+  return null;
+end;
 $$;
 
 --
@@ -7748,6 +7796,55 @@ CREATE FUNCTION public.draft_expiry() RETURNS TABLE(draft_retention_days integer
 $$;
 
 --
+-- Name: share_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.share_links (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    user_id uuid NOT NULL,
+    cook_id uuid NOT NULL,
+    token text DEFAULT translate(rtrim(encode(extensions.gen_random_bytes(16), 'base64'::text), '='::text), '+/'::text, '-_'::text) NOT NULL,
+    og_image_id uuid,
+    revoked_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT share_links_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT share_links_og_image_id_check CHECK (private.is_uuid_v7(og_image_id)),
+    CONSTRAINT share_links_token_check CHECK ((token ~ '^[A-Za-z0-9_-]{22}$'::text))
+);
+
+--
+-- Name: enable_public_share(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.enable_public_share(p_cook_id uuid) RETURNS public.share_links
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_cook public.cooks;
+  v_link public.share_links;
+begin
+  -- 鎖住紀錄：同時按兩次只會有一條；同時改成只有自己時也不會留下有效的連結
+  select * into v_cook from public.cooks c where c.id = p_cook_id and c.user_id = v_user for update;
+  if not found then
+    raise exception 'cook_not_found' using errcode = 'P0002';
+  end if;
+  if v_cook.status <> 'published' or v_cook.visibility <> 'friends'
+     or v_cook.deleted_at is not null or v_cook.purged_at is not null then
+    raise exception 'cook_not_shareable' using errcode = '23514';
+  end if;
+
+  select * into v_link from public.share_links s where s.cook_id = p_cook_id and s.revoked_at is null;
+  if not found then
+    insert into public.share_links (user_id, cook_id) values (v_user, p_cook_id) returning * into v_link;
+  end if;
+  return v_link;
+end;
+$$;
+
+--
 -- Name: fail_background_job(uuid, text, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -8499,6 +8596,26 @@ CREATE FUNCTION public.list_stale_feedback_screenshots(p_limit integer DEFAULT 1
       where f.screenshots_deleted_at is null
         and (f.handled_at is null or f.handled_at > now() - interval '30 days')
         and o.name = format('users/%s/%s/%s.webp', f.user_id, f.id, g.n)
+    )
+  order by o.name
+  limit least(greatest(coalesce(p_limit, 100), 1), 1000);
+$$;
+
+--
+-- Name: list_stale_share_previews(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.list_stale_share_previews(p_limit integer DEFAULT 100) RETURNS SETOF text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select o.name from storage.objects o
+  where o.bucket_id = 'share-previews'
+    and o.created_at < now() - interval '24 hours'
+    and not exists (
+      select 1 from public.share_links s
+      where s.revoked_at is null and s.og_image_id is not null
+        and o.name = s.user_id::text || '/' || s.og_image_id::text || '.jpg'
     )
   order by o.name
   limit least(greatest(coalesce(p_limit, 100), 1), 1000);
@@ -9724,6 +9841,81 @@ begin
   end if;
   return v_next - 'state';
 end;
+$$;
+
+--
+-- Name: public_cook(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.public_cook(p_token text) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'title', c.title,
+    'subtitle', c.subtitle,
+    'cooked_on', c.cooked_on,
+    'body', c.body,
+    'author_name', i.display_name,
+    'author_avatar_path', (
+      select p.thumb_path from public.photos p
+      where p.owner_type = 'avatar' and p.user_id = x.user_id
+      limit 1
+    ),
+    'photos', coalesce((
+      select jsonb_agg(jsonb_build_object('path', p.feed_path, 'width', p.width, 'height', p.height) order by p.sort_order, p.id)
+      from public.photos p
+      where p.owner_type = 'cook' and p.owner_id = c.id
+    ), '[]'::jsonb),
+    'references', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'url', a.url, 'kind', a.kind, 'title', a.title, 'thumbnail_url', a.thumbnail_url,
+        'site_name', a.site_name, 'domain', a.domain, 'embeddable', a.embeddable
+      ) order by s.created_at, s.id)
+      from public.cook_sources s
+      join public.ancestors a on a.id = s.ancestor_id
+      where s.cook_id = c.id and s.kind = 'ancestor'
+    ), '[]'::jsonb),
+    -- 接著朋友的紀錄做的：只說「有」。接著自己之前的不算；來源的作者刪了帳號（空的）仍然是朋友的
+    'continues_friend', exists (
+      select 1 from public.cook_sources s
+      join public.cooks o on o.id = s.source_cook_id
+      where s.cook_id = c.id and s.kind in ('continue', 'adopt') and o.user_id is distinct from c.user_id
+    ),
+    -- 數字和作者在 App 裡看到的一樣：和作者有封鎖關係的不算
+    'reactor_count', (
+      select count(distinct r.user_id)::int from public.reactions r
+      where r.post_id = c.id and not private.is_blocked(c.user_id, r.user_id)
+    ),
+    'comment_count', (
+      select count(*)::int from public.comments m
+      where m.post_id = c.id and m.deleted_at is null and not private.is_blocked(c.user_id, m.user_id)
+    )
+  )
+  from private.public_share_cook(p_token) x
+  join public.cooks c on c.id = x.cook_id
+  join public.user_identities i on i.user_id = x.user_id;
+$$;
+
+--
+-- Name: public_cook_og(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.public_cook_og(p_token text) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'title', c.title,
+    'subtitle', c.subtitle,
+    'body', c.body,
+    'author_name', i.display_name,
+    'image_id', x.og_image_id,
+    'image_path', x.user_id::text || '/' || x.og_image_id::text || '.jpg'
+  )
+  from private.public_share_cook(p_token) x
+  join public.cooks c on c.id = x.cook_id
+  join public.user_identities i on i.user_id = x.user_id;
 $$;
 
 --
@@ -10978,6 +11170,31 @@ end;
 $$;
 
 --
+-- Name: set_share_preview(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_share_preview(p_cook_id uuid, p_image_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+begin
+  if not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'share-previews' and o.name = format('%s/%s.jpg', v_user, p_image_id)
+  ) then
+    raise exception 'preview_missing' using errcode = '23514';
+  end if;
+  update public.share_links s set og_image_id = p_image_id
+  where s.cook_id = p_cook_id and s.user_id = v_user and s.revoked_at is null;
+  if not found then
+    raise exception 'share_not_found' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+--
 -- Name: versions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11213,6 +11430,22 @@ begin
   end if;
   update public.versions v set starred_cook_id = p_cook where v.id = p_version returning * into v_version;
   return v_version;
+end;
+$$;
+
+--
+-- Name: stop_public_share(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.stop_public_share(p_cook_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+begin
+  update public.share_links s set revoked_at = now()
+  where s.cook_id = p_cook_id and s.user_id = v_user and s.revoked_at is null;
 end;
 $$;
 
@@ -13429,6 +13662,20 @@ ALTER TABLE ONLY public.seasonal_cards
     ADD CONSTRAINT seasonal_cards_year_month_key UNIQUE (year, month);
 
 --
+-- Name: share_links share_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.share_links
+    ADD CONSTRAINT share_links_pkey PRIMARY KEY (id);
+
+--
+-- Name: share_links share_links_token_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.share_links
+    ADD CONSTRAINT share_links_token_key UNIQUE (token);
+
+--
 -- Name: unmatched_dish_names unmatched_dish_names_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13827,6 +14074,24 @@ CREATE INDEX push_subscriptions_user ON public.push_subscriptions USING btree (u
 CREATE INDEX reactions_post ON public.reactions USING btree (post_id);
 
 --
+-- Name: share_links_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX share_links_active ON public.share_links USING btree (cook_id) WHERE (revoked_at IS NULL);
+
+--
+-- Name: share_links_cook; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX share_links_cook ON public.share_links USING btree (cook_id);
+
+--
+-- Name: share_links_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX share_links_user ON public.share_links USING btree (user_id);
+
+--
 -- Name: versions_branched_from; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -13953,6 +14218,12 @@ CREATE TRIGGER cooks_delete_photos AFTER DELETE ON public.cooks FOR EACH ROW EXE
 CREATE TRIGGER cooks_notify AFTER UPDATE OF status ON public.cooks FOR EACH ROW WHEN (((old.status IS DISTINCT FROM 'published'::text) AND (new.status = 'published'::text))) EXECUTE FUNCTION private.notify_cook_published();
 
 --
+-- Name: cooks cooks_revoke_share_link; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER cooks_revoke_share_link AFTER UPDATE OF status, visibility, deleted_at, purged_at ON public.cooks FOR EACH ROW WHEN (((new.status <> 'published'::text) OR (new.visibility <> 'friends'::text) OR (new.deleted_at IS NOT NULL) OR (new.purged_at IS NOT NULL))) EXECUTE FUNCTION private.revoke_share_link();
+
+--
 -- Name: user_profiles delete_welcome_post; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -14053,6 +14324,12 @@ CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.posts FOR EACH ROW EXECUTE
 --
 
 CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.seasonal_cards FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
+
+--
+-- Name: share_links set_timestamps; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.share_links FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
 
 --
 -- Name: user_identities set_timestamps; Type: TRIGGER; Schema: public; Owner: -
@@ -14693,6 +14970,20 @@ ALTER TABLE ONLY public.reactions
     ADD CONSTRAINT reactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
+-- Name: share_links share_links_cook_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.share_links
+    ADD CONSTRAINT share_links_cook_id_fkey FOREIGN KEY (cook_id) REFERENCES public.cooks(id) ON DELETE CASCADE;
+
+--
+-- Name: share_links share_links_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.share_links
+    ADD CONSTRAINT share_links_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
 -- Name: user_identities user_identities_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15145,6 +15436,12 @@ ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.seasonal_cards ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: share_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.share_links ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: unmatched_dish_names; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15191,6 +15488,12 @@ ALTER TABLE public.wish_collections ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.wishes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: share_links 作者讀自己的公開連結; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "作者讀自己的公開連結" ON public.share_links FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
 
 --
 -- Name: cook_look_invites 作者讀自己紀錄的邀請; Type: POLICY; Schema: public; Owner: -
@@ -15550,6 +15853,13 @@ GRANT ALL ON FUNCTION private.can_see_identity(p_user_id uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION private.can_upload_feedback(p_name text) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.can_upload_feedback(p_name text) TO authenticated;
+
+--
+-- Name: FUNCTION can_upload_share_preview(p_name text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_upload_share_preview(p_name text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.can_upload_share_preview(p_name text) TO authenticated;
 
 --
 -- Name: FUNCTION can_view_ancestor(p_ancestor_id uuid); Type: ACL; Schema: private; Owner: -
@@ -16075,6 +16385,12 @@ GRANT ALL ON FUNCTION private.photo_edit_schema() TO service_role;
 REVOKE ALL ON FUNCTION private.prompt_card_next(p_user uuid, p_state jsonb, p_invite jsonb, p_kind text, p_asked boolean) FROM PUBLIC;
 
 --
+-- Name: FUNCTION public_share_cook(p_token text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.public_share_cook(p_token text) FROM PUBLIC;
+
+--
 -- Name: FUNCTION publish_seasonal_card(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
 --
 
@@ -16211,6 +16527,12 @@ REVOKE ALL ON FUNCTION private.resolve_friend_code(p_viewer uuid, p_code text) F
 --
 
 REVOKE ALL ON FUNCTION private.reviewable_dish_names() FROM PUBLIC;
+
+--
+-- Name: FUNCTION revoke_share_link(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.revoke_share_link() FROM PUBLIC;
 
 --
 -- Name: FUNCTION rollup_event_segments(p_month text); Type: ACL; Schema: private; Owner: -
@@ -16940,6 +17262,19 @@ GRANT ALL ON FUNCTION public.draft_expiry() TO service_role;
 GRANT ALL ON FUNCTION public.draft_expiry() TO authenticated;
 
 --
+-- Name: TABLE share_links; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.share_links TO authenticated;
+
+--
+-- Name: FUNCTION enable_public_share(p_cook_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.enable_public_share(p_cook_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.enable_public_share(p_cook_id uuid) TO authenticated;
+
+--
 -- Name: FUNCTION fail_background_job(p_id uuid, p_code text, p_retry boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17059,6 +17394,13 @@ GRANT ALL ON FUNCTION public.list_ancestors_to_refresh(p_after uuid, p_limit int
 
 REVOKE ALL ON FUNCTION public.list_stale_feedback_screenshots(p_limit integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.list_stale_feedback_screenshots(p_limit integer) TO service_role;
+
+--
+-- Name: FUNCTION list_stale_share_previews(p_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.list_stale_share_previews(p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.list_stale_share_previews(p_limit integer) TO service_role;
 
 --
 -- Name: FUNCTION log_error(p_kind text, p_location text, p_severity text, p_app_version text, p_platform text); Type: ACL; Schema: public; Owner: -
@@ -17267,6 +17609,20 @@ REVOKE ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) FROM PUB
 GRANT ALL ON FUNCTION public.prompt_card(p_kind text, p_asked boolean) TO authenticated;
 
 --
+-- Name: FUNCTION public_cook(p_token text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.public_cook(p_token text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.public_cook(p_token text) TO service_role;
+
+--
+-- Name: FUNCTION public_cook_og(p_token text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.public_cook_og(p_token text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.public_cook_og(p_token text) TO service_role;
+
+--
 -- Name: FUNCTION publish_cook(p_id uuid, p_expected_updated_at timestamp with time zone, p_photos jsonb); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17466,6 +17822,13 @@ REVOKE ALL ON FUNCTION public.set_invite_code(p_invite_id uuid, p_code_hash text
 GRANT ALL ON FUNCTION public.set_invite_code(p_invite_id uuid, p_code_hash text) TO service_role;
 
 --
+-- Name: FUNCTION set_share_preview(p_cook_id uuid, p_image_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.set_share_preview(p_cook_id uuid, p_image_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_share_preview(p_cook_id uuid, p_image_id uuid) TO authenticated;
+
+--
 -- Name: TABLE versions; Type: ACL; Schema: public; Owner: -
 --
 
@@ -17512,6 +17875,13 @@ GRANT ALL ON FUNCTION public.show_prompt_card(p_kind text) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.star_cook(p_version uuid, p_cook uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.star_cook(p_version uuid, p_cook uuid) TO authenticated;
+
+--
+-- Name: FUNCTION stop_public_share(p_cook_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.stop_public_share(p_cook_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.stop_public_share(p_cook_id uuid) TO authenticated;
 
 --
 -- Name: FUNCTION submit_feedback(p_id uuid, p_kind text, p_message text, p_screenshot_count integer, p_app_version text, p_platform text, p_installed boolean); Type: ACL; Schema: public; Owner: -
@@ -18010,6 +18380,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- 其他 schema 上的政策
 --
 
+CREATE POLICY "公開頁的預覽圖：只能上傳到自己的前綴" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated
+  WITH CHECK (((bucket_id = 'share-previews'::text) AND private.can_upload_share_preview(name)));
 CREATE POLICY "回報截圖：只能上傳到自己的前綴" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated
   WITH CHECK (((bucket_id = 'feedback'::text) AND private.can_upload_feedback(name)));
 CREATE POLICY "照片：依路徑上傳" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated

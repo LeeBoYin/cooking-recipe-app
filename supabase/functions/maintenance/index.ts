@@ -1,6 +1,7 @@
 // maintenance：需要 Storage API 的維護工作（16 第六節）：掃孤兒照片檔（預設；body 帶 { allow_orphans } 是查過之後的一次性清理），
 // 以及一次性重抓已經存在的祖先（body 帶 { task: 'refresh_ancestors', after }，手動觸發）。
-// 每週的掃描也清回報的截圖（已處理 30 天、帳號刪除、沒送出的），回應多一個 feedback_removed。
+// 每週的掃描也清回報的截圖（已處理 30 天、帳號刪除、沒送出的）與公開分享頁沒在用的預覽圖，
+// 回應多 feedback_removed、share_previews_removed。
 // 只有排程（GitHub Actions 每週）呼叫：要帶 MAINTENANCE_TOKEN，不開放給一般使用者。
 // 回傳數字給呼叫端寫進錯誤紀錄，不回傳檔名。
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -83,6 +84,8 @@ Deno.serve(async (req) => {
   let stage = 'feedback';
   try {
     const feedbackRemoved = await removeStaleFeedbackShots(client);
+    stage = 'share_previews';
+    const sharePreviewsRemoved = await removeStaleSharePreviews(client);
     stage = 'list';
     const [files, referenced] = await Promise.all([listAll(client), referencedPaths(client)]);
     const plan = planOrphanRemoval(files, referenced, new Date(), allowOrphans as number | undefined);
@@ -95,7 +98,7 @@ Deno.serve(async (req) => {
         removed += batch.length;
       }
     }
-    return json({ total: plan.total, orphans: plan.orphans.length, removed, refused: plan.refusedReason ?? null, feedback_removed: feedbackRemoved });
+    return json({ total: plan.total, orphans: plan.orphans.length, removed, refused: plan.refusedReason ?? null, feedback_removed: feedbackRemoved, share_previews_removed: sharePreviewsRemoved });
   } catch (err) {
     // 呼叫端已經通過通行證驗證，回報是哪一階段、什麼錯誤（資料庫或 Storage 的錯誤訊息，不含檔名與內容）
     const message = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String(err.message) : String(err);
@@ -104,20 +107,30 @@ Deno.serve(async (req) => {
   }
 });
 
-// 回報的截圖（02 N〈保留〉）：該刪哪些由資料庫決定（已處理 30 天、帳號刪除、沒送出的），這裡只負責刪檔案
-async function removeStaleFeedbackShots(client: SupabaseClient): Promise<number> {
-  const removed = await removeAllStale({
+// 該刪哪些由資料庫的函式決定，這裡一批一批刪到沒有為止
+function removeStaleFiles(client: SupabaseClient, bucket: string, listFunction: string): Promise<number> {
+  return removeAllStale({
     async list(limit) {
-      const { data, error } = await client.rpc('list_stale_feedback_screenshots', { p_limit: limit });
+      const { data, error } = await client.rpc(listFunction, { p_limit: limit });
       if (error) throw error;
       return data as string[];
     },
     async remove(paths) {
-      const { data, error } = await client.storage.from('feedback').remove(paths);
+      const { data, error } = await client.storage.from(bucket).remove(paths);
       if (error) throw error;
       return data.length;
     },
   });
+}
+
+// 公開分享頁的預覽圖：公開中的連結沒在用的（換掉的、停止公開的、帳號刪除的、傳了沒用的）
+function removeStaleSharePreviews(client: SupabaseClient): Promise<number> {
+  return removeStaleFiles(client, 'share-previews', 'list_stale_share_previews');
+}
+
+// 回報的截圖（02 N〈保留〉）：該刪哪些由資料庫決定（已處理 30 天、帳號刪除、沒送出的），這裡只負責刪檔案
+async function removeStaleFeedbackShots(client: SupabaseClient): Promise<number> {
+  const removed = await removeStaleFiles(client, 'feedback', 'list_stale_feedback_screenshots');
   const { error } = await client.rpc('mark_feedback_screenshots_deleted');
   if (error) throw error;
   return removed;

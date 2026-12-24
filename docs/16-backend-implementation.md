@@ -232,6 +232,8 @@ supabase stop --no-backup --workdir "$tmp"
 
 **回報截圖的 Storage**：私有 bucket `feedback`，路徑 `users/{userId}/{feedbackId}/{1..3}.webp`。本人只能上傳到自己的前綴（不能讀、不能覆寫）；只有 `admin` 函式（`service_role`）產生短效的簽名網址給後台看。手機端轉成 1600px 的 WebP 一種尺寸，每張最多 1 MB。
 
+**公開頁預覽圖的 Storage**：私有 bucket `share-previews`，路徑 `{userId}/{ogImageId}.jpg`，只收 JPEG，每張最多 1 MB。啟用中的本人只能上傳到自己的前綴（不能讀、不能覆寫、不能刪）；只有 `share` 函式（`service_role`）確認連結有效後讀出來。
+
 **權限的自動化測試**至少涵蓋 [02 I 節](02-features.md#i-好友可見範圍與安全)例子表的每一列（A、B、C、D、E 的關係），加上封鎖、解除好友、刪除、墓碑、草稿、只有自己。
 
 ## 五、資料庫函式（RPC）
@@ -379,9 +381,10 @@ supabase stop --no-backup --workdir "$tmp"
 | `create_invite` | 系統管理員經 `admin` 函式；使用者（階段二） | 使用者：檢查自己的邀請名額（自己發的、占名額的邀請裡，已接受加上還沒過期的待接受，不能超過 `app_config.invite_quota`，用完回 `invite_quota_used`）；兩者都檢查人數上限（已註冊加上還沒過期的待接受邀請，額滿回 `invite_capacity`）。建立邀請（管理員發的不占名額），回傳 token；token 存在 `invites.token`（不重複），已接受或撤銷時清掉；14 天有效 |
 | `revoke_invite` | 發邀請的人；系統管理員經 `admin` 函式 | 撤銷還沒用的邀請，名額還回來 |
 | `my_invites` | 本人 | 「我發出的邀請」的格子：自己發的、占名額的邀請裡，還沒過期的待接受（建立時間、到期日、token；從想加入的要求產生的另帶對方填的名字）與已接受（加入的日期、對方的 `user_id`、暱稱、頭像，彼此有封鎖時也照樣給名字與頭像，另外回 `blocked` 讓畫面不能點開），依建立時間排序；加上名額總數與全站是否額滿 |
-| `enable_public_share`、`stop_public_share` | 作者（啟用中） | 公開與停止公開一筆紀錄（02 L）。公開：要已發佈、沒刪除、`visibility = 'friends'`，否則回 `cook_not_shareable`；已經公開時回同一條，不產生第二條。token 由資料庫產生 |
-| `set_share_preview` | 作者（啟用中） | 記下新的預覽圖 ID；檔案要已經在自己的資料夾。舊圖由 `maintenance` 清掉 |
-| `public_cook`、`public_cook_og` | 只有 `service_role` | 用 token 讀公開頁的內容與預覽文字。每次都重新檢查：沒撤銷、已發佈、好友看得到、沒刪除、作者啟用中。只回 02 L 列的欄位；反應只回人數、留言只回沒刪除的則數；參考朋友的紀錄只回「有」，不回 ID、菜名與名字 |
+| `enable_public_share`、`stop_public_share` | 作者（啟用中） | 公開與停止公開一筆紀錄（02 L）。公開：要已發佈、沒刪除、`visibility = 'friends'`，否則回 `cook_not_shareable`（不是自己的回 `cook_not_found`）；已經公開時回同一條，不產生第二條。token 由資料庫產生（128 bits，22 個字）。停止：沒有公開中的連結也算成功 |
+| `set_share_preview` | 作者（啟用中） | 記下新的預覽圖 ID；檔案要已經在自己的資料夾，否則回 `preview_missing`；這一筆沒有公開時回 `share_not_found`。舊圖由 `maintenance` 清掉 |
+| `public_cook`、`public_cook_og` | 只有 `service_role` | 用 token 讀公開頁的內容與預覽文字。每次都重新檢查：沒撤銷、已發佈、好友看得到、沒刪除、作者啟用中。只回 02 L 列的欄位；反應只回人數、留言只回沒刪除的則數；和作者有封鎖關係的人不算，數字和作者在 App 裡看到的一樣；接著朋友的紀錄（`continue`、`adopt`）只回「有」，不回 ID、菜名與名字；「用了」別的紀錄不回 |
+| `list_stale_share_previews` | 只有 `service_role` | 該刪的預覽圖：公開中的連結沒在用、上傳超過 24 小時的（換掉的、停止公開的、帳號刪除的、傳了沒用的） |
 | `submit_join_request` | 只有 `service_role` | 建立想加入的要求並通知作者（`join_request`，還沒讀的合併）。照來源的雜湊限速、每位作者最多 20 個 `pending`；同一個名字重複送當作成功，不多一列、不再通知 |
 | `my_join_requests`、`accept_join_request`、`dismiss_join_request` | 本人（啟用中） | 列出、產生邀請、略過。產生邀請和 `create_invite` 用同一套名額與人數檢查，邀請與要求的狀態在同一個交易裡寫好；不能處理別人的 |
 | `invite_card`、`close_invite_card` | 本人（啟用中） | 動態的邀請朋友卡片（02 G〈邀請朋友卡片的時機〉）。`invite_card()` 回 `{ show, remaining, started }`（`started` 是這次呼叫才開始的新一次：`first`／`again`，給產品事件用，其他時候是 `null`）：先判斷名額（同 `create_invite` 的算法）與全站人數上限，沒名額或額滿時把正在顯示的收起、回 `show = false`；`shown_at` 有值且未滿 7 天就照樣顯示，滿 7 天算自己收起（記 `closed_at`）；沒在顯示時，`appearances = 0` 而且發佈過紀錄，或 `appearances` 是 1、2 而且 `closed_at` 已過 30 天、30 天內沒建立過邀請、24 小時內發佈過紀錄，就開始新的一次（`appearances + 1`、記 `shown_at`）。`close_invite_card()` 把正在顯示的收起（記 `closed_at`、清 `shown_at`），按「邀請好友」與「我知道了」都呼叫。狀態存在 `user_settings.invite_card`，App 不能直接改這一欄。算法在 `private.invite_card_next(user, state)`（不讀不寫設定列）；`invite_card()` 先不鎖讀一次、算出來和存的一樣（時間比時間本身）就直接回，要寫的時候才 `for update` 鎖住重新讀、重新算再寫，兩個裝置同時打開時只算一次（2-79） |
@@ -406,10 +409,10 @@ supabase stop --no-backup --workdir "$tmp"
 | `accept-invite` | 持有邀請連結或邀請碼的人 | 不開 JWT 驗證。用 `body.action` 分：`open`（打開邀請連結時產生 6 碼邀請碼，回傳邀請碼與邀請者的暱稱）、`redeem_code`（用邀請碼換回邀請連結的 token，給主畫面的 App 接著用 Google 註冊；錯太多次回 `code_locked`，HTTP 429）。回應與紀錄不含 token |
 | `admin` | 系統管理員（兩步驟驗證） | 後台的所有資料與操作，每次寫操作留紀錄。不開閘道的 JWT 驗證，自己依序檢查：token 交給 Auth 驗證（401 `unauthorized`）→ 是啟用中的系統管理員（403 `forbidden`）→ JWT 的 `aal` 是 `aal2`（403 `mfa_required`）。`body.action` 包含使用者與邀請、系統設定、AI 用量與保護（預算進度、依任務與模型拆分的用量、使用者排行前 10、異常清單與處理）、`get_ai_models`（唯讀看各任務的模型）、字典審查。資料庫錯誤對應成代號，沒見過的一律 `server_error`，回應與紀錄不含 email 與 token |
 | `track` | 已登入的人 | 收產品事件：整批與每個事件對照 `packages/core` 的白名單（一批最多 50 個、請求最大 64 KB）→ `track_events` 查分析 ID、「參與使用統計」關著就整批不記，其餘寫入。不合格的事件只丟掉，回 204。同一批的 `vitals`（載入與操作速度，最多 50 筆）與 `buildId` 另外驗證，經 `track_perf` 寫進 `perf_samples`（同一個開關：關著就一筆都不記；依 `app_config.perf_sample_rate` 抽樣）；兩邊各寫各的，量測格式不對或寫入失敗不影響產品事件。手機的錯誤紀錄不走這裡，走 `log_error` |
-| `share` | 任何人 | 公開分享頁（02 L）。不開閘道的 JWT 驗證，用 `body.action` 分：`og`（標題、說明、預覽圖的 ID，給 Netlify 改寫 meta）、`image`（確認連結有效後回預覽圖的 JPEG）、`view`（公開頁的內容，照片簽一小時的網址）、`join`（留下名字：檢查長度、限速後呼叫 `submit_join_request`）。連結不存在、停止、紀錄看不到一律回同一種 `not_found`，不透露原因；回應與紀錄不含 token、IP 與對方填的名字 |
+| `share` | 任何人 | 公開分享頁（02 L）。不開閘道的 JWT 驗證，用 `body.action` 分：`og`（標題、說明、圖的替代文字、預覽圖的 ID，給 Netlify 改寫 meta；文字由 `packages/core` 的 `sharePreviewText` 組，App 的確認畫面用同一份）、`image`（確認連結有效後回預覽圖的 JPEG）、`view`（公開頁的內容，照片簽一小時的網址）、`join`（留下名字：檢查長度、限速後呼叫 `submit_join_request`）。連結不存在、停止、紀錄看不到一律回同一種 `not_found`，不透露原因；回應與紀錄不含 token、IP 與對方填的名字 |
 | `push` | 只有資料庫（建立通知後的觸發器 → `pg_net`），要帶 `BACKGROUND_JOBS_TOKEN` | 送 Web Push（階段三）：收 `{ notification_id }` → `push_prepare`（通知還沒讀、看得到、有訂閱才回內容）→ 逐台送（標準 Web Crypto 做 VAPID 與 aes128gcm 加密，在 `_shared/webpush.ts`）→ `push_report`（404、410 刪訂閱；其他失敗累計 5 次刪）。推播內容只有類型文案、看得到身分的人的暱稱與菜名，不放留言或內文；文案在 `push/messages.ts`，和通知中心一致；點了去哪裡用 `packages/core` 的 `notificationPath`，和通知中心同一套（`push_prepare` 多給 `target_cook_id`，反應通知多給 `reaction_kinds`：現在按了哪些種，全取消了就回 null、不推；反應的推播文字帶 emoji，格式和通知中心同一個 `packages/core` 的 `reactionEmojis`）。`comment_reaction`（留言的愛心）不推播，建立通知時不叫 `push`。紀錄只有數量。**時節卡**：也收 `{ seasonal_card_id }`（由 `private.publish_seasonal_card` 叫），`push_prepare_seasonal` 回傳 `user_settings.notify.seasonal_card` 沒關掉的每一位啟用中的使用者的訂閱，標題是卡片的標題、點了到那張卡的內頁；不建立通知 |
 | `google-avatar` | 已登入、啟用中的人（註冊完成後 App 呼叫一次） | 不開閘道的 JWT 驗證，自己用 Auth 驗證 token（401 `unauthorized`）。沒有任何參數：網址從 Auth 的使用者資料讀（先看 Google 身分的 `avatar_url`／`picture`，再看 `user_metadata`），不收前端傳來的網址。流程：`can_import_google_avatar` → 把網址的尺寸參數換成 `=s400-c-rw`（Google 直接回 400×400 的 WebP，Deno 端不轉檔）→ 下載 → 用呼叫的人自己的身分上傳到 `users/{userId}/avatar/{照片ID}.webp` → `set_avatar`（失敗就刪掉剛上傳的檔）。回 `{ result }`：`imported`、`skipped`（不能補、沒有網址）、`failed`；失敗不是錯誤，註冊不受影響、就先沒有大頭貼。**抓外面網址的規則**：只收 https、443、不帶帳密、主機是 `*.googleusercontent.com`；轉址手動跟、最多 3 跳、每一跳重新檢查；整段（含讀內容）8 秒；檔案上限 512 KB（超過是失敗、不截斷，標頭宣告與實際內容都檢查）；content-type 要是 `image/webp`；檔頭是 WebP 且是 64–400 px 的正方形。紀錄只有原因代號，不含網址 |
-| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片；回報的截圖：標成已處理 30 天後刪掉並記下 `screenshots_deleted_at`，刪除的帳號一起刪，選了沒送出、超過 24 小時的也刪；該刪哪些由 `list_stale_feedback_screenshots` 決定，刪完用 `mark_feedback_screenshots_deleted` 記下，兩個都只有服務權限）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
+| `maintenance` | 只有排程與手動執行（帶 `MAINTENANCE_TOKEN`） | 需要 Storage API 的清理（孤兒照片、刪除的紀錄與帳號的照片；回報的截圖：標成已處理 30 天後刪掉並記下 `screenshots_deleted_at`，刪除的帳號一起刪，選了沒送出、超過 24 小時的也刪；該刪哪些由 `list_stale_feedback_screenshots` 決定，刪完用 `mark_feedback_screenshots_deleted` 記下，兩個都只有服務權限；公開分享頁沒在用的預覽圖，由 `list_stale_share_previews` 決定）。另外有一次性的重抓祖先：body 帶 `{ task: 'refresh_ancestors', after? }`，由 `list_ancestors_to_refresh` 一次拿 20 筆（Facebook、Instagram 的祖先，以及縮圖網址會過期、還沒存副本的），用現在 `link` 的規則重抓、寫回原本那一筆（鍵值不變），每筆之間停 1 秒，回傳各種結果的筆數與 `next_after`；由手動的 `.github/workflows/refresh-ancestors.yml` 一直叫到沒有下一頁，先跑測試站再跑正式台 |
 
 **Auth「建立使用者前」hook**（`hook_before_user_created`，Postgres 函式 hook，只有 `supabase_auth_admin` 能執行）：
 
@@ -469,7 +472,7 @@ supabase stop --no-backup --workdir "$tmp"
 | 時節卡發佈 | 每月 1 日（台灣時間 8:00，`seasonal-publish`） | `private.publish_seasonal_card` |
 | 每月檢討字典 | 每月 10 日（台灣時間 5:00，`dish-review`） | `private.enqueue_dish_review`：AI 開著、預算沒用完、要檢討的菜名滿 20 個時，排一個 `dish_review` 任務 |
 | 健康檢查 | 每天台灣時間 8:00（`daily-health-check`） | `private.run_health_check`：`private.health_problems` 回傳現在有的狀況代號（依序）：`errors_spike`（過去 24 小時 critical 比前 7 天平均的 3 倍多，且至少 30 次；排程的不算）、`new_critical`（過去 24 小時出現前 30 天沒有的 critical 種類）、`cron_failed`（24 小時內有排程失敗）、`maintenance_missing`（每日維護 26 小時沒有 `daily_maintenance_ok`）、`weekly_missing`（`weekly_wake_ok` 超過 8 天）、`backup_stale`（Mac 的備份 2 天沒有 `backup_ok`；從沒回報過不算）、`data_mismatch`（`private.data_invariants` 有一項不是 0：紀錄和動態對不上、動態沒有來源、想做和動態對不上、時節卡和動態對不上、帳號少了設定或身分、封鎖了還是好友）。沒狀況寫一筆 `health_ok`（info）；有狀況寫 `health_alert`（warning，`location` 是代號），並給每位啟用中的系統管理員一則 `system_alert` 通知（`alert_codes`、`item_count` 是狀況數），推播標題列出狀況、點了去後台總覽。三個排程的上次成功時間與過期的門檻只寫在 `private.scheduled_runs`，錯誤紀錄頁也從它讀。`admin_get_overview` 也回 `health_problems`，列在總覽的「待處理」與錯誤紀錄頁最上面。另一個狀況代號 `calendar_missing`（排在最後）：台灣時間 12 月，`calendar_days` 裡明年還沒有任何放假資料 |
-| 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉該刪的回報截圖，以及資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical；查清楚來源後，手動執行 `weekly.yml` 填 `allow_orphans`＝孤兒數，數字完全相同才刪，只套用在正式專案） |
+| 喚醒與孤兒照片檔 | 每週（GitHub Actions，`weekly.yml`） | 喚醒測試與正式專案；呼叫 `maintenance` 清掉該刪的回報截圖與公開分享頁的預覽圖，以及資料庫沒有記錄、且超過 24 小時的照片檔（孤兒超過檔案總數一半時不刪，記一筆 critical；查清楚來源後，手動執行 `weekly.yml` 填 `allow_orphans`＝孤兒數，數字完全相同才刪，只套用在正式專案） |
 
 每次執行的結果寫進 `error_logs`（`source: 'cron'`），後台的錯誤紀錄頁顯示。
 

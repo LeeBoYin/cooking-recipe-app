@@ -9,3 +9,4 @@ export * from './body/body.ts';
 export * from './reactions/kinds.ts';
 export * from './notifications/target.ts';
 export * from './text/spacing.ts';
+export * from './share/preview.ts';
