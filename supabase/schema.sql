@@ -1865,7 +1865,11 @@ CREATE FUNCTION private.feed_candidates(p_user uuid, p_before_published_at times
           or p.venue_user_id = p_user
         )
       )
-      or p.kind = 'seasonal'
+      -- 時節卡：從加入的那個月（台灣時間）開始放
+      or (p.kind = 'seasonal' and p.published_at >= (
+        select date_trunc('month', u.created_at at time zone 'Asia/Taipei') at time zone 'Asia/Taipei'
+        from public.user_profiles u where u.user_id = p_user
+      ))
     )
 $$;
 
