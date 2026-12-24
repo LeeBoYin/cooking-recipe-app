@@ -1,0 +1,280 @@
+[
+  {
+    "name": "芥菜",
+    "photos": [],
+    "about": "帶辛香和一點苦味。大芥菜葉子寬厚、常包成球狀，辛味比較淡。",
+    "season": "大芥菜秋天開始上市，農曆年前最多。",
+    "pick": "葉片翠綠、葉肉和葉梗肥厚結實，沒有蟲咬、破損，也沒開花。",
+    "store": "葉和梗分開，梗切段裝袋冷藏，約 7 天。",
+    "use": "先汆燙去澀再煮湯，也很適合醃漬。",
+    "makes": [
+      "芥菜雞湯",
+      "酸菜",
+      "福菜",
+      "梅乾菜",
+      "雪裡紅"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/files/topics/5021/A02_1.pdf"
+    ]
+  },
+  {
+    "name": "茼蒿",
+    "photos": [],
+    "about": "有獨特清香、鮮甜。大葉的葉子寬厚、纖維少，小葉的香味較濃。",
+    "season": "冬天當季，12 月起盛產。",
+    "pick": "葉片完整、肥厚鮮綠、表面略帶粉質，沒有黃葉、水傷或腐爛。",
+    "store": "不耐放，盡快吃；壓乾水分裝袋冷藏。",
+    "use": "輕輕沖洗；熱炒、火鍋都好。",
+    "makes": [
+      "火鍋配菜",
+      "鹹湯圓",
+      "茼蒿蛋花湯",
+      "清炒茼蒿",
+      "茼蒿拌豆干"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=4624",
+      "https://kmweb.moa.gov.tw/theme_data.php?theme=production_map&id=172",
+      "https://health.tvbs.com.tw/regimen/307994"
+    ]
+  },
+  {
+    "name": "菠菜",
+    "photos": [],
+    "about": "莖葉柔嫩多汁，葉子厚，根部的紅頭也能吃。",
+    "season": "10 月到隔年 4 月盛產，天冷時帶自然的甜。",
+    "pick": "莖脆嫩好折、纖維不老，沒有乾皺萎軟或爛葉。",
+    "store": "用濕廚房紙巾包好裝袋冷藏，約 4～7 天。",
+    "use": "先汆燙可以去掉大部分澀味。",
+    "makes": [
+      "蒜炒菠菜",
+      "菠菜蛋餅",
+      "奶油菠菜",
+      "涼拌菠菜",
+      "豆腐菠菜湯"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/files/topics/5026/A02_1.pdf",
+      "https://edh.tw/articles/HxiFJaG"
+    ]
+  },
+  {
+    "name": "高麗菜",
+    "photos": [
+      {
+        "file": "cabbage-market.webp",
+        "kind": "market",
+        "alt": "堆在一起的扁圓高麗菜",
+        "credit": "Tomwsulcer",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:White_cabbages_at_Asian_supermarket_in_New_Jersey.jpg"
+      },
+      {
+        "file": "cabbage-field.webp",
+        "kind": "field",
+        "alt": "田裡結球的高麗菜，外葉攤開",
+        "credit": "Oliver515",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upper_of_cabbage_with_other_vegetables_2023_western_Taiwan.jpg"
+      }
+    ],
+    "about": "台灣常見的是軟葉種，甜脆多汁、葉球蓬鬆。",
+    "season": "平地 11 月到 4 月最好吃，天冷才甜；夏天平地太熱，換高山種的。",
+    "pick": "葉球完整、葉片有光澤，沒有萎縮、腐爛或碰傷。",
+    "store": "塑膠袋或白紙包好冷藏，約 7～10 天；20℃ 以下陰涼通風處約 2～5 天。",
+    "use": "大火快炒、下火鍋都好。",
+    "makes": [
+      "清炒高麗菜",
+      "高麗菜水餃",
+      "高麗菜飯",
+      "醃高麗菜",
+      "台式泡菜"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=81",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=81",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=81"
+    ]
+  },
+  {
+    "name": "大白菜",
+    "photos": [],
+    "about": "口感脆、纖維細。包心白清甜，山東白水分足、耐煮。",
+    "season": "平地 11 月到隔年 5 月盛產。",
+    "pick": "外葉帶點綠、葉球緊實有重量；剖半的看菜心有沒有壞。",
+    "store": "整顆擦乾用紙包好裝袋冷藏，可放約 1 個月；剖半約 1 週。",
+    "use": "清炒、滷、煮火鍋都行。葉梗的小黑點是生理現象，可以吃。",
+    "makes": [
+      "白菜滷",
+      "白菜火鍋",
+      "開陽白菜",
+      "泡菜"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/redirect_files.php?id=40391",
+      "https://health.udn.com/health/story/6037/7740636"
+    ]
+  },
+  {
+    "name": "青蒜",
+    "photos": [],
+    "about": "大蒜嫩的莖葉。蒜白清甜，綠葉蒜味足。",
+    "season": "平地的 11 月到隔年 2 月盛產。",
+    "pick": "蒜白細嫩、葉子翠綠，沒有枯萎或病蟲害。",
+    "store": "先別洗，紙巾包好裝袋冷藏，幾天內用完；吃不完切段冷凍。",
+    "use": "蒜白可以生吃，綠葉拿來爆炒。",
+    "makes": [
+      "蒜苗臘肉",
+      "蒜苗五花肉",
+      "烏魚子配蒜苗",
+      "香腸配蒜苗"
+    ],
+    "references": [
+      "https://kmweb.moa.gov.tw/files/document/20018/6f3d9fad805f51f0b998a9862f9ea07f_v2.pdf",
+      "https://fae.moa.gov.tw/files/topics/5012/A02_1.pdf",
+      "https://marketswalk.com/green-garlic-guide/",
+      "https://health.tvbs.com.tw/nutrition/325884"
+    ]
+  },
+  {
+    "name": "白蘿蔔",
+    "photos": [
+      {
+        "file": "daikon-market.webp",
+        "kind": "market",
+        "alt": "店頭堆著賣的白蘿蔔",
+        "credit": "nesnad",
+        "license": "CC BY",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daikon_radish_on_sale_-_Tokyo_area_-_Nov_18_2017_.jpg"
+      }
+    ],
+    "about": "國產的矮胖、纖維少、甘甜多汁，容易煮透。",
+    "season": "11 月到隔年 3 月盛產，天冷比較甜、不辣。",
+    "pick": "皮白光滑、結實有重量；手指輕彈聲音清脆厚實。",
+    "store": "切掉葉子，紙巾包好裝袋，直立冷藏。",
+    "use": "上段甜，適合涼拌；中段煮湯；下段偏辣，適合滷和醃。",
+    "makes": [
+      "蘿蔔排骨湯",
+      "蘿蔔糕",
+      "滷蘿蔔",
+      "涼拌蘿蔔絲",
+      "菜脯"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/files/topics/5035/A02_1.pdf",
+      "https://health.tvbs.com.tw/nutrition/359937"
+    ]
+  },
+  {
+    "name": "柳丁",
+    "photos": [],
+    "about": "酸甜適中、多汁。",
+    "season": "11 月到隔年 1 月盛產。",
+    "pick": "果皮鮮黃有光澤、沒病蟲害，蒂頭青綠；握起來有彈性、拿著沉。",
+    "store": "放室溫要避開熱源和日曬，趁新鮮吃；吃不完放冷藏。",
+    "use": "切開直接吃、榨汁，也能入菜做甜點。",
+    "makes": [
+      "柳丁汁",
+      "柳丁果醬",
+      "柳丁蛋糕",
+      "糖漬橙皮"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=54",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=54"
+    ]
+  },
+  {
+    "name": "蜜棗",
+    "photos": [],
+    "about": "果肉細、清脆多汁。",
+    "season": "12 月到隔年 3 月。",
+    "pick": "飽滿有重量、皮光滑淺綠。偏綠較脆，偏黃較甜但軟。",
+    "store": "裝塑膠袋冷藏，盡早吃。",
+    "use": "洗乾淨去核，連皮吃。",
+    "makes": [
+      "梅粉蜜棗",
+      "蜜棗沙拉"
+    ],
+    "references": [
+      "https://news.tvbs.com.tw/life/2766982",
+      "https://www.moa.gov.tw/ws.php?id=2501357"
+    ]
+  },
+  {
+    "name": "草莓",
+    "photos": [],
+    "about": "香氣濃、酸甜細緻。台灣最常見的是「香水」品種。",
+    "season": "苗栗大湖 11 月下旬採到隔年 4 月。",
+    "pick": "色澤鮮亮、顆粒飽滿、香味濃。",
+    "store": "不要洗，鋪平封好、留一點空隙冷藏。",
+    "use": "要吃才洗；吃不完可以熬果醬。",
+    "makes": [
+      "草莓果醬",
+      "草莓大福",
+      "草莓牛奶",
+      "草莓蛋糕",
+      "草莓冰"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/redirect_files.php?id=17963"
+    ]
+  },
+  {
+    "name": "土魠魚",
+    "photos": [
+      {
+        "file": "spanish-mackerel-market.webp",
+        "kind": "market",
+        "alt": "盆子裡四尾整尾的土魠魚",
+        "credit": "Tristan Wang570",
+        "license": "CC BY-SA",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_catch_of_Narrow-banded_Spanish_Mackerel.jpg"
+      }
+    ],
+    "about": "肉質鮮甜紮實、有油脂。",
+    "season": "9 月到隔年 4 月洄游到台灣海峽，冬天最肥美，澎湖產量最多。",
+    "pick": "眼睛清澈、魚身沒損傷、按起來硬、沒臭味。小心石喬混充：土魠身形較圓、條紋較密。",
+    "store": "兩天內要吃：洗淨抹鹽，保鮮膜包好冷藏。晚一點吃：裝袋擠出空氣冷凍，15 天內吃完。",
+    "use": "乾煎、紅燒、炸魚塊都適合。",
+    "makes": [
+      "香煎土魠",
+      "土魠魚羹",
+      "土魠魚麵線",
+      "酸菜土魠"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS01&id=218",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS03&id=218",
+      "https://fae.moa.gov.tw/map/food_item.php?type=AS06&id=218",
+      "https://news.ltn.com.tw/news/life/breakingnews/4141590",
+      "https://www.nownews.com/news/3777072"
+    ]
+  },
+  {
+    "name": "軟絲",
+    "photos": [],
+    "about": "肉厚、口感軟嫩；樣子像花枝，但鰭幾乎和身體一樣長。",
+    "season": "冬天量最多，1、2 月正當季。",
+    "pick": "眼睛清澈、表皮完整光亮，沒有破損或偏白。",
+    "store": "去內臟汆燙後裝袋冷凍，約 2～3 週；退冰後當餐吃完。",
+    "use": "燙一下就熟，也適合乾煎。",
+    "makes": [
+      "白灼軟絲",
+      "三杯軟絲",
+      "炸軟絲",
+      "烤軟絲"
+    ],
+    "references": [
+      "https://fae.moa.gov.tw/theme_data.php?theme=topics&sub_theme=knowledge&id=4659",
+      "https://today.line.me/tw/v3/article/JPYaaEK",
+      "https://www.healthott.com/ott/Cmartdtl/5JALITWM35S_8020.do",
+      "https://www.freshhi.com.tw/mollusks/oval-squid"
+    ]
+  }
+]
