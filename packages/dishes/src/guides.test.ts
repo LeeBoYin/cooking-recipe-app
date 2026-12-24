@@ -11,11 +11,10 @@ describe('食材的介紹', () => {
     expect(new Set(ingredientGuides.map((g) => g.name)).size).toBe(ingredientGuides.length);
   });
 
-  it('1～2 張照片，第一張是市場的樣子', () => {
+  it('照片 0～2 張，有照片時第一張是市場的樣子', () => {
     for (const g of ingredientGuides) {
-      expect(g.photos.length, g.name).toBeGreaterThanOrEqual(1);
       expect(g.photos.length, g.name).toBeLessThanOrEqual(2);
-      expect(g.photos[0]?.kind, g.name).toBe('market');
+      if (g.photos.length > 0) expect(g.photos[0]?.kind, g.name).toBe('market');
     }
   });
 

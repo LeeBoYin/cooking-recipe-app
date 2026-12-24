@@ -2432,7 +2432,7 @@ CREATE FUNCTION private.ingredient_guide_valid(p jsonb) RETURNS boolean
       "properties": {
         "name": { "$ref": "#/$defs/text" },
         "photos": {
-          "type": "array", "minItems": 1, "maxItems": 2,
+          "type": "array", "maxItems": 2,
           "items": {
             "type": "object",
             "properties": {
@@ -12781,7 +12781,7 @@ CREATE TABLE public.dict_ingredient_guides (
     data jsonb NOT NULL,
     CONSTRAINT dict_ingredient_guides_check CHECK (((data ->> 'name'::text) = name)),
     CONSTRAINT dict_ingredient_guides_data_check CHECK (private.ingredient_guide_valid(data)),
-    CONSTRAINT dict_ingredient_guides_data_check1 CHECK (((data #>> '{photos,0,kind}'::text[]) = 'market'::text))
+    CONSTRAINT dict_ingredient_guides_data_check1 CHECK ((COALESCE((data #>> '{photos,0,kind}'::text[]), 'market'::text) = 'market'::text))
 );
 
 --

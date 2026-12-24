@@ -14,7 +14,7 @@ as $$
       "properties": {
         "name": { "$ref": "#/$defs/text" },
         "photos": {
-          "type": "array", "minItems": 1, "maxItems": 2,
+          "type": "array", "maxItems": 2,
           "items": {
             "type": "object",
             "properties": {
@@ -56,7 +56,7 @@ create table public.dict_ingredient_guides (
   name text primary key,
   data jsonb not null check (private.ingredient_guide_valid(data)),
   check (data ->> 'name' = name),
-  check (data #>> '{photos,0,kind}' = 'market') -- 第一張一定是市場的樣子
+  check (coalesce(data #>> '{photos,0,kind}', 'market') = 'market') -- 有照片時，第一張一定是市場的樣子
 );
 
 alter table public.dict_ingredient_guides enable row level security;

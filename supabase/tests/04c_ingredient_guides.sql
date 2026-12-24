@@ -1,6 +1,6 @@
 -- 食材的介紹：匯入的檢查、誰能讀寫（16 第三節〈字典〉）
 begin;
-select plan(17);
+select plan(18);
 
 delete from public.dict_ingredient_guides;
 
@@ -35,6 +35,9 @@ select lives_ok($$select private.import_dictionaries(pg_temp.base_data())$$, '�
 select is((select count(*)::int from public.dict_ingredient_guides), 1, '沒帶介紹時保留原本的');
 select lives_ok($$select private.import_dictionaries(pg_temp.base_data() || '{"ingredientGuides": []}')$$, '空的清單');
 select is((select count(*)::int from public.dict_ingredient_guides), 0, '字典檔拿掉的介紹會刪掉');
+
+-- 照片可以先不放
+select lives_ok($$select pg_temp.import_guides(jsonb_build_array(jsonb_set((select j from g), '{photos}', '[]')))$$, '沒有照片也能匯入');
 
 -- 擋下的情況
 select throws_ok($$select pg_temp.import_guides(jsonb_build_array(jsonb_set((select j from g), '{name}', '"神秘菜"')))$$, '23503', 'ingredient_guide_unknown_item: 神秘菜', '要對得到當季食材');

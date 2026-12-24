@@ -15,7 +15,7 @@ export interface GuidePhoto {
 
 export interface IngredientGuide {
   name: string; // 對到 SeasonalItem.name；同名的兩筆共用一份
-  photos: GuidePhoto[]; // 1～2 張，第一張一定是 market
+  photos: GuidePhoto[]; // 0～2 張（還沒有照片就是空的）；有照片時第一張一定是 market
   about: string; // 特色與口味
   season: string; // 這個季節特別在哪；一年有兩季的寫在一起
   pick: string; // 怎麼挑
