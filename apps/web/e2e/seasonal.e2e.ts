@@ -80,7 +80,12 @@ test('食材卡片點開看介紹，返回關閉；沒有介紹的不能點', as
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/seasonal\/2026\/1$/);
 
-  // 2 月有還沒寫介紹的食材：不是按鈕，也沒有箭頭
+  // 沒有介紹的食材：不是按鈕，也沒有箭頭。字典之後每一樣都會有介紹，所以在這裡把豌豆莢的拿掉
+  await page.route('**/rest/v1/dict_ingredient_guides*', async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as { data: { name: string } }[];
+    await route.fulfill({ response, json: rows.filter((row) => row.data.name !== '豌豆莢') });
+  });
   await page.goto('/seasonal/2026/2');
   const card = page.getByRole('listitem').filter({ hasText: '豌豆莢' });
   await expect(card).toBeVisible();
