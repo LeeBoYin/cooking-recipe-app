@@ -38,8 +38,10 @@ function PushRow() {
     setBusy(true);
     setFailed(false);
     try {
-      setState(on ? await enablePush() : await disablePush());
-      track('push.toggled', { enabled: on });
+      const next = on ? await enablePush() : await disablePush();
+      setState(next);
+      // 打開要真的開成功才記
+      if (!on || next === 'on') track('push.toggled', { enabled: on });
     } catch {
       setFailed(true);
     } finally {

@@ -1,5 +1,5 @@
 // AI 用量：本月（或前 12 個月任選）的費用與預算進度、和 Claude Console 硬上限的距離、依任務與模型的用量、使用者排行，
-// 下面接異常清單。只有統計與暱稱，沒有任何使用者輸入的內容（02 L）。
+// 下面接異常清單與各任務使用的模型。只有統計與暱稱，沒有任何使用者輸入的內容（02 L）。
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { adminApi, blockedRate, usageMonths, type AiUsage, type BudgetState } from '../../data/admin.ts';
@@ -138,6 +138,43 @@ function TopUsers({ usage }: { usage: AiUsage }) {
   );
 }
 
+// 各任務使用的模型：唯讀，要換模型改後端的設定檔
+function ModelsCard() {
+  const models = useQuery({ queryKey: ['admin', 'ai-models'], queryFn: adminApi.aiModels });
+  return (
+    <Card title={t('admin.settings.ai.models.title')}>
+      <p className="m-0 mb-2 text-small text-ink-muted">{t('admin.settings.ai.models.hint')}</p>
+      {models.isError ? (
+        <ErrorText error={models.error} />
+      ) : (
+        <table className="w-full border-collapse text-left text-caption">
+          <thead>
+            <tr className="text-small text-ink-muted">
+              <th className="py-1 pr-2 font-normal">{t('admin.settings.ai.models.task')}</th>
+              <th className="py-1 pr-2 font-normal">{t('admin.settings.ai.models.model')}</th>
+              <th className="py-1 pr-2 font-normal">{t('admin.settings.ai.models.effort')}</th>
+              <th className="py-1 font-normal">{t('admin.settings.ai.models.maxTokens')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(models.data ?? []).map((m) => (
+              <tr key={m.task} className="border-t border-divider">
+                <td className="py-1 pr-2">{tOr(`admin.settings.ai.task.${m.task}`, m.task)}</td>
+                <td className="py-1 pr-2 break-all">{m.model}</td>
+                <td className="py-1 pr-2">
+                  {m.effort}
+                  {m.thinking === 'off' && <> · {t('admin.settings.ai.models.thinkingOff')}</>}
+                </td>
+                <td className="py-1">{m.max_output_tokens}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
 export function AiUsagePage() {
   const months = useMemo(() => usageMonths(new Date()), []);
   const [month, setMonth] = useState(months[0]!);
@@ -175,6 +212,7 @@ export function AiUsagePage() {
         </>
       )}
       <AiAlertsCard />
+      <ModelsCard />
     </div>
   );
 }

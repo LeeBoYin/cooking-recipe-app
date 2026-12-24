@@ -4,8 +4,8 @@ import { InstallGuide } from '../../pwa/InstallGuide.tsx';
 import { installMode, promptInstall, type InstallMode } from '../../pwa/install.ts';
 
 // ② 安裝到主畫面（12 ②）：iPhone 圖文教學、Android 系統的安裝提示（沒有提示時手動教學）；電腦或已經從主畫面打開就跳過。
-// onDone：做完這一步（記成已完成）；onAutoSkip：這一步用不到，直接往下，不記。
-export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAutoSkip: () => void }) {
+// onDone：做完這一步（記成已完成；按「之後再說」帶 skip，只影響產品事件）；onAutoSkip：這一步用不到，直接往下，不記。
+export function InstallStep({ onDone, onAutoSkip }: { onDone: (action: 'complete' | 'skip') => void; onAutoSkip: () => void }) {
   // 進到這一步時決定一次；Android 的安裝提示事件在進入這步之前就已經接住了
   const [mode] = useState<InstallMode>(() => installMode());
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
       await promptInstall();
     } finally {
       setBusy(false);
-      onDone();
+      onDone('complete');
     }
   };
 
@@ -33,12 +33,12 @@ export function InstallStep({ onDone, onAutoSkip }: { onDone: () => void; onAuto
         <button
           type="button"
           disabled={busy}
-          onClick={() => (mode === 'prompt' ? void install() : onDone())}
+          onClick={() => (mode === 'prompt' ? void install() : onDone('complete'))}
           className="h-12 rounded-full border-0 bg-brand font-[inherit] text-body font-bold text-on-brand disabled:opacity-50"
         >
           {t(mode === 'prompt' ? 'onboarding.install.button' : 'onboarding.install.added')}
         </button>
-        <button type="button" disabled={busy} onClick={onDone} className="h-11 border-0 bg-transparent font-[inherit] text-list text-ink-muted">
+        <button type="button" disabled={busy} onClick={() => onDone('skip')} className="h-11 border-0 bg-transparent font-[inherit] text-list text-ink-muted">
           {t('onboarding.install.later')}
         </button>
       </div>

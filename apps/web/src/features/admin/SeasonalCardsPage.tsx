@@ -53,6 +53,7 @@ function Editor({ card, onClose }: { card: AdminSeasonalCard; onClose: () => voi
     mutationFn: () => adminApi.updateSeasonalCard(card.id, title, body),
     onSuccess: async () => {
       void qc.invalidateQueries({ queryKey: ['seasonal'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'overview'] });
       await qc.invalidateQueries({ queryKey: ['admin', 'seasonal'] });
     },
   });

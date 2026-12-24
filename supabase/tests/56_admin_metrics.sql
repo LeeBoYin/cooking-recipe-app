@@ -1,6 +1,6 @@
--- 2-09a 後台與數據：字典審查只列兩人以上寫過的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
+-- 2-09a 後台與數據：字典審查只列可以列的菜名、一般使用者呼叫不到、匯總不含內容、刪除排在匯總之後
 begin;
-select plan(33);
+select plan(40);
 
 select tests.create_user('admin@zhusha.test') as admin \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -25,7 +25,7 @@ select is((select count(*)::int from public.unmatched_dish_names), 2, '每日匯
 select is((select user_count from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 2, '空白與大小寫合併、算兩個人');
 
 set local role service_role;
-select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 1, '只列兩個人以上寫過的');
+select is((select jsonb_array_length(public.admin_list_unmatched_dishes(:'admin'))), 1, '一個人寫過、沒有通用菜名的不列');
 select is((public.admin_list_unmatched_dishes(:'admin') -> 0 ->> 'name'), '阿嬤的神秘湯', '列出的是兩人寫過的菜名');
 select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '私人內文', '字典審查不含紀錄內文');
 select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ (:'a' || '|' || :'b'), '字典審查不含使用者 ID');
@@ -41,7 +41,7 @@ select is((select count(*)::int from public.admin_audit_logs where action = 'dis
 select private.refresh_unmatched_dish_names();
 select is((select review_status from public.unmatched_dish_names where name_key = '阿嬤的神秘湯'), 'seen', '重新匯總不洗掉審查狀態');
 
--- 有通用菜名的用它分組：兩個人寫不同的長菜名，合成一筆；只有一個人的不列
+-- 有通用菜名的用它分組：兩個人寫不同的長菜名，合成一筆；只有一個人的只列通用菜名
 select private.uuid_v7() as v5 \gset
 select private.uuid_v7() as v6 \gset
 select private.uuid_v7() as v7 \gset
@@ -56,7 +56,7 @@ select is((select user_count from public.unmatched_dish_names where name_key = '
 select is((select count(*)::int from public.unmatched_dish_names where name_key in ('櫛瓜番茄怪怪鍋', '週末清冰箱鍋')), 0, '原本的菜名不另外算');
 set local role service_role;
 select ok(public.admin_list_unmatched_dishes(:'admin') @> '[{"name": "清冰箱鍋"}]', '後台看到通用菜名');
-select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|獨門', '不列原本的長菜名，也不列只有一個人的');
+select ok(public.admin_list_unmatched_dishes(:'admin')::text !~ '怪怪鍋|週末|阿丙', '不列原本的長菜名；只有一個人的也看不到原文');
 select lives_ok(format($$select public.admin_review_dish_name(%L, '清冰箱鍋', 'seen')$$, :'admin'), '通用菜名可以審查');
 reset role;
 
@@ -125,6 +125,52 @@ select is((select count(*)::int from public.product_events where at < '2025-12-0
 select private.rollup_product_metrics('2026-10');
 select private.purge_old_product_events();
 select is((select count(*)::int from public.product_events where at < '2025-12-01'), 0, '匯總之後才刪 13 個月前的事件');
+
+-- 分段的列：引導每一步、推播開啟、圖卡分享（取消的不算）。全站次數，一個人做的也列
+delete from public.product_metrics_monthly;
+select gen_random_uuid() as x \gset
+insert into public.product_events (analytics_id, session_id, name, props, app_version, platform, installed, at)
+select :'x', gen_random_uuid(), v.name, v.props::jsonb, '0.1.0', 'ios', true, '2026-10-06T01:00:00Z'::timestamptz from (values
+  ('onboarding.step', '{"schemaVersion":1,"step":"install","action":"start"}'),
+  ('onboarding.step', '{"schemaVersion":1,"step":"install","action":"skip"}'),
+  ('onboarding.step', '{"schemaVersion":1,"step":"done","action":"complete"}'),
+  ('onboarding.step', '{"schemaVersion":1,"step":"亂寫的","action":"start"}'),
+  ('push.toggled', '{"schemaVersion":1,"enabled":true}'),
+  ('push.toggled', '{"schemaVersion":1,"enabled":false}'),
+  ('footprint.shared', '{"schemaVersion":1,"result":"shared"}'),
+  ('footprint.shared', '{"schemaVersion":1,"result":"downloaded"}'),
+  ('footprint.shared', '{"schemaVersion":1,"result":"cancelled"}'),
+  ('cook_card.shared', '{"schemaVersion":1,"result":"cancelled"}')
+) v(name, props);
+select private.rollup_product_metrics('2026-10');
+select results_eq($$select metric, segment, value, sample_size from public.product_metrics_monthly
+    where month = '2026-10' and segment ~ '^(step|enabled|result):' order by metric, segment$$,
+  $$values ('event:footprint.shared', 'result:done', 2::numeric, 1),
+    ('event:onboarding.step', 'step:done:complete', 1, 1),
+    ('event:onboarding.step', 'step:install:skip', 1, 1),
+    ('event:onboarding.step', 'step:install:start', 1, 1),
+    ('event:push.toggled', 'enabled:true', 1, 1)$$,
+  '分段列：取消的分享、關閉推播、不認得的步驟都不算');
+select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'event:push.toggled' and segment = ''), 2::numeric, '原本的全站次數照舊（開與關都算）');
+
+-- 回填：只補分段列，不改既有的列；重跑結果不變
+delete from public.product_metrics_monthly where segment ~ '^(step|enabled|result):';
+update public.product_metrics_monthly set value = 999 where month = '2026-10' and metric = 'users_registered';
+create temp table before_backfill as select * from public.product_metrics_monthly;
+select private.rollup_event_segments(t.month) from (select distinct month from public.product_metrics_monthly) t;
+select is((select count(*)::int from public.product_metrics_monthly where segment ~ '^(step|enabled|result):'), 5, '回填補出分段列');
+select is_empty($$select * from before_backfill except select * from public.product_metrics_monthly$$, '回填不改既有的列');
+create temp table after_backfill as select * from public.product_metrics_monthly;
+select private.rollup_event_segments('2026-10');
+select results_eq($$select * from public.product_metrics_monthly order by month, metric, segment$$,
+  $$select * from after_backfill order by month, metric, segment$$, '重跑結果不變');
+
+set local role service_role;
+select ok(public.admin_get_product_metrics(:'admin') @> '[{"metric": "event:push.toggled", "segment": "enabled:true"}]', '後台讀得到分段列');
+reset role;
+select tests.login_as(:'a');
+select throws_ok($$select private.rollup_event_segments('2026-10')$$, '42501', null, '一般使用者不能呼叫');
+select tests.logout();
 
 select * from finish();
 rollback;

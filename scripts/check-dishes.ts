@@ -1,7 +1,7 @@
 // 一道菜的字典檢查：硬性規則不過就結束碼 1；其餘列成「要你決定」的清單（給 PR 審查用）。
 // 用法：node scripts/check-dishes.ts
 // 硬性規則（ID 格式、重複、別名衝突、近親雙向）vitest 也會測；這裡多了數量與「可能不該收」的提醒。
-import { findSharedTerms, normalizeTerm } from '../packages/core/src/index.ts';
+import { findSharedTerms, foldTerm } from '../packages/core/src/index.ts';
 import { dishes } from '../packages/dishes/src/index.ts';
 
 const MIN = 800;
@@ -28,16 +28,15 @@ const versionWords = /氣炸鍋|電鍋|快速|懶人|阿嬤|媽媽|簡易|自製
 for (const d of dishes) if (versionWords.test(d.name)) decide.push(`名稱像「版本」而不是另一道菜：${d.id}「${d.name}」`);
 
 // 異體字折疊後撞名（蕃／番、裡／裏、台／臺）
-const fold = (s: string) => normalizeTerm(s).replace(/蕃/g, '番').replace(/臺/g, '台').replace(/裏/g, '裡').replace(/豆乾/g, '豆干');
 const folded = new Map<string, string[]>();
 for (const d of dishes) {
-  const k = fold(d.name);
+  const k = foldTerm(d.name);
   folded.set(k, [...(folded.get(k) ?? []), d.id]);
 }
 for (const [k, v] of folded) if (v.length > 1) decide.push(`異體字折疊後名稱相同：「${k}」→ ${v.join('、')}`);
 
 // 名稱只多或少一個字（例：涼拌高麗菜／涼拌高麗菜絲），而且不是近親：可能是同一道菜
-const names = dishes.map((d) => [d.id, fold(d.name)] as const);
+const names = dishes.map((d) => [d.id, foldTerm(d.name)] as const);
 for (let i = 0; i < names.length; i++)
   for (let j = i + 1; j < names.length; j++) {
     const [a, an] = names[i]!;

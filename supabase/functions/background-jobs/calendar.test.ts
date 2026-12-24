@@ -9,11 +9,11 @@ const OFFICE_URL = 'https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/2
 const FILES: Record<string, string> = {
   [CWA_LUNAR_URL]: ['日期,民國年,農曆年,農曆月,農曆日,星期', ...DATES.map((d) => `${d},115,丙午,1,1,1`)].join('\r\n'),
   [CWA_SOLAR_TERMS_URL]: ['日期,節氣,節氣時分', ...TERM_NAMES.map((t, i) => `${DATES[i * 15]},${t},08:00`)].join('\r\n'),
-  [DGPA_DATASET_URL]: `<a href="${OFFICE_URL.replaceAll('&', '&amp;')}">`,
+  [DGPA_DATASET_URL]: JSON.stringify({ result: { distribution: [{ resourceDownloadUrl: OFFICE_URL }] } }),
   [OFFICE_URL]: ['西元日期,星期,是否放假,備註', ...DATES.map((d) => `${d.replaceAll('-', '')},一,0,`)].join('\n'),
 };
 
-function setup(over: { jobs?: number; files?: Record<string, string | null>; saveError?: string } = {}) {
+function setup(over: { jobs?: number; files?: Record<string, string | null>; saveError?: string; errors?: Record<string, Error> } = {}) {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const fetched: string[] = [];
   const files = { ...FILES, ...over.files };
@@ -27,6 +27,7 @@ function setup(over: { jobs?: number; files?: Record<string, string | null>; sav
       },
       fetchBytes: (url) => {
         fetched.push(url);
+        if (over.errors?.[url]) return Promise.reject(over.errors[url]);
         const body = files[url];
         return body == null ? Promise.reject(new Error('http_503')) : Promise.resolve(new TextEncoder().encode(body));
       },
@@ -52,7 +53,20 @@ Deno.test('抓不到：不寫資料，照退避重試', async () => {
   const t = setup({ files: { [OFFICE_URL]: null } });
   assertEquals(await t.run(), { claimed: 1, done: 0, failed: 1 });
   assertEquals(t.calls.map((c) => c.fn), ['claim_background_jobs', 'fail_background_job']);
-  assertEquals(t.calls[1].args, { p_id: 'j1', p_code: 'fetch_failed:www.dgpa.gov.tw', p_retry: true });
+  assertEquals(t.calls[1].args, { p_id: 'j1', p_code: 'fetch_failed:http_503:www.dgpa.gov.tw', p_retry: true });
+});
+
+Deno.test('抓不到的原因只留分類，不帶網址', async () => {
+  const cases: [Error, string][] = [
+    [new DOMException('逾時', 'TimeoutError'), 'timeout'],
+    [new TypeError('error sending request for url (https://example): invalid peer certificate: UnknownIssuer'), 'tls'],
+    [new TypeError('error sending request for url (https://example): connection reset'), 'network'],
+  ];
+  for (const [error, reason] of cases) {
+    const t = setup({ errors: { [DGPA_DATASET_URL]: error } });
+    await t.run();
+    assertEquals(t.calls[1].args.p_code, `fetch_failed:${reason}:data.gov.tw`);
+  }
 });
 
 Deno.test('寫入失敗：任務記失敗', async () => {

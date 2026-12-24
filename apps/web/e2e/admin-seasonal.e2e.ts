@@ -40,6 +40,7 @@ test('管理員看草稿的樣子、改標題與短文', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('admin-seasonal.png'), fullPage: true });
   expect(sql(`select title || '|' || status from public.seasonal_cards where year = 2090`)).toBe('冬天的蘿蔔|draft');
 
+  await page.getByRole('link', { name: t('admin.nav.system') }).click();
   await page.getByRole('link', { name: t('admin.nav.logs') }).click();
   await expect(page.getByText(t('admin.action.seasonal_card.update')).first()).toBeVisible();
 });

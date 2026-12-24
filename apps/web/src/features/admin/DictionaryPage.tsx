@@ -1,10 +1,10 @@
 // 字典審查（02 N、07 第四節）：字典裡沒有的菜名、AI 不同意的、AI 對應的抽查。
-// 都以菜名為單位，只列兩個人以上寫過的；不知道是誰寫的，也不顯示人數與筆數。字典的正式修改走程式碼審查。
+// 都以菜名為單位，哪些可以列由資料庫決定；不知道是誰寫的，也不顯示人數、筆數與時間。字典的正式修改走程式碼審查。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { adminApi, listDishOptions, type AiMatchedDish, type DishReviewStatus } from '../../data/admin.ts';
-import { formatDate, t } from '../../i18n/index.ts';
-import { searchDishes, unmatchedText } from './dictionary.ts';
+import { t } from '../../i18n/index.ts';
+import { searchDishes, suggestionText, unmatchedText } from './dictionary.ts';
 import { btn, btnPrimary, Card, ErrorText, field, useCopy } from './ui.tsx';
 
 const FILTERS: ReadonlyArray<DishReviewStatus | 'all'> = ['new', 'seen', 'skip', 'all'];
@@ -15,7 +15,10 @@ function Unmatched() {
   const list = useQuery({ queryKey: ['admin', 'unmatched', status], queryFn: () => adminApi.unmatchedDishes(status), retry: false });
   const review = useMutation({
     mutationFn: (v: { key: string; status: DishReviewStatus }) => adminApi.reviewDishName(v.key, v.status),
-    onSettled: () => void qc.invalidateQueries({ queryKey: ['admin', 'unmatched'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'unmatched'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'overview'] });
+    },
   });
   const { copied, copy } = useCopy();
   const rows = list.data ?? [];
@@ -43,11 +46,9 @@ function Unmatched() {
         <ul className="m-0 list-none p-0">
           {rows.map((r) => (
             <li key={r.name_key} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-divider py-2.5 first:border-t-0">
-              <div className="min-w-0 flex-1">
-                <div className="font-bold break-words">{r.name}</div>
-                <div className="text-small text-ink-muted">
-                  {formatDate(r.last_seen_at, { dateStyle: 'medium' })}
-                </div>
+              <div className="min-w-0 flex-1 break-words">
+                <div className="font-bold">{r.name}</div>
+                {r.suggestion && <div className="text-small text-ink-muted">{suggestionText(r.suggestion)}</div>}
               </div>
               <div className="flex gap-2">
                 {(['seen', 'skip', 'new'] as const)

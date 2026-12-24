@@ -139,6 +139,16 @@ Deno.test('效能：天數、平台、有沒有裝到主畫面', () => {
   assertEquals(parseRequest({ action: 'get_perf', installed: 'yes' }).ok, false);
 });
 
+Deno.test('錯誤紀錄：天數只有 7 與 30', () => {
+  assertEquals(parseRequest({ action: 'list_errors' }), { ok: true, value: { action: 'list_errors', days: 7, criticalOnly: false } });
+  assertEquals(parseRequest({ action: 'list_errors', days: 30, criticalOnly: true }), {
+    ok: true,
+    value: { action: 'list_errors', days: 30, criticalOnly: true },
+  });
+  assertEquals(parseRequest({ action: 'list_errors', days: 90 }).ok, false);
+  assertEquals(parseRequest({ action: 'list_errors', criticalOnly: 'yes' }).ok, false);
+});
+
 Deno.test('時節卡：標題與短文的長度', () => {
   const card = '01890000-0000-7000-8000-000000000001';
   assertEquals(parseRequest({ action: 'seasonal_cards' }), { ok: true, value: { action: 'seasonal_cards' } });

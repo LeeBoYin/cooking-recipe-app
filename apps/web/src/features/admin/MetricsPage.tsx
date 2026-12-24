@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminApi, type MetricRow } from '../../data/admin.ts';
 import { formatDate, formatNumber, t, tOr } from '../../i18n/index.ts';
 import { evaluateGates, type Gate, type GateItem } from './gates.ts';
+import { FEATURE_ROWS, ONBOARDING_ROWS } from './metricsRows.ts';
 import { Card, ErrorText } from './ui.tsx';
 
 const SITE_METRICS = [
@@ -32,11 +33,10 @@ const DISH_MATCH_METRICS = [
   'wishes_dish_none',
 ] as const;
 
-// 漏斗：發紀錄、想做、新手引導
+// 漏斗：發紀錄、想做（新手引導要分步驟，列在 metricsRows.ts）
 const FUNNELS: ReadonlyArray<{ id: string; events: readonly string[] }> = [
   { id: 'cook', events: ['cook.start', 'cook.photos_picked', 'cook.publish'] },
   { id: 'wish', events: ['wish.add', 'wish.marked_done', 'wish.cooked'] },
-  { id: 'onboarding', events: ['onboarding.step'] },
 ];
 
 function fmt(metric: string, value: number): string {
@@ -191,15 +191,25 @@ export function MetricsPage() {
       </Card>
       {months.length > 0 && (
         <>
-          <Card title={t('admin.metrics.dishMatch.title')}>
-            <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.metrics.dishMatch.hint')}</p>
-            <Table months={months} rows={DISH_MATCH_METRICS.map((m) => ({ key: m, metric: m, segment: '', label: t(`admin.metrics.name.${m}`) }))} />
-          </Card>
           {FUNNELS.map((f) => (
             <Card key={f.id} title={tOr(`admin.metrics.funnel.${f.id}`, f.id)}>
               <Table months={months} rows={funnelRows(f.events)} />
             </Card>
           ))}
+          <Card title={t('admin.metrics.funnel.onboarding')}>
+            <Table months={months} rows={ONBOARDING_ROWS.map((r) => ({ ...r, key: r.id, label: t(`admin.metrics.step.${r.id}`) }))} />
+          </Card>
+          <Card title={t('admin.metrics.feature.title')}>
+            <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.metrics.feature.hint')}</p>
+            <Table months={months} rows={FEATURE_ROWS.map((r) => ({ ...r, key: r.id, label: t(`admin.metrics.feature.${r.id}`) }))} />
+          </Card>
+          <Card>
+            <details>
+              <summary className="cursor-pointer text-card-title font-bold">{t('admin.metrics.dishMatch.title')}</summary>
+              <p className="my-3 text-small text-ink-muted">{t('admin.metrics.dishMatch.hint')}</p>
+              <Table months={months} rows={DISH_MATCH_METRICS.map((m) => ({ key: m, metric: m, segment: '', label: t(`admin.metrics.name.${m}`) }))} />
+            </details>
+          </Card>
           <Card title={t('admin.metrics.platformTitle')}>
             {platformRows.length === 0 ? (
               <p className="m-0 text-caption text-ink-muted">{t('admin.metrics.platformEmpty')}</p>
