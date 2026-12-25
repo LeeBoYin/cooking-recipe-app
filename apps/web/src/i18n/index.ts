@@ -1,11 +1,12 @@
-// 介面文字與格式：文字都在 zh-TW.ts，管理後台的在 zh-TW.admin.ts（打開後台才下載，見 admin.ts）；key 打錯或漏了要代入的值，型別檢查會抓到。
+// 介面文字與格式：文字都在 zh-TW.ts，管理後台的在 zh-TW.admin.ts（打開後台才下載，見 admin.ts）、隱私權政策內文的在 zh-TW.privacy.ts（privacy.ts）；key 打錯或漏了要代入的值，型別檢查會抓到。
 import { fillTemplate } from '@zhusha/core';
 import type { zhTWAdmin } from './zh-TW.admin.ts';
+import type { zhTWPrivacy } from './zh-TW.privacy.ts';
 import { zhTW } from './zh-TW.ts';
 
 export const locale = 'zh-Hant-TW';
 
-type Texts = typeof zhTW & typeof zhTWAdmin;
+type Texts = typeof zhTW & typeof zhTWAdmin & typeof zhTWPrivacy;
 const texts = { ...zhTW } as Texts;
 
 /** 補上後來才下載的文字 */
