@@ -6,7 +6,7 @@ import { createProtection, recordOutcome, type Rpc } from '../_shared/ai/usage.t
 import { decodeHtml } from '../link/card.ts';
 import { BlockedError, type FetchDeps, readLimited, safeFetch } from '../link/ssrf.ts';
 import {
-  buildLinksRequest, checkLinks, type LinksContext, type LinksRequest, type LinksResponse, type LinksTurn, MAX_LINKS, readSearches, readUrls,
+  buildLinksRequest, checkLinks, isUrlTitle, type LinksContext, type LinksRequest, type LinksResponse, type LinksTurn, MAX_LINKS, readSearches, readUrls,
   runLinksTurn, SEARCH_USD, siteOf, urlKey,
 } from './seasonal-links.ts';
 
@@ -165,7 +165,9 @@ export async function runSeasonalLinksJobs(deps: SeasonalLinksDeps): Promise<Sea
 }
 
 // 回傳要存的文章，或失敗代號
-async function findLinks(deps: SeasonalLinksDeps, ctx: JobContext): Promise<{ links: SavedLink[]; searched: boolean } | string> {
+async function findLinks(deps: SeasonalLinksDeps, raw: JobContext): Promise<{ links: SavedLink[]; searched: boolean } | string> {
+  // 以前存進來、標題是網址的不沿用
+  const ctx = { ...raw, previous: raw.previous.filter((p) => !isUrlTitle(p.title)) };
   const reuse = (links: SavedLink[]) => ({ links: links.slice(0, MAX_LINKS), searched: false });
   // 排了之後 AI 才關掉：照樣沿用，不檢查
   if (!ctx.ai_enabled) return reuse(ctx.previous);

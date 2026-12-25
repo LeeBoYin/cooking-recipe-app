@@ -142,6 +142,13 @@ Deno.test('不到 3 篇：只把還在的給 AI，存檢查過、打得開的；
   assertEquals(s.of('ai_record_outcome').map((o) => o.p_outcome), ['rewritten']);
 });
 
+Deno.test('上個月的標題是網址：不沿用、不給 AI，重新找', async () => {
+  const s = setup({ ctx: { previous: [prev(1), prev(2), { ...prev(3), title: 'https://www.agriharvest.tw/arch...' }] }, replies: [reply([1, 2, 11])] });
+  assertEquals(await s.run(), { claimed: 1, reused: 0, searched: 1, saved: 3, failed: 0 });
+  assertEquals(s.of('complete_seasonal_links')[0].p_links, [prev(1), prev(2), { url: url(11), title: '新 11', published_month: null }]);
+  assert(!String(s.sent[0].messages[0].content).includes(url(3)));
+});
+
 Deno.test('沒有合適的：存空的，算完成', async () => {
   const s = setup({ replies: [reply([])] });
   assertEquals(await s.run(), { claimed: 1, reused: 0, searched: 1, saved: 0, failed: 0 });
