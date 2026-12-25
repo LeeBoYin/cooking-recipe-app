@@ -24,6 +24,7 @@ import { useMySettings, useTextLimit } from '../../data/hooks.ts';
 import { FRIENDS_KEY, friendsQueryOptions } from '../friends/queries.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { removeUnusedPhotoFiles } from '../../data/photos.ts';
+import { cookMyWishQueryOptions } from '../../data/cookQueries.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
 import type { FriendCook } from '../../data/cooks.ts';
@@ -48,7 +49,7 @@ import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
 import { lookSummary } from './look.ts';
 import { LookInviteSheet } from './LookInviteSheet.tsx';
-import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, autoWishId, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
 import { MyDishSheet } from './MyDishSheet.tsx';
 import { useDebounced } from './TitleBlock.tsx';
 import { PhotoStage } from './PhotoStage.tsx';
@@ -387,6 +388,10 @@ export function RecordPage() {
   const created = useRef(false);
   const closed = useRef(false);
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  // 正在查「朋友那筆有沒有從它收進來的想做」；存檔與發佈會等它，才不會剛挑完就發佈而漏掉
+  const wishLookup = useRef<Promise<void>>(Promise.resolve());
+  // 挑朋友的紀錄時自動帶入的那則想做：朋友拿掉時跟著拿掉；自己挑的不會
+  const autoWish = useRef<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   const hasContent = payload.photos.length > 0 || title.trim() !== '' || subtitle.trim() !== '' || body.trim() !== '' || sources.length > 0 || uses.length > 0 || continueId !== null;
@@ -527,7 +532,7 @@ export function RecordPage() {
   const saveNow = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = undefined;
-    chain.current = chain.current.then(runSave);
+    chain.current = chain.current.then(() => wishLookup.current).then(runSave);
     return chain.current;
   }, [runSave]);
 
@@ -650,7 +655,7 @@ export function RecordPage() {
       });
       if (effPick.kind === 'branch') track('version.branched');
       if (resumedRef.current) track('cook.draft_published');
-      if (wishId) track('wish.cooked');
+      if (latest.current.payload.wishId) track('wish.cooked');
       void queryClient.invalidateQueries({ queryKey: ['my-dishes'] });
       refreshFeedAfterOwnPost(queryClient);
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
@@ -710,12 +715,38 @@ export function RecordPage() {
   // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）；菜名空著就帶入想做的菜名
   const pickWish = (wish: WishWithAncestor) => {
     const effect = wishPickEffect(wish, { title, sources, continueId });
+    autoWish.current = null;
     setWishId(wish.id);
     if (effect.title !== null) setTitle(effect.title);
     if (effect.ancestor) setSources([...sources, effect.ancestor]);
     if (effect.continueId) setContinueId(effect.continueId);
   };
-  const pickContinue = (cook: FriendCook) => setContinueId(cook.id);
+  const removeWish = () => {
+    autoWish.current = null;
+    setWishId(null);
+  };
+  // 挑朋友的紀錄：從那一筆收進來的想做一起帶進來，發佈後才會標成做過了
+  const pickContinue = (cook: FriendCook) => {
+    setContinueId(cook.id);
+    if (wishId !== null) return;
+    wishLookup.current = queryClient
+      .fetchQuery({ ...cookMyWishQueryOptions(cook.id), staleTime: 0 })
+      .then((myWish) => {
+        const { payload: p } = latest.current;
+        const found = autoWishId(cook.id, myWish, { wishId: p.wishId, continueId: p.sources.find((s) => s.kind === 'continue')?.source_cook_id ?? null });
+        if (!found) return;
+        // 等著的存檔馬上就要用，不等下一次畫面更新
+        const next = { ...p, wishId: found };
+        latest.current = { payload: next, signature: JSON.stringify(next) };
+        autoWish.current = found;
+        setWishId(found);
+      })
+      .catch(() => undefined); // 查不到就不帶，不擋寫紀錄；還可以自己從想做挑
+  };
+  const removeContinue = () => {
+    setContinueId(null);
+    if (autoWish.current !== null) removeWish();
+  };
   // 改日期：使用者自己改的，之後不再被照片的拍攝日期覆蓋；比新日期晚做的「用了」一起拿掉
   const changeCookedOn = (ymd: string) => {
     dateSettled.current = true;
@@ -931,10 +962,10 @@ export function RecordPage() {
           onUses={setUses}
           wishId={wishId}
           onPickWish={pickWish}
-          onWishRemove={() => setWishId(null)}
+          onWishRemove={removeWish}
           continueCookId={continueId}
           onPickContinue={pickContinue}
-          onContinueRemove={() => setContinueId(null)}
+          onContinueRemove={removeContinue}
           cookId={cookId}
           cookedOn={cookedOn}
           onCookedOn={changeCookedOn}

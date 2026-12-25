@@ -2,6 +2,7 @@
 import { normalizeTerm } from '@zhusha/core';
 import type { MyDish, VersionChoice } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
+import type { CookMyWish } from '../../data/wishes.ts';
 import { todayLocal } from '../uses/model.ts';
 
 export const MAX_PHOTOS = 10;
@@ -207,4 +208,15 @@ export function wishPickEffect(
   const continueId = current.continueId === null && !wishIsDone(wish) ? wish.source_cook_id : null;
   const title = current.title.trim() === '' ? wish.title : null;
   return { title, ancestor, continueId };
+}
+
+// 挑了朋友的紀錄（cookId）之後，要不要自動帶入想做：只帶從那一筆收進來、還沒做過的（myWish 由資料庫判斷）。
+// 查的這段時間已經挑了別則想做、或朋友已經拿掉換掉，就不帶
+export function autoWishId(
+  cookId: string,
+  myWish: Pick<CookMyWish, 'wishId' | 'relation'> | null,
+  current: { wishId: string | null; continueId: string | null },
+): string | null {
+  if (myWish?.relation !== 'from_this' || current.wishId !== null || current.continueId !== cookId) return null;
+  return myWish.wishId;
 }
