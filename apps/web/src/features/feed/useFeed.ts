@@ -5,6 +5,8 @@ import { loadFeedPage, loadFeedStatus, markFeedSeen, type FeedCursor, type FeedI
 import { primeAvatars } from '../../data/hooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
+import { importQuietly } from '../../pwa/bootDiagnostics.ts';
+import { monthArts } from '../shell/illustrations/MonthIllustration.tsx';
 import { primeSocial } from '../social/socialQueries.ts';
 import { seenPoint, unseenNewest } from './feedSeen.ts';
 import { joinPages, mergeLastFeed, needsNextPage } from './lastFeed.ts';
@@ -52,7 +54,7 @@ export function feedPagePhotoPaths(page: FeedPage): string[] {
 }
 
 // 讀一頁動態：卡片上每個人的大頭貼路徑跟著 feed_page 一起來（放進各人的快取）；
-// 再同時做兩件事，等這一批到了才算讀完：用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，
+// 再同時做這幾件事（有時節卡時也載入插圖），等這一批到了才算讀完：用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，
 // 和一次把這一頁的照片與大頭貼簽好網址（和簽名網址的快取共用）。
 // 卡片一次到位，頭像和照片不用每張各發一次請求，也不會先出現卡片、其他東西晚到才把下面的卡片頂下去。
 // 批次讀失敗時照樣回傳這一頁，卡片自己讀。第一頁、下一頁、重新整理都走這裡
@@ -62,6 +64,7 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   await Promise.all([
     primeSocial(queryClient, page.items.filter((i) => i.kind !== 'seasonal').map((i) => i.postId)),
     signPhotoUrls(feedPagePhotoPaths(page)).catch(() => undefined),
+    page.items.some((i) => i.kind === 'seasonal') && importQuietly(monthArts.load),
   ]);
   return page;
 }

@@ -1,4 +1,5 @@
 // 9b 拼一張（02 L〈料理足跡與紀錄圖卡〉、17 第七節〈拼一張的畫布〉）：自己做過的菜拼成一張圖。圖在手機上畫，不上傳。
+import '../../i18n/inner.ts'; // 要在最前面：文字先補上
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listMyVersions } from '../../data/cooks.ts';

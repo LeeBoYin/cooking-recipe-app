@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, publishCook } from './db.ts';
-import { loginToApp } from './ui.ts';
+import { loginToApp, PHOTO, tab } from './ui.ts';
 
 // 最窄的手機（320px）：頂端列最擠
 test('動態的齒輪進設定、返回回到動態原本的位置（320px 寬，頂端列不擠）', async ({ page }) => {
@@ -41,4 +41,11 @@ test('動態的齒輪進設定、返回回到動態原本的位置（320px 寬�
   await page.getByRole('button', { name: t('common.back') }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(scrollY).toBe(y);
+});
+
+test('「我和朋友」選大頭貼：裁切的畫面另外下載，選好照片就打開', async ({ page }) => {
+  await loginToApp(page, createUser('阿美'));
+  await tab(page, t('tab.me')).click();
+  await page.locator('input[type=file]').first().setInputFiles(PHOTO);
+  await expect(page.getByRole('slider')).toBeVisible();
 });

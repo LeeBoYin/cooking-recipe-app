@@ -1,3 +1,4 @@
+import '../../i18n/inner.ts'; // 要在最前面：文字先補上
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {

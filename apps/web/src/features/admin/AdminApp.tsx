@@ -1,6 +1,8 @@
 // 管理後台 /admin（02 L、04 ADR-15）。程式碼分割成獨立的區塊，不放進 Service Worker 預先快取，一般使用者不會下載。
 // 進入前依序確認：是系統管理員（不是的人直接回首頁，看不到任何後台內容）→ 兩步驟驗證（aal2）。
-import '../../i18n/admin.ts'; // 要在最前面：後台的文字先補上
+// 要在最前面：後台的文字、和內頁共用的文字先補上
+import '../../i18n/admin.ts';
+import '../../i18n/inner.ts';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';

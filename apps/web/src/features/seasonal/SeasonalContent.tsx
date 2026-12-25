@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CalendarDictionary, ItemGuide, SeasonalPageData } from '../../data/seasonal.ts';
 import { t } from '../../i18n/index.ts';
 import { Icon } from '../shell/Icon.tsx';
-import { MonthIllustration } from '../shell/illustrations/index.tsx';
+import { MonthIllustration } from '../shell/illustrations/MonthIllustration.tsx';
 import { ItemGuideSheet } from './ItemGuideSheet.tsx';
 import { ItemArt } from './ItemArt.tsx';
 import { dayLabel, guidesByName, monthHolidays, monthItems, weekdayLabel, type YearMonth } from './model.ts';

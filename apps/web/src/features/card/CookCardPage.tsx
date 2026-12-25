@@ -1,5 +1,6 @@
 // 9c 做成圖卡（02 L〈料理足跡與紀錄圖卡〉）：自己的一筆紀錄做成一張圖（照片、菜名、副標題、日期、心得）。
 // 不放反應、留言與接著誰做。畫面和「拼一張」同一套（CollageScreen）。
+import '../../i18n/inner.ts'; // 要在最前面：文字先補上
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
