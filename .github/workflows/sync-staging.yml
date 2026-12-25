@@ -1,12 +1,11 @@
 name: Sync staging
 
 # 測試站（staging.tsu-siann.today）用 `staging` 分支部署，放的是 `develop`：已經做好、還沒發布的版本。
-# develop 一更新就把 staging 對齊到同一個 commit；staging 只是鏡像，不要直接推東西進去。
+# 只手動執行（`gh workflow run sync-staging.yml`，或在 Actions 頁按 Run workflow）：要在測試站看畫面時才更新，省 Netlify 的建置時間。
+# 執行時把 staging 對齊到 develop 當下的 commit；staging 只是鏡像，不要直接推東西進去。
 # Netlify 的分支部署會連測試專案，資料和正式台分開（見 netlify.toml）。
 
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 permissions:
