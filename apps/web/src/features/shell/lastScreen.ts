@@ -10,6 +10,8 @@ import { FEED_PAGE_SIZE, type FeedPage } from '../../data/feed.ts';
 import { queryKeys } from '../../data/hooks.ts';
 import type { AvatarPhoto } from '../../data/photos.ts';
 import type { PostSocial } from '../../data/social.ts';
+import type { WishCollection } from '../../data/wishCollections.ts';
+import type { WishWithAncestor } from '../../data/wishes.ts';
 import { isStaleFeed } from '../feed/lastFeed.ts';
 import { feedKey } from '../feed/useFeed.ts';
 import { socialKey } from '../social/socialQueries.ts';
@@ -27,6 +29,9 @@ export interface LastScreen {
   feed?: Part<{ page: FeedPage; social: Record<string, PostSocial> }>;
   cooks?: Part<PublishedCooksPage>;
   dishes?: Part<MyDish[]>;
+  // 想做頁：全部的想做，與上面那一排清單（一起存，清單才不會晚到把想做往下推）
+  wishes?: Part<WishWithAncestor[]>;
+  collections?: Part<WishCollection[]>;
   settings?: Part<UserSettings>;
   identity?: Part<UserIdentity>;
   avatar?: Part<AvatarPhoto | null>;
@@ -40,6 +45,8 @@ const VALID: Record<Exclude<keyof LastScreen, 'build' | 'userId'>, (data: unknow
   feed: (d) => isObject(d) && isObject(d.social) && isObject(d.page) && isObject(d.page.avatars) && listOf(d.page.items, 'postId'),
   cooks: (d) => isObject(d) && Array.isArray(d.items) && d.items.length > 0 && d.items.every((x) => isObject(x) && isObject(x.cook) && Array.isArray(x.photos)),
   dishes: (d) => listOf(d, 'group_key') && (d as { versions: unknown }[]).every((x) => Array.isArray(x.versions)),
+  wishes: (d) => listOf(d, 'id') && (d as { companions: unknown }[]).every((x) => isObject(x.companions)),
+  collections: (d) => listOf(d, 'id') && (d as { coverWishIds: unknown }[]).every((x) => Array.isArray(x.coverWishIds)),
   // 還沒走完新手引導的不存，免得在別台走完了又先看到引導
   settings: (d, userId) => isObject(d) && d.user_id === userId && !!d.onboarding_completed_at,
   identity: (d, userId) => isObject(d) && d.user_id === userId,
@@ -131,11 +138,13 @@ export function placeLastScreen(id: string): void {
       userId = id;
       return;
     }
-    const { feed, cooks, dishes, settings, identity, avatar } = stored;
+    const { feed, cooks, dishes, wishes, collections, settings, identity, avatar } = stored;
     put(queryKeys.settings, settings);
     put(queryKeys.identity, identity);
     put(queryKeys.avatar(id), avatar);
     put(['my-dishes'], dishes);
+    put(['wishes'], wishes);
+    put(['wish-collections'], collections);
     // next 拿掉：重讀完才往下載入。先載下一頁會把第一頁的重讀取消掉
     put(['published-cooks', id], cooks && { at: cooks.at, data: { pages: [{ ...cooks.data, next: null }], pageParams: [null] } });
     if (!feed || client.getQueryData(feedKey(id)) !== undefined) return;
@@ -190,6 +199,8 @@ function save() {
     feed: feedPart(id),
     cooks: cooksPart(id),
     dishes: partOf<MyDish[]>(['my-dishes']),
+    wishes: partOf<WishWithAncestor[]>(['wishes']),
+    collections: partOf<WishCollection[]>(['wish-collections']),
     settings: partOf<UserSettings>(queryKeys.settings),
     identity: partOf<UserIdentity>(queryKeys.identity),
     avatar: partOf<AvatarPhoto | null>(queryKeys.avatar(id)),
@@ -207,7 +218,7 @@ function save() {
 }
 
 const isSaved = ([a, b]: QueryKey) =>
-  a === 'me' || a === 'my-dishes' || a === 'post-social' || (a === 'avatar' && b === userId) || (a === 'published-cooks' && (b === 'feed' || b === userId));
+  a === 'me' || a === 'my-dishes' || a === 'wishes' || a === 'wish-collections' || a === 'post-social' || (a === 'avatar' && b === userId) || (a === 'published-cooks' && (b === 'feed' || b === userId));
 
 /** 打開 App 時呼叫一次：馬上開始讀上次的（不等登入狀態），之後白名單的資料有更新就存 */
 export function startLastScreen(queryClient: QueryClient): void {

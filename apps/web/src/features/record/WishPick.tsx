@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePhotoUrls } from '../../data/hooks.ts';
-import { listWishes, type WishWithAncestor } from '../../data/wishes.ts';
+import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { wishDateParts } from '../wish/model.ts';
+import { wishesQueryOptions } from '../wish/queries.ts';
 import { wishIsDone } from './model.ts';
 import { SeenImg } from '../../ui/SeenImg.tsx';
 
 // 自己的想做清單（和想做分頁共用同一份快取）
-export const useWishList = () => useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
+export const useWishList = () => useQuery(wishesQueryOptions);
 
 // 「12/1 收進來」；往年「2025/12/1」
 export function wishAddedText(createdAt: string): string {

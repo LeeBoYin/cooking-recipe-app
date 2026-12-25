@@ -14,7 +14,7 @@ import { SeenImg } from '../../ui/SeenImg.tsx';
 // 「我的菜」的「每一次」：每一筆已發佈的紀錄一格，三欄照片牆，做的日期新的在前，每個月一條分隔線（02 資訊架構、17 畫面 9）
 export function CookWall() {
   const cooks = usePublishedCooks();
-  if (cooks.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
+  if (cooks.isError && !cooks.data) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!cooks.data) return <WallSkeleton />;
   if (!cooks.data.pages.some((p) => p.items.length > 0)) return <RecordEmpty />;
   return <CookWallGrid cooks={cooks} />;
