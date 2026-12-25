@@ -5127,6 +5127,13 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     where m.deleted_at is null and m.shared_to_feed and m.user_id <> p_viewer and m.user_id <> x.user_id
       and m.user_id in (select fr.id from fr)
   ),
+  -- 不是好友的人做的：先用場地篩完（materialized 固定這個順序），留下的幾筆才交給 can_view_cook；
+  -- 不固定的話，資料庫可能對全站同一道菜的每一筆都呼叫一次
+  other as materialized (
+    select g.wish_id, c0.id as cid from pair g join public.cooks c0 on c0.id = g.other_cook_id
+    where c0.user_id not in (select fr.id from fr)
+      and c0.version_id in (select v.id from public.versions v where v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr))
+  ),
   -- 每個人留最近一筆看得到的。同一道菜的紀錄可能來自全站的人，先分成兩種再判斷：
   -- 好友直接比可見範圍；其他人要場地是我或我的好友，再交給 can_view_cook
   cooks as (
@@ -5135,10 +5142,7 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
       select g.wish_id, c0.id as cid from pair g join public.cooks c0 on c0.id = g.other_cook_id
       where c0.user_id in (select fr.id from fr) and c0.visibility = 'friends'
       union all
-      select g.wish_id, c0.id from pair g join public.cooks c0 on c0.id = g.other_cook_id
-      where c0.user_id not in (select fr.id from fr)
-        and c0.version_id in (select v.id from public.versions v where v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr))
-        and private.can_view_cook(p_viewer, c0.id)
+      select o.wish_id, o.cid from other o where private.can_view_cook(p_viewer, o.cid)
     ) k
     join x on x.id = k.wish_id
     join public.cooks c on c.id = k.cid
