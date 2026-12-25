@@ -4,6 +4,7 @@ import { clearLastScreen } from '../features/shell/lastScreen.ts';
 import { reloadWithLatest } from '../pwa/appUpdate.ts';
 import { recoverFromLoadFailure } from '../pwa/bootDiagnostics.ts';
 import { t } from '../i18n/index.ts';
+import { Spinner } from './Spinner.tsx';
 
 // 最外層的錯誤接住：畫面出錯時不留白頁，顯示「出了點問題」與「重新載入」，並把錯誤的種類記下來（不記內容）。
 // 放在所有 provider 外面，所以這裡不用任何 context。
@@ -30,13 +31,21 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <button
           type="button"
           disabled={this.state.reloading}
+          aria-busy={this.state.reloading}
           onClick={() => {
             this.setState({ reloading: true });
             void reloadWithLatest();
           }}
-          className="h-12 rounded-full border-0 bg-brand px-8 text-body font-bold text-on-brand disabled:opacity-50"
+          className="h-12 rounded-full border-0 bg-brand px-8 text-body font-bold text-on-brand inline-flex items-center justify-center gap-2"
         >
-          {t('error.boundary.reload')}
+          {this.state.reloading ? (
+            <>
+              <Spinner className="size-5 border-2" />
+              {t('error.boundary.reloading')}
+            </>
+          ) : (
+            t('error.boundary.reload')
+          )}
         </button>
       </div>
     );
