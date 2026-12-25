@@ -202,6 +202,7 @@ export const zhTW = {
   "feed.new.load": "更新",
   "feed.cook.invitedMe": "特地請你來看",
   "feed.cook.firstShare": "第一次分享",
+  "feed.cook.more": "…更多",
   "feed.cook.alsoWish": "你也想做這道",
   "feed.cook.alsoCooked": "你也做過這道",
   "feed.cook.friendsAlsoCooked": "{who}也做過這道",
