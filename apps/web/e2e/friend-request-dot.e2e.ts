@@ -125,8 +125,12 @@ test('邀請名額用完，有人想加入時照樣亮，按「略過」才熄',
   await expect(page.getByTestId('requests-dot')).toBeVisible();
   await tab(page, t('tab.meJoins')).click();
   await page.getByRole('button', { name: t('friends.joins') }).click();
-  await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
-  await expect(page.getByText(t('inviteFriends.error.quota_used'))).toBeVisible();
+  await expect(page.getByText(t('inviteFriends.quotaUsed'), { exact: true })).toBeVisible();
+  // 邀請很多時，換頁後會再捲到這一段，剛好在移動中按下會點空：沒出現訊息就再按一次
+  await expect(async () => {
+    await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
+    await expect(page.getByText(t('inviteFriends.error.quota_used'))).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await page.getByRole('button', { name: t('addFriends.join.dismiss') }).click();
   await expect(page.getByText(t('addFriends.join.wants'))).toHaveCount(0);
   await page.goBack();

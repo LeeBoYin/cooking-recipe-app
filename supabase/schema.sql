@@ -13091,7 +13091,7 @@ CREATE TABLE public.app_config (
     ai_protection jsonb DEFAULT private.ai_protection_default() NOT NULL,
     max_photos_per_cook integer DEFAULT 10 NOT NULL,
     notification_merge_minutes integer DEFAULT 10 NOT NULL,
-    invite_quota integer DEFAULT 5 NOT NULL,
+    invite_quota integer DEFAULT 10 NOT NULL,
     reaction_push_delay_minutes integer DEFAULT 1 NOT NULL,
     perf_sample_rate numeric(4,3) DEFAULT 1 NOT NULL,
     draft_retention_days integer DEFAULT 30 NOT NULL,

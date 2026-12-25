@@ -124,7 +124,7 @@ select is((select array_agg(action order by action)::text from public.admin_audi
 
 -- 系統設定
 set local role service_role;
-select is((select public.admin_update_config((select admin from u), 50, null)), '{"max_users":50,"invite_quota":5,"soft_delete_retention_days":30,"ai_enabled":true,"ai_monthly_budget_usd":18.00}'::jsonb, '改人數上限');
+select is((select public.admin_update_config((select admin from u), 50, null)), '{"max_users":50,"invite_quota":10,"soft_delete_retention_days":30,"ai_enabled":true,"ai_monthly_budget_usd":18.00}'::jsonb, '改人數上限');
 select is((select (public.admin_update_config((select admin from u), null, null, null, null, 3) ->> 'invite_quota')::int), 3, '改邀請名額');
 select throws_ok($$select public.admin_update_config((select admin from u), null, null, null, null, 101)$$, '22023', null, '邀請名額最多 100');
 select is((select (public.admin_get_config((select admin from u)) ->> 'invite_quota')::int), 3, '設定讀得到邀請名額');
