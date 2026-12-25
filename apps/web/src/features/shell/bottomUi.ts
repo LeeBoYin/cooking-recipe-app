@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 // 固定在畫面底部的東西（分頁列、動作列）各自登記自己占的高度，
-// 取最大的設成 CSS 變數 --bottom-ui，提示（Toast）靠它決定要放在哪裡。
+// 取最大的設成 CSS 變數 --bottom-ui，更新提示（pwa/UpdatePrompt.tsx）靠它決定要放在哪裡。
 // 用登記表而不是直接覆寫：換頁時先掛新的再卸舊的，也不會互相清掉。
 const entries = new Map<symbol, number>();
 

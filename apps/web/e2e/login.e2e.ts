@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
+import { zhTWPrivacy } from '../src/i18n/zh-TW.privacy.ts';
 import { createUser } from './db.ts';
 import { login, tab } from './ui.ts';
 
@@ -9,6 +10,8 @@ test('沒登入的人看到介紹頁，隱私權政策打得開', async ({ page 
   await page.goto('/');
   await page.getByRole('link', { name: t('privacy.link') }).click();
   await expect(page.getByRole('heading', { name: t('privacy.title') })).toBeVisible();
+  // 內文另外下載
+  await expect(page.getByRole('heading', { name: zhTWPrivacy['privacy.stored.title'] })).toBeVisible();
 });
 
 test('密碼錯了留在登入頁，對了進到動態', async ({ page }) => {

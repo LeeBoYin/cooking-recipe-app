@@ -68,7 +68,7 @@ export function AppShell() {
   useBackLayer('page', () => void navigate('/', { replace: true }), pathname !== '/' && !hasInAppBack(window.history.state));
   const hasNew = useFeedStatus(true).data?.hasNew === true;
   const hasRequests = (useFriendRequests(true).data?.length ?? 0) > 0;
-  useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，提示放在它上面；收起時登記 0
+  useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，更新提示放在它上面；收起時登記 0
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
       <Outlet />

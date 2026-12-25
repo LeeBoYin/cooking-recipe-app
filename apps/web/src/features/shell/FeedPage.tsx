@@ -26,8 +26,8 @@ import { LoadMore } from '../../ui/LoadMore.tsx';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
 import { useKeepPosition } from '../../ui/useKeepPosition.ts';
 import { StatusBarCover } from './StatusBarCover.tsx';
-import { useToast } from './Toast.tsx';
-import { FloatingTop, Updating } from './Updating.tsx';
+import { usePinnedToast, useToast } from './Toast.tsx';
+import { Updating } from './Updating.tsx';
 
 // 動態：自己和朋友的紀錄、分享出去的想做，新的在前（排序規則在資料庫的 feed_page，見 03）。
 // 沒有朋友的內容時只有自己的紀錄；往下捲到快到底時自動載入下一頁（無限捲動，LoadMore），看完時顯示「你已經看完朋友最近的分享了」。頂端左邊是字標，右邊是搜尋（階段三才有功能）。
@@ -56,6 +56,15 @@ export function FeedPage() {
   useScreenReady('home', feedReady, feed.dataUpdatedAt, friends.dataUpdatedAt);
   const cards = useFeedCards(feedReady, friends.data ?? [], { fromLast: stale, upToDate: !!first && !stale && !first.held });
   const fresh = useFeedFresh(items, !!feed.data && !stale, first?.held === true || cards.recapWaiting);
+  usePinnedToast(
+    fresh.hasNew && !stale
+      ? {
+          message: t('feed.new'),
+          action: { label: t('feed.new.load'), onClick: () => fresh.load(cards.recapLate) },
+          onDismiss: fresh.dismiss,
+        }
+      : null,
+  );
   useMarkFeedSeen(list, items, feedReady);
   // 重讀上次的動態失敗：內容留著，用下拉重新整理失敗的同一個提示
   const toast = useToast();
@@ -130,17 +139,6 @@ export function FeedPage() {
       </div>
       <StatusBarCover />
       <Updating on={first?.last === 'shown' && feed.isFetching} />
-      {fresh.hasNew && !stale && (
-        <FloatingTop>
-          <button
-            type="button"
-            onClick={() => fresh.load(cards.recapLate)}
-            className="pointer-events-auto rounded-full border border-solid border-line bg-surface px-4 py-2 text-caption font-bold text-ink shadow-sm"
-          >
-            {t('feed.new')}
-          </button>
-        </FloatingTop>
-      )}
       {feed.isError && !stale ? (
         <p role="alert" className="m-0 pt-6 text-caption text-error">{t('feed.loadError')}</p>
       ) : !feedReady ? (

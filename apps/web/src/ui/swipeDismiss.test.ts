@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifySwipe, dragStyle, shouldDismiss } from './swipeDismiss.ts';
+import { classifySwipe, dragStyle, shouldDismiss, shouldDismissUp, upSwipeOffset } from './swipeDismiss.ts';
 
 const still = (y: number) => [{ t: 0, y }, { t: 100, y }];
 
@@ -37,5 +37,21 @@ describe('shouldDismiss', () => {
   });
   it('正在往回推就不關', () => {
     expect(shouldDismiss(150, [{ t: 0, y: 200 }, { t: 50, y: 150 }])).toBe(false);
+  });
+});
+
+describe('往上滑關閉提示', () => {
+  it('往上 1:1 跟手，往下最多 24px', () => {
+    expect(upSwipeOffset(-40)).toBe(-40);
+    expect(upSwipeOffset(500)).toBeLessThanOrEqual(24);
+  });
+  it('往上超過 16px 就關，不到就彈回', () => {
+    expect(shouldDismissUp(-17, still(-17))).toBe(true);
+    expect(shouldDismissUp(-10, still(-10))).toBe(false);
+  });
+  it('往上甩一下就關', () => expect(shouldDismissUp(-8, [{ t: 0, y: 0 }, { t: 10, y: -8 }])).toBe(true));
+  it('往下滑、滑上去又往回推都不關', () => {
+    expect(shouldDismissUp(60, still(60))).toBe(false);
+    expect(shouldDismissUp(-30, [{ t: 0, y: -40 }, { t: 50, y: -30 }])).toBe(false);
   });
 });

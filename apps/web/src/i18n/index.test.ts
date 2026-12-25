@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDate, formatNumber, relativeTime, t, tOr } from './index.ts';
 import { zhTWAdmin } from './zh-TW.admin.ts';
+import { zhTWPrivacy } from './zh-TW.privacy.ts';
 import { zhTW } from './zh-TW.ts';
 
 describe('t', () => {
@@ -16,13 +17,14 @@ describe('t', () => {
   });
 
   it('文字裡只有簡單的 {name}，沒有 ICU 的語法', () => {
-    for (const [key, text] of Object.entries({ ...zhTW, ...zhTWAdmin })) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
+    for (const [key, text] of Object.entries({ ...zhTW, ...zhTWAdmin, ...zhTWPrivacy })) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
   });
 });
 
 describe('後台的文字', () => {
   it('key 都是 admin. 開頭，和一般的文字不重複', () => {
     expect(Object.keys(zhTWAdmin).filter((k) => !k.startsWith('admin.'))).toEqual([]);
+    expect(Object.keys(zhTWPrivacy).filter((k) => !k.startsWith('privacy.'))).toEqual([]);
     expect(Object.keys(zhTW).filter((k) => k.startsWith('admin.'))).toEqual([]);
   });
 
