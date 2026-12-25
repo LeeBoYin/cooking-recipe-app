@@ -15,6 +15,8 @@ export const PUSH_GRACE_MS = 5000;
 // 新版 Service Worker 沒在這段時間內接手（有些 iOS 版本不發 controllerchange）也照樣重新載入
 const RELOAD_FALLBACK_MS = 6000;
 const ACTIVATE_WAIT_MS = 3000;
+// 出錯畫面的「重新載入」最多等新版這麼久（檢查加下載），等不到就照樣重新載入
+const LATEST_WAIT_MS = 10_000;
 const SINCE_KEY = 'update_ready_since';
 
 export interface AppUpdate {
@@ -152,4 +154,45 @@ async function reloadWhenActivated(): Promise<void> {
     /* 照樣重新載入 */
   }
   window.location.reload();
+}
+
+/**
+ * 出錯畫面的「重新載入」：這時 UpdatePrompt 不在畫面上，只重新載入會一直打開同一個舊版。
+ * 先找有沒有新版（已經下載好的、正在下載的、剛部署的），有就讓它接手再重新載入。
+ */
+export async function reloadWithLatest(): Promise<void> {
+  markUpdateRequested();
+  let timer: number | undefined;
+  await Promise.race([
+    activateLatest().catch(() => undefined),
+    new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, LATEST_WAIT_MS);
+    }),
+  ]);
+  window.clearTimeout(timer);
+  window.location.reload();
+}
+
+async function activateLatest(): Promise<void> {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  if (!registration) return;
+  if (!registration.waiting && !registration.installing) await registration.update();
+  if (registration.installing) await reaches(registration.installing, ['installed', 'activated']);
+  const next = registration.waiting;
+  if (!next) return;
+  const activated = reaches(next, ['activated']);
+  // vite-plugin-pwa 產生的 Service Worker 收到這個訊息就接手
+  next.postMessage({ type: 'SKIP_WAITING' });
+  await activated;
+}
+
+// 等 Service Worker 走到指定的狀態；安裝失敗（redundant）也算等完
+function reaches(sw: ServiceWorker, states: ServiceWorkerState[]): Promise<void> {
+  const done = () => sw.state === 'redundant' || states.includes(sw.state);
+  if (done()) return Promise.resolve();
+  return new Promise((resolve) => {
+    sw.addEventListener('statechange', () => {
+      if (done()) resolve();
+    });
+  });
 }

@@ -24,7 +24,8 @@ export type PlainTextKey = { [K in TextKey]: Args<K> extends [] ? K : never }[Te
 
 /** 代入的文字（名字、菜名）是英文或數字開頭、結尾時，和旁邊的中文之間補一個空格；數字的值照文字原本寫的（見 packages/core 的 fillTemplate） */
 export function t<K extends TextKey>(key: K, ...args: Args<K>): string {
-  return fillTemplate(texts[key], args[0] ?? {});
+  // key 由資料組成時，舊版 App 可能遇到不認得的代號（例如新增的反應）：顯示空字串，不讓整頁出錯
+  return fillTemplate(texts[key] ?? '', args[0] ?? {});
 }
 
 /** key 由資料組成、不一定有對應文字時（例如後台的新代碼）：沒有就用 fallback */
