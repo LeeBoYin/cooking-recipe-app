@@ -537,6 +537,7 @@ export const zhTW = {
   "feed.empty.title": "你發佈的紀錄會出現在這裡",
   "feed.loadError": "讀不到動態，等一下再試。",
   "feed.new": "有新的分享",
+  "feed.new.load": "更新",
   "feed.cook.invitedMe": "特地請你來看",
   "feed.cook.firstShare": "第一次分享",
   "feed.cook.alsoWish": "你也想做這道",

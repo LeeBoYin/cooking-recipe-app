@@ -85,7 +85,7 @@ export function CollageControls<L extends string>({
   onSize: (size: CardSize) => void;
 }) {
   const left = useRef<HTMLDivElement>(null);
-  // 提示（例：圖已經下載）放在按鈕上面
+  // 更新提示放在按鈕上面
   useBottomUi(left);
   useBackLayer('overlay', () => onChoosing(false), choosing);
   return (

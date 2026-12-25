@@ -1,4 +1,4 @@
-// 下滑關閉全螢幕畫面的計算（純函式，不碰 DOM）。
+// 滑動關閉的計算（純函式，不碰 DOM）：往下滑關閉全螢幕畫面、往上滑關閉提示。
 
 export const CLOSE_VELOCITY = 0.5; // px/ms，和底部面板同一個值
 export const SLOP = 10; // 手指移動超過這個距離才判斷方向
@@ -44,4 +44,19 @@ export function shouldDismiss(dy: number, samples: Sample[]): boolean {
   const velocity = first && last && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
   if (velocity < -PUSH_BACK) return false;
   return dy > CLOSE_DISTANCE || (velocity > CLOSE_VELOCITY && dy >= MIN_FLING);
+}
+
+// 往上滑關閉提示（Toast）：提示只有 44px 高，門檻比全螢幕畫面小
+const UP_CLOSE_DISTANCE = 16;
+const UP_MIN_FLING = 4;
+
+// 往上 1:1 跟著手指；往下越拉越吃力
+export const upSwipeOffset = (dy: number): number => (dy <= 0 ? dy : damp(dy));
+
+export function shouldDismissUp(dy: number, samples: Sample[]): boolean {
+  const first = samples[0];
+  const last = samples.at(-1);
+  const velocity = first && last && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+  if (velocity > PUSH_BACK) return false; // 往回推，不關
+  return dy < -UP_CLOSE_DISTANCE || (velocity < -CLOSE_VELOCITY && dy <= -UP_MIN_FLING);
 }
