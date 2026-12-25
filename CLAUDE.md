@@ -53,7 +53,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
   - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。CI 照跑。
   - 要發布時，由使用者決定，從 `develop` 開**一個** PR 進 `main`，用 merge commit 合併（不用 squash，兩個分支的歷史才接得起來）。合併後正式站與資料庫就會部署。
   - 需要分很多段、開很多個 session 的大功能：先從 `develop` 開一個**功能分支**，各段的 PR 合併回它，全部做完才開一個 PR 進 `develop`。沒做完的東西不進 `develop`，這樣 `develop` 隨時可以發布。
-  - 測試站（前端與測試資料庫）跟著 `develop`：合併進 `develop` 後在測試站用真機確認，再發布。
+  - 測試資料庫跟著 `develop` 自動部署；測試站的前端要手動更新（`gh workflow run sync-staging.yml`）。發布前先更新測試站、用真機確認，再發布。
 
 **資料庫**
 - 資料庫與資料存取層一律 snake_case；TypeScript 型別用 `supabase gen types` 產生，不手寫重複的型別。
@@ -103,7 +103,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 - Supabase 正式專案 `jgenmhtionnxpbtlcagw`（東京）、測試專案 `usnsgpcutztcmnjbqopg`（新加坡）；免費方案。
 - 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；只有改到前端才 build，PR 不建部署預覽）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
-- 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `develop` 對齊，不要直接推東西進去。
+- 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 對齊 `develop`（只手動執行，省建置時間），不要直接推東西進去。
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
 - 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
 - 本機開發用 Supabase CLI＋OrbStack（Docker）。若找不到 `docker` 指令，先把 `~/.orbstack/bin` 加進 `PATH`。
