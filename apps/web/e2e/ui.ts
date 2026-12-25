@@ -1,6 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
+import '../src/i18n/inner.ts'; // 測試裡也查得到內頁的文字
 import { PASSWORD, type User } from './db.ts';
 
 export async function login(page: Page, user: User) {

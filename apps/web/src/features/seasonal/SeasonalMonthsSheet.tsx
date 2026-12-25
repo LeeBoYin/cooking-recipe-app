@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/index.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { RowsSkeleton } from '../../ui/Skeleton.tsx';
-import { MonthIllustration } from '../shell/illustrations/index.tsx';
+import { MonthIllustration } from '../shell/illustrations/MonthIllustration.tsx';
 import { byYear, type YearMonth } from './model.ts';
 import { seasonalMonthsQuery } from './queries.ts';
 

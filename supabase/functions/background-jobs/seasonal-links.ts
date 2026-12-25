@@ -289,6 +289,11 @@ export function isSiteName(raw: string): boolean {
   );
 }
 
+// 標題是網址：網頁沒標標題時，搜尋結果會拿網址（常常截斷成「…news...」）當標題，不收
+export function isUrlTitle(raw: string): boolean {
+  return /^(?:https?:\/\/|www\.|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/)\S*$/i.test(raw.trim());
+}
+
 function editDistance(a: string, b: string): number {
   const [x, y] = [[...a], [...b]];
   let row = y.map((_, i) => i + 1);
@@ -308,7 +313,7 @@ export interface PickedLink {
   title: string;
   source: Site['source'];
 }
-export type RejectReason = 'not_https' | 'not_listed' | 'hidden' | 'not_in_results' | 'duplicate' | 'no_title' | 'site_name_only' | 'too_many';
+export type RejectReason = 'not_https' | 'not_listed' | 'hidden' | 'not_in_results' | 'duplicate' | 'no_title' | 'url_title' | 'site_name_only' | 'too_many';
 
 export function checkLinks(ctx: LinksContext, results: SearchResult[], urls: string[]): { links: PickedLink[]; rejected: { url: string; reason: RejectReason }[] } {
   const links: PickedLink[] = [];
@@ -329,6 +334,7 @@ export function checkLinks(ctx: LinksContext, results: SearchResult[], urls: str
     else if (parseUrl(hit.url)?.protocol !== 'https:') reject('not_https');
     else if (used.has(key)) reject('duplicate');
     else if (!hit.title.trim()) reject('no_title');
+    else if (isUrlTitle(cleanTitle(hit.title, site))) reject('url_title');
     else if (isSiteName(hit.title)) reject('site_name_only');
     else if (links.length >= MAX_LINKS) reject('too_many');
     else {

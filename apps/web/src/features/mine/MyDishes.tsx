@@ -13,7 +13,7 @@ import { SeenImg } from '../../ui/SeenImg.tsx';
 export function MyDishes() {
   const dishes = useQuery({ queryKey: ['my-dishes'], queryFn: listMyDishes });
 
-  if (dishes.isError) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
+  if (dishes.isError && !dishes.data) return <p role="alert" className="m-0 text-caption text-error">{t('mine.loadError')}</p>;
   if (!dishes.data) return <DishGridSkeleton />;
   if (dishes.data.length === 0) return <RecordEmpty />;
   return <DishGrid dishes={dishes.data} />;

@@ -1,10 +1,12 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, loadFeedStatus, markFeedSeen, type FeedCursor, type FeedItem, type FeedPage, type FeedStatus } from '../../data/feed.ts';
 import { primeAvatars } from '../../data/hooks.ts';
 import { signPhotoUrls } from '../../data/photos.ts';
 import { track } from '../../data/track.ts';
+import { importQuietly } from '../../pwa/bootDiagnostics.ts';
+import { monthArts } from '../shell/illustrations/MonthIllustration.tsx';
 import { primeSocial } from '../social/socialQueries.ts';
 import { seenPoint, unseenNewest } from './feedSeen.ts';
 import { joinPages, mergeLastFeed, needsNextPage } from './lastFeed.ts';
@@ -52,7 +54,7 @@ export function feedPagePhotoPaths(page: FeedPage): string[] {
 }
 
 // 讀一頁動態：卡片上每個人的大頭貼路徑跟著 feed_page 一起來（放進各人的快取）；
-// 再同時做兩件事，等這一批到了才算讀完：用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，
+// 再同時做這幾件事（有時節卡時也載入插圖），等這一批到了才算讀完：用一次 post_social 把這一頁的反應與留言預覽放進各張卡片的快取，
 // 和一次把這一頁的照片與大頭貼簽好網址（和簽名網址的快取共用）。
 // 卡片一次到位，頭像和照片不用每張各發一次請求，也不會先出現卡片、其他東西晚到才把下面的卡片頂下去。
 // 批次讀失敗時照樣回傳這一頁，卡片自己讀。第一頁、下一頁、重新整理都走這裡
@@ -62,6 +64,7 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   await Promise.all([
     primeSocial(queryClient, page.items.filter((i) => i.kind !== 'seasonal').map((i) => i.postId)),
     signPhotoUrls(feedPagePhotoPaths(page)).catch(() => undefined),
+    page.items.some((i) => i.kind === 'seasonal') && importQuietly(monthArts.load),
   ]);
   return page;
 }
@@ -170,6 +173,7 @@ export function useMarkFeedSeen(list: RefObject<HTMLElement | null>, items: Feed
 
 // 「有新的分享」：最新的一則比目前載入的都新才提示，點了才載入（不在捲動時跳動）
 // held：重讀動態時就知道有新的，還沒放進來
+// 滑掉或按 ✕ 只是先收起：記下當時最新的一則，之後有更新的、或離開再回到動態時會再出現
 export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) {
   const userId = useSession()?.user.id;
   const queryClient = useQueryClient();
@@ -177,8 +181,14 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) 
   const top = loaded ? status.data?.latest : undefined;
   const newest = items.reduce<string | null>((m, i) => (m === null || i.publishedAt > m ? i.publishedAt : m), null);
   const hasNew = held || (!!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest));
+  const latestId = status.data?.latest?.postId ?? null;
+  const [dismissed, setDismissed] = useState<{ id: string | null } | null>(null);
+  // 收起時還沒讀到最新的一則：讀到了再補記，不要馬上又跳出來
+  if (dismissed && dismissed.id === null && latestId !== null) setDismissed({ id: latestId });
+  const isDismissed = dismissed !== null && (dismissed.id === null || dismissed.id === latestId);
   return {
-    hasNew,
+    hasNew: hasNew && !isDismissed,
+    dismiss: () => setDismissed({ id: latestId }),
     // keepRecap：近況卡片已經讀好、還沒放進畫面，這次就放那一份
     load: (keepRecap: boolean) => {
       track('feed.new_loaded');

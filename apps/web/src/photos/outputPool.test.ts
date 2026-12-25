@@ -123,6 +123,15 @@ describe('OutputPool', () => {
     expect(calls.render.length).toBe(2);
   });
 
+  it('finishedIds：做好的都算，含換比例後沒用到的', async () => {
+    const { pool } = makePool();
+    pool.want([job('a')]);
+    await pool.whenDone('a', { ratio: 'tall' });
+    pool.want([job('a', 'wide')]);
+    await pool.whenDone('a', { ratio: 'wide' });
+    expect(pool.finishedIds()).toEqual(['new-1', 'new-2']);
+  });
+
   it('輸出做不起來（讀不到原圖）也是失敗', async () => {
     const { pool } = makePool();
     pool.want([{ sourceId: 'a', spec: { ratio: 'tall' }, source: async () => { throw new Error('source_missing'); } }]);

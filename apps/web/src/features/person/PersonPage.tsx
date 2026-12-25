@@ -73,7 +73,7 @@ function Profile({ userId, person, personAt }: { userId: string; person: PersonP
   const queryClient = useQueryClient();
   const hidden = useNavHidden();
   const tabsRef = useRef<HTMLDivElement>(null);
-  useBottomUi(tabsRef, hidden ? 0 : 60 + 16); // 切換列高 60＋離底 16，提示放在它上面；收起時登記 0
+  useBottomUi(tabsRef, hidden ? 0 : 60 + 16); // 切換列高 60＋離底 16，更新提示放在它上面；收起時登記 0
   const [menu, setMenu] = useState(false);
   const nameRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);

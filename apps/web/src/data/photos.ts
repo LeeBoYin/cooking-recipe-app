@@ -76,7 +76,18 @@ export async function replaceAvatar(userId: string, id: string, blob: Blob): Pro
 
 export async function removeFiles(paths: string[]): Promise<void> {
   if (paths.length === 0) return;
-  await supabase().storage.from(BUCKET).remove(paths);
+  const { error } = await supabase().storage.from(BUCKET).remove(paths);
+  if (error) throw error;
+}
+
+// 發佈成功後，把草稿換下來的照片檔刪掉（三個尺寸）。先問資料庫：還有資料列的一律不刪
+// （例如上一次發佈其實成功了、用的是另一份照片）。沒刪到的交給每週的孤兒照片檔掃描
+export async function removeUnusedPhotoFiles(userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { data, error } = await supabase().from('photos').select('id').in('id', ids);
+  if (error) throw error;
+  const used = new Set(data.map((r) => r.id));
+  await removeFiles(ids.filter((id) => !used.has(id)).flatMap((id) => Object.values(userPhotoPaths(userId, id))));
 }
 
 export async function uploadFile(path: string, blob: Blob): Promise<void> {

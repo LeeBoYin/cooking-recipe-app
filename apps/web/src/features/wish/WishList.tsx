@@ -4,7 +4,7 @@ import { inlineText } from '@zhusha/core';
 import { useNavigate } from 'react-router';
 import { track } from '../../data/track.ts';
 import { useTextLimit, usePhotoUrls } from '../../data/hooks.ts';
-import { deleteWish, listWishes, markWishDone, restoreWish, unmarkWishDone, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
+import { deleteWish, markWishDone, restoreWish, unmarkWishDone, updateWishNote, type WishCookRef, type WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { useScreenReady } from '../../perf/marks.ts';
@@ -19,6 +19,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { WishIllustration } from '../shell/illustrations/index.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { DONE_PREVIEW, splitWishes, wishDateParts, wishesInCollection } from './model.ts';
+import { wishesQueryOptions } from './queries.ts';
 import { AddToCollectionsSheet, refreshCollections, useCollectionItems } from './collections.tsx';
 import { updateCollectionItems } from '../../data/wishCollections.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
@@ -35,12 +36,13 @@ import { SeeAllLink } from '../../ui/SeeAllLink.tsx';
 // headed：還沒有做過的也要有「還沒做」小標題（想做頁上面接著清單區塊時）。
 // doneOnly：「做過了」頁，只列做過了的，全部。
 export function WishList({ collectionId, headed = false, doneOnly = false }: { collectionId?: string; headed?: boolean; doneOnly?: boolean }) {
-  const wishes = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes() });
+  const wishes = useQuery(wishesQueryOptions);
   const items = useCollectionItems();
   const [adding, setAdding] = useState(false);
   // 清單與「做過了」的頁面是別的畫面代碼，對不上就不會算進想做
   useScreenReady('wishes', !!wishes.data && !collectionId && !doneOnly, wishes.dataUpdatedAt);
-  if (wishes.isError || (collectionId && items.isError)) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
+  // 重讀失敗時上次的內容留著，什麼都沒有才顯示錯誤
+  if ((wishes.isError && !wishes.data) || (collectionId && items.isError && !items.data)) return <p role="alert" className="m-0 text-caption text-error">{t('wish.loadError')}</p>;
   if (!wishes.data || (collectionId && !items.data)) return <RowsSkeleton />;
   const base = collectionId ? wishesInCollection(wishes.data, items.data ?? [], collectionId) : wishes.data;
   if (collectionId && base.length === 0) return null;

@@ -56,7 +56,6 @@ supabase stop --no-backup --workdir "$tmp"
 | `pg_cron` | 排程（背景工作派發、每日維護） |
 | `pg_net` | 從資料庫呼叫 Edge Function（背景工作、推播） |
 | `pg_jsonschema` | 檢查內嵌 JSON 的格式 |
-| `pgroonga` | 搜尋一道菜與菜名的全文搜尋；不能用時退回 `pg_trgm` |
 | `pg_trgm` | 菜名對字典的相似度比對（`match_dish`、挑候選） |
 | `pgcrypto` | 邀請連結、好友代號的亂數；6 碼邀請碼的雜湊 |
 
@@ -270,6 +269,7 @@ supabase stop --no-backup --workdir "$tmp"
 |------|---------|-------|---|
 | `add_wish` | 本人 | 收進想做：`p_id`、`p_title`（必填）、`p_note`、`p_ancestor_id`、`p_dish_id`、`p_source_cook_id`（朋友的紀錄要看得到、不是自己的，階段一沒有好友所以都被拒絕）；`p_source_wish_id`（階段二，選填：朋友已分享、看得到、不是自己的想做，否則 `source_invalid`；舊版 App 不送照常能存）；`dish_id` 沒給就從來源紀錄的版本帶；還是沒有就照菜名比對（`private.match_dish`，再來 `private.match_dish_suffix`），不叫 AI。來源版本之後有了一道菜時，想做改成跟著它。新增重送（ID 已經是自己的）直接回傳。`p_collection_ids`（2-36，選填）：一起放進這些清單，每個都要是自己沒刪除的清單，否則 `collection_not_found`，整筆不存；舊版 App 不送照常能存。階段二起加 `p_shared`、`p_share_text`（動態的話，長度依 `text_limits.wish_share_text`）：分享的建 `posts`，有來源紀錄時通知作者（`wish_your_cook`）（通知在 2-07 一起建立） | 一（分享與通知：二） |
 | `wish_companions` | 已登入的人 | 一則想做的「也想做」與「做過」名單（`p_wish_id`）：呼叫者要是作者或看得到這則分享的想做，否則回零列。同一道菜用 `private.match_pairs`、只算已分享、同一人只算一次見 05 Wish；名字照身分規則（朋友的朋友匿名、封鎖的不列），不含呼叫者自己，也不含來源紀錄（`source_cook_id`，呼叫者看得到時）的作者，作者是呼叫者時 `you_also`、`you_cooked` 都是 false；做過的帶看得到的那筆紀錄 ID。`feed_page`、`post_card` 的 `wish` 與想做清單只多回 `also_count`、`cooked_count`、各一位可以顯示的名字（`also_name`、`cooked_name`）、最多三位疊頭像用的 `also_user_ids`、`cooked_user_ids`，最多兩個名字的 `also_names`、`cooked_names`，看的人自己的 `you_also`、`you_cooked`，以及自己是否已有同一個來源的（`already_mine`；`match_pairs` 的 `by_source`、沒刪除的想做，不管有沒有分享），名單點了才呼叫這個函式；一頁的人數由 `private.wish_social` 一次算完（內部的 `match_pairs` 找同一道菜、`wish_companion_rows` 照可見範圍與身分規則列人） | 二 |
+| `my_wish_list` | 本人 | 想做頁的整份清單，一次讀完：自己沒刪除的想做（新的在前），每一則帶 `wish`、`ancestor`（連結的祖先）、`cooked` 與 `source`（做出來的、來源的紀錄：菜名、日期、是不是自己的、看得到的名字、縮圖；看不到或刪除了是空的）、`companions`（欄位和 `wish_list_social` 相同） | 二 |
 | `wish_list_social` | 本人 | 想做清單的「也想做」「做過」：`p_ids`（自己的想做 ID，一次最多 200 則，超過回 `invalid_argument: p_ids`）；別人的與已刪除的略過不回。欄位與 `feed_page` 的 `wish` 相同（不含 `already_mine`；自己的想做沒有 `you_*`），由 `private.wish_social` 計算 | 二 |
 | `cook_my_cooked` | 已登入的人 | 朋友的一筆紀錄頁用：`p_cook_id`；呼叫者要看得到那筆紀錄、而且不是自己的，否則回零列。規則見 02 C〈紀錄上的「你也做過這道」〉：呼叫者自己發佈、沒刪除的紀錄，加上做過了的想做（標成做過了，或寫出的紀錄還在），對得到同一道菜（`private.match_pairs`）、`from_this`（我的紀錄的 `continue` 來源是這筆）、`from_mine`（這筆的 `continue` 來源是我的紀錄）。回 `relation`（`from_mine` 優先，再 `from_this`，再 `same_dish`）、`last_kind`（`cook` 或 `wish`）、`last_id`、`last_on`（最近一筆的日期；只標成做過了的想做用台北日期）、`multiple`（不只一筆；只回有沒有，不回次數）。邏輯在 `private.cook_my_entries`（一批紀錄各自對得到哪幾筆）與 `private.cook_my_cooked`，`feed_page` 共用（`cook.my_cooked`），一次算完一頁；不新增資料表與欄位 | 二 |
 | `cook_also_cooked_list` | 已登入的人 | 動態紀錄卡「也做過這道」的名單面板：`p_cook_id`、`p_before_on`、`p_before_id`、`p_limit`（預設 20，最多 50）；好友（看的人的直接好友、封鎖的不算、不含卡片作者與這張卡接著做的來源作者）做過同一道菜（`private.match_pairs`）、已發佈且可見範圍是好友的每一筆，加上自己的每一筆（`private.cook_my_entries`），新的在前。回 `who`（`friend` 或 `you`）、`user_id`、`display_name`（自己是 null）、`entry_kind`、`entry_id`、`title`、`on_date`、`thumb_path`、`has_more`；看不到那張卡回零列。好友紀錄的可見判斷直接寫條件（好友的已發佈紀錄 = 可見範圍是好友），和 `can_view_cook` 對好友的規則一致，`feed_page` 一頁 20 張卡 × 50 位好友時不用逐筆呼叫函式；不新增資料表與欄位 | 二 |
@@ -327,7 +327,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `remove_friend`、`set_friend_muted`、`set_friend_look_muted` | 本人 | 移除好友（不通知，同時清掉兩邊的不看動態與不收請你來看；不是好友回 `not_friends`）、不看動態、不收他的「請你來看」（都只對已經是好友的人設，對方看不到） |
 | `block_user`、`unblock_user` | 本人 | 封鎖時同一個交易刪除兩人的好友關係（含還沒接受的邀請）、不看動態設定與彼此的好友邀請通知；不通知；重複封鎖不會出錯，不能封鎖自己（`cannot_block_self`）。解除封鎖只刪封鎖，不恢復好友 |
 | `my_notifications` | 本人 | 通知中心一頁（`p_before_updated_at`、`p_before_id` 游標、`p_limit` 預設 30、最多 50）：`id`、`type`、`actor_names`（看得到身分、沒被封鎖的人的暱稱，最多 3 位）、`actor_count`、`item_count`、`post_id`、`post_kind`（`cook`、`wish`、`member_joined`）、`post_title`、`target_cook_id`（接著做、也做了才有，舊通知是空的）、`read_at`、`updated_at`、`reaction_kinds`（只有反應通知有：通知裡那幾位 `actor_ids` 現在對這則動態按了哪些種，取聯集、依代碼排序；被封鎖的人不算、沒在通知裡的人不算；全部取消了是空陣列；其他類型是空值；算法在 `private.notification_reaction_kinds`，`push_prepare` 共用）、`seasonal`（只有 `seasonal_draft` 有：年、月、`source`；`push_prepare` 也給）；關聯的動態、要去的那一筆紀錄看不到，或動作的人全是被封鎖的通知不回傳 |
-| `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項） |
+| `has_unread_notifications` | 本人 | 鈴鐺的圓點：有沒有看得到、還沒讀、而且 `updated_at` 晚於 `user_settings.notifications_seen_at` 的通知（不給數字；從沒看過就只看前兩項）。先挑沒讀的，才檢查看不看得到 |
 | `mark_notifications_seen` | 本人 | 進通知頁時呼叫：把自己的 `user_settings.notifications_seen_at` 設成 `now()`，圓點消失；每則通知的 `read_at` 不動。這欄不開放直接更新 |
 | `mark_notifications_read` | 本人 | `p_ids` 是 `null` 就是全部（自己的）；已讀的不動 |
 | `search` | 已登入的人 | （階段三，和 `dish_page` 一起做）找一道菜（`dishes.match_terms` 與看得到的紀錄的菜名）或朋友（好友的暱稱）；`%`、`_` 當一般字元 |
@@ -345,7 +345,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `seasonal_links_context` | 只有背景工作（`service_role`） | 一樣食材的名稱、別名、分類、月份、上個月沒被拿掉的文章、所有被拿掉過的網址；那個月這樣食材已經有文章就只回 `exists` |
 | `complete_seasonal_links` | 只有背景工作（`service_role`） | 寫入一樣食材的文章（最多 3 篇；只收 `https`、網域在名單上、沒被拿掉過的），已經有就不覆蓋；同時把任務標成完成。可以是空的 |
 | `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
-| `admin` 的 `seasonal_link_set_hidden` | 系統管理員 | 拿掉或放回一篇延伸閱讀，留操作紀錄 |
+| `admin` 的 `seasonal_link_set_hidden` | 系統管理員 | 拿掉或放回一篇延伸閱讀，同一個網址在每個月份、每樣食材的都一起，只留一筆操作紀錄 |
 | `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的（連同延伸閱讀，拿掉的也列）；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 
 - `feed_page` 把時節卡照發佈時間排進動態，只放 `published_at` 在加入的那個月 1 號（`user_profiles.created_at`，台灣時間）之後的；條件在 `private.feed_candidates`，不在 `can_view_post`，所以內頁與所有月份照樣有以前的。`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。
@@ -517,7 +517,7 @@ supabase stop --no-backup --workdir "$tmp"
 
 | 查詢 | 時間 | 什麼會讓它變慢 | 要優化時的方向 |
 |---|---|---|---|
-| `wish_list_social`（想做清單的「也想做」「做過」） | 79 毫秒 | 自己的想做變多：整份清單逐筆比對，一次最多送 200 則 | 只算畫面上看得到的那一批 |
+| `my_wish_list`（想做頁的整份清單，大部分時間花在「也想做」「做過」） | 32 毫秒 | 自己的想做變多、好友的紀錄變多（只比對好友的紀錄，和全站有多少人無關） | 只算畫面上看得到的那一批 |
 | `feed_page`（動態） | 30 毫秒 | 好友的歷史貼文變多：每次先取出全部候選再排序，才留一頁 | 照時間先取一小批候選，篩完不夠再往下取 |
 | `my_friend_cards`（朋友卡片） | 27 毫秒 | 好友數與每位好友的紀錄數 | 先只取每位好友最近的幾筆 |
 | `shared_dishes`（我們之間） | 17 毫秒 | 兩個人的菜兩兩配對 | 還不用 |
@@ -526,7 +526,8 @@ supabase stop --no-backup --workdir "$tmp"
 
 **什麼時候動手**
 
-- 每月看一次後台「效能」頁「依畫面」的**等資料**：動態或想做的 p75 超過 500 毫秒（至少 20 筆）時，先到 Supabase 後台的 Query Performance 看那個函式的平均時間與次數。函式本身慢才照上表優化；函式不慢，就是來回次數或網路，改減少前端一個接一個的讀取（想做頁會等清單讀完、再等 `wish_list_social`，才畫出來）。
+- 每月看一次後台「效能」頁「依畫面」的**等資料**：動態或想做的 p75 超過 500 毫秒（至少 20 筆）時，先到 Supabase 後台的 Query Performance 看那個函式的平均時間與次數。函式本身慢才照上表優化；函式不慢，就是來回次數或網路，改減少前端一個接一個的讀取。
+- 每次打開動態都會寫 `user_settings`（看過的位置、近況看到哪裡）。`pg_timezone_names` 每查一次要掃過全部的時區檔，所以時區是 `Asia/Taipei` 時不查；要在常跑的地方檢查時區，都照這樣做。
 - 偶爾一次很慢、平常很快，多半是閒置後第一次讀取，不是查詢的問題。
 - 沒到門檻不先改：這些函式都牽涉可見範圍，改錯的代價比慢一點高。改的時候要重跑權限測試。
 

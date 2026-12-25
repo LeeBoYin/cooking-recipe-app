@@ -16,8 +16,8 @@ import { hasUnsavedEdits } from './unsaved.ts';
 const CHECK_MS = 60 * 60 * 1000;
 
 // 換新版（04 ADR-09）：新版在背景下載好，離開 5 分鐘以上再回來時自動換，平常不顯示任何東西。
-// 等了 24 小時還沒換到才顯示提示，只有「重新整理」一個按鈕，不能略過。放在畫面下方、和提示（Toast）同一個位置：在底部分頁列或動作列上方 8px，導覽收起時跟著往下移（--bottom-ui，見 bottomUi.ts）；
-// 提示出現時蓋在它上面幾秒，之後又看得到。
+// 等了 24 小時還沒換到才顯示提示，只有「重新整理」一個按鈕，不能略過。放在畫面下方：在底部分頁列或動作列上方 8px，導覽收起時跟著往下移（--bottom-ui，見 bottomUi.ts）；
+// 不和提示（Toast）一起放上方：它不會自己消失，會一直擋住返回鍵。
 // 改到一半（還沒儲存）時，按「重新整理」先提醒，不直接重載；那時才有「先儲存」可以回去存。
 export function UpdatePrompt() {
   const {
@@ -94,7 +94,7 @@ export function UpdatePrompt() {
   return (
     <div
       role="status"
-      className="toast-motion fixed inset-x-8 bottom-[calc(var(--bottom-ui,max(env(safe-area-inset-bottom),16px))+8px)] z-40 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
+      className="update-motion fixed inset-x-8 bottom-[calc(var(--bottom-ui,max(env(safe-area-inset-bottom),16px))+8px)] z-40 mx-auto flex max-w-[528px] flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <p className="m-0 flex-1 text-caption">

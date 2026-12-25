@@ -12,7 +12,7 @@ import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
-import { listWishes, loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
+import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -38,6 +38,7 @@ import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { FROM_FEED, feedPlaceKey } from '../../ui/photoPlace.ts';
 import { CommentsSheet } from '../social/Comments.tsx';
+import { wishesQueryOptions } from '../wish/queries.ts';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
 import { removeFromFeed } from './useFeed.ts';
@@ -225,7 +226,7 @@ function WishCard({ item, inPage, noAuthor }: { item: FeedWishItem; inPage?: boo
   const [share, setShare] = useState(false);
   const queryClient = useQueryClient();
   // 現在有沒有分享要看本體：取消分享的想做，單一動態頁上卡片還在
-  const mine = useQuery({ queryKey: ['wishes'], queryFn: () => listWishes(), enabled: self && (menu || share) }).data?.find((w) => w.id === item.postId);
+  const mine = useQuery({ ...wishesQueryOptions, enabled: self && (menu || share) }).data?.find((w) => w.id === item.postId);
   // 來源是自己的紀錄時，也想做的人就是想做我做過的菜，不顯示「我也想做」
   const sourceCookId = item.ancestor ? null : item.sourceCookId;
   const sourceRef = useWishSourceRef(sourceCookId);

@@ -1,6 +1,6 @@
 -- 食材的延伸閱讀（2-146；03〈找延伸閱讀〉、16 第五、九節）。M 系統管理員；V 一般人
 begin;
-select plan(44);
+select plan(51);
 
 select tests.create_user('m@zhusha.test') as m \gset
 select tests.create_user('v@zhusha.test') as v \gset
@@ -150,6 +150,30 @@ select is((select jsonb_array_length(links) from public.seasonal_card_page(2027,
 select tests.logout();
 select is((select detail from public.admin_audit_logs where action = 'seasonal_link.restore' and target_id = :'l1'),
   '{"month": "2027-01", "item": "茼蒿", "title": "一"}'::jsonb, '放回也留操作紀錄');
+-- 同一篇沿用到別的月份、別的食材：拿掉與放回都一起
+insert into public.seasonal_links (year, month, item_name, url, title, source, position) values
+  (2027, 2, '茼蒿', 'https://agriharvest.tw/1', '一', 'agriharvest', 1),
+  (2027, 2, '菠菜', 'https://agriharvest.tw/1', '一', 'agriharvest', 1),
+  (2027, 2, '茼蒿', 'https://agriharvest.tw/2', '二', 'agriharvest', 2);
+insert into public.seasonal_cards (year, month, status, source, title, body, published_at) values (2027, 2, 'published', 'ai', '二月', '短文', now());
+select public.admin_set_seasonal_link_hidden(:'m', :'l1', true);
+select tests.login_as(:'v');
+select is((select jsonb_path_query_array(links, '$[*].title') from public.seasonal_card_page(2027, 2)), '["二"]'::jsonb, '在 1 月拿掉，2 月已經排好的也讀不到');
+select tests.logout();
+select is((select count(*)::int from public.seasonal_links where url = 'https://agriharvest.tw/2' and hidden_at is not null), 0, '別篇文章不受影響');
+select is((select count(*)::int from public.admin_audit_logs where action = 'seasonal_link.hide' and target_id in (select id::text from public.seasonal_links where url = 'https://agriharvest.tw/1')), 2, '一次操作只記一筆，不是每個月各一筆');
+select id as l3 from public.seasonal_links where year = 2027 and month = 2 and item_name = '茼蒿' and url = 'https://agriharvest.tw/1' \gset
+select public.admin_set_seasonal_link_hidden(:'m', :'l3', false);
+select is((select count(*)::int from public.seasonal_links where url = 'https://agriharvest.tw/1' and hidden_at is not null), 0, '在 2 月放回來，每個月都放回來');
+-- 各月不一致的舊資料：以點的那一列要的結果為準，全部對齊
+update public.seasonal_links set hidden_at = now() where id = :'l1';
+select public.admin_set_seasonal_link_hidden(:'m', :'l3', true);
+select is((select count(*)::int from public.seasonal_links where url = 'https://agriharvest.tw/1' and hidden_at is null), 0, '有的月份已經拿掉時，其他的補齊');
+update public.seasonal_links set hidden_at = null where id = :'l3';
+select public.admin_set_seasonal_link_hidden(:'m', :'l3', false);
+select is((select count(*)::int from public.seasonal_links where url = 'https://agriharvest.tw/1' and hidden_at is not null), 0, '這一列沒拿掉、別的月份拿掉了，放回來也會對齊');
+select throws_ok(format($$ select public.admin_set_seasonal_link_hidden('%s', '%s', true) $$, :'v', :'l3'), '42501', 'forbidden', '不是管理員還是不行');
+
 select throws_ok(format($$ select public.admin_set_seasonal_link_hidden('%s', private.uuid_v7(), true) $$, :'m'), 'P0002', 'seasonal_link_not_found', '找不到的文章');
 select throws_ok(format($$ select public.admin_set_seasonal_link_hidden('%s', '%s', null) $$, :'m', :'l1'), '22023', 'invalid_input', '一定要說拿掉還是放回');
 

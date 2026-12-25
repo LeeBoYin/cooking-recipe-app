@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAvatar, useMyIdentity, useSetAvatar } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
+import { importQuietly } from '../../pwa/bootDiagnostics.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { MeSkeleton } from '../../ui/Skeleton.tsx';
@@ -11,8 +12,11 @@ import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { BAR_FADE } from '../shell/barFade.ts';
 import { StickyBar, useCompactAfterHide } from '../shell/StickyBar.tsx';
-import { AvatarCropper } from './AvatarCropper.tsx';
 import { OwnAvatar } from './OwnAvatar.tsx';
+
+// 裁大頭貼的畫面偶爾才用，不放進啟動檔：打開這一頁時在背景下載，選好照片時已經在了
+const loadCropper = () => import('./AvatarCropper.tsx');
+const AvatarCropper = lazy(() => loadCropper().then((m) => ({ default: m.AvatarCropper })));
 
 // 「我和朋友」分頁（02 資訊架構）：頭像、暱稱、一句自我介紹、好友區塊
 export function MePage() {
@@ -27,8 +31,9 @@ export function MePage() {
   const [picked, setPicked] = useState<File | null>(null);
   useUnsavedEdits(picked !== null);
 
-  // 打開頁面時先預載 WebP 轉檔程式（iPhone 的 Safari 才需要）
+  // 打開頁面時先預載裁大頭貼的畫面，和 WebP 轉檔程式（iPhone 的 Safari 才需要）
   useEffect(() => {
+    void importQuietly(loadCropper);
     void preloadWebpEncoder().catch(() => undefined);
   }, []);
 
@@ -39,7 +44,7 @@ export function MePage() {
     // key：已經在這一頁、又點了好友的推播時，再捲一次
   }, [ready, hash, key]);
 
-  if (identity.isError) {
+  if (identity.isError && !identity.data) {
     return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;
   }
   if (!identity.data) {
@@ -104,14 +109,16 @@ export function MePage() {
       <FriendsSection />
 
       {picked && (
-        <AvatarCropper
-          file={picked}
-          onCancel={() => setPicked(null)}
-          onDone={(blob) => {
-            setPicked(null);
-            setAvatar.mutate(blob);
-          }}
-        />
+        <Suspense fallback={null}>
+          <AvatarCropper
+            file={picked}
+            onCancel={() => setPicked(null)}
+            onDone={(blob) => {
+              setPicked(null);
+              setAvatar.mutate(blob);
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );
