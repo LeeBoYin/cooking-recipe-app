@@ -1,6 +1,7 @@
 // 「朋友還沒加入」段最上面（02 L〈想加入〉、17 畫面 11b）：看公開頁的人留下的名字。
 // 產生邀請連結走一般的邀請（占一個名額），這一列移到下面「我發出的邀請」並展開；略過對方不會知道。
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { spaceBetween } from '@zhusha/core';
 import { useState } from 'react';
 import { acceptJoinRequest, dismissJoinRequest, type CreateInviteError, type JoinRequest } from '../../data/invite.ts';
 import { track } from '../../data/track.ts';
@@ -68,6 +69,7 @@ function Row({ request, busy, onAccept, onDismiss }: { request: JoinRequest; bus
       <span className="flex min-w-32 flex-1 flex-col">
         <span className="break-words text-list [overflow-wrap:anywhere]">
           <b>{request.name}</b>
+          {spaceBetween(request.name, t('addFriends.join.wants'))}
           {t('addFriends.join.wants')}
         </span>
         <span className="break-words text-small text-ink-muted">

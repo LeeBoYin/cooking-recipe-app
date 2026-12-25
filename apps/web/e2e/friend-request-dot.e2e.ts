@@ -84,7 +84,7 @@ test('有人想加入時亮紅點，從「我和朋友」的入口進去，都�
   await expect(page.getByTestId('requests-dot')).toHaveCount(0);
 
   requestToJoin(token, '阿明');
-  requestToJoin(token, '阿華');
+  requestToJoin(token, 'Amy');
   await page.clock.fastForward('01:05');
   await expect(page.getByTestId('requests-dot')).toBeVisible();
   await tab(page, t('tab.meJoins')).click();
@@ -100,8 +100,10 @@ test('有人想加入時亮紅點，從「我和朋友」的入口進去，都�
   // 看過不會熄；處理掉一個還剩一個
   const row = (name: string) => page.getByText(`${name}${t('addFriends.join.wants')}`);
   await expect(row('阿明')).toBeVisible();
+  // 英文名字和中文之間有空格
+  await expect(row('Amy ')).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.dismiss') }).first().click();
-  await expect(row('阿華')).toHaveCount(0);
+  await expect(row('Amy ')).toHaveCount(0);
   await page.goBack();
   await expect(entry(1)).toBeVisible();
   await expect(page.getByTestId('requests-dot')).toBeVisible();
