@@ -86,6 +86,20 @@ function CommenterName({ userId }: { userId: string | null }) {
   return <>{userId ? (name.data ?? '') : t('social.someone')}</>;
 }
 
+// 17〈留言的愛心〉：時間右邊「· ♥ by 阿美」，只有愛心是 brand；名字太長時截掉
+function AuthorHeart({ authorId }: { authorId: string }) {
+  const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
+  if (name.data === undefined) return null;
+  const shown = name.data ?? t('social.reactorsAnonymous');
+  return (
+    <span role="img" aria-label={t('social.heartedBy', { name: shown })} className="flex min-w-20 shrink-[100] items-center gap-1 text-small text-ink-muted">
+      <span className="shrink-0">·</span>
+      <Icon name="heartFilled" size={12} className="shrink-0 text-brand" />
+      <span className="truncate">by {shown}</span>
+    </span>
+  );
+}
+
 function CommentItem({
   row,
   canDelete,
@@ -94,6 +108,7 @@ function CommentItem({
   onDelete,
   nested,
   heart,
+  heartedBy,
   onHeart,
   onOpenHearters,
 }: {
@@ -105,6 +120,8 @@ function CommentItem({
   onDelete: () => void;
   nested?: boolean;
   heart: CommentHeart;
+  // 作者按了愛心時的作者 ID
+  heartedBy: string | null;
   onHeart: () => void;
   onOpenHearters: () => void;
 }) {
@@ -118,12 +135,14 @@ function CommentItem({
       </PersonTap>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
-          <PersonTap userId={name.data ? row.userId : null} name={name.data ?? ''} className="flex min-w-0">
+          {/* 有「♥ by」時先截作者的名字；留言者的名字最多占一半多一點 */}
+          <PersonTap userId={name.data ? row.userId : null} name={name.data ?? ''} className={`flex min-w-0 ${heartedBy ? 'max-w-[55%] shrink-0' : ''}`}>
             <b className="truncate text-caption">
               <CommenterName userId={row.userId} />
             </b>
           </PersonTap>
           <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
+          {heartedBy && <AuthorHeart authorId={heartedBy} />}
         </span>
         <CookBody body={row.text} className="text-caption" />
         {/* 按鈕高 44px，用負的外距收成看起來的間距（17〈留言的間距〉） */}
@@ -366,10 +385,12 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
       vibrate(10);
       await queryClient.cancelQueries({ queryKey: heartsKey(postId) });
       const prev = queryClient.getQueryData<Record<string, CommentHeart>>(heartsKey(postId));
-      const cur = prev?.[row.id] ?? { count: 0, mine: false };
+      const cur = prev?.[row.id] ?? { count: 0, mine: false, byAuthor: false };
+      // 自己就是作者時，「♥ by」跟著馬上出現或消失
+      const byAuthor = me === postAuthorId && postKind === 'cook' && row.userId !== me ? !cur.mine : cur.byAuthor;
       queryClient.setQueryData<Record<string, CommentHeart>>(heartsKey(postId), {
         ...prev,
-        [row.id]: { count: cur.count + (cur.mine ? -1 : 1), mine: !cur.mine },
+        [row.id]: { count: cur.count + (cur.mine ? -1 : 1), mine: !cur.mine, byAuthor },
       });
       return { prev };
     },
@@ -380,7 +401,8 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
     },
     onSettled: refresh,
   });
-  const heartOf = (r: CommentRow) => hearts.data?.[r.id] ?? { count: 0, mine: false };
+  const heartOf = (r: CommentRow) => hearts.data?.[r.id] ?? { count: 0, mine: false, byAuthor: false };
+  const heartedByOf = (r: CommentRow) => (heartOf(r).byAuthor ? postAuthorId : null);
   const openHearters = (r: CommentRow) => {
     setHearters(r.id);
     track('social.reactors_opened', { target, of: 'comment' });
@@ -419,6 +441,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 onEdit={th.parent.userId === me ? () => setEditing(th.parent) : undefined}
                 onDelete={() => setDeleting(th.parent)}
                 heart={heartOf(th.parent)}
+                heartedBy={heartedByOf(th.parent)}
                 onHeart={() => th.parent && heart.mutate(th.parent)}
                 onOpenHearters={() => th.parent && openHearters(th.parent)}
               />
@@ -435,6 +458,7 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
                 onEdit={r.userId === me ? () => setEditing(r) : undefined}
                 onDelete={() => setDeleting(r)}
                 heart={heartOf(r)}
+                heartedBy={heartedByOf(r)}
                 onHeart={() => heart.mutate(r)}
                 onOpenHearters={() => openHearters(r)}
               />

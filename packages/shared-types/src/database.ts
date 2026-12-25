@@ -1297,7 +1297,7 @@ isOneToOne: false
                            },
 "comment_hearts":
 { Args: { "p_post_id": string }; Returns: {
-              "comment_id": string,"count": number,"mine": boolean
+              "by_author": boolean,"comment_id": string,"count": number,"mine": boolean
             }[]
                            },
 "comment_reactors":

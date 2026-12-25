@@ -157,13 +157,15 @@ export async function toggleReaction(postId: string, kind: ReactionKind): Promis
 export interface CommentHeart {
   count: number;
   mine: boolean;
+  // 料理紀錄的作者按了別人的這則留言
+  byAuthor: boolean;
 }
 
 export async function loadCommentHearts(postId: string): Promise<Record<string, CommentHeart>> {
   const { data, error } = await supabase().rpc('comment_hearts', { p_post_id: postId });
   if (error) throw error;
   const out: Record<string, CommentHeart> = {};
-  for (const r of data) out[r.comment_id] = { count: r.count, mine: r.mine };
+  for (const r of data) out[r.comment_id] = { count: r.count, mine: r.mine, byAuthor: r.by_author };
   return out;
 }
 

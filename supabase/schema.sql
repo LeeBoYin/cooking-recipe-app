@@ -7177,13 +7177,18 @@ $$;
 -- Name: comment_hearts(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.comment_hearts(p_post_id uuid) RETURNS TABLE(comment_id uuid, count integer, mine boolean)
+CREATE FUNCTION public.comment_hearts(p_post_id uuid) RETURNS TABLE(comment_id uuid, count integer, mine boolean, by_author boolean)
     LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$
-  select r.comment_id, count(*)::int, bool_or(r.user_id = (select auth.uid()))
+  select
+    r.comment_id,
+    count(*)::int,
+    bool_or(r.user_id = (select auth.uid())),
+    coalesce(bool_or(p.kind = 'cook' and r.user_id = p.author_id and c.user_id is distinct from p.author_id), false)
   from public.comment_reactions r
   join public.comments c on c.id = r.comment_id
+  join public.posts p on p.id = c.post_id
   where c.post_id = p_post_id
   group by r.comment_id;
 $$;

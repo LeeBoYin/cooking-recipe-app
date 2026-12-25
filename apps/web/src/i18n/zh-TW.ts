@@ -437,6 +437,7 @@ export const zhTW = {
   "social.heart": "按愛心",
   "social.unheart": "取消愛心",
   "social.heartCount": "{n} 人按了愛心",
+  "social.heartedBy": "{name} 按了愛心",
   "social.heartFailed": "愛心沒有送出，等一下再試試看。",
   "social.reactors": "{n} 人按了",
   "social.reactorsTitle": "誰按了",

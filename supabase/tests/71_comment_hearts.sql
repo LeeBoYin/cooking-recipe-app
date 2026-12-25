@@ -2,7 +2,7 @@
 -- comment_reaction 通知、post_social.preview_comments
 -- A 起頭；好友 A–B、A–C、A–X（B、C、X 互相不認識，所以彼此是朋友的朋友）；D 誰都不認識。
 begin;
-select plan(48);
+select plan(53);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -119,6 +119,20 @@ select tests.login_as(:'b');
 select is((select count from public.comment_hearts(:'ca') where comment_id = :'m2'), 3, 'C 的留言有三個愛心（B、A、C）');
 select is((select mine from public.comment_hearts(:'ca') where comment_id = :'m2'), true, '自己按過');
 select is((select mine from public.comment_hearts(:'ca') where comment_id = :'m1'), false, 'B 沒按自己的第一則');
+-- by_author：A 是這筆紀錄的作者
+select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m2'), true, '作者按過 C 的留言');
+select public.toggle_comment_reaction(:'m3');
+select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '別人按的不算作者按的');
+select tests.login_as(:'a');
+select public.toggle_comment_reaction(:'m3');
+select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '作者按自己的留言不算');
+select public.toggle_comment_reaction(:'m3');
+select public.toggle_comment_reaction(:'n1');
+select is((select by_author from public.comment_hearts(:'w1') where comment_id = :'n1'), false, '想做不顯示作者按愛心');
+select public.toggle_comment_reaction(:'n1');
+select tests.login_as(:'b');
+select public.toggle_comment_reaction(:'m3');
+select is((select count(*)::int from public.comment_hearts(:'ca') where comment_id = :'m3'), 0, '取消後沒有愛心');
 select is((select count(*)::int from public.comment_reactors(:'m2')), 3, '名單三個人');
 select is((select level from public.comment_reactors(:'m2') where user_id = :'b'), 'self', '自己是 self');
 select is((select display_name from public.comment_reactors(:'m2') where user_id = :'c'), 'c', '朋友的朋友帶名字');

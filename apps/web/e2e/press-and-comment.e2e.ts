@@ -195,3 +195,39 @@ test('自訂文字的連結：留言裡可以點，動態卡片的預覽只顯�
   await page.goto(`/cook/${cook}`);
   await expect(page.getByRole('link', { name: '阿嬤的作法', exact: true })).toHaveAttribute('href', 'https://example.com/a');
 });
+
+test('作者按了愛心的留言，時間右邊寫出作者；作者自己按也馬上出現', async ({ page, browser }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const cook = publishCook(mei, DISH);
+  const liked = newId();
+  sql(`insert into public.comments (id, post_id, user_id, text, created_at) values
+    ('${liked}', '${cook}', '${an.id}', '超好喝的', now() - interval '2 minutes'),
+    ('${newId()}', '${cook}', '${an.id}', '下次也想做', now() - interval '1 minute'),
+    ('${newId()}', '${cook}', '${mei.id}', '謝謝', now());
+    insert into public.comment_reactions (user_id, comment_id) values ('${mei.id}', '${liked}');`);
+  await loginToApp(page, an);
+  await page.goto(`/cook/${cook}`);
+  const mark = page.getByRole('img', { name: `${mei.name} 按了愛心` });
+  await expect(mark).toContainText(`by ${mei.name}`);
+  await expect(mark).toHaveCount(1);
+
+  // 作者自己按：別人的留言馬上出現、取消就消失；自己的留言不寫
+  const authorContext = await browser.newContext();
+  const author = await authorContext.newPage();
+  await loginToApp(author, mei);
+  await author.goto(`/cook/${cook}`);
+  const marks = author.getByRole('img', { name: `${mei.name} 按了愛心` });
+  await expect(marks).toHaveCount(1);
+  const hearts = author.getByRole('button', { name: '按愛心', exact: true });
+  await hearts.first().click(); // 「下次也想做」
+  await expect(marks).toHaveCount(2);
+  await hearts.first().click(); // 只剩作者自己的「謝謝」
+  await expect(author.getByRole('button', { name: '取消愛心', exact: true })).toHaveCount(3);
+  await expect(marks).toHaveCount(2);
+  await author.getByRole('button', { name: '取消愛心', exact: true }).nth(1).click();
+  await expect(marks).toHaveCount(1);
+  await author.screenshot({ path: 'test-results/author-heart.png' });
+  await authorContext.close();
+});
