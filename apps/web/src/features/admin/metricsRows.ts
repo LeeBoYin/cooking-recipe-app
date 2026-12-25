@@ -39,3 +39,37 @@ export const FEATURE_ROWS = [
   row('prompt_card_shown', 'prompt_card.shown'),
   row('prompt_card_closed', 'prompt_card.closed'),
 ] as const;
+
+// 一個功能一組：從出現、點開到做完
+export const FEATURE_GROUPS: readonly { id: 'push' | 'seasonal' | 'invite' | 'image' | 'prompt'; rows: readonly (typeof FEATURE_ROWS)[number]['id'][] }[] = [
+  { id: 'push', rows: ['push_ask', 'push_enabled', 'push_open'] },
+  { id: 'seasonal', rows: ['seasonal_shown', 'seasonal_opened'] },
+  { id: 'invite', rows: ['invite_card_shown', 'invite_created', 'invite_shared'] },
+  { id: 'image', rows: ['footprint_shared', 'cook_card_shared'] },
+  { id: 'prompt', rows: ['prompt_card_shown', 'prompt_card_closed'] },
+];
+
+export const SITE_METRICS = [
+  'users_registered',
+  'cook_authors_ratio',
+  'cooks_published',
+  'wishes_added',
+  'continue_cooks',
+  'adopt_cooks',
+  'friendships_accepted',
+  'comments',
+  'reactions',
+  'ai_cost_usd',
+] as const;
+
+// 菜名怎麼對到一道菜（14〈AI 整理〉）
+export const DISH_MATCH = {
+  cooks: ['cooks_dish_exact', 'cooks_dish_suffix', 'cooks_dish_ai', 'cooks_dish_admin', 'cooks_dish_none'],
+  wishes: ['wishes_dish_exact', 'wishes_dish_suffix', 'wishes_dish_other', 'wishes_dish_none'],
+} as const;
+
+// 漏斗：發紀錄、想做（新手引導要分步驟，用 ONBOARDING_ROWS）
+export const FUNNELS = [
+  { id: 'cook', events: ['cook.start', 'cook.photos_picked', 'cook.publish'] },
+  { id: 'wish', events: ['wish.add', 'wish.marked_done', 'wish.cooked'] },
+] as const;

@@ -47,7 +47,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 **進行方式**
 - 一個功能做成一條直線：資料表與 RLS → 權限的自動化測試 → 資料庫函式 → 前端資料存取層 → 畫面 → 端對端測試。
-- 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾、更新目前狀態。
+- 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾；階段或下一步有變時才更新目前狀態。
 - **分支與發布**：平常的開發都進 `develop`，累積一批再發布到正式站。
   - `develop` 暫存做好但還沒要發布的功能與修正；`main` 就是正式站的版本。
   - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。CI 照跑。
@@ -114,14 +114,10 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 | 做什麼 | 指令 |
 |-------|------|
-| 安裝 | `pnpm install` |
 | 開發伺服器（http://localhost:5173） | `pnpm dev`；先把 `apps/web/.env.example` 複製成 `.env.local` |
-| 型別檢查 | `pnpm typecheck` |
-| 單元測試 | `pnpm test` |
 | 共用套件能不能在 Deno 跑 | `pnpm check:deno` |
 | Edge Functions 的型別檢查與測試（Deno） | `pnpm check:functions` |
 | 試色頁（比較濾鏡的參數，照片讀主要工作目錄的 `.local/filter-photos-jpg/`，沒有就讀 `.local/filter-photos/`；正式建置不含） | `pnpm --filter @zhusha/web exec vite --port 5174 --strictPort`，開 `/dev/filters.html` |
-| 建置 | `pnpm build` |
 | 啟動時下載的檔案大小有沒有超過上限（先帶著 Supabase 的設定 build，沒帶會直接失敗） | `pnpm check:size` |
 | 端對端測試（Playwright，只對本機 Supabase；要先 `pnpm db:start`，第一次要 `pnpm --filter @zhusha/web exec playwright install chromium`） | `pnpm e2e`；測試放在 `apps/web/e2e/` |
 | 效能測試（CPU 降速、模擬手機網路，量開 App 與換頁；只報告不擋，CI 的 Summary 頁看結果） | `pnpm e2e:perf`；預算在 `apps/web/e2e/perf-budget.json`，只照 CI 的數字調（見 14 第三節 3） |

@@ -113,6 +113,8 @@ async function run(client: SupabaseClient, admin: string, req: AdminRequest): Pr
       return await rpc('admin_get_product_metrics', {});
     case 'get_gates':
       return await rpc('admin_get_gates', {});
+    case 'get_engagement':
+      return await rpc('admin_get_engagement', {});
     case 'get_perf':
       return await rpc('admin_get_perf', { p_days: req.days, p_platform: req.platform, p_installed: req.installed });
     case 'mark_errors_seen':

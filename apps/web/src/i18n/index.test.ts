@@ -17,6 +17,10 @@ describe('t', () => {
     expect(t('feed.welcome.know', { name: 'handsome 的陳先生' })).toBe('你也認識 handsome 的陳先生嗎？');
   });
 
+  it('不認得的 key（舊版遇到新的代號）回空字串，不丟錯', () => {
+    expect(t('reaction.not_yet_known' as 'reaction.yummy')).toBe('');
+  });
+
   it('文字裡只有簡單的 {name}，沒有 ICU 的語法', () => {
     for (const [key, text] of Object.entries({ ...zhTW, ...zhTWInner, ...zhTWAdmin, ...zhTWPrivacy })) expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}]/);
   });
