@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
-import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, resolveDishLink, findCloseDish, pickDish, effectivePick, lastDoneParts, dishOfVersion, takePicked, type DishLink, type VersionPick, wishIsDone, wishPickEffect } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, resolveDishLink, findCloseDish, pickDish, effectivePick, lastDoneParts, dishOfVersion, takePicked, type DishLink, type VersionPick, autoWishId, wishIsDone, wishPickEffect } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -217,5 +217,22 @@ describe('從想做挑', () => {
   });
   it('沒有來源就什麼都不帶', () => {
     expect(wishPickEffect({ ...wish, ancestors: null, source_cook_id: null }, { title: '  ', sources: [], continueId: null })).toEqual({ title: '三杯雞', ancestor: null, continueId: null });
+  });
+});
+
+describe('autoWishId', () => {
+  const fromThis = { wishId: 'w', relation: 'from_this' as const };
+  it('從那一筆收進來的想做自動帶入', () => {
+    expect(autoWishId('c', fromThis, { wishId: null, continueId: 'c' })).toBe('w');
+  });
+  it('只是同一道菜、或沒有想做時不帶', () => {
+    expect(autoWishId('c', { wishId: 'w', relation: 'same_dish' }, { wishId: null, continueId: 'c' })).toBeNull();
+    expect(autoWishId('c', { wishId: 'w', relation: 'same_name' }, { wishId: null, continueId: 'c' })).toBeNull();
+    expect(autoWishId('c', null, { wishId: null, continueId: 'c' })).toBeNull();
+  });
+  it('已經挑了別則想做、或朋友已經拿掉換掉時不帶', () => {
+    expect(autoWishId('c', fromThis, { wishId: 'other', continueId: 'c' })).toBeNull();
+    expect(autoWishId('c', fromThis, { wishId: null, continueId: null })).toBeNull();
+    expect(autoWishId('c', fromThis, { wishId: null, continueId: 'd' })).toBeNull();
   });
 });
