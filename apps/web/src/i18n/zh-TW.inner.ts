@@ -665,7 +665,7 @@ export const zhTWInner = {
   "cook.restore": "復原",
   "cook.deleteFailed": "沒刪除成功，等一下再試。",
   "cook.restoreFailed": "沒復原成功，已經超過保留期限了。",
-  "cook.edit.title": "編輯",
+  "cook.edit.title": "編輯紀錄",
   "cook.edit.date": "做的日期",
   "cook.edit.save": "儲存",
   "cook.edit.saved": "存好了",
