@@ -345,7 +345,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `seasonal_links_context` | 只有背景工作（`service_role`） | 一樣食材的名稱、別名、分類、月份、上個月沒被拿掉的文章、所有被拿掉過的網址；那個月這樣食材已經有文章就只回 `exists` |
 | `complete_seasonal_links` | 只有背景工作（`service_role`） | 寫入一樣食材的文章（最多 3 篇；只收 `https`、網域在名單上、沒被拿掉過的），已經有就不覆蓋；同時把任務標成完成。可以是空的 |
 | `private.publish_seasonal_card` | 只有排程 | 每月 1 號 08:00：這個月沒有草稿就先用程式版本建一張；改成已發佈、建立 `posts`（`kind = 'seasonal'`）；叫 `push`。已經發佈過就什麼都不做 |
-| `admin` 的 `seasonal_link_set_hidden` | 系統管理員 | 拿掉或放回一篇延伸閱讀，留操作紀錄 |
+| `admin` 的 `seasonal_link_set_hidden` | 系統管理員 | 拿掉或放回一篇延伸閱讀，同一個網址在每個月份、每樣食材的都一起，只留一筆操作紀錄 |
 | `admin` 的 `seasonal_cards`、`seasonal_card_update` | 系統管理員 | 列出草稿與已發佈的（連同延伸閱讀，拿掉的也列）；改標題與短文（長度同 AI 的上限），記 `edited_at`、留操作紀錄，不重推 |
 
 - `feed_page` 把時節卡照發佈時間排進動態，只放 `published_at` 在加入的那個月 1 號（`user_profiles.created_at`，台灣時間）之後的；條件在 `private.feed_candidates`，不在 `can_view_post`，所以內頁與所有月份照樣有以前的。`feed_status`、`mark_feed_seen`（新動態紅點）與近況卡片不算它。

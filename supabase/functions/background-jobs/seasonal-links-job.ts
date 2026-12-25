@@ -223,8 +223,12 @@ async function findLinks(deps: SeasonalLinksDeps, raw: JobContext): Promise<{ li
     await recordOutcome(deps.rpc, null, 'seasonal_links', 'blocked');
     return 'invalid_output';
   }
-  const { links, rejected } = checkLinks(input, readSearches(turn.blocks).results, urls);
+  const { results, errors } = readSearches(turn.blocks);
+  const { links, rejected } = checkLinks(input, results, urls);
   const kept = await openAll(links);
+  // 搜尋工具壞掉時回應仍是正常的，AI 只會回空的清單。什麼都沒搜到就晚點再試，不當成「沒有合適的文章」；
+  // 用完搜尋次數（max_uses_exceeded）不是壞掉，再試也一樣
+  if (kept.length === 0 && results.length === 0 && errors.some((e) => e !== 'max_uses_exceeded')) return 'search_failed';
   await recordOutcome(deps.rpc, null, 'seasonal_links', rejected.length > 0 || kept.length < links.length ? 'rewritten' : 'passed');
   return { links: kept.map(withMonth), searched: true };
 }

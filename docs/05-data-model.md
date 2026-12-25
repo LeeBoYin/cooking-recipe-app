@@ -336,7 +336,7 @@ interface SeasonalLink {
   source: string;                     // 網站代碼：'agriharvest'、'newsmarket'…
   publishedMonth?: string;            // '2026-03'；讀不到就是空的
   position: number;                   // 顯示的順序
-  hiddenAt?: Instant;                 // 管理員拿掉的時間；放回來就清空
+  hiddenAt?: Instant;                 // 管理員拿掉的時間；放回來就清空。同一個網址的每一列一起改
 }
 ```
 

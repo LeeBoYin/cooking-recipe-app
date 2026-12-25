@@ -15,7 +15,8 @@ test.beforeAll(() => {
   sql(`insert into public.seasonal_cards (year, month, status, source, title, body)
     values (2090, 1, 'draft', 'template', '1 月的當季食材', '1 月到了。');
     insert into public.seasonal_links (year, month, item_name, url, title, source, published_month, position)
-    values (2090, 1, '高麗菜', 'https://www.agriharvest.tw/archives/e2e-admin', '冬天的高麗菜特別甜', 'agriharvest', '2025-03', 1)`);
+    values (2090, 1, '高麗菜', 'https://www.agriharvest.tw/archives/e2e-admin', '冬天的高麗菜特別甜', 'agriharvest', '2025-03', 1),
+      (2090, 2, '高麗菜', 'https://www.agriharvest.tw/archives/e2e-admin', '冬天的高麗菜特別甜', 'agriharvest', '2025-03', 1)`);
 });
 test.afterAll(clean);
 
@@ -47,15 +48,15 @@ test('管理員看草稿的樣子、改標題與短文', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('admin-seasonal.png'), fullPage: true });
   expect(sql(`select title || '|' || status from public.seasonal_cards where year = 2090`)).toBe('冬天的蘿蔔|draft');
 
-  // 拿掉、放回延伸閱讀
-  const hidden = () => sql(`select hidden_at is not null from public.seasonal_links where year = 2090`);
+  // 拿掉、放回延伸閱讀：已經排好的 2 月是同一篇，要一起
+  const hidden = () => sql(`select string_agg((hidden_at is not null)::text, ',' order by month) from public.seasonal_links where year = 2090`);
   await expect(item.getByRole('link', { name: '冬天的高麗菜特別甜' })).toHaveAttribute('target', '_blank');
   await item.getByRole('button', { name: t('admin.seasonal.links.hide') }).click();
   await expect(item.getByText(t('admin.seasonal.links.hidden'), { exact: true })).toBeVisible();
-  expect(hidden()).toBe('t');
+  expect(hidden()).toBe('true,true');
   await item.getByRole('button', { name: t('admin.seasonal.links.restore') }).click();
   await expect(item.getByRole('button', { name: t('admin.seasonal.links.hide') })).toBeVisible();
-  expect(hidden()).toBe('f');
+  expect(hidden()).toBe('false,false');
 
   await page.getByRole('link', { name: t('admin.nav.system') }).click();
   await page.getByRole('link', { name: t('admin.nav.logs') }).click();
