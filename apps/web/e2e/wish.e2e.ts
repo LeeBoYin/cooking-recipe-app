@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { createUser } from './db.ts';
+import { befriend, createUser, publishCook } from './db.ts';
 import { loginToApp, pickPhoto, tab } from './ui.ts';
 
 test('新增想做，做出來之後標成做過了', async ({ page }) => {
@@ -40,4 +40,29 @@ test('新增想做，做出來之後標成做過了', async ({ page }) => {
 
   await tab(page, t('tab.wish')).click();
   await expect(page.getByText(t('wish.cookedRow')).first()).toBeVisible();
+});
+
+test('想做朋友的菜，做出來時寫是從誰的哪一道看到的；英文菜名和中文之間有空格', async ({ page }) => {
+  const mei = createUser('阿美');
+  const an = createUser('小安');
+  befriend(mei, an);
+  const source = publishCook(mei, 'BLT');
+  await loginToApp(page, an);
+  await page.goto(`/cook/${source}`);
+  await page.getByRole('button', { name: t('cook.friend.wish'), exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('wish.save'), exact: true }).click();
+  await expect(page.getByText(t('wish.saved'))).toBeVisible();
+
+  await page.goto('/wishes');
+  await page.getByRole('button', { name: t('wish.cook'), exact: true }).click();
+  await page.getByRole('button', { name: t('wish.cookSheet.write') }).click();
+  await pickPhoto(page, () => page.getByRole('button', { name: t('record.pick') }).click());
+  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  // 拿掉自動接上的出處：不是接著朋友做，播想做做到了
+  await page.getByRole('button', { name: t('record.sources.remove') }).first().click();
+  await expect(page.getByText(t('record.sources.continueOf', { name: mei.name, dish: 'BLT' }))).toHaveCount(0);
+  await page.getByRole('button', { name: t('record.write.publish') }).click();
+  await expect(
+    page.getByText(`${t('record.moment.fromCookBefore', { name: mei.name })} BLT ${t('record.moment.fromCookAfter')}`),
+  ).toBeVisible();
 });

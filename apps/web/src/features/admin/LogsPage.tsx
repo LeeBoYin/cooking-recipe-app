@@ -45,6 +45,9 @@ function Detail({ log }: { log: AuditLog }) {
     // 只有舊紀錄會是進階方案；免費是預設值，不寫出來
     return d.plan === 'plus' ? t('admin.logs.inviteSendPlus', { befriend }) : befriend;
   }
+  if (log.action === 'errors.seen') {
+    return (d.problems as string[]).map((code) => tOr(`admin.health.${code}`, code)).join('、');
+  }
   if (log.action === 'dish_name.review') return tOr(`admin.dict.status.${String(d.status)}`, '');
   if (log.action === 'dish.correct') {
     // 一個菜名原本可能對到不只一道；維持現在的時前後是同一道。null 是還沒對到

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillTemplate, needsSpace, spaced } from './spacing.ts';
+import { fillTemplate, needsSpace, spaceBetween, spaced } from './spacing.ts';
 
 describe('fillTemplate', () => {
   const know = '你也認識{name}嗎？';
@@ -36,4 +36,18 @@ describe('spaced', () => {
 describe('needsSpace', () => {
   it('有重音的拉丁字母算半形', () => expect(needsSpace('é', '的')).toBe(true));
   it('中文接中文不補', () => expect(needsSpace('的', '陳')).toBe(false));
+});
+
+describe('spaceBetween：分開顯示的兩段文字', () => {
+  it('英文或數字碰到中文補空格', () => {
+    expect(spaceBetween('Amy', '想加入')).toBe(' ');
+    expect(spaceBetween('的', 'BLT 三明治')).toBe(' ');
+  });
+  it('兩邊都是中文、emoji、已經有空格或空字串不補', () => {
+    expect(spaceBetween('阿明', '想加入')).toBe('');
+    expect(spaceBetween('𠮷', '想加入')).toBe('');
+    expect(spaceBetween('Amy🍳', '想加入')).toBe('');
+    expect(spaceBetween('Amy ', '想加入')).toBe('');
+    expect(spaceBetween('', '想加入')).toBe('');
+  });
 });
