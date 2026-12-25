@@ -74,7 +74,7 @@ export function FriendsSection() {
 
       {/* 上面有收到的好友邀請時，卡片才需要小標題把自己分出來 */}
       {(requests.data?.length ?? 0) > 0 && <h3 className="m-0 mt-3 text-caption font-bold text-ink-muted">{t('friends.list.title')}</h3>}
-      {friends.isError ? (
+      {friends.isError && !friends.data ? (
         <p role="alert" className="m-0 text-caption text-error">{t('friends.loadError')}</p>
       ) : !friends.data || othersPending ? (
         <FriendCardsSkeleton />

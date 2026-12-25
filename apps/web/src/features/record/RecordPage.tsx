@@ -18,10 +18,12 @@ import {
   type PhotoRatio,
   type Visibility,
 } from '../../data/cooks.ts';
+import { currentUserId } from '../../data/account.ts';
 import { listFriends } from '../../data/friends.ts';
 import { useMySettings, useTextLimit } from '../../data/hooks.ts';
 import { FRIENDS_KEY, friendsQueryOptions } from '../friends/queries.ts';
 import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
+import { removeUnusedPhotoFiles } from '../../data/photos.ts';
 import { dishNameInText } from '../../data/dishes.ts';
 import { track } from '../../data/track.ts';
 import type { FriendCook } from '../../data/cooks.ts';
@@ -30,6 +32,7 @@ import type { WishWithAncestor } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { needsOutput, outputSpecOf } from '../../photos/output.ts';
 import { normalizeEdit } from '../../photos/photoEdit.ts';
+import { unusedAfterPublish } from '../../photos/publishCleanup.ts';
 import { nearestRatio } from '../../photos/ratio.ts';
 import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { useHoldAutoReload, useUnsavedEdits } from '../../pwa/unsaved.ts';
@@ -142,6 +145,8 @@ export function RecordPage() {
   // 發佈中：可以停下來的階段（還在處理照片）用它中止；送出發佈之後就不能停
   const publishAbort = useRef<AbortController | null>(null);
   const submitted = useRef(false);
+  // 發佈成功後用不到的照片檔。慶祝的畫面還會用到草稿的照片，等它關掉才刪
+  const unusedPhotoIds = useRef<string[]>([]);
 
   const photos = usePhotos(cookId, (kind) =>
     toast(kind === 'overflow' ? t('record.photos.overflow', { max: MAX_PHOTOS }) : t('record.photos.processFailed')),
@@ -627,6 +632,7 @@ export function RecordPage() {
       submitted.current = true;
       const published = await publishCook(cookId, { expectedUpdatedAt: updatedAt.current, photos: list });
       closed.current = true;
+      unusedPhotoIds.current = unusedAfterPublish(photos.items.map((p) => p.id), pool.finishedIds(), list);
       photos.forget();
       track('cook.publish', {
         entry: entryRef.current,
@@ -691,6 +697,14 @@ export function RecordPage() {
     void navigate(-1);
   };
   useEffect(() => () => publishAbort.current?.abort(), []);
+  useEffect(() => {
+    if (!celebrating) return;
+    return () => {
+      const ids = unusedPhotoIds.current;
+      // 沒刪成功（斷線、App 被關掉）就算了，每週的孤兒照片檔掃描會清
+      void currentUserId().then((userId) => removeUnusedPhotoFiles(userId, ids)).catch(() => undefined);
+    };
+  }, [celebrating]);
 
   // ── 參考了、用了、做的日期 ──
   // 挑想做：設定 wish_id，同時把那則想做的網址與朋友的紀錄帶進來（已經有的不重複）；菜名空著就帶入想做的菜名

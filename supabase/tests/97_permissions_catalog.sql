@@ -88,6 +88,7 @@ select set_eq(
     'my_notifications(timestamp with time zone,uuid,integer)',
     'my_sent_friend_requests()',
     'my_wish_collections()',
+    'my_wish_list()',
     'person_dishes(uuid)',
     'person_page(uuid)',
     'person_wishes(uuid,timestamp with time zone,uuid,integer)',

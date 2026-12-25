@@ -336,7 +336,7 @@ interface SeasonalLink {
   source: string;                     // 網站代碼：'agriharvest'、'newsmarket'…
   publishedMonth?: string;            // '2026-03'；讀不到就是空的
   position: number;                   // 顯示的順序
-  hiddenAt?: Instant;                 // 管理員拿掉的時間；放回來就清空
+  hiddenAt?: Instant;                 // 管理員拿掉的時間；放回來就清空。同一個網址的每一列一起改
 }
 ```
 
@@ -1258,7 +1258,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 下次試試 | 直接刪除 |
 | 留言 | 軟刪除；有回覆時顯示「這則留言已刪除」並保留回覆；隨紀錄或想做一起真正刪除 |
 | 帳號 | 依 [04 安全與隱私](04-architecture.md#安全與隱私)：紀錄照上面的規則處理（有人參考的留墓碑、`userId` 改成空，族譜顯示「一位使用者」），內容不保留；想做、想做的清單、下次試試、反應、好友、封鎖、設定、身分、通知全部刪除；留言刪除，有回覆的留下「這則留言已刪除」；別人版本上的 `venueUserId` 改成空；分析 ID 的對照刪除 |
-| 照片檔 | 照片資料列刪除時，排程清掉 Storage 裡的檔案；每週再掃一次沒有對應資料列的孤兒檔案 |
+| 照片檔 | 草稿發佈成功後，手機刪掉換下來的檔案；每週再掃一次沒有對應資料列的孤兒檔案 |
 
 **字典 ID 永遠不刪、不改名**
 
@@ -1291,7 +1291,7 @@ interface ContentReport {             // 檢舉（公開上線前才做）
 | 看朋友的紀錄時找比較 | `version_comparisons (version_a_id)`、`version_comparisons (version_b_id)` |
 | 一則動態的反應與留言 | `reactions (post_id)`、`comments (post_id, created_at) WHERE deleted_at IS NULL`、`comment_reactions (comment_id)` |
 | 通知（鈴鐺的圓點） | `notifications (user_id, updated_at DESC)`；未讀數用 `WHERE read_at IS NULL` 的部分索引；合併時用 `(user_id, post_id, type) WHERE read_at IS NULL` |
-| 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；PGroonga 全文索引，不能用時退回 `pg_trgm` |
+| 搜尋一道菜 | `dishes` 的名稱與別名，加上看得到的紀錄的菜名；`pg_trgm` |
 | 產品事件 | `product_events (at)`；量大時改成依月份分割資料表 |
 | 載入與操作速度 | `perf_samples (created_at)` |
 

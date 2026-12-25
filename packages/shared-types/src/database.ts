@@ -1611,6 +1611,11 @@ isOneToOne: false
               "cover_wish_ids": (string)[],"created_at": string,"done_count": number,"id": string,"name": string,"open_count": number
             }[]
                            },
+"my_wish_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ancestor": Json,"companions": Json,"cooked": Json,"source": Json,"wish": Json
+            }[]
+                           },
 "open_share_link":
 { Args: { "p_token": string }; Returns: string
                            },

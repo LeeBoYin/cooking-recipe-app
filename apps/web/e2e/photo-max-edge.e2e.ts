@@ -13,6 +13,10 @@ where c.user_id = '${user.id}' group by c.id;`);
   return { sizes: sizes ? sizes.split(',') : [], ids: ids ? ids.split(',') : [] };
 }
 
+// 一張照片在 Storage 裡有幾個檔案（原圖、動態、縮圖）
+const fileCount = (user: User, photoId: string) =>
+  Number(sql(`select count(*) from storage.objects where bucket_id = 'photos' and name like 'users/${user.id}/%${photoId}%';`));
+
 const longEdge = (size: string) => Math.max(...size.split('x').map(Number));
 
 async function startRecord(page: Page, files: ReturnType<typeof photoFile>[]) {
@@ -42,6 +46,10 @@ test('草稿存 3200px，發佈時輸出成 1600px：就算比例符合、沒編
   const published = stored(user);
   expect(published.sizes).toEqual(['1600x1200']);
   expect(published.ids).not.toEqual(draftIds);
+
+  // 慶祝的畫面結束之後，草稿的三個檔案刪掉，發佈的三個還在
+  await expect.poll(() => fileCount(user, draftIds[0] as string)).toBe(0);
+  expect(fileCount(user, published.ids[0] as string)).toBe(3);
   for (const size of published.sizes) expect(longEdge(size)).toBeLessThanOrEqual(1600);
 });
 

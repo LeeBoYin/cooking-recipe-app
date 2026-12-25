@@ -7,8 +7,6 @@ import { usePhotoUrls, useTextLimit } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import {
   createWishCollection,
-  listCollectionItems,
-  listWishCollections,
   renameWishCollection,
   updateCollectionItems,
   type CollectionItem,
@@ -26,13 +24,14 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { useWishList, wishAddedText } from '../record/WishPick.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { collectionItemsQueryOptions, wishCollectionsQueryOptions } from './queries.ts';
 import { checklistRows, collectionCovers, isWishDone, wishesInCollection } from './model.ts';
 
 // 想做的清單（02 C〈清單〉、17 畫面 10、10b～10e）。清單、每個清單放了哪些想做各一份快取；
 // 數量與封面用想做頁同一份想做清單算。
 
-export const useWishCollections = () => useQuery({ queryKey: ['wish-collections'], queryFn: listWishCollections });
-export const useCollectionItems = () => useQuery({ queryKey: ['wish-collection-items'], queryFn: listCollectionItems });
+export const useWishCollections = () => useQuery(wishCollectionsQueryOptions);
+export const useCollectionItems = () => useQuery(collectionItemsQueryOptions);
 
 export function refreshCollections(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ['wish-collections'] });

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { useSession } from '../../data/auth.ts';
 import { loadPostCard } from '../../data/feed.ts';
-import { listWishes } from '../../data/wishes.ts';
+import { wishesQueryOptions } from '../wish/queries.ts';
 import { t } from '../../i18n/index.ts';
 import { FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Tag } from '../../ui/Tag.tsx';
@@ -21,8 +21,7 @@ export function PostPage() {
   const post = useQuery({ queryKey: ['post-card', id], queryFn: () => loadPostCard(id), enabled: id !== '' });
   // 自己的想做要查本體才知道現在有沒有分享：沒分享過的沒有動態；取消分享的動態還在，只有自己看得到
   const wishes = useQuery({
-    queryKey: ['wishes'],
-    queryFn: () => listWishes(),
+    ...wishesQueryOptions,
     enabled: post.data === null || (post.data?.kind === 'wish' && post.data.authorId === me),
   });
   const mine = wishes.data?.find((w) => w.id === id);
