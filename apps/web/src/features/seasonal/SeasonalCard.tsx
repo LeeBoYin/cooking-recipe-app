@@ -4,7 +4,7 @@ import type { FeedSeasonalItem } from '../../data/feed.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Icon } from '../shell/Icon.tsx';
-import { MonthIllustration } from '../shell/illustrations/index.tsx';
+import { MonthIllustration } from '../shell/illustrations/MonthIllustration.tsx';
 
 const SHOWN_KEY = 'seasonal-shown';
 

@@ -1,8 +1,10 @@
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { filterPhotos } from './dev/filterPhotos.ts';
+import { textsAreLoaded } from './i18nCheck.ts';
 import pkg from './package.json' with { type: 'json' };
 
 // index.html 的 og:url、og:image 要絕對網址：把 %VITE_PUBLIC_ORIGIN% 換成該部署情境的網址（netlify.toml），
@@ -45,6 +47,8 @@ function startupFilesArePrecached(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
+  // 單元測試直接查得到內頁的文字，不用先打開內頁
+  test: { setupFiles: ['./src/i18n/inner.ts'] },
   // 錯誤紀錄用：回報時附上 App 版本
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -54,6 +58,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     publicOriginInHtml(mode),
     startupFilesArePrecached(),
+    textsAreLoaded(),
     filterPhotos(),
     react(),
     tailwindcss(),

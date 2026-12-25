@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
+import '../src/i18n/inner.ts';
 
 // 邀請不能在「登入」這條路上丟掉。Google 登入沒辦法自動化，這裡看登入前手機記了什麼、按鈕給不給按。
 // accept-invite 用假回應：這裡驗的是前端怎麼處理結果。

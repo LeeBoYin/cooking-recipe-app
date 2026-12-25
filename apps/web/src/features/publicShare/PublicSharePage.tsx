@@ -1,6 +1,7 @@
 // 2e 公開頁 /s/:token（02 L〈公開分享頁〉、17 畫面 2e）：不用登入。獨立打包，不進啟動檔與預先快取（04 ADR-07、vite.config.ts）。
 // 內容只有 share 函式給的白名單欄位；登入的人只多查自己是不是會員。看得到這筆的朋友直接進 App 裡那一筆。
 // 頁尾：沒加入的人是「我也想加入」，作者是「在煮啥打開」，看不到這筆的會員沒有頁尾。
+import '../../i18n/inner.ts'; // 要在最前面：文字先補上
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';

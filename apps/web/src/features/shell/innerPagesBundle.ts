@@ -1,5 +1,6 @@
 // 所有內頁打包成一個檔案（innerPages.tsx 延後載入）。新增內頁時加在這裡，不要在 App.tsx 直接匯入。
 // 合成一包而不是一頁一個檔案：一頁一個會把共用的程式切成很多小檔，壓縮變差，啟動檔反而變大。
+import '../../i18n/inner.ts';
 export { JoinInvitePage } from '../auth/JoinInvitePage.tsx';
 export { CookRoute } from '../feed/CookRoute.tsx';
 export { PostPage } from '../feed/PostPage.tsx';

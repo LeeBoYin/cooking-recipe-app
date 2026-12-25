@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 
-const LIMIT_KB = { js: 275, css: 16 };
+const LIMIT_KB = { js: 262, css: 16 };
 
 const dist = process.argv[2] ?? path.join(import.meta.dirname, '../apps/web/dist');
 const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
