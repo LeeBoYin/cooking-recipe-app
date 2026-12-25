@@ -49,7 +49,7 @@ import { StaleDraftDialog } from './StaleDraftDialog.tsx';
 import { EmptyPick } from './EmptyPick.tsx';
 import { lookSummary } from './look.ts';
 import { LookInviteSheet } from './LookInviteSheet.tsx';
-import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, pickDish, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, withSheetPick, autoWishId, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, dishOfVersion, effectivePick, exitDelta, leaveFirstStep, MAX_PHOTOS, openingStep, pickDish, recordOrder, recordStepPath, recordWritePath, resolveDishLink, resolveVersion, stepDepth, withRecordOrder, withSheetPick, autoWishId, wishPickEffect, type DishLink, type VersionPick, type VersionSheetPick } from './model.ts';
 import { MyDishSheet } from './MyDishSheet.tsx';
 import { useDebounced } from './TitleBlock.tsx';
 import { PhotoStage } from './PhotoStage.tsx';
@@ -63,12 +63,6 @@ import { useToast } from '../shell/Toast.tsx';
 
 const SAVE_DELAY_MS = 900;
 
-// 這個頁面是重新整理或從瀏覽器的上一頁回來的
-function isReload(): boolean {
-  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  return nav?.type === 'reload' || nav?.type === 'back_forward';
-}
-
 export interface StartFrom {
   title: string;
   ancestor: Ancestor | null;
@@ -77,7 +71,8 @@ export interface StartFrom {
   continueCookId?: string;
 }
 
-// 發一筆紀錄：第一步 /record/:id（5a-0／5a 選照片與整理）→ 第二步 /record/:id/write（5b 寫內容）。草稿每次有改動就存到雲端（save_cook），
+// 發一筆紀錄：選照片與整理 /record/:id（5a-0／5a）、寫內容 /record/:id/write（5b）。
+// 寫新紀錄先選照片；打開已經寫了菜名的草稿先看到寫內容，返回的方向跟著反過來（recordOrder）。草稿每次有改動就存到雲端（save_cook），
 // 照片檔先傳到 Storage，傳完的才寫進草稿；沒傳完的暫存在手機（04 ADR-06）。
 export function RecordPage() {
   const { id: cookId = '', '*': sub } = useParams();
@@ -88,6 +83,9 @@ export function RecordPage() {
   // 「又做了一次」帶進來的菜名與版本：這次接在那個版本後面
   const locationState = (useLocation().state as { versionId?: string; title?: string; from?: StartFrom } | null) ?? null;
   const again = locationState;
+  const order = recordOrder(locationState) ?? 'photos';
+  const orderRef = useRef(order);
+  orderRef.current = order;
   // 從想做或分享進來帶的菜名、來源與想做的 ID（發佈時把那筆想做標成做出來了）
   const fromRef = useRef(locationState?.from ?? null);
   const againRef = useRef(again?.versionId && again.title !== undefined ? { versionId: again.versionId, title: again.title } : null);
@@ -185,14 +183,6 @@ export function RecordPage() {
   useEffect(() => {
     if (started.current || !cookId) return;
     started.current = true;
-    // 直接打開第二步的網址（重新整理等）：先換成第一步，再往前開第二步，下面才墊著第一步
-    // 重新整理（reload）時下面本來就墊著第一步，不用再換。要等下一個 tick：換頁會同步重畫，不能在 effect 裡做
-    if (isWriteRef.current && !isReload()) {
-      setTimeout(() => {
-        void navigate(recordStepPath(cookId), { replace: true, state: locationState });
-        void navigate(recordWritePath(cookId));
-      }, 0);
-    }
     const picked = takePickedFiles();
     if (picked.length > 0) {
       isNewDraft.current = true;
@@ -249,10 +239,13 @@ export function RecordPage() {
         setCookedOn(cook.cooked_on);
         updatedAt.current = cook.updated_at;
         loadedVersionId.current = cook.version_id;
+        // 先換好網址再畫，才不會閃一下整理照片。讀到一半就離開的不能換，會換掉別的頁
+        const opening = openingStep({ state: locationState, isWrite: isWriteRef.current, hasPhotos: rows.length > 0, title: cook.title });
+        if (opening && alive.current) {
+          void navigate(opening === 'write' ? recordWritePath(cookId) : recordStepPath(cookId), { replace: true, state: withRecordOrder(locationState, opening) });
+        }
         setReady(true);
         setChecked(true);
-        // 已經寫了菜名的草稿直接進第二步，下面墊著第一步
-        if (rows.length > 0 && cook.title && !isWriteRef.current) void navigate(recordWritePath(cookId));
       } catch {
         setLoadFailed(true);
       }
@@ -277,10 +270,10 @@ export function RecordPage() {
     if (!ready && started.current && photos.items.length > 0) setReady(true);
   }, [ready, photos.items.length]);
 
-  // 第二步的網址但沒有照片可寫（草稿不存在、或照片都不在了）：換回第一步
+  // 寫內容的網址但沒有照片可寫（草稿不存在、或照片都不在了）：換成選照片，下面沒有墊頁
   useEffect(() => {
     if (!isWrite || !checked || photos.items.length > 0) return;
-    const timer = setTimeout(() => void navigate(recordStepPath(cookId), { replace: true }), 0);
+    const timer = setTimeout(() => void navigate(recordStepPath(cookId), { replace: true, state: withRecordOrder(null, 'photos') }), 0);
     return () => clearTimeout(timer);
   }, [isWrite, checked, photos.items.length, cookId, navigate]);
 
@@ -691,15 +684,16 @@ export function RecordPage() {
     }
   };
 
-  // 第二步的「‹」：還在處理照片時停下來再退回；已經送出發佈就不能停
   // 寫內容點了哪張照片：回整理照片時大圖就停在那張
   const [focusPhotoId, setFocusPhotoId] = useState<string | null>(null);
+  // 寫內容的「‹」：還在處理照片時停下來；已經送出發佈就不能停。先看到寫內容的草稿存好就離開，其他退回整理照片
   const backFromWrite = () => {
     if (publishing) {
       if (submitted.current) return;
       publishAbort.current?.abort();
     }
-    void navigate(-1);
+    if (order === 'photos') void navigate(-1);
+    else if (!busy) void saveAndLeave();
   };
   useEffect(() => () => publishAbort.current?.abort(), []);
   useEffect(() => {
@@ -765,8 +759,9 @@ export function RecordPage() {
 
   // ── 離開（17 第五節〈發紀錄的兩步〉）──
   const historyIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
-  const exit = (depth: 1 | 2) => {
-    const delta = exitDelta(historyIdx(), depth);
+  // 離開兩步，回到進來之前的那一頁。存檔或刪除要等，等完才看現在在哪一頁
+  const exit = () => {
+    const delta = exitDelta(historyIdx(), stepDepth(orderRef.current, isWriteRef.current ? 'write' : 'photos'));
     void (delta === null ? navigate('/', { replace: true }) : navigate(delta));
   };
   const anyContent = hasContent || photos.items.length > 0;
@@ -786,7 +781,7 @@ export function RecordPage() {
   };
 
   // 沒存的草稿整筆刪掉（草稿本來就是真的刪除），再離開。回傳 true：別台動過了，刪除的確認框要收起來
-  const discardAndLeave = async (depth: 1 | 2 = 1): Promise<boolean> => {
+  const discardAndLeave = async (): Promise<boolean> => {
     setLeaving(true);
     window.clearTimeout(timer.current);
     timer.current = undefined;
@@ -802,7 +797,7 @@ export function RecordPage() {
       photos.forget();
       track('cook.abandon', { step: 'photos' });
       void queryClient.invalidateQueries({ queryKey: ['drafts'] });
-      exit(depth);
+      exit();
     } catch (e) {
       closed.current = staleRef.current === 'published' || staleRef.current === 'gone';
       setLeaving(false);
@@ -813,7 +808,7 @@ export function RecordPage() {
   };
 
   // 存好再離開：還沒存完的先存。還在傳的照片繼續在背景傳，下次打開草稿時掛上去
-  const saveAndLeave = async (depth: 1 | 2) => {
+  const saveAndLeave = async () => {
     setSavingDraft(true);
     try {
       const saved = await saveNow();
@@ -828,7 +823,7 @@ export function RecordPage() {
       }
       if (!(await checkServer())) return;
       setLeaveAsk(false);
-      exit(depth);
+      exit();
       savedToast();
     } finally {
       setSavingDraft(false);
@@ -844,22 +839,26 @@ export function RecordPage() {
       await saveNow();
       if (staleRef.current === null && stopTooLong()) return;
       if (!(await checkServer())) return;
-      exit(1);
+      exit();
       savedToast();
     } finally {
       checkingLeave.current = false;
     }
   };
 
-  // 第一步的「‹」
+  // 選照片與整理照片的「‹」：從寫內容點進來的退回寫內容（照片刪光了沒有內容頁可回，直接離開）
   const backFromFirst = () => {
+    if (order === 'write' && photos.items.length > 0) {
+      void navigate(-1);
+      return;
+    }
     const action = leaveFirstStep({ isNewDraft: isNewDraft.current, hasContent: anyContent });
     if (action === 'ask') setLeaveAsk(true);
     else if (action === 'leave_saved') void leaveSaved();
     else if (onServer()) void discardAndLeave();
     else {
       photos.forget();
-      exit(1);
+      exit();
     }
   };
 
@@ -869,13 +868,13 @@ export function RecordPage() {
     canSaveDraft: photos.items.length > 0,
     needConfirm: discardNeedsConfirm({ isNewDraft: isNewDraft.current, hasPhotos: photos.items.length > 0 }),
     busy,
-    onSaveDraft: () => void saveAndLeave(1),
-    onDiscard: () => discardAndLeave(1),
+    onSaveDraft: () => void saveAndLeave(),
+    onDiscard: () => discardAndLeave(),
   };
   const leaveDialog = leaveAsk && (
     <ConfirmDialog
       title={t('record.leave.title')}
-      primary={{ label: t('record.leave.save'), onClick: () => void saveAndLeave(1) }}
+      primary={{ label: t('record.leave.save'), onClick: () => void saveAndLeave() }}
       confirmLabel={t('record.leave.discard')}
       cancelLabel={t('record.leave.keep')}
       busy={busy}
@@ -891,7 +890,7 @@ export function RecordPage() {
     for (const key of [['drafts'], ['cook', cookId], ['cook-photos', cookId], ['my-dishes'], ['published-cooks']]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
-    exit(stage === 'write' ? 2 : 1);
+    exit();
   };
   const staleDialog = staleAsk && (
     <StaleDraftDialog kind={staleAsk} onLeave={leaveStale} onClose={() => setStaleAsk(null)} />
@@ -940,9 +939,12 @@ export function RecordPage() {
           openLarge={photos.openLarge}
           menu={firstStepMenu}
           onBack={backFromFirst}
+          nextLabel={t(order === 'write' ? 'record.photos.done' : 'record.photos.next')}
           onNext={() => {
             setFocusPhotoId(null);
-            void navigate(recordWritePath(cookId));
+            // 寫內容已經墊在下面：退回去，不再疊一頁
+            if (order === 'write') void navigate(-1);
+            else void navigate(recordWritePath(cookId), { state: withRecordOrder(null, 'photos') });
           }}
         />
       ) : (
@@ -985,8 +987,8 @@ export function RecordPage() {
           saveStatus={tooLongField ? 'failed' : saveStatus}
           canSaveDraft={anyContent}
           savingDraft={savingDraft}
-          onSaveDraft={() => void saveAndLeave(2)}
-          onDelete={() => discardAndLeave(2)}
+          onSaveDraft={() => void saveAndLeave()}
+          onDelete={() => discardAndLeave()}
           busy={busy}
           canPublish={publishable}
           publishing={publishing}
@@ -994,7 +996,8 @@ export function RecordPage() {
           onPublish={() => void publish()}
           onEditPhotos={(id) => {
             setFocusPhotoId(id ?? null);
-            backFromWrite();
+            if (order === 'write') void navigate(recordStepPath(cookId), { state: withRecordOrder(null, 'write') });
+            else void navigate(-1);
           }}
           onBack={backFromWrite}
         />
