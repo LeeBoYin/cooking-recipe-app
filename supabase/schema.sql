@@ -6458,14 +6458,15 @@ begin
   if p_hidden is null then
     raise exception 'invalid_input' using errcode = '22023';
   end if;
-  select * into v_row from public.seasonal_links l where l.id = p_id for update;
+  select * into v_row from public.seasonal_links l where l.id = p_id;
   if not found then
     raise exception 'seasonal_link_not_found' using errcode = 'P0002';
   end if;
-  if (v_row.hidden_at is not null) = p_hidden then
+  update public.seasonal_links l set hidden_at = case when p_hidden then now() end
+    where l.url = v_row.url and (l.hidden_at is not null) <> p_hidden;
+  if not found then
     return;
   end if;
-  update public.seasonal_links l set hidden_at = case when p_hidden then now() end where l.id = p_id;
   perform private.audit_admin(p_admin, case when p_hidden then 'seasonal_link.hide' else 'seasonal_link.restore' end, 'seasonal_link', p_id::text,
     jsonb_build_object('month', v_row.year || '-' || lpad(v_row.month::text, 2, '0'), 'item', v_row.item_name, 'title', v_row.title));
 end;
