@@ -33,6 +33,7 @@ test('待處理的每一項點得到對的頁；處理完導覽跟著更新', as
   const [y, m] = month.split('-').map(Number);
   const card = sql(`insert into public.seasonal_cards (year, month, status, source, title, body)
     values (${y}, ${m}, 'draft', 'template', '測試的草稿', '測試的短文。') on conflict (year, month) do nothing returning id`);
+  sql('update public.app_config set errors_seen_at = null where id');
   sql(`insert into public.feedback (id, user_id, kind, message, app_version, platform, installed)
       values ('${newId()}', '${user.id}', 'bug', '${tag} 打不開', '1.0', 'ios', true);
     insert into public.ai_usage_alerts (user_id, kind, dedupe_key) values ('${user.id}', 'rate_limited', '${tag}');
@@ -67,17 +68,29 @@ test('待處理的每一項點得到對的頁；處理完導覽跟著更新', as
       await expect(page).toHaveURL('/admin');
     }
 
-    // 錯誤紀錄：不同分析 ID 的同一種合成一列；最上面列出目前的狀況
+    // 錯誤紀錄：不同分析 ID 的同一種合成一列；最上面列出目前的狀況。
+    // 上面從待處理點進去時已經算看過，清掉才看得到第一次打開的樣子
+    sql('update public.app_config set errors_seen_at = null where id');
     await navLink(page, t('admin.nav.system')).click();
     const row = page.getByRole('listitem').filter({ hasText: kind });
     await expect(row).toHaveCount(1);
     await expect(row.getByText(t('admin.errors.count', { n: 5 }))).toBeVisible();
     await expect(row.getByText(t('admin.errors.critical'))).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: t('admin.health.title') })).toBeVisible();
+    // 打開就算看過：這一次仍列出原本的狀況
+    await expect(page.getByRole('alert').filter({ hasText: t('admin.health.new_critical') })).toBeVisible();
+    await expect.poll(() => sql('select errors_seen_at is not null from public.app_config')).toBe('t');
     await page.screenshot({ path: test.info().outputPath('admin-errors.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: test.info().outputPath('admin-errors-mobile.png') });
     await page.setViewportSize({ width: 1280, height: 900 });
+
+    // 看過錯誤紀錄之後，總覽不再列嚴重錯誤；回到錯誤紀錄也不列，清單還在
+    await navLink(page, t('admin.nav.overview')).click();
+    await expect(page.getByRole('main').getByRole('progressbar')).toHaveCount(4);
+    await expect(page.getByRole('main').getByText(t('admin.health.new_critical'))).toHaveCount(0);
+    await navLink(page, t('admin.nav.system')).click();
+    await expect(row).toHaveCount(1);
+    await expect(page.getByText(t('admin.health.new_critical'))).toHaveCount(0);
 
     // 標成已看過：導覽的數字馬上重讀，不等一分鐘
     await navLink(page, t('admin.nav.content')).click();

@@ -1,7 +1,7 @@
 -- 出事時推播給管理員（2-81）：每一種狀況的判斷、資料一致性、通知只給啟用中的系統管理員、通知的格式、權限。
 -- 時間用直接寫錯誤紀錄模擬；先清掉本機原本的紀錄，結果才固定。
 begin;
-select plan(35);
+select plan(46);
 
 delete from public.error_logs;
 delete from cron.job_run_details;
@@ -134,6 +134,38 @@ select throws_ok(
 select throws_ok(
   format($$insert into public.notifications (user_id, type, actor_ids, actor_count, alert_codes) values (%L, 'system_alert', '{}', 0, '{hello}')$$, :'admin'),
   '23514', null, '不在清單裡的代碼不行');
+
+-- 看過錯誤紀錄之後（20261225001100）
+delete from public.error_logs where source in ('client', 'cron') and severity = 'critical';
+select pg_temp.log('client', 'module_load_failed', 'critical', interval '3 hours', 40);
+select pg_temp.log('cron', 'orphan_sweep_failed', 'critical', interval '3 hours');
+select is(pg_temp.problems(), '{errors_spike,new_critical,cron_failed,backup_stale}'::text[], '看過之前');
+select is(
+  public.admin_mark_errors_seen(:'admin')->'health_problems',
+  '["errors_spike", "new_critical", "cron_failed", "backup_stale"]'::jsonb,
+  '回傳記下之前的狀況');
+select is(pg_temp.problems(), '{backup_stale}'::text[], '嚴重錯誤的狀況消失；備份過期看目前狀態，不受影響');
+select set_eq(
+  $$ select jsonb_array_elements_text(detail->'problems') from public.admin_audit_logs where action = 'errors.seen' $$,
+  array['errors_spike', 'new_critical', 'cron_failed'],
+  '讓狀況消失時寫操作紀錄');
+select public.admin_mark_errors_seen(:'admin');
+select is((select count(*) from public.admin_audit_logs where action = 'errors.seen'), 1::bigint, '沒有東西消失就不記');
+
+-- 之後的錯誤：時間往回撥，讓「看過」落在兩筆中間
+update public.app_config c set errors_seen_at = now() - interval '2 hours' where c.id;
+select pg_temp.log('client', 'module_load_failed', 'critical', interval '1 hour', 40);
+select is(pg_temp.problems(), '{errors_spike,backup_stale}'::text[], '同一波的種類不再算新的；看過之後又累積到門檻算變多');
+delete from public.error_logs where kind = 'module_load_failed' and first_at > now() - interval '2 hours';
+select pg_temp.log('client', 'unhandled_error', 'critical', interval '1 hour');
+select is(pg_temp.problems(), '{new_critical,backup_stale}'::text[], '看過之後出現別種新的嚴重錯誤');
+delete from public.error_logs where kind = 'unhandled_error';
+select pg_temp.log('cron', 'orphan_sweep_failed', 'critical', interval '1 hour');
+select is(pg_temp.problems(), '{cron_failed,backup_stale}'::text[], '看過之後排程又失敗');
+
+select throws_ok(format($$select public.admin_mark_errors_seen(%L)$$, :'alice'), '42501', 'forbidden', '不是管理員不行');
+select ok(not has_function_privilege('authenticated', 'public.admin_mark_errors_seen(uuid)', 'execute'), 'App 不能直接呼叫');
+select ok(has_function_privilege('service_role', 'public.admin_mark_errors_seen(uuid)', 'execute'), '後台的函式可以呼叫');
 
 -- 權限：都只在資料庫裡用
 select ok(not has_function_privilege('authenticated', 'private.run_health_check()', 'execute'), 'App 不能觸發檢查');

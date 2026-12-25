@@ -140,6 +140,7 @@ Deno.test('效能：天數、平台、有沒有裝到主畫面', () => {
 });
 
 Deno.test('錯誤紀錄：天數只有 7 與 30', () => {
+  assertEquals(parseRequest({ action: 'mark_errors_seen' }), { ok: true, value: { action: 'mark_errors_seen' } });
   assertEquals(parseRequest({ action: 'list_errors' }), { ok: true, value: { action: 'list_errors', days: 7, criticalOnly: false } });
   assertEquals(parseRequest({ action: 'list_errors', days: 30, criticalOnly: true }), {
     ok: true,
