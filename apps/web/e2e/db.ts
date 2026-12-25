@@ -94,6 +94,17 @@ export function sharePublicly(user: User, cookId: string): string {
   return asUser(user, `select token from public.enable_public_share(${q(cookId)}::uuid);`).split('\n').at(-1)!;
 }
 
+/** 訪客在 author 的公開頁留名字「想加入」（走和 share 一樣的函式；不經過 Edge Function） */
+export function requestToJoin(token: string, name: string) {
+  sql(`select public.submit_join_request(${q(token)}, ${q(name)}, ${q(randomBytes(8).toString('hex'))});`);
+}
+
+/** 把 user 的邀請名額用完 */
+export function useUpInvites(user: User) {
+  const quota = Number(sql('select invite_quota from public.app_config;'));
+  asUser(user, Array.from({ length: quota }, () => `select public.create_invite(${q(newId())}::uuid) is not null;`).join('\n'));
+}
+
 /** 清掉「想加入」的限速紀錄：本機每次跑的來源都一樣 */
 export function resetJoinLimit() {
   sql('delete from public.join_request_attempts;');
