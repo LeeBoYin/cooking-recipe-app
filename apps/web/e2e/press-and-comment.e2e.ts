@@ -228,6 +228,13 @@ test('作者按了愛心的留言，時間右邊寫出作者；作者自己按�
   await expect(marks).toHaveCount(2);
   await author.getByRole('button', { name: '取消愛心', exact: true }).nth(1).click();
   await expect(marks).toHaveCount(1);
-  await author.screenshot({ path: 'test-results/author-heart.png' });
+  // 回覆認的是第一層留言的人（小安），不是紀錄的作者
+  sql(`insert into public.comments (id, post_id, user_id, parent_comment_id, text) values ('${newId()}', '${cook}', '${mei.id}', '${liked}', '回你');`);
+  await page.reload();
+  await page.getByText('回你', { exact: true }).waitFor();
+  const byAn = page.getByRole('img', { name: `${an.name} 按了愛心` });
+  await expect(byAn).toHaveCount(0);
+  await page.getByRole('button', { name: '按愛心', exact: true }).nth(1).click(); // 回覆排在第一層下面
+  await expect(byAn).toHaveCount(1);
   await authorContext.close();
 });

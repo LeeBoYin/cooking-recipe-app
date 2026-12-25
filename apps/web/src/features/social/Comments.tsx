@@ -87,8 +87,8 @@ function CommenterName({ userId }: { userId: string | null }) {
 }
 
 // 17〈留言的愛心〉：時間右邊「· ♥ by 阿美」，只有愛心是 brand；名字太長時截掉
-function AuthorHeart({ authorId }: { authorId: string }) {
-  const name = useQuery({ queryKey: ['identity-name', authorId], queryFn: () => getIdentityName(authorId) });
+function HostHeart({ userId }: { userId: string }) {
+  const name = useQuery({ queryKey: ['identity-name', userId], queryFn: () => getIdentityName(userId) });
   if (name.data === undefined) return null;
   const shown = name.data ?? t('social.reactorsAnonymous');
   return (
@@ -120,7 +120,7 @@ function CommentItem({
   onDelete: () => void;
   nested?: boolean;
   heart: CommentHeart;
-  // 作者按了愛心時的作者 ID
+  // 主人按了愛心時，主人的 ID
   heartedBy: string | null;
   onHeart: () => void;
   onOpenHearters: () => void;
@@ -135,14 +135,14 @@ function CommentItem({
       </PersonTap>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
-          {/* 有「♥ by」時先截作者的名字；留言者的名字最多占一半多一點 */}
+          {/* 有「♥ by」時先截「♥ by」的名字；留言者的名字最多占一半多一點 */}
           <PersonTap userId={name.data ? row.userId : null} name={name.data ?? ''} className={`flex min-w-0 ${heartedBy ? 'max-w-[55%] shrink-0' : ''}`}>
             <b className="truncate text-caption">
               <CommenterName userId={row.userId} />
             </b>
           </PersonTap>
           <span className="shrink-0 text-small text-ink-muted"><RelativeTime value={row.createdAt} /></span>
-          {heartedBy && <AuthorHeart authorId={heartedBy} />}
+          {heartedBy && <HostHeart userId={heartedBy} />}
         </span>
         <CookBody body={row.text} className="text-caption" />
         {/* 按鈕高 44px，用負的外距收成看起來的間距（17〈留言的間距〉） */}
@@ -379,18 +379,20 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
   const refresh = () => refreshComments(queryClient, postId);
 
   // 按或取消愛心：畫面先變，失敗再改回來
+  // 「♥ by」寫誰（02 J）：第一層留言是動態的作者，回覆是第一層留言的人
+  const hostOf = (r: CommentRow) => (r.parentId === null ? postAuthorId : (comments.data?.find((x) => x.id === r.parentId)?.userId ?? null));
   const heart = useMutation({
     mutationFn: (row: CommentRow) => toggleCommentHeart(row.id),
     onMutate: async (row) => {
       vibrate(10);
       await queryClient.cancelQueries({ queryKey: heartsKey(postId) });
       const prev = queryClient.getQueryData<Record<string, CommentHeart>>(heartsKey(postId));
-      const cur = prev?.[row.id] ?? { count: 0, mine: false, byAuthor: false };
-      // 自己就是作者時，「♥ by」跟著馬上出現或消失
-      const byAuthor = me === postAuthorId && postKind === 'cook' && row.userId !== me ? !cur.mine : cur.byAuthor;
+      const cur = prev?.[row.id] ?? { count: 0, mine: false, byHost: false };
+      // 自己就是主人時，「♥ by」跟著馬上出現或消失
+      const byHost = me === hostOf(row) && postKind === 'cook' && row.userId !== me ? !cur.mine : cur.byHost;
       queryClient.setQueryData<Record<string, CommentHeart>>(heartsKey(postId), {
         ...prev,
-        [row.id]: { count: cur.count + (cur.mine ? -1 : 1), mine: !cur.mine, byAuthor },
+        [row.id]: { count: cur.count + (cur.mine ? -1 : 1), mine: !cur.mine, byHost },
       });
       return { prev };
     },
@@ -401,8 +403,8 @@ function CommentsList({ postId, postKind, postAuthorId, composer }: { postId: st
     },
     onSettled: refresh,
   });
-  const heartOf = (r: CommentRow) => hearts.data?.[r.id] ?? { count: 0, mine: false, byAuthor: false };
-  const heartedByOf = (r: CommentRow) => (heartOf(r).byAuthor ? postAuthorId : null);
+  const heartOf = (r: CommentRow) => hearts.data?.[r.id] ?? { count: 0, mine: false, byHost: false };
+  const heartedByOf = (r: CommentRow) => (heartOf(r).byHost ? hostOf(r) : null);
   const openHearters = (r: CommentRow) => {
     setHearters(r.id);
     track('social.reactors_opened', { target, of: 'comment' });

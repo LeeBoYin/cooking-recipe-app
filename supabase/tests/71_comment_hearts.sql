@@ -2,7 +2,7 @@
 -- comment_reaction 通知、post_social.preview_comments
 -- A 起頭；好友 A–B、A–C、A–X（B、C、X 互相不認識，所以彼此是朋友的朋友）；D 誰都不認識。
 begin;
-select plan(53);
+select plan(58);
 
 select tests.create_user('a@zhusha.test') as a \gset
 select tests.create_user('b@zhusha.test') as b \gset
@@ -119,16 +119,16 @@ select tests.login_as(:'b');
 select is((select count from public.comment_hearts(:'ca') where comment_id = :'m2'), 3, 'C 的留言有三個愛心（B、A、C）');
 select is((select mine from public.comment_hearts(:'ca') where comment_id = :'m2'), true, '自己按過');
 select is((select mine from public.comment_hearts(:'ca') where comment_id = :'m1'), false, 'B 沒按自己的第一則');
--- by_author：A 是這筆紀錄的作者
-select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m2'), true, '作者按過 C 的留言');
+-- by_host：A 是這筆紀錄的作者
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'m2'), true, '作者按過 C 的留言');
 select public.toggle_comment_reaction(:'m3');
-select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '別人按的不算作者按的');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '別人按的不算作者按的');
 select tests.login_as(:'a');
 select public.toggle_comment_reaction(:'m3');
-select is((select by_author from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '作者按自己的留言不算');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'m3'), false, '作者按自己的留言不算');
 select public.toggle_comment_reaction(:'m3');
 select public.toggle_comment_reaction(:'n1');
-select is((select by_author from public.comment_hearts(:'w1') where comment_id = :'n1'), false, '想做不顯示作者按愛心');
+select is((select by_host from public.comment_hearts(:'w1') where comment_id = :'n1'), false, '想做不顯示作者按愛心');
 select public.toggle_comment_reaction(:'n1');
 select tests.login_as(:'b');
 select public.toggle_comment_reaction(:'m3');
@@ -199,6 +199,26 @@ select is((select array_agg((e ->> 'id')::uuid) from public.post_social(array[:'
   array[:'m1', :'m3']::uuid[], '封鎖的人的留言不在預覽裡');
 select is((select count from public.comment_hearts(:'ca') where comment_id = :'m1'), 1, '封鎖的人按的愛心不算');
 select throws_ok(format($$select public.toggle_comment_reaction('%s')$$, :'m2'), 'P0002', 'comment_not_found', '封鎖的人的留言按不了');
+select tests.logout();
+
+-- by_host 的回覆：主人是第一層留言的人（B 的 m1），不是紀錄的作者 A
+select private.uuid_v7() as rp \gset
+select private.uuid_v7() as rq \gset
+select tests.login_as(:'a');
+select public.add_comment(:'rp', :'ca', 'A 回覆 B', :'m1');
+select public.toggle_comment_reaction(:'rp');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'rp'), false, '回覆：按自己的不算');
+select tests.login_as(:'b');
+select public.toggle_comment_reaction(:'rp');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'rp'), true, '回覆：第一層留言的人按的才算');
+select public.add_comment(:'rq', :'ca', 'B 自己接一句', :'m1');
+select tests.login_as(:'a');
+select public.toggle_comment_reaction(:'rq');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'rq'), false, '回覆：紀錄的作者按的不算');
+select tests.login_as(:'b');
+select public.delete_comment(:'m1');
+select is((select by_host from public.comment_hearts(:'ca') where comment_id = :'rp'), false, '第一層留言刪掉：回覆不寫');
+select is((select count from public.comment_hearts(:'ca') where comment_id = :'rp'), 2, '愛心數照算');
 select tests.logout();
 
 select * from finish();
