@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, commentAndNotify, createUser, isNotificationRead, publishCook, type User } from './db.ts';
 import { loginToApp, tab } from './ui.ts';
@@ -136,4 +136,50 @@ test('App 沒開（點推播或分享連結）：通知已讀、網址上的通�
   await expect(shared).toHaveURL(/\/$/);
   // 返回鍵不退瀏覽紀錄（iOS 可能直接退到 App 外的空白頁）：是把這一筆換成動態
   expect(await shared.evaluate(() => (window.history.state as { idx: number }).idx)).toBe(1);
+});
+
+test('iPhone 從外面打開內頁：第一次碰畫面時再墊一筆動態，畫面不動；上一頁與返回鍵都回到動態', async ({ browser, page, baseURL }) => {
+  const { me, cook } = setup();
+  await loginToApp(page, me);
+  // 只換掉瀏覽器的名稱：iOS 左滑會跳過沒碰過就墊的紀錄，這裡測不到，只看瀏覽紀錄對不對
+  const iphone = await browser.newContext({
+    baseURL,
+    storageState: await page.context().storageState(),
+    userAgent: devices['iPhone 15'].userAgent,
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: 'block',
+  });
+  const idx = (p: Page) => p.evaluate(() => (window.history.state as { idx: number }).idx);
+  const open = async () => {
+    const p = await iphone.newPage();
+    await p.goto(`/cook/${cook}#comments`);
+    await expect(dish(p, '三杯雞')).toBeVisible();
+    expect(await idx(p)).toBe(1);
+    await markPage(p);
+    await dish(p, '三杯雞').tap();
+    await expect.poll(() => idx(p)).toBe(2);
+    await expect(p).toHaveURL(new RegExp(`/cook/${cook}#comments$`));
+    await expect(dish(p, '三杯雞')).toBeVisible();
+    return p;
+  };
+
+  const swiped = await open();
+  // 再碰一次不會再墊
+  await dish(swiped, '三杯雞').tap();
+  expect(await idx(swiped)).toBe(2);
+  await swiped.goBack();
+  await expect(tab(swiped, t('tab.feed'))).toBeVisible();
+  await expect(swiped).toHaveURL(/\/$/);
+  expect(await stillSamePage(swiped)).toBe(true);
+  // 之後的返回照瀏覽紀錄走，不再當成墊出來的那一頁
+  expect(await swiped.evaluate(() => sessionStorage.getItem('feed_below'))).toBeNull();
+
+  const button = await open();
+  await button.getByRole('button', { name: t('common.back') }).click();
+  await expect(tab(button, t('tab.feed'))).toBeVisible();
+  await expect(button).toHaveURL(/\/$/);
+  expect(await idx(button)).toBe(2);
+  await iphone.close();
 });
