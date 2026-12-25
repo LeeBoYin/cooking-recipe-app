@@ -65,7 +65,7 @@ export function usePublishProgress(
   return { progress, fraction: best.current, show: active && late };
 }
 
-// 按鈕上方：「正在處理照片 2 / 5」、進度條、「先不要離開這個畫面」
+// 發佈按鈕上方、編輯紀錄的頂端列下面：「正在處理照片 2 / 5」、進度條、「先不要離開這個畫面」
 export function PublishProgress({ progress, fraction }: { progress: Progress; fraction: number }) {
   const [shown, setShown] = useState(false);
   useEffect(() => setShown(true), []);

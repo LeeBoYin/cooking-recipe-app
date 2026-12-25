@@ -123,14 +123,14 @@ export type Database = {
                   ]
                 },"app_config": {
                   Row: {
-                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"draft_expiry_not_before": string,"draft_retention_days": number,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
+                    "ai_budget_alert_ratio": number,"ai_enabled": boolean,"ai_monthly_budget_usd": number,"ai_protection": NonNullable<Json>,"draft_expiry_not_before": string,"draft_retention_days": number,"errors_seen_at": string | null,"id": boolean,"invite_quota": number,"max_photos_per_cook": number,"max_users": number,"notification_merge_minutes": number,"perf_sample_rate": number,"reaction_push_delay_minutes": number,"registration_mode": string,"soft_delete_retention_days": number,"text_limits": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"errors_seen_at"?: string | null,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
+                    "ai_budget_alert_ratio"?: number,"ai_enabled"?: boolean,"ai_monthly_budget_usd"?: number,"ai_protection"?: NonNullable<Json>,"draft_expiry_not_before"?: string,"draft_retention_days"?: number,"errors_seen_at"?: string | null,"id"?: boolean,"invite_quota"?: number,"max_photos_per_cook"?: number,"max_users"?: number,"notification_merge_minutes"?: number,"perf_sample_rate"?: number,"reaction_push_delay_minutes"?: number,"registration_mode"?: string,"soft_delete_retention_days"?: number,"text_limits"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1164,6 +1164,9 @@ isOneToOne: false
 "admin_get_config":
 { Args: { "p_admin": string }; Returns: Json
                            },
+"admin_get_engagement":
+{ Args: { "p_admin": string }; Returns: Json
+                           },
 "admin_get_gates":
 { Args: { "p_admin": string }; Returns: Json
                            },
@@ -1211,6 +1214,9 @@ isOneToOne: false
 { Args: { "p_admin": string,"p_status"?: string }; Returns: Json
                            },
 "admin_list_users":
+{ Args: { "p_admin": string }; Returns: Json
+                           },
+"admin_mark_errors_seen":
 { Args: { "p_admin": string }; Returns: Json
                            },
 "admin_regenerate_invite":
@@ -1297,7 +1303,7 @@ isOneToOne: false
                            },
 "comment_hearts":
 { Args: { "p_post_id": string }; Returns: {
-              "comment_id": string,"count": number,"mine": boolean
+              "by_host": boolean,"comment_id": string,"count": number,"mine": boolean
             }[]
                            },
 "comment_reactors":

@@ -102,6 +102,7 @@ Deno.test('parseRequest：AI 用量保護', () => {
 Deno.test('parseRequest：字典審查與產品數據', () => {
   assertEquals(parseRequest({ action: 'get_overview' }), { ok: true, value: { action: 'get_overview' } });
   assertEquals(parseRequest({ action: 'get_product_metrics' }), { ok: true, value: { action: 'get_product_metrics' } });
+  assertEquals(parseRequest({ action: 'get_engagement' }), { ok: true, value: { action: 'get_engagement' } });
   assertEquals(parseRequest({ action: 'list_unmatched_dishes' }), { ok: true, value: { action: 'list_unmatched_dishes', status: 'new' } });
   assertEquals(parseRequest({ action: 'list_unmatched_dishes', status: 'bogus' }).ok, false);
   assertEquals(parseRequest({ action: 'review_dish_name', nameKey: '鹹粥', status: 'seen' }).ok, true);
@@ -140,6 +141,7 @@ Deno.test('效能：天數、平台、有沒有裝到主畫面', () => {
 });
 
 Deno.test('錯誤紀錄：天數只有 7 與 30', () => {
+  assertEquals(parseRequest({ action: 'mark_errors_seen' }), { ok: true, value: { action: 'mark_errors_seen' } });
   assertEquals(parseRequest({ action: 'list_errors' }), { ok: true, value: { action: 'list_errors', days: 7, criticalOnly: false } });
   assertEquals(parseRequest({ action: 'list_errors', days: 30, criticalOnly: true }), {
     ok: true,

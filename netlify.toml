@@ -2,7 +2,7 @@
 # 環境變數 VITE_SUPABASE_URL、VITE_SUPABASE_PUBLISHABLE_KEY 在 Netlify 後台依部署情境設定：
 # 推播的 VITE_VAPID_PUBLIC_KEY 也在後台設（三種情境同一個值就好；沒設就不顯示推播畫面）。
 # 正式網站（tsu-siann.today）連正式專案，預覽網址與分支部署連測試專案。
-# 測試站（staging.tsu-siann.today）是 `staging` 分支的部署，由 .github/workflows/sync-staging.yml 隨 develop 同步。
+# 測試站（staging.tsu-siann.today）是 `staging` 分支的部署，要看時手動執行 .github/workflows/sync-staging.yml 對齊 develop。
 # PR 不建部署預覽（Netlify 後台關掉，省建置時間）：PR 由 CI 的建置與端對端測試把關，要看畫面用本機或測試站。
 # 下面 deploy-preview 的設定留著，需要時在後台暫時打開預覽就能用。
 [build]

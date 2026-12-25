@@ -2,6 +2,7 @@
 import { normalizeTerm } from '@zhusha/core';
 import type { MyDish, VersionChoice } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
+import type { CookMyWish } from '../../data/wishes.ts';
 import { todayLocal } from '../uses/model.ts';
 
 export const MAX_PHOTOS = 10;
@@ -154,7 +155,30 @@ export function bodyLengthClass(body: string): 'none' | 'short' | 'long' {
 export const recordStepPath = (id: string) => `/record/${id}`;
 export const recordWritePath = (id: string) => `/record/${id}/write`;
 
-// 第一步按「‹」：
+// 兩步的順序由先看到哪一頁決定，記在瀏覽紀錄每一筆的 state（重新整理也還在）：
+// - photos：寫新紀錄、還沒寫菜名的草稿。選照片在下面，寫內容疊在上面
+// - write：打開已經有照片和菜名的草稿。寫內容在下面，點照片才把整理照片疊上去
+export type RecordStep = 'photos' | 'write';
+
+const ORDER_KEY = 'recordOrder';
+
+export function recordOrder(state: unknown): RecordStep | null {
+  const value = typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[ORDER_KEY] : null;
+  return value === 'photos' || value === 'write' ? value : null;
+}
+
+export const withRecordOrder = (state: unknown, order: RecordStep): object => ({ ...(state as object | null), [ORDER_KEY]: order });
+
+// 草稿讀回來時從哪一頁開始。這一筆已經記過順序（重新整理）就不動，回傳 null
+export function openingStep(i: { state: unknown; isWrite: boolean; hasPhotos: boolean; title: string }): RecordStep | null {
+  if (recordOrder(i.state)) return null;
+  return i.isWrite || (i.hasPhotos && i.title !== '') ? 'write' : 'photos';
+}
+
+// 這一頁疊在第幾層：先看到的那一頁是 1，疊在上面的是 2
+export const stepDepth = (order: RecordStep, current: RecordStep): 1 | 2 => (order === current ? 1 : 2);
+
+// 從選照片離開：
 // - 之前就存在的草稿：直接離開（每次改動都已自動存好）
 // - 這次才開的新草稿，有照片或文字：問要不要存
 // - 這次才開、什麼都沒有：直接離開，不留草稿
@@ -171,7 +195,7 @@ export function discardNeedsConfirm(i: { isNewDraft: boolean; hasPhotos: boolean
 }
 
 // 離開發紀錄要在瀏覽紀錄裡退幾頁（idx 是現在這一頁在這個分頁裡的第幾筆，從 0 開始）。
-// depth 是這次疊了幾頁（第一步 1、第二步 2）。下面沒有墊頁（例如直接打開網址）就回傳 null，由呼叫的人換到動態。
+// depth 是這次疊了幾頁（stepDepth）。下面沒有墊頁（例如直接打開網址）就回傳 null，由呼叫的人換到動態。
 export function exitDelta(idx: number, depth: 1 | 2): number | null {
   return idx >= depth ? -depth : null;
 }
@@ -207,4 +231,15 @@ export function wishPickEffect(
   const continueId = current.continueId === null && !wishIsDone(wish) ? wish.source_cook_id : null;
   const title = current.title.trim() === '' ? wish.title : null;
   return { title, ancestor, continueId };
+}
+
+// 挑了朋友的紀錄（cookId）之後，要不要自動帶入想做：只帶從那一筆收進來、還沒做過的（myWish 由資料庫判斷）。
+// 查的這段時間已經挑了別則想做、或朋友已經拿掉換掉，就不帶
+export function autoWishId(
+  cookId: string,
+  myWish: Pick<CookMyWish, 'wishId' | 'relation'> | null,
+  current: { wishId: string | null; continueId: string | null },
+): string | null {
+  if (myWish?.relation !== 'from_this' || current.wishId !== null || current.continueId !== cookId) return null;
+  return myWish.wishId;
 }

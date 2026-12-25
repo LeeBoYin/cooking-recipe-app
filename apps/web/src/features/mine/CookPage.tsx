@@ -52,7 +52,6 @@ import { nearestRatio } from '../../photos/ratio.ts';
 import { collectPhotos, isAbort, PhotosNotReady } from '../../photos/publishPhotos.ts';
 import { SourcesBlock } from '../record/SourcesBlock.tsx';
 import { VisibilitySheet } from '../record/VisibilitySheet.tsx';
-import { BottomActionBar } from '../shell/BottomActionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -433,7 +432,7 @@ function EditView({
   onSaved,
 }: {
   cook: Cook;
-  /** 公開分享中：儲存的地方提醒訪客也看得到 */
+  /** 公開分享中：頂端列下面提醒訪客也看得到 */
   isPublic: boolean;
   initialSources: Ancestor[];
   sourcesReady: boolean;
@@ -589,8 +588,30 @@ function EditView({
   };
 
   return (
-    <section className="pb-28">
-      <TopBar className="" title={t('cook.edit.title')} onBack={tryClose} />
+    <section>
+      <TopBar
+        className=""
+        pinned
+        title={t('cook.edit.title')}
+        onBack={tryClose}
+        right={
+          // 和編輯照片的「完成」同一種文字按鈕
+          <button
+            type="button"
+            data-press="fill"
+            className="relative flex min-h-11 shrink-0 items-center justify-center border-0 bg-transparent px-1 text-body font-bold text-brand-text disabled:opacity-50"
+            aria-label={busy ? t('cook.edit.saving') : undefined}
+            disabled={busy || title.trim() === '' || !loadedSources || !photosLoaded || photoCount < 1}
+            onClick={() => void save()}
+          >
+            {/* 儲存中：字留著佔位，寬度不變，標題不會跳動 */}
+            <span className={busy ? 'invisible' : ''}>{t('cook.edit.save')}</span>
+            {busy && <Spinner className="absolute size-5 border-2 border-brand-text/35! border-t-brand-text!" />}
+          </button>
+        }
+        below={progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : undefined}
+      />
+      {isPublic && visibility === 'friends' && <p className="m-0 mb-2 text-center text-small text-ink-muted">{t('publicShare.editNotice')}</p>}
       <div className="mb-4" inert={busy}>
         {photoRows.isError ? (
           <p role="alert" className="m-0 py-6 text-center text-caption text-error">{t('cook.edit.photosLoadFailed')}</p>
@@ -640,30 +661,6 @@ function EditView({
           />
         </ListGroup>
       </div>
-      <BottomActionBar
-        above={
-          <>
-            {isPublic && visibility === 'friends' && <p className="m-0 mb-2 text-center text-small text-ink-muted">{t('publicShare.editNotice')}</p>}
-            {progress.show ? <PublishProgress progress={progress.progress} fraction={progress.fraction} /> : null}
-          </>
-        }
-        secondary={<Button variant="secondary" disabled={busy} onClick={tryClose}>{t('common.cancel')}</Button>}
-        primary={
-          <Button
-            disabled={busy || title.trim() === '' || !loadedSources || !photosLoaded || photoCount < 1}
-            onClick={() => void save()}
-          >
-            {busy ? (
-              <>
-                <Spinner className="size-5 border-2" />
-                {t('cook.edit.saving')}
-              </>
-            ) : (
-              t('cook.edit.save')
-            )}
-          </Button>
-        }
-      />
       {leave && (
         <ConfirmDialog
           title={t('cook.edit.leaveTitle')}

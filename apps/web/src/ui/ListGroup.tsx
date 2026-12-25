@@ -10,6 +10,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
 export function ListRow({
   label,
   icon,
+  iconClassName,
   value,
   danger,
   chevron,
@@ -18,6 +19,7 @@ export function ListRow({
 }: {
   label: string;
   icon?: IconName;
+  iconClassName?: string;
   value?: string;
   danger?: boolean;
   chevron?: boolean;
@@ -27,7 +29,7 @@ export function ListRow({
   const cls = `flex min-h-12 w-full items-center gap-3 border-0 bg-transparent px-3 py-2 text-left font-[inherit] text-list ${danger ? 'text-error' : 'text-ink'}`;
   const body = (
     <>
-      {icon && <Icon name={icon} size={22} />}
+      {icon && <Icon name={icon} size={22} className={iconClassName} />}
       <span className="flex-1">{label}</span>
       {value && <span className="text-caption text-ink-muted">{value}</span>}
       {children}

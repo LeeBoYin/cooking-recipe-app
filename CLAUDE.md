@@ -47,13 +47,13 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 **進行方式**
 - 一個功能做成一條直線：資料表與 RLS → 權限的自動化測試 → 資料庫函式 → 前端資料存取層 → 畫面 → 端對端測試。
-- 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾、更新目前狀態。
+- 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾；階段或下一步有變時才更新目前狀態。
 - **分支與發布**：平常的開發都進 `develop`，累積一批再發布到正式站。
   - `develop` 暫存做好但還沒要發布的功能與修正；`main` 就是正式站的版本。
   - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。CI 照跑。
   - 要發布時，由使用者決定，從 `develop` 開**一個** PR 進 `main`，用 merge commit 合併（不用 squash，兩個分支的歷史才接得起來）。合併後正式站與資料庫就會部署。
   - 需要分很多段、開很多個 session 的大功能：先從 `develop` 開一個**功能分支**，各段的 PR 合併回它，全部做完才開一個 PR 進 `develop`。沒做完的東西不進 `develop`，這樣 `develop` 隨時可以發布。
-  - 測試站（前端與測試資料庫）跟著 `develop`：合併進 `develop` 後在測試站用真機確認，再發布。
+  - 測試資料庫跟著 `develop` 自動部署；測試站的前端要手動更新（`gh workflow run sync-staging.yml`）。發布前先更新測試站、用真機確認，再發布。
 
 **資料庫**
 - 資料庫與資料存取層一律 snake_case；TypeScript 型別用 `supabase gen types` 產生，不手寫重複的型別。
@@ -103,7 +103,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 - Supabase 正式專案 `jgenmhtionnxpbtlcagw`（東京）、測試專案 `usnsgpcutztcmnjbqopg`（新加坡）；免費方案。
 - 正式網站 https://tsu-siann.today（Netlify，從 `main` 自動部署；舊網址 tsu-siann.netlify.app 會導向它；只有改到前端才 build，PR 不建部署預覽）。要給別人的網址（邀請、好友連結、分享）用 `VITE_PUBLIC_ORIGIN`（`netlify.toml` 依部署情境設定：正式台 tsu-siann.today，測試站與部署預覽 staging.tsu-siann.today），不用 `window.location.origin`；只有 Google 登入的 `redirectTo` 用當下的網址。
-- 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 隨 `develop` 對齊，不要直接推東西進去。
+- 測試站 https://staging.tsu-siann.today：Netlify 部署 `staging` 分支，連測試專案、資料和正式台分開，用來建假資料；`staging` 由 `.github/workflows/sync-staging.yml` 對齊 `develop`（只手動執行，省建置時間），不要直接推東西進去。
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
 - 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
 - 本機開發用 Supabase CLI＋OrbStack（Docker）。若找不到 `docker` 指令，先把 `~/.orbstack/bin` 加進 `PATH`。
@@ -114,14 +114,10 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 
 | 做什麼 | 指令 |
 |-------|------|
-| 安裝 | `pnpm install` |
 | 開發伺服器（http://localhost:5173） | `pnpm dev`；先把 `apps/web/.env.example` 複製成 `.env.local` |
-| 型別檢查 | `pnpm typecheck` |
-| 單元測試 | `pnpm test` |
 | 共用套件能不能在 Deno 跑 | `pnpm check:deno` |
 | Edge Functions 的型別檢查與測試（Deno） | `pnpm check:functions` |
 | 試色頁（比較濾鏡的參數，照片讀主要工作目錄的 `.local/filter-photos-jpg/`，沒有就讀 `.local/filter-photos/`；正式建置不含） | `pnpm --filter @zhusha/web exec vite --port 5174 --strictPort`，開 `/dev/filters.html` |
-| 建置 | `pnpm build` |
 | 啟動時下載的檔案大小有沒有超過上限（先帶著 Supabase 的設定 build，沒帶會直接失敗） | `pnpm check:size` |
 | 端對端測試（Playwright，只對本機 Supabase；要先 `pnpm db:start`，第一次要 `pnpm --filter @zhusha/web exec playwright install chromium`） | `pnpm e2e`；測試放在 `apps/web/e2e/` |
 | 效能測試（CPU 降速、模擬手機網路，量開 App 與換頁；只報告不擋，CI 的 Summary 頁看結果） | `pnpm e2e:perf`；預算在 `apps/web/e2e/perf-budget.json`，只照 CI 的數字調（見 14 第三節 3） |

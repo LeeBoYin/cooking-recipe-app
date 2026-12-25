@@ -1,3 +1,4 @@
+import { spaceBetween } from '@zhusha/core';
 import { useEffect, useState } from 'react';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
@@ -113,7 +114,9 @@ export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment
             ) : (
               <>
                 {t('record.moment.fromCookBefore', { name: source.name })}
+                {spaceBetween(t('record.moment.fromCookBefore', { name: source.name }), source.title)}
                 <b>{source.title}</b>
+                {spaceBetween(source.title, t('record.moment.fromCookAfter'))}
                 {t('record.moment.fromCookAfter')}
               </>
             )}

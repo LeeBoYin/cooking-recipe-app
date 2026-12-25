@@ -1,5 +1,7 @@
 import { parseBody, type BodyBlock, type BodyLine } from '@zhusha/core';
-import { useMemo, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { t } from '../../i18n/index.ts';
+import { moreLeft } from './moreLeft.ts';
 import { summaryLines } from './summary.ts';
 
 const LINK = 'text-brand no-underline';
@@ -65,20 +67,48 @@ export function CookBody({ body, className = '' }: { body: string | null | undef
   );
 }
 
-// 動態卡片的摘要：最多兩行，照格式顯示，連結不能點
+// 動態卡片的摘要：畫面上最多兩行，照格式顯示，連結不能點。還有沒顯示的內容時，第二行結尾接「…更多」；
+// 它不是另一顆按鈕，整塊摘要本來就在連到紀錄頁的連結裡。
 export function CookBodySummary({ body, className = '' }: { body: string | null | undefined; className?: string }) {
-  const lines = useMemo(() => summaryLines(parseBody(body), 2), [body]);
+  const { lines, more } = useMemo(() => summaryLines(parseBody(body), 2), [body]);
+  const box = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  // 「…更多」離左邊多遠；null 是內容都顯示完了，不用出現
+  const [left, setLeft] = useState<number | null>(null);
+
+  // 一行放得下多少字要看螢幕寬度，只能排好版再量；在畫出來之前量完，看不到跳動
+  useLayoutEffect(() => {
+    if (!box.current || !content.current || !label.current) return;
+    const els = { box: box.current, content: content.current, label: label.current };
+    const measure = () => setLeft(moreLeft(els, more));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(els.box);
+    return () => observer.disconnect();
+  }, [lines, more]);
+
   if (lines.length === 0) return null;
   return (
-    <div className={className}>
-      {lines.map((l, i) => (
-        <div key={i} className="flex gap-2">
-          {l.marker && <span aria-hidden="true" className="shrink-0">{l.marker}</span>}
-          <span className="min-w-0 truncate">
-            <Inline line={l.content} linkable={false} />
-          </span>
-        </div>
-      ))}
+    // 3.2em 是兩行（行高 1.6）
+    <div ref={box} className={`relative max-h-[3.2em] overflow-hidden ${className}`}>
+      <div ref={content}>
+        {lines.map((l, i) => (
+          <div key={i} className="flex gap-2">
+            {l.marker && <span aria-hidden="true" className="shrink-0">{l.marker}</span>}
+            <span className="min-w-0 break-words">
+              <Inline line={l.content} linkable={false} />
+            </span>
+          </div>
+        ))}
+      </div>
+      {/* 底色和動態一樣，蓋住後面放不下的字 */}
+      <span
+        className={`absolute right-0 bottom-0 whitespace-nowrap bg-bg text-ink-muted ${left === null ? 'invisible' : ''}`}
+        style={{ left: left ?? 0 }}
+      >
+        <span ref={label}>{t('feed.cook.more')}</span>
+      </span>
     </div>
   );
 }

@@ -262,6 +262,46 @@ export interface AdminGates {
   second_gen_chains: number;
 }
 
+// 社群與參與（14 第四節，現算）：只有人數與次數。日、週都是台灣日曆，由舊到新
+export interface AdminEngagement {
+  today: string;
+  first_open_on: string | null; // 從哪一天開始有「打開 App」的紀錄；更早的不知道
+  users: number;
+  daily: ReadonlyArray<{ day: string; dau: number; wau: number | null; mau: number | null }>;
+  // 最近 28 天打開過的人；month 是全部，其他是其中幾個人
+  active: {
+    today: number;
+    week: number;
+    month: number;
+    installed: number;
+    push: number;
+    has_friend: number;
+    invited: number;
+    cooked: number;
+    continued: number;
+    wished: number;
+    responded: number;
+    sharers: number;
+    responders: number;
+    days: readonly number[]; // 28 天內打開 1、2–3、4–7、8–14、15 天以上的人
+    open_days: number;
+  };
+  friends: { average: number; median: number; buckets: readonly number[] }; // 0、1、2、3–5、6–10、11–20、21 位以上
+  friendships: number;
+  invites: { created: number; accepted: number };
+  shared_cooks: { count: number; answered: number; responses: number };
+  weekly: ReadonlyArray<{
+    starts_on: string;
+    cooks: number;
+    wishes: number;
+    reactions: number;
+    comments: number;
+    friendships: number;
+    users: number;
+  }>;
+  retention: ReadonlyArray<{ week: number; eligible: number; returned: number }>; // 不到 5 人的那一週不回
+}
+
 // 效能（14 第三節 3）：只有匯總；每個指標的 p75、筆數與評等
 export type PerfRating = 'good' | 'fair' | 'poor';
 export interface PerfCell {
@@ -449,9 +489,12 @@ export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
   errors: (days: 7 | 30, criticalOnly: boolean) => adminCall<AdminErrors>({ action: 'list_errors', days, criticalOnly }),
+  // 打開錯誤紀錄就算看過；回傳的是記下之前的狀況
+  markErrorsSeen: () => adminCall<{ health_problems: string[] }>({ action: 'mark_errors_seen' }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
   perf: (filter: PerfFilter) => adminCall<AdminPerf>({ action: 'get_perf', ...filter }),
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),
+  engagement: () => adminCall<AdminEngagement>({ action: 'get_engagement' }),
   feedback: (status: FeedbackStatus, limit: number, cursor?: { before: string; beforeId: string }) =>
     adminCall<AdminFeedback[]>({ action: 'list_feedback', status, limit, ...cursor }),
   seasonalCards: () => adminCall<AdminSeasonalCard[]>({ action: 'seasonal_cards' }),

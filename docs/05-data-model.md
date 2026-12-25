@@ -867,7 +867,7 @@ interface WaitlistEntry {
 interface AppConfig {                 // 人數上限與邀請名額在後台的「朋友」頁改；AI 總開關、每月預算、Console 硬上限、復原天數在「系統 → 設定」改；其他用 migration 改
   registrationMode: 'invite_only' | 'waitlist' | 'open';
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
-  inviteQuota: number;                // 每人的邀請名額，預設 5
+  inviteQuota: number;                // 每人的邀請名額，預設 10
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
   draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，30
   draftExpiryNotBefore: Instant;      // 這個時間之前不刪草稿；功能上線時設成 14 天後，讓已經有的舊草稿也有時間處理；後台不能改
@@ -888,6 +888,7 @@ interface AppConfig {                 // 人數上限與邀請名額在後台的
   reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 1（1–60）
   commonChangeMinUsers: number;       // 「大家常改的地方」至少幾個人，預設 3
   perfSampleRate: number;             // 載入與操作速度收多少，0–1，預設 1（全收）
+  errorsSeenAt: Instant | null;       // 管理員最後一次打開後台的錯誤紀錄；之前的嚴重錯誤不再算成現在的狀況
   aiEnabled: boolean;                 // AI 總開關；關閉時背景整理暫停排隊
   aiMonthlyBudgetUsd: number;         // 預設 18
   aiBudgetAlertRatio: number;         // 提醒門檻，預設 0.8

@@ -1,6 +1,6 @@
 // 系統 → 錯誤紀錄（02 N〈錯誤紀錄〉）：現在的狀況、排程上次成功的時間、最近的錯誤。
 // 只有代號、位置、版本、平台與次數，沒有分析 ID，也沒有任何人的內容。
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { adminApi, type AdminErrorRow } from '../../data/admin.ts';
 import { formatDate, formatNumber, t, tOr } from '../../i18n/index.ts';
@@ -32,12 +32,28 @@ function ErrorRow({ row }: { row: AdminErrorRow }) {
 export function ErrorsPage() {
   const [days, setDays] = useState<7 | 30>(7);
   const [criticalOnly, setCriticalOnly] = useState(false);
-  const problems = useOverview().data?.health_problems ?? [];
+  const overview = useOverview();
+  const queryClient = useQueryClient();
   const q = useQuery({
     queryKey: ['admin', 'errors', days, criticalOnly],
     queryFn: () => adminApi.errors(days, criticalOnly),
     placeholderData: keepPreviousData,
   });
+  // 清單載入成功才算看過。記下之後總覽與導覽的數字重讀；這一次仍列出記下之前的狀況。
+  // 停在這一頁時不再重記（切回分頁也不會），離開再進來才重記
+  const seen = useQuery({
+    queryKey: ['admin', 'errors-seen'],
+    queryFn: async () => {
+      const before = await adminApi.markErrorsSeen();
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] });
+      return before;
+    },
+    enabled: q.isSuccess,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const problems = (seen.data ?? overview.data)?.health_problems ?? [];
   const status = q.isError ? <ErrorText error={q.error} /> : <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>;
 
   return (

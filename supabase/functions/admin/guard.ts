@@ -39,7 +39,7 @@ export function uuidV7(now = Date.now(), random: (n: number) => Uint8Array = (n)
 }
 
 export type AdminRequest =
-  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'list_ai_matched_dishes' | 'list_disputed_dishes' | 'seasonal_cards' }
+  | { action: 'get_config' | 'list_users' | 'list_invites' | 'get_ai_models' | 'get_ai_protection' | 'get_overview' | 'get_product_metrics' | 'get_gates' | 'get_engagement' | 'list_ai_matched_dishes' | 'list_disputed_dishes' | 'seasonal_cards' | 'mark_errors_seen' }
   | { action: 'seasonal_card_update'; cardId: string; title: string; body: string }
   | { action: 'seasonal_link_set_hidden'; linkId: string; hidden: boolean }
   | { action: 'get_perf'; days: 7 | 30; platform: 'ios' | 'android' | 'desktop' | null; installed: boolean | null }
@@ -92,9 +92,11 @@ export function parseRequest(body: unknown): ParseResult {
     case 'get_overview':
     case 'get_product_metrics':
     case 'get_gates':
+    case 'get_engagement':
     case 'list_ai_matched_dishes':
     case 'list_disputed_dishes':
     case 'seasonal_cards':
+    case 'mark_errors_seen':
       return { ok: true, value: { action: b.action } };
     case 'seasonal_card_update': {
       // 長度上限和資料表一樣
