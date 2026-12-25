@@ -181,7 +181,7 @@ select throws_ok(format($$insert into public.comments (id, post_id, user_id, tex
 select throws_ok(format($$insert into public.reactions (user_id, post_id, kind) values ('%s', '%s', 'yummy')$$, :'a', :'b1'),
   '23505', null, '同一種反應每人只能按一次');
 select throws_ok(format($$insert into public.reactions (user_id, post_id, kind) values ('%s', '%s', 'like')$$, :'a', :'b1'),
-  '23514', null, '反應只能是 24 種精選之一');
+  '23514', null, '反應只能是清單裡的代碼');
 
 select tests.login_as(:'c');
 select is((select count(*)::int from public.comments where post_id = :'b1'), 3, 'C 看得到 A 場地裡那則動態底下的留言');

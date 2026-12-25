@@ -321,6 +321,28 @@ interface SeasonalCard {
 - 草稿每月 25 號由背景工作建立；1 號 08:00 發佈，同時建立 `Post`、送推播。那時還沒有草稿，就先用程式版本建一張再發佈。
 - 一般使用者只讀得到已發佈的；草稿只有管理員在後台看得到。管理員在發佈前後都可以改標題與短文，發佈後改了不再推播。
 
+### SeasonalLink — 食材的延伸閱讀（試用期）
+
+某年某月、某一樣當季食材的一篇文章。一樣食材一個月最多顯示 3 篇。
+
+```ts
+interface SeasonalLink {
+  id: string;
+  year: number;                       // 台灣的年月，和 SeasonalCard 相同；草稿還沒建立時就會先有
+  month: number;
+  itemName: string;                   // SeasonalItem.name；同一個月裡名稱不重複
+  url: string;                        // https；(year, month, itemName, url) 不重複
+  title: string;                      // 文章自己的標題
+  source: string;                     // 網站代碼：'agriharvest'、'newsmarket'…
+  publishedMonth?: string;            // '2026-03'；讀不到就是空的
+  position: number;                   // 顯示的順序
+  hiddenAt?: Instant;                 // 管理員拿掉的時間；放回來就清空
+}
+```
+
+- 只存標題與網址，不存文章的內文、摘要、圖片。
+- 一般使用者只從已發佈的那個月讀得到，拿掉的不回傳。
+
 ### CookDiff — 整理過的差異（階段一整理、階段三使用）
 
 AI 在背後把一筆紀錄「改了什麼」整理成標準化的差異。整理的方法見 [03](03-ai-design.md)。
@@ -419,7 +441,7 @@ interface Reaction {
   id: string;
   userId: string;
   postId: string;                     // 紀錄和想做都能按
-  kind: ReactionKind;                 // 24 種精選反應之一的英文代碼（清單見 02 J 節）；text＋CHECK，只加不刪
+  kind: ReactionKind;                 // 料理反應的英文代碼（清單見 02 J 節）；text＋CHECK，只加不刪
   createdAt: Instant;
 }
 ```
@@ -761,6 +783,32 @@ interface SeasonalItem {
   ingredientId?: string;              // 對得到食材字典時填
 }
 ```
+
+```ts
+interface IngredientGuide {           // 當季食材的介紹，時節卡的抽屜用
+  name: string;                       // 對到 SeasonalItem.name；同名的兩筆共用一份
+  photos: GuidePhoto[];               // 0～2 張，有照片時第一張一定是 market；目前不顯示，等每樣都有照片才一起顯示
+  about: string;                      // 特色與口味
+  season: string;                     // 這個季節特別在哪；一年有兩季的寫在一起
+  pick: string;                       // 怎麼挑
+  store: string;                      // 怎麼放
+  use: string;                        // 怎麼用
+  makes: string[];                    // 可以做成：2～6 個名字，每個最多 10 字
+  references: string[];               // 寫介紹時查的資料網址，只留在字典檔給人查證，不匯入
+}
+
+interface GuidePhoto {
+  file: string;                       // 'mustard-greens-market.webp'
+  kind: 'market' | 'field';           // 市場上的樣子｜田裡或產地的樣子
+  alt: string;                        // 給讀屏的描述
+  credit: string;                     // 作者
+  license: 'CC0' | 'PD' | 'CC BY' | 'CC BY-SA' | 'OGDL' | 'own';   // OGDL：政府資料開放授權；own：自己或朋友拍的
+  licenseUrl?: string;                // own 以外都要有
+  sourceUrl?: string;                 // 原始頁面；own 以外都要有
+}
+```
+
+- 介紹和 `TaiwanCalendar` 分開存，一樣食材一列：內頁只讀那個月的十來列，寫草稿的 AI 也不會收到用不到的長文。
 
 - 當季食材一樣一筆、標月份，不是每個月各列一份：同一句說明只寫一次、審一次。不同季節的產地或好吃的地方不同時（冬天平地的高麗菜、夏天高山的高麗菜），可以寫成同名的兩筆，月份不能重疊。
 

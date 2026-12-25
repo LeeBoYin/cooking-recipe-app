@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { REACTION_EMOJI, REACTION_KINDS, pinnedReaction, type ReactionKind } from '@zhusha/core';
+import { REACTION_EMOJI, REACTION_CHOICES, pinnedReaction, type ReactionKind } from '@zhusha/core';
 import { toggleReaction, type PostSocial } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
@@ -202,7 +202,7 @@ export function ReactionBar({
   );
 }
 
-// 「＋」：24 個精選反應，自己按過的標起來；點一下按或取消，然後關掉
+// 「＋」：精選的反應，自己按過的標起來；點一下按或取消，然後關掉
 function ReactionSheet({ mine, onPick, onClose }: { mine: Set<ReactionKind>; onPick: (k: ReactionKind) => void; onClose: () => void }) {
   return (
     <Sheet label={t('social.reactTitle')} onClose={onClose}>
@@ -210,7 +210,7 @@ function ReactionSheet({ mine, onPick, onClose }: { mine: Set<ReactionKind>; onP
         <div className="flex flex-col gap-3">
           <h2 className="m-0 text-card-title font-bold">{t('social.reactTitle')}</h2>
           <div className="grid grid-cols-4 gap-1">
-            {REACTION_KINDS.map((kind) => (
+            {REACTION_CHOICES.map((kind) => (
               <button
                 key={kind}
                 type="button"

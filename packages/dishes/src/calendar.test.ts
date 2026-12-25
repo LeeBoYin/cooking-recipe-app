@@ -58,6 +58,13 @@ describe('當季食材', () => {
     }
   });
 
+  it('以能料理的食材為主：水果每個月最多 3 樣', () => {
+    for (const m of MONTHS) {
+      const fruits = calendar.items.filter((i) => i.group === 'fruit' && i.months.includes(m)).length;
+      expect(fruits, `${m} 月`).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('月份在 1–12、不重複，同名的月份不重疊', () => {
     const seen = new Set<string>();
     for (const i of calendar.items) {

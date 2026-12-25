@@ -1,9 +1,10 @@
-// 時節卡（02 N）：草稿與已發佈的列表；看卡片與內頁的樣子、改標題與短文。
+// 時節卡（02 N）：草稿與已發佈的列表；看卡片與內頁的樣子、改標題與短文、拿掉或放回延伸閱讀。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { adminApi, type AdminSeasonalCard } from '../../data/admin.ts';
 import { formatDate, t } from '../../i18n/index.ts';
 import { Tag } from '../../ui/Tag.tsx';
+import { linkSource } from '../seasonal/model.ts';
 import { calendarQuery } from '../seasonal/queries.ts';
 import { SeasonalCardFace } from '../seasonal/SeasonalCard.tsx';
 import { SeasonalContent } from '../seasonal/SeasonalContent.tsx';
@@ -34,7 +35,7 @@ function Preview({ card, title, body }: { card: AdminSeasonalCard; title: string
           <SeasonalContent
             year={card.year}
             month={card.month}
-            data={{ title, body, holidays: card.holidays, longWeekends: card.long_weekends }}
+            data={{ title, body, holidays: card.holidays, longWeekends: card.long_weekends, links: (card.links ?? []).filter((l) => !l.hidden) }}
             dictionary={dictionary.data}
           />
         ) : (
@@ -42,6 +43,55 @@ function Preview({ card, title, body }: { card: AdminSeasonalCard; title: string
         )}
       </div>
     </div>
+  );
+}
+
+// 每樣食材的延伸閱讀：可以點開看、拿掉、放回來（發佈前後都可以）
+function Links({ card }: { card: AdminSeasonalCard }) {
+  const qc = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => adminApi.setSeasonalLinkHidden(id, hidden),
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: ['seasonal'] });
+      await qc.invalidateQueries({ queryKey: ['admin', 'seasonal'] });
+    },
+  });
+  const links = card.links ?? [];
+  const items = [...new Set(links.map((l) => l.item_name))];
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="m-0 text-body font-bold">{t('admin.seasonal.links.title')}</h3>
+      <p className="m-0 text-caption text-ink-muted">{t(items.length > 0 ? 'admin.seasonal.links.hint' : 'admin.seasonal.links.empty')}</p>
+      {toggle.isError && <ErrorText error={toggle.error} />}
+      {items.map((item) => (
+        <div key={item} className="flex flex-col">
+          <h4 className="m-0 text-caption font-bold">{item}</h4>
+          <ul aria-label={item} className="m-0 list-none p-0">
+            {links.filter((l) => l.item_name === item).map((l) => (
+              <li key={l.id} className="flex items-center gap-3 border-0 border-t border-solid border-divider py-2">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" className={`break-words underline underline-offset-4 ${l.hidden ? 'text-ink-muted' : 'text-ink'}`}>
+                    {l.title}
+                  </a>
+                  <span className="flex flex-wrap items-center gap-2 text-small text-ink-muted">
+                    {linkSource(l)}
+                    {l.hidden && <Tag kind="relation">{t('admin.seasonal.links.hidden')}</Tag>}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`${btn} shrink-0`}
+                  disabled={toggle.isPending}
+                  onClick={() => toggle.mutate({ id: l.id, hidden: !l.hidden })}
+                >
+                  {t(l.hidden ? 'admin.seasonal.links.restore' : 'admin.seasonal.links.hide')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -128,7 +178,10 @@ function Item({ card, open, onToggle }: { card: AdminSeasonalCard; open: boolean
         </span>
       </div>
       {open ? (
-        <Editor card={card} onClose={() => onToggle(false)} />
+        <>
+          <Editor card={card} onClose={() => onToggle(false)} />
+          <Links card={card} />
+        </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="m-0 min-w-0 break-words">{card.title}</p>

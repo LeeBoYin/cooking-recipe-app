@@ -1839,6 +1839,52 @@ end;
 $$;
 
 --
+-- Name: enqueue_seasonal_links(timestamp with time zone); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.enqueue_seasonal_links(p_now timestamp with time zone DEFAULT now()) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_next date := (date_trunc('month', p_now at time zone 'Asia/Taipei') + interval '1 month')::date;
+  v_prev date := (v_next - interval '1 month')::date;
+  v_year integer := extract(year from v_next);
+  v_month integer := extract(month from v_next);
+  v_items text[];
+begin
+  if exists (
+    select 1 from vault.decrypted_secrets s
+    where s.name = 'background_jobs_url' and s.decrypted_secret like '%usnsgpcutztcmnjbqopg%') then
+    return;
+  end if;
+
+  select array_agg(x.item ->> 'name' order by x.ord) into v_items
+  from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') with ordinality as x(item, ord)
+  where x.item -> 'months' @> to_jsonb(v_month)
+    and not exists (
+      select 1 from public.seasonal_links l
+      where l.year = v_year and l.month = v_month and l.item_name = x.item ->> 'name');
+
+  if not coalesce((select c.ai_enabled from public.app_config c), false)
+     or private.ai_budget_state(p_now) ->> 'state' = 'exhausted' then
+    insert into public.seasonal_links (year, month, item_name, url, title, source, published_month, position)
+    select v_year, v_month, l.item_name, l.url, l.title, l.source, l.published_month, l.position
+    from public.seasonal_links l
+    where l.year = extract(year from v_prev) and l.month = extract(month from v_prev) and l.item_name = any (v_items)
+      and not exists (select 1 from public.seasonal_links h where h.url = l.url and h.hidden_at is not null);
+    return;
+  end if;
+
+  insert into public.background_jobs (kind, dedupe_key, payload)
+  select 'seasonal_links', to_char(v_next, 'YYYY-MM') || ':' || i.name,
+    jsonb_build_object('year', v_year, 'month', v_month, 'item', i.name)
+  from unnest(v_items) as i(name)
+  on conflict (kind, dedupe_key) where status in ('pending', 'running') do nothing;
+end;
+$$;
+
+--
 -- Name: feed_candidates(uuid, timestamp with time zone, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2224,6 +2270,9 @@ begin
   if p_data ? 'calendar' then
     perform private.import_calendar(p_data -> 'calendar');
   end if;
+  if p_data ? 'ingredientGuides' then
+    perform private.import_ingredient_guides(p_data -> 'ingredientGuides');
+  end if;
   perform private.rematch_dishes();
   return v_version;
 end;
@@ -2378,6 +2427,92 @@ begin
   return p_data ->> 'version';
 end;
 $$;
+
+--
+-- Name: import_ingredient_guides(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.import_ingredient_guides(p_guides jsonb) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+declare
+  v_bad text;
+begin
+  select string_agg(g ->> 'name', '、') into v_bad
+  from jsonb_array_elements(p_guides) g
+  where not exists (
+    select 1 from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') i
+    where i ->> 'name' = g ->> 'name'
+  );
+  if v_bad is not null then
+    raise exception 'ingredient_guide_unknown_item: %', v_bad using errcode = '23503', hint = '介紹要對得到當季食材';
+  end if;
+
+  select string_agg(t.name, '、') into v_bad
+  from (select g ->> 'name' as name from jsonb_array_elements(p_guides) g group by 1 having count(*) > 1) t;
+  if v_bad is not null then
+    raise exception 'ingredient_guide_duplicated: %', v_bad using errcode = '23505';
+  end if;
+
+  delete from public.dict_ingredient_guides d
+  where not exists (select 1 from jsonb_array_elements(p_guides) g where g ->> 'name' = d.name);
+
+  insert into public.dict_ingredient_guides (name, data)
+  select g ->> 'name', g - 'references' from jsonb_array_elements(p_guides) g
+  on conflict (name) do update set data = excluded.data;
+end;
+$$;
+
+--
+-- Name: ingredient_guide_valid(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.ingredient_guide_valid(p jsonb) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  select extensions.jsonb_matches_schema(
+    '{
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "photos": {
+          "type": "array", "maxItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.webp$" },
+              "kind": { "enum": ["market", "field"] },
+              "alt": { "$ref": "#/$defs/text" },
+              "credit": { "$ref": "#/$defs/text" },
+              "license": { "enum": ["CC0", "PD", "CC BY", "CC BY-SA", "OGDL", "own"] },
+              "licenseUrl": { "$ref": "#/$defs/url" },
+              "sourceUrl": { "$ref": "#/$defs/url" }
+            },
+            "required": ["file", "kind", "alt", "credit", "license"],
+            "additionalProperties": false,
+            "if": { "properties": { "license": { "const": "own" } } },
+            "else": { "required": ["licenseUrl", "sourceUrl"] }
+          }
+        },
+        "about": { "$ref": "#/$defs/text" },
+        "season": { "$ref": "#/$defs/text" },
+        "pick": { "$ref": "#/$defs/text" },
+        "store": { "$ref": "#/$defs/text" },
+        "use": { "$ref": "#/$defs/text" },
+        "makes": { "type": "array", "minItems": 2, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+      },
+      "required": ["name", "photos", "about", "season", "pick", "store", "use", "makes"],
+      "additionalProperties": false,
+      "$defs": {
+        "text": { "type": "string", "pattern": "\\S" },
+        "url": { "type": "string", "pattern": "^https?://\\S+$" }
+      }
+    }'::json,
+    p
+  );
+$_$;
 
 --
 -- Name: init_first_admin(text, text); Type: FUNCTION; Schema: private; Owner: -
@@ -3415,7 +3550,7 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'join_request.handled', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'seasonal.item_opened', 'seasonal.link_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'join_request.handled', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
 $$;
 
 --
@@ -4416,6 +4551,26 @@ CREATE FUNCTION private.seasonal_greeting(p_month integer) RETURNS text
     AS $$
   select coalesce((select c.data -> 'greetings' ->> (p_month - 1) from public.dict_calendar c), '');
 $$;
+
+--
+-- Name: seasonal_link_source(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.seasonal_link_source(p_url text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $_$
+  select s.source
+  from (values
+    ('fae', 'fae\.moa\.gov\.tw', ''),
+    ('kmweb', 'kmweb\.moa\.gov\.tw', ''),
+    ('agriharvest', 'agriharvest\.tw', ''),
+    ('newsmarket', 'newsmarket\.com\.tw', '/blog'),
+    ('foodnext', 'foodnext\.net', ''),
+    ('smiletaiwan', 'smiletaiwan\.cw\.com\.tw', '')
+  ) as s(source, host, path)
+  where p_url ~ ('^https://([A-Za-z0-9-]+\.)*' || s.host || s.path || '([/?#]|$)');
+$_$;
 
 --
 -- Name: seasonal_template(integer, integer); Type: FUNCTION; Schema: private; Owner: -
@@ -6057,7 +6212,7 @@ $$;
 -- Name: admin_list_seasonal_cards(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.admin_list_seasonal_cards(p_admin uuid) RETURNS TABLE(id uuid, year smallint, month smallint, status text, source text, title text, body text, edited_at timestamp with time zone, published_at timestamp with time zone, holidays jsonb, long_weekends jsonb)
+CREATE FUNCTION public.admin_list_seasonal_cards(p_admin uuid) RETURNS TABLE(id uuid, year smallint, month smallint, status text, source text, title text, body text, edited_at timestamp with time zone, published_at timestamp with time zone, holidays jsonb, long_weekends jsonb, links jsonb)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -6072,6 +6227,13 @@ begin
     coalesce((
       select jsonb_agg(jsonb_build_object('start', w.start_date, 'end', w.end_date, 'notes', to_jsonb(w.notes)) order by w.start_date)
       from private.calendar_long_weekends(make_date(c.year, c.month, 1), (make_date(c.year, c.month, 1) + interval '1 month')::date - 1) w
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'id', l.id, 'item_name', l.item_name, 'title', l.title, 'url', l.url, 'source', l.source,
+          'published_month', l.published_month, 'hidden', l.hidden_at is not null)
+          order by l.item_name, l.position, l.id)
+      from public.seasonal_links l where l.year = c.year and l.month = c.month
     ), '[]'::jsonb)
   from public.seasonal_cards c
   order by c.year desc, c.month desc;
@@ -6278,6 +6440,34 @@ begin
     raise exception 'invite_not_usable' using errcode = 'P0001';
   end if;
   perform private.audit_admin(p_admin, 'invite.revoke', 'invite', p_invite_id::text);
+end;
+$$;
+
+--
+-- Name: admin_set_seasonal_link_hidden(uuid, uuid, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_set_seasonal_link_hidden(p_admin uuid, p_id uuid, p_hidden boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_row public.seasonal_links;
+begin
+  perform private.assert_admin(p_admin);
+  if p_hidden is null then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  select * into v_row from public.seasonal_links l where l.id = p_id for update;
+  if not found then
+    raise exception 'seasonal_link_not_found' using errcode = 'P0002';
+  end if;
+  if (v_row.hidden_at is not null) = p_hidden then
+    return;
+  end if;
+  update public.seasonal_links l set hidden_at = case when p_hidden then now() end where l.id = p_id;
+  perform private.audit_admin(p_admin, case when p_hidden then 'seasonal_link.hide' else 'seasonal_link.restore' end, 'seasonal_link', p_id::text,
+    jsonb_build_object('month', v_row.year || '-' || lpad(v_row.month::text, 2, '0'), 'item', v_row.item_name, 'title', v_row.title));
 end;
 $$;
 
@@ -7282,6 +7472,57 @@ begin
   return v_source;
 end;
 $$;
+
+--
+-- Name: complete_seasonal_links(uuid, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.complete_seasonal_links(p_job uuid, p_links jsonb) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare
+  v_payload jsonb;
+  v_year integer;
+  v_month integer;
+  v_item text;
+  v_count integer := 0;
+begin
+  select j.payload into v_payload from public.background_jobs j
+    where j.id = p_job and j.kind = 'seasonal_links' and j.status = 'running' for update;
+  if not found then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+  v_year := (v_payload ->> 'year')::integer;
+  v_month := (v_payload ->> 'month')::integer;
+  v_item := v_payload ->> 'item';
+
+  if not exists (
+    select 1 from public.seasonal_links l where l.year = v_year and l.month = v_month and l.item_name = v_item) then
+    insert into public.seasonal_links (year, month, item_name, url, title, source, published_month, position)
+    select v_year, v_month, v_item, r.url, r.title, r.source, r.published_month, r.n
+    from (
+      select u.*, row_number() over (order by u.ord) as n
+      from (
+        select distinct on (x.link ->> 'url')
+          x.link ->> 'url' as url,
+          left(btrim(x.link ->> 'title'), 200) as title,
+          private.seasonal_link_source(x.link ->> 'url') as source,
+          case when x.link ->> 'published_month' ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' then x.link ->> 'published_month' end as published_month,
+          x.ord
+        from jsonb_array_elements(coalesce(p_links, '[]'::jsonb)) with ordinality as x(link, ord)
+        order by x.link ->> 'url', x.ord
+      ) u
+      where u.source is not null and u.title <> '' and char_length(u.url) <= 1000
+        and not exists (select 1 from public.seasonal_links h where h.url = u.url and h.hidden_at is not null)
+    ) r
+    where r.n <= 3;
+    get diagnostics v_count = row_count;
+  end if;
+  update public.background_jobs set status = 'done', last_error = null, locked_at = null where id = p_job;
+  return v_count;
+end;
+$_$;
 
 --
 -- Name: cook_also_cooked_list(uuid, date, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
@@ -10975,7 +11216,7 @@ $$;
 -- Name: seasonal_card_page(integer, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.seasonal_card_page(p_year integer, p_month integer) RETURNS TABLE(post_id uuid, year integer, month integer, title text, body text, published_at timestamp with time zone, days jsonb, holidays jsonb, long_weekends jsonb, has_prev boolean, has_next boolean)
+CREATE FUNCTION public.seasonal_card_page(p_year integer, p_month integer) RETURNS TABLE(post_id uuid, year integer, month integer, title text, body text, published_at timestamp with time zone, days jsonb, holidays jsonb, long_weekends jsonb, has_prev boolean, has_next boolean, links jsonb)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -11016,7 +11257,18 @@ begin
         and make_date(c.year, c.month, 1) = (v_first - interval '1 month')::date),
     exists (
       select 1 from public.seasonal_cards c where c.status = 'published'
-        and make_date(c.year, c.month, 1) = (v_first + interval '1 month')::date);
+        and make_date(c.year, c.month, 1) = (v_first + interval '1 month')::date),
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'item_name', l.item_name, 'title', l.title, 'url', l.url, 'source', l.source, 'published_month', l.published_month)
+          order by l.item_name, l.n)
+      from (
+        select k.*, row_number() over (partition by k.item_name order by k.position, k.id) as n
+        from public.seasonal_links k
+        where k.year = v_card.year and k.month = v_card.month and k.hidden_at is null
+      ) l
+      where l.n <= 3
+    ), '[]'::jsonb);
 end;
 $$;
 
@@ -11095,6 +11347,60 @@ begin
         select x ->> 'name' from jsonb_array_elements(v_dict -> 'holidays') x
       ) t(term)
       where char_length(t.term) >= 2)
+  );
+end;
+$$;
+
+--
+-- Name: seasonal_links_context(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.seasonal_links_context(p_job uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_payload jsonb;
+  v_year integer;
+  v_month integer;
+  v_prev date;
+  v_item jsonb;
+begin
+  select j.payload into v_payload from public.background_jobs j
+    where j.id = p_job and j.kind = 'seasonal_links' and j.status = 'running';
+  if not found then
+    raise exception 'job_not_running' using errcode = 'P0002';
+  end if;
+  v_year := (v_payload ->> 'year')::integer;
+  v_month := (v_payload ->> 'month')::integer;
+  v_prev := (make_date(v_year, v_month, 1) - interval '1 month')::date;
+  select x into v_item
+  from public.dict_calendar c, jsonb_array_elements(c.data -> 'items') x
+  where x ->> 'name' = v_payload ->> 'item' and x -> 'months' @> to_jsonb(v_month)
+  limit 1;
+  -- 已經有文章，或排了之後字典拿掉這樣食材：沒有事要做
+  if v_item is null or exists (
+    select 1 from public.seasonal_links l
+    where l.year = v_year and l.month = v_month and l.item_name = v_payload ->> 'item') then
+    return jsonb_build_object('exists', true);
+  end if;
+
+  return jsonb_build_object(
+    'exists', false,
+    'ai_enabled', coalesce((select c.ai_enabled from public.app_config c), false),
+    'name', v_item ->> 'name',
+    'aliases', coalesce((select to_jsonb(i.aliases) from public.dict_ingredients i where i.id = v_item ->> 'ingredientId'), '[]'::jsonb),
+    'group', v_item ->> 'group',
+    'month', v_month,
+    'previous', coalesce((
+      select jsonb_agg(jsonb_build_object('url', l.url, 'title', l.title, 'published_month', l.published_month) order by l.position, l.id)
+      from public.seasonal_links l
+      where l.year = extract(year from v_prev) and l.month = extract(month from v_prev) and l.item_name = v_item ->> 'name'
+        and not exists (select 1 from public.seasonal_links h where h.url = l.url and h.hidden_at is not null)
+    ), '[]'::jsonb),
+    'hidden', coalesce((
+      select jsonb_agg(distinct l.url) from public.seasonal_links l where l.hidden_at is not null
+    ), '[]'::jsonb)
   );
 end;
 $$;
@@ -12525,7 +12831,7 @@ CREATE TABLE public.background_jobs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT background_jobs_dedupe_key_check CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 60))),
-    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text, 'seasonal_draft'::text, 'dish_review'::text]))),
+    CONSTRAINT background_jobs_kind_check CHECK ((kind = ANY (ARRAY['organize_cook'::text, 'compare_versions'::text, 'storage_cleanup'::text, 'push'::text, 'seasonal_calendar'::text, 'seasonal_draft'::text, 'seasonal_links'::text, 'dish_review'::text]))),
     CONSTRAINT background_jobs_last_error_check CHECK ((char_length(last_error) <= 40)),
     CONSTRAINT background_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'dead'::text])))
 );
@@ -12681,6 +12987,18 @@ CREATE TABLE public.dict_equipment_types (
     CONSTRAINT dict_equipment_types_category_check CHECK ((category = ANY (ARRAY['heat-source'::text, 'cookware'::text, 'appliance'::text, 'blending'::text, 'knife-prep'::text, 'special'::text, 'measuring'::text, 'baking'::text]))),
     CONSTRAINT dict_equipment_types_id_check CHECK (private.is_dict_id(id)),
     CONSTRAINT dict_equipment_types_name_check CHECK ((btrim(name) <> ''::text))
+);
+
+--
+-- Name: dict_ingredient_guides; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dict_ingredient_guides (
+    name text NOT NULL,
+    data jsonb NOT NULL,
+    CONSTRAINT dict_ingredient_guides_check CHECK (((data ->> 'name'::text) = name)),
+    CONSTRAINT dict_ingredient_guides_data_check CHECK (private.ingredient_guide_valid(data)),
+    CONSTRAINT dict_ingredient_guides_data_check1 CHECK ((COALESCE((data #>> '{photos,0,kind}'::text[]), 'market'::text) = 'market'::text))
 );
 
 --
@@ -13222,7 +13540,7 @@ CREATE TABLE public.reactions (
     kind text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT reactions_id_check CHECK (private.is_uuid_v7(id)),
-    CONSTRAINT reactions_kind_check CHECK ((kind = ANY (ARRAY['yummy'::text, 'want_to_learn'::text, 'amazing'::text, 'fire'::text, 'drooling'::text, 'heart_eyes'::text, 'love'::text, 'warm'::text, 'chef_kiss'::text, 'perfect_score'::text, 'thumbs_up'::text, 'wow'::text, 'lol'::text, 'pretty'::text, 'cheers'::text, 'goes_with_rice'::text, 'spicy'::text, 'want_to_eat'::text, 'comfort_food'::text, 'bento'::text, 'hug'::text, 'well_done'::text, 'thanks'::text, 'cool'::text])))
+    CONSTRAINT reactions_kind_check CHECK ((kind = ANY (ARRAY['yummy'::text, 'want_to_learn'::text, 'amazing'::text, 'fire'::text, 'drooling'::text, 'heart_eyes'::text, 'love'::text, 'warm'::text, 'chef_kiss'::text, 'perfect_score'::text, 'thumbs_up'::text, 'wow'::text, 'lol'::text, 'pretty'::text, 'cheers'::text, 'goes_with_rice'::text, 'spicy'::text, 'want_to_eat'::text, 'comfort_food'::text, 'bento'::text, 'hug'::text, 'well_done'::text, 'thanks'::text, 'cool'::text, 'garlic'::text, 'onion'::text, 'egg'::text, 'tomato'::text, 'leafy_greens'::text, 'mushroom'::text, 'meat'::text, 'shrimp'::text, 'fish'::text, 'drumstick'::text, 'potato'::text, 'carrot'::text, 'corn'::text, 'broccoli'::text, 'cheese'::text, 'herb'::text, 'celebrate'::text, 'heart_orange'::text, 'heart_yellow'::text, 'heart_green'::text, 'heart_blue'::text, 'heart_purple'::text, 'heart_brown'::text, 'heart_black'::text])))
 );
 
 --
@@ -13249,6 +13567,34 @@ CREATE TABLE public.seasonal_cards (
     CONSTRAINT seasonal_cards_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text]))),
     CONSTRAINT seasonal_cards_title_check CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 20))),
     CONSTRAINT seasonal_cards_year_check CHECK (((year >= 2026) AND (year <= 2100)))
+);
+
+--
+-- Name: seasonal_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.seasonal_links (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    year smallint NOT NULL,
+    month smallint NOT NULL,
+    item_name text NOT NULL,
+    url text NOT NULL,
+    title text NOT NULL,
+    source text NOT NULL,
+    published_month text,
+    "position" smallint NOT NULL,
+    hidden_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT seasonal_links_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT seasonal_links_item_name_check CHECK ((btrim(item_name) <> ''::text)),
+    CONSTRAINT seasonal_links_month_check CHECK (((month >= 1) AND (month <= 12))),
+    CONSTRAINT seasonal_links_position_check CHECK ((("position" >= 1) AND ("position" <= 3))),
+    CONSTRAINT seasonal_links_published_month_check CHECK ((published_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text)),
+    CONSTRAINT seasonal_links_source_check CHECK ((source = ANY (ARRAY['fae'::text, 'kmweb'::text, 'agriharvest'::text, 'newsmarket'::text, 'foodnext'::text, 'smiletaiwan'::text]))),
+    CONSTRAINT seasonal_links_title_check CHECK (((btrim(title) <> ''::text) AND (char_length(title) <= 200))),
+    CONSTRAINT seasonal_links_url_check CHECK (((url ~ '^https://'::text) AND (char_length(url) <= 1000))),
+    CONSTRAINT seasonal_links_year_check CHECK (((year >= 2026) AND (year <= 2100)))
 );
 
 --
@@ -13608,6 +13954,13 @@ ALTER TABLE ONLY public.dict_equipment_types
     ADD CONSTRAINT dict_equipment_types_pkey PRIMARY KEY (id);
 
 --
+-- Name: dict_ingredient_guides dict_ingredient_guides_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dict_ingredient_guides
+    ADD CONSTRAINT dict_ingredient_guides_pkey PRIMARY KEY (name);
+
+--
 -- Name: dict_ingredients dict_ingredients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13865,6 +14218,20 @@ ALTER TABLE ONLY public.seasonal_cards
 
 ALTER TABLE ONLY public.seasonal_cards
     ADD CONSTRAINT seasonal_cards_year_month_key UNIQUE (year, month);
+
+--
+-- Name: seasonal_links seasonal_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seasonal_links
+    ADD CONSTRAINT seasonal_links_pkey PRIMARY KEY (id);
+
+--
+-- Name: seasonal_links seasonal_links_year_month_item_name_url_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.seasonal_links
+    ADD CONSTRAINT seasonal_links_year_month_item_name_url_key UNIQUE (year, month, item_name, url);
 
 --
 -- Name: share_links share_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -14321,6 +14688,12 @@ CREATE INDEX push_subscriptions_user ON public.push_subscriptions USING btree (u
 CREATE INDEX reactions_post ON public.reactions USING btree (post_id);
 
 --
+-- Name: seasonal_links_hidden; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX seasonal_links_hidden ON public.seasonal_links USING btree (url) WHERE (hidden_at IS NOT NULL);
+
+--
 -- Name: share_links_active; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14577,6 +14950,12 @@ CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.posts FOR EACH ROW EXECUTE
 --
 
 CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.seasonal_cards FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
+
+--
+-- Name: seasonal_links set_timestamps; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER set_timestamps BEFORE UPDATE ON public.seasonal_links FOR EACH ROW EXECUTE FUNCTION private.set_timestamps();
 
 --
 -- Name: share_links set_timestamps; Type: TRIGGER; Schema: public; Owner: -
@@ -15536,6 +15915,12 @@ ALTER TABLE public.dict_calendar ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dict_equipment_types ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: dict_ingredient_guides; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.dict_ingredient_guides ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: dict_ingredients; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15722,6 +16107,12 @@ ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.seasonal_cards ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: seasonal_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.seasonal_links ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: share_links; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15806,6 +16197,12 @@ CREATE POLICY "已登入的人可以讀" ON public.dict_calendar FOR SELECT TO a
 --
 
 CREATE POLICY "已登入的人可以讀" ON public.dict_equipment_types FOR SELECT TO authenticated USING (true);
+
+--
+-- Name: dict_ingredient_guides 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "已登入的人可以讀" ON public.dict_ingredient_guides FOR SELECT TO authenticated USING (true);
 
 --
 -- Name: dict_ingredients 已登入的人可以讀; Type: POLICY; Schema: public; Owner: -
@@ -16368,6 +16765,12 @@ REVOKE ALL ON FUNCTION private.enqueue_seasonal_calendar() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.enqueue_seasonal_draft(p_now timestamp with time zone) FROM PUBLIC;
 
 --
+-- Name: FUNCTION enqueue_seasonal_links(p_now timestamp with time zone); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.enqueue_seasonal_links(p_now timestamp with time zone) FROM PUBLIC;
+
+--
 -- Name: FUNCTION feed_candidates(p_user uuid, p_before_published_at timestamp with time zone, p_before_id uuid); Type: ACL; Schema: private; Owner: -
 --
 
@@ -16428,6 +16831,18 @@ REVOKE ALL ON FUNCTION private.import_dictionaries(p_data jsonb) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.import_dictionaries_core(p_data jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION import_ingredient_guides(p_guides jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.import_ingredient_guides(p_guides jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION ingredient_guide_valid(p jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.ingredient_guide_valid(p jsonb) FROM PUBLIC;
 
 --
 -- Name: FUNCTION init_first_admin(p_email text, p_display_name text); Type: ACL; Schema: private; Owner: -
@@ -16881,6 +17296,12 @@ REVOKE ALL ON FUNCTION private.scheduled_runs() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.seasonal_greeting(p_month integer) FROM PUBLIC;
 
 --
+-- Name: FUNCTION seasonal_link_source(p_url text); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.seasonal_link_source(p_url text) FROM PUBLIC;
+
+--
 -- Name: FUNCTION seasonal_template(p_year integer, p_month integer, OUT title text, OUT body text); Type: ACL; Schema: private; Owner: -
 --
 
@@ -17240,6 +17661,13 @@ REVOKE ALL ON FUNCTION public.admin_revoke_invite(p_admin uuid, p_invite_id uuid
 GRANT ALL ON FUNCTION public.admin_revoke_invite(p_admin uuid, p_invite_id uuid) TO service_role;
 
 --
+-- Name: FUNCTION admin_set_seasonal_link_hidden(p_admin uuid, p_id uuid, p_hidden boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_set_seasonal_link_hidden(p_admin uuid, p_id uuid, p_hidden boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_set_seasonal_link_hidden(p_admin uuid, p_id uuid, p_hidden boolean) TO service_role;
+
+--
 -- Name: FUNCTION admin_set_user_ai_paused(p_admin uuid, p_user_id uuid, p_paused boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17424,6 +17852,13 @@ GRANT ALL ON FUNCTION public.complete_organize_cook(p_job uuid, p_result jsonb) 
 
 REVOKE ALL ON FUNCTION public.complete_seasonal_draft(p_job uuid, p_title text, p_body text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.complete_seasonal_draft(p_job uuid, p_title text, p_body text) TO service_role;
+
+--
+-- Name: FUNCTION complete_seasonal_links(p_job uuid, p_links jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.complete_seasonal_links(p_job uuid, p_links jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.complete_seasonal_links(p_job uuid, p_links jsonb) TO service_role;
 
 --
 -- Name: FUNCTION cook_also_cooked_list(p_cook_id uuid, p_before_on date, p_before_id uuid, p_limit integer); Type: ACL; Schema: public; Owner: -
@@ -18099,6 +18534,13 @@ REVOKE ALL ON FUNCTION public.seasonal_draft_context(p_job uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.seasonal_draft_context(p_job uuid) TO service_role;
 
 --
+-- Name: FUNCTION seasonal_links_context(p_job uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.seasonal_links_context(p_job uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.seasonal_links_context(p_job uuid) TO service_role;
+
+--
 -- Name: FUNCTION send_friend_request(p_user_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18406,6 +18848,13 @@ GRANT ALL ON TABLE public.dict_equipment_types TO service_role;
 GRANT SELECT ON TABLE public.dict_equipment_types TO authenticated;
 
 --
+-- Name: TABLE dict_ingredient_guides; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.dict_ingredient_guides TO service_role;
+GRANT SELECT ON TABLE public.dict_ingredient_guides TO authenticated;
+
+--
 -- Name: TABLE dict_ingredients; Type: ACL; Schema: public; Owner: -
 --
 
@@ -18544,6 +18993,12 @@ GRANT SELECT ON TABLE public.reactions TO authenticated;
 
 GRANT ALL ON TABLE public.seasonal_cards TO service_role;
 GRANT SELECT ON TABLE public.seasonal_cards TO authenticated;
+
+--
+-- Name: TABLE seasonal_links; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.seasonal_links TO service_role;
 
 --
 -- Name: TABLE user_identities; Type: ACL; Schema: public; Owner: -
