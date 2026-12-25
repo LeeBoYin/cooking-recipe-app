@@ -867,7 +867,7 @@ interface WaitlistEntry {
 interface AppConfig {                 // 人數上限與邀請名額在後台的「朋友」頁改；AI 總開關、每月預算、Console 硬上限、復原天數在「系統 → 設定」改；其他用 migration 改
   registrationMode: 'invite_only' | 'waitlist' | 'open';
   maxUsers: number;                   // 已註冊＋還沒過期的待接受邀請，預設 30
-  inviteQuota: number;                // 每人的邀請名額，預設 5
+  inviteQuota: number;                // 每人的邀請名額，預設 10
   softDeleteRetentionDays: number;    // 最近刪除保留幾天，預設 30
   draftRetentionDays: number;         // 草稿幾天沒修改就自動刪除，30
   draftExpiryNotBefore: Instant;      // 這個時間之前不刪草稿；功能上線時設成 14 天後，讓已經有的舊草稿也有時間處理；後台不能改
