@@ -20,6 +20,8 @@
   --c-on-brand: #0f0f0f;
   --c-error: #b83a2e;
   --nav-shadow: 0 2px 12px rgb(0 0 0 / 0.08);
+  --c-toast: #ffffff;
+  --toast-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -36,6 +38,8 @@
     --c-brand-text: #ff6a3d;
     --c-error: #ff7a6b;
     --nav-shadow: none;
+    --c-toast: #242424;
+    --toast-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
   }
 }
 :root[data-theme='dark'] {
@@ -52,6 +56,8 @@
   --c-brand-text: #ff6a3d;
   --c-error: #ff7a6b;
   --nav-shadow: none;
+  --c-toast: #242424;
+  --toast-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -371,15 +377,11 @@ html[data-vt='back']::view-transition-new(root) {
 .nav-motion {
   transition: translate 200ms ease-out;
 }
-.toast-motion {
+.update-motion {
   transition: bottom 200ms ease-out;
 }
-.sticky-motion {
-  transition: top 200ms ease-out;
-}
 :root[data-nav-hidden='true'] .nav-motion,
-:root[data-nav-hidden='true'] .toast-motion,
-:root[data-nav-hidden='true'] .sticky-motion {
+:root[data-nav-hidden='true'] .update-motion {
   transition-timing-function: ease-in;
 }
 /* 「我和朋友」頁貼頂列的縮放（頭像縮小、簡介淡出）：和收起同一組 200ms */
@@ -391,8 +393,7 @@ html[data-vt='back']::view-transition-new(root) {
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-motion,
-  .toast-motion,
-  .sticky-motion { transition: none; }
+  .update-motion { transition: none; }
 }
 
 /* 下拉重新整理（17 第七節）：內容用 relative 的 top 往下移，不用 transform（transform 會讓 fixed 的子元素跟著跑）。

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useSession } from '../../data/auth.ts';
 import { loadFeedPage, loadFeedStatus, markFeedSeen, type FeedCursor, type FeedItem, type FeedPage, type FeedStatus } from '../../data/feed.ts';
@@ -170,6 +170,7 @@ export function useMarkFeedSeen(list: RefObject<HTMLElement | null>, items: Feed
 
 // 「有新的分享」：最新的一則比目前載入的都新才提示，點了才載入（不在捲動時跳動）
 // held：重讀動態時就知道有新的，還沒放進來
+// 滑掉或按 ✕ 只是先收起：記下當時最新的一則，之後有更新的、或離開再回到動態時會再出現
 export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) {
   const userId = useSession()?.user.id;
   const queryClient = useQueryClient();
@@ -177,8 +178,14 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) 
   const top = loaded ? status.data?.latest : undefined;
   const newest = items.reduce<string | null>((m, i) => (m === null || i.publishedAt > m ? i.publishedAt : m), null);
   const hasNew = held || (!!top && !items.some((i) => i.postId === top.postId) && (newest === null || top.publishedAt > newest));
+  const latestId = status.data?.latest?.postId ?? null;
+  const [dismissed, setDismissed] = useState<{ id: string | null } | null>(null);
+  // 收起時還沒讀到最新的一則：讀到了再補記，不要馬上又跳出來
+  if (dismissed && dismissed.id === null && latestId !== null) setDismissed({ id: latestId });
+  const isDismissed = dismissed !== null && (dismissed.id === null || dismissed.id === latestId);
   return {
-    hasNew,
+    hasNew: hasNew && !isDismissed,
+    dismiss: () => setDismissed({ id: latestId }),
     // keepRecap：近況卡片已經讀好、還沒放進畫面，這次就放那一份
     load: (keepRecap: boolean) => {
       track('feed.new_loaded');

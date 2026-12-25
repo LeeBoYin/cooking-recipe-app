@@ -87,6 +87,74 @@ test('停在動態頁下方：紅點亮著；捲回最上面但沒點提示不�
   expect(feedSeenPost(an)).toBe(start);
 });
 
+test('提示往上滑先收起、不載入；離開再回到動態、或又有更新的分享時再出現', async ({ page }) => {
+  const [mei, an] = await opened(page);
+  const start = feedSeenPost(an);
+  publishCook(mei, '剛發佈的菜');
+  await page.clock.fastForward('01:05');
+  await expect(hint(page)).toBeVisible();
+  // 不會自己消失
+  await page.clock.runFor(10_000);
+  await expect(hint(page)).toBeVisible();
+
+  // 從按鈕上起手往上滑：收起，不會當成按了「更新」
+  // 等滑進來的動畫停好（動畫不跟著假時鐘走）
+  await expect.poll(async () => Math.round((await hint(page).boundingBox())!.y)).toBe(28);
+  const box = (await hint(page).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 15);
+  await page.mouse.move(x, y - 45);
+  await page.mouse.up();
+  await expect(hint(page)).toHaveCount(0);
+  await expect(card(page, '剛發佈的菜')).toHaveCount(0);
+  await expect(dot(page)).toBeVisible();
+  expect(feedSeenPost(an)).toBe(start);
+  // 同一則不會馬上又跳出來
+  const again = statusRead(page);
+  await page.clock.fastForward('01:05');
+  await (await again).finished();
+  await page.clock.runFor(1000);
+  await expect(hint(page)).toHaveCount(0);
+
+  // 又有更新的
+  publishCook(mei, '更新的菜');
+  await page.clock.fastForward('01:05');
+  await expect(hint(page)).toBeVisible();
+
+  // 按 ✕ 收起，離開再回來
+  await page.getByRole('status').getByRole('button', { name: t('common.close') }).click();
+  await expect(hint(page)).toHaveCount(0);
+  await tab(page, t('tab.me')).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await tab(page, t('tab.feedNew')).click();
+  await hint(page).click();
+  await expect(card(page, '更新的菜')).toBeVisible();
+  await expect(card(page, '剛發佈的菜')).toHaveCount(1);
+  await expect(hint(page)).toHaveCount(0);
+});
+
+test('一般提示來的時候「有新的分享」讓開，提示關掉後再出現', async ({ page }) => {
+  const [mei] = await opened(page);
+  publishCook(mei, '剛發佈的菜');
+  await page.clock.fastForward('01:05');
+  await expect(hint(page)).toBeVisible();
+
+  // 讓反應送不出去，跳出一般提示
+  await page.route('**/rest/v1/rpc/*reaction*', (r) => r.fulfill({ status: 500, json: { message: 'x' } }));
+  await card(page, '第8道菜').getByRole('button', { name: t('reaction.yummy') }).first().click();
+  const toast = page.getByRole('status').filter({ hasText: t('social.reactFailed') });
+  await expect(toast).toBeVisible();
+  // 滑到畫面外讓開
+  await expect(hint(page)).not.toBeInViewport();
+
+  await toast.getByRole('button', { name: t('common.close') }).click();
+  await expect(toast).toHaveCount(0);
+  await expect(hint(page)).toBeInViewport({ ratio: 1 });
+});
+
 test('新卡片載入了、但在畫面外或被面板蓋住：不熄；出現在畫面上才熄', async ({ page }) => {
   const [mei, an] = await opened(page);
   const start = feedSeenPost(an);
