@@ -1,11 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { UNSAFE_createBrowserHistory as createBrowserHistory, Router, type Location, type NavigationType } from 'react-router';
 import { mark, pressedAt } from '../../perf/marks.ts';
 import { safeStorage } from '../../pwa/bootDiagnostics.ts';
+import { isIos } from '../../pwa/install.ts';
 import { useBackLayer } from '../../ui/useBackLayer.ts';
 import { takeBackState } from './backState.ts';
-import { isAboveFeedBelow, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
+import { forgetFeedBelow, isAboveFeedBelow, needsFeedBelow, padFeedAfterTouch, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 import { resetNav } from './navVisibility.ts';
 import { decideTransition, systemBackAnimates } from './pageTransition.ts';
 import { screenOf } from './ScreenTracker.tsx';
@@ -106,6 +107,20 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
   // 在墊出來的那一頁，Android 的返回和頂端列的返回一樣換成動態（backStack.ts）
   useBackLayer('page', () => nav.go(-1), isAboveFeedBelow(safeStorage('session'), window.history.state));
 
+  // iPhone 的左滑會跳過打開時墊的那一筆：第一次碰畫面、手指放開時再墊一次（backStack.ts）
+  useEffect(() => {
+    if (!isIos() || !isAboveFeedBelow(safeStorage('session'), window.history.state)) return;
+    const onTouchEnd = () => {
+      // 系統還不當成使用者的操作時，墊了也會被跳過：等下一次
+      if (navigator.userActivation?.isActive === false) return;
+      window.removeEventListener('touchend', onTouchEnd, true);
+      const idx = padFeedAfterTouch(safeStorage('session'), window.history, window.location.href);
+      if (idx !== null) current.current.idx = idx;
+    };
+    window.addEventListener('touchend', onTouchEnd, { capture: true, passive: true });
+    return () => window.removeEventListener('touchend', onTouchEnd, true);
+  }, []);
+
   useLayoutEffect(() => {
     // 捲動位置自己記，才能在轉場的換畫面那一刻還原
     const prevRestoration = window.history.scrollRestoration;
@@ -118,6 +133,7 @@ export function TransitionRouter({ isInner, children }: { isInner: (pathname: st
       const location = action === 'POP' && back ? { ...update.location, state: back } : update.location;
       const prev = current.current;
       const nextIdx = historyIdx();
+      if (action === 'POP') forgetFeedBelow(safeStorage('session'), window.history.state);
       // 同一頁換網址（切換分段）時，還原到一半的繼續做
       const samePath = prev.location.pathname === location.pathname;
       const pending = samePath ? null : restoring.current;

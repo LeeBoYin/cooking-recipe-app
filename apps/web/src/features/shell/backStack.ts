@@ -2,7 +2,10 @@
 // 沒有上一頁可以退：內頁沒有底部分頁列，返回鍵和 iPhone 的左滑都會沒反應。
 // 這時先把這一筆換成動態、再把內頁推上去，返回就回到動態。
 // 但墊的那一筆不一定退得到：iOS 主畫面版被推播打開時，更底下還有一頁空白頁，navigate(-1) 會直接退到那裡。
-// 所以在墊出來的那一頁按返回，不退瀏覽紀錄，改成把這一筆換成動態。iPhone 的左滑手勢攔不到。
+// 所以在墊出來的那一頁按返回，不退瀏覽紀錄，改成把這一筆換成動態。
+// iPhone 的左滑手勢攔不到，而且 iOS 左滑時會跳過「使用者還沒碰過畫面就用程式推上去」的紀錄，連墊的動態一起跳過、
+// 退到空白頁。所以使用者第一次碰畫面（捲動也算）時再墊一次（padFeedAfterTouch），左滑才會停在動態。
+// 打開後完全沒碰就左滑，還是會退到空白頁，App 沒有辦法處理。
 // Android 的返回也走這裡：Chrome 的返回會跳過使用者還沒點過畫面就墊的那一筆，直接離開 App。
 // 只放不碰 DOM 的純函式，好測；做的地方在 TransitionRouter。
 
@@ -22,7 +25,8 @@ export function hasInAppBack(state: unknown): boolean {
   return (rawIdx(state) ?? 0) > 0;
 }
 
-// 「底下那一筆動態是墊的」記在這個分頁（sessionStorage）：重新整理、換新版重新載入後還要算數
+// 「底下那一筆動態是墊的」記在這個分頁（sessionStorage）：重新整理、換新版重新載入後還要算數。
+// 值是內頁在第幾筆：剛打開是 1，碰過畫面再墊一次後是 2
 const FEED_BELOW_KEY = 'feed_below';
 type FlagStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
 
@@ -37,11 +41,12 @@ export function rememberFeedBelow(store: FlagStore, state: unknown, feedBelow: b
   }
 }
 
-/** 現在是不是停在墊出來的那一頁（第 1 筆） */
+/** 現在是不是停在墊出來的那一頁 */
 export function isAboveFeedBelow(store: FlagStore, state: unknown): boolean {
-  if (rawIdx(state) !== 1) return false;
+  const idx = rawIdx(state);
+  if (idx === null) return false;
   try {
-    return store?.getItem(FEED_BELOW_KEY) === '1';
+    return store?.getItem(FEED_BELOW_KEY) === String(idx);
   } catch {
     return false;
   }
@@ -56,4 +61,32 @@ export function takeExitToFeed(store: FlagStore, state: unknown, delta: number):
   } catch {
     return false;
   }
+}
+
+/** 已經退到墊的動態（左滑、上一頁）：記號拿掉，之後從動態打開的內頁照瀏覽紀錄返回 */
+export function forgetFeedBelow(store: FlagStore, state: unknown): void {
+  try {
+    if ((rawIdx(state) ?? 0) < Number(store?.getItem(FEED_BELOW_KEY) ?? 0)) store?.removeItem(FEED_BELOW_KEY);
+  } catch {
+    /* 讀不到就沒有記號 */
+  }
+}
+
+/**
+ * 使用者碰過畫面了：把目前這一筆換成動態、內頁再推一次，這次推的 iOS 左滑時不會跳過。
+ * 要在使用者的操作還算數時呼叫。直接改瀏覽紀錄、不經過 react-router，畫面不會重畫；只做一次。
+ * 回傳內頁新的 idx；不在墊出來的那一頁、或已經做過，回傳 null
+ */
+export function padFeedAfterTouch(store: FlagStore, history: Pick<History, 'state' | 'pushState' | 'replaceState'>, url: string): number | null {
+  const { state } = history;
+  if (rawIdx(state) !== 1 || !isAboveFeedBelow(store, state)) return null;
+  try {
+    store?.setItem(FEED_BELOW_KEY, '2');
+  } catch {
+    return null;
+  }
+  // 格式同 react-router 的瀏覽紀錄；key 要和內頁不同，捲動位置才不會混在一起
+  history.replaceState({ usr: null, key: 'feed-below', idx: 1 }, '', '/');
+  history.pushState({ ...(state as object), idx: 2 }, '', url);
+  return 2;
 }
