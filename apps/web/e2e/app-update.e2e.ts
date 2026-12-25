@@ -181,3 +181,23 @@ test('兩個分頁：一個更新時，另一個還有沒送出的字就不重�
   expect(await stillSamePage(other)).toBe(true);
   await expect(other.getByRole('textbox')).toHaveValue('寫到一半');
 });
+
+test('畫面出錯時按「重新載入」，換上等著的新版', async ({ page }) => {
+  await openThenDeploy(page);
+  // 讓「我和朋友」頁畫到一半丟錯（「編輯個人資料」按鈕）：t() 填文字時用到 split
+  await page.evaluate((title) => {
+    const split = String.prototype.split;
+    String.prototype.split = function (this: string, ...args: unknown[]) {
+      if (String(this) === title) throw new TypeError('boom');
+      return split.apply(this, args as Parameters<typeof split>);
+    } as typeof split;
+  }, t('me.name.edit'));
+  await tab(page, t('tab.me')).click();
+  await expect(page.getByText(t('error.boundary.title'))).toBeVisible();
+  await markPage(page);
+
+  await page.getByRole('button', { name: t('error.boundary.reload') }).click();
+  await expect.poll(() => stillSamePage(page).catch(() => true)).toBe(false);
+  await expect(tab(page, t('tab.feed'))).toBeVisible();
+  expect(await waiting(page)).toBe(false);
+});

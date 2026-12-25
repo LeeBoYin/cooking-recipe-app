@@ -55,3 +55,10 @@ export function evaluateGates(g: AdminGates): Gate[] {
     ),
   ];
 }
+
+// 離門檻多近（0～1）：連續四週看最少的那一週，擇一的看比較接近的那一個
+export function gateProgress(i: GateItem): number {
+  if (i.met) return 1;
+  const shares = i.values.map((v, n) => v / (i.thresholds[n] ?? i.thresholds[0]!));
+  return shares.length === 0 ? 0 : i.id === 'weekly' ? Math.min(...shares) : Math.max(...shares);
+}
