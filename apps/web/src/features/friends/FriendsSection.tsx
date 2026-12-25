@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup, ListRow } from '../../ui/ListGroup.tsx';
 import { FriendCardsSkeleton } from '../../ui/Skeleton.tsx';
+import { useJoinRequests } from '../invite/useJoinRequests.ts';
 import { Avatar } from '../me/Avatar.tsx';
 import { DishThumb } from '../shell/DishThumb.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
@@ -22,7 +23,7 @@ import { friendCardsQueryOptions, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './q
 
 type Target = { userId: string; friendshipId?: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
-// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、到「加好友」頁看送出的邀請與可能認識的人的入口、朋友卡片。
+// 「我和朋友」頁的好友區塊（02 I）：加好友、收到的好友邀請、到「加好友」頁看想加入的人、送出的邀請與可能認識的人的入口、朋友卡片。
 // 不顯示好友人數、下廚頻率。
 export function FriendsSection() {
   const navigate = useNavigate();
@@ -31,13 +32,15 @@ export function FriendsSection() {
   const requests = useFriendRequests();
   const sent = useQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests });
   const suggestions = useQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions });
+  const joins = useJoinRequests();
   const [target, setTarget] = useState<Target | null>(null);
 
-  // 這兩塊列在「加好友」頁，這裡只放一列入口。等它們讀完才畫卡片，入口不會晚到把卡片往下推
+  // 這幾塊列在「加好友」頁，這裡只放入口。等它們讀完才畫卡片，入口不會晚到把卡片往下推
   const hasSuggestions = (suggestions.data?.length ?? 0) > 0;
   const hasSent = (sent.data?.length ?? 0) > 0;
   const others = hasSuggestions && hasSent ? 'friends.others.both' : hasSuggestions ? 'friends.suggestions.title' : hasSent ? 'friends.sent.title' : null;
-  const othersPending = sent.isPending || suggestions.isPending;
+  const joinCount = joins.data?.length ?? 0;
+  const othersPending = sent.isPending || suggestions.isPending || joins.isPending;
 
   return (
     <section id="friends" aria-labelledby="friends-heading" className="flex scroll-mt-4 flex-col gap-3">
@@ -66,9 +69,20 @@ export function FriendsSection() {
         </div>
       )}
 
-      {!othersPending && others && (
+      {!othersPending && (joinCount > 0 || others) && (
         <ListGroup>
-          <ListRow chevron label={t(others)} onClick={() => void navigate('/add-friend')} />
+          {/* 只寫幾個人、不寫名字：名字是陌生人自己填的，到「加好友」頁才看得到 */}
+          {joinCount > 0 && (
+            <ListRow
+              chevron
+              icon="bell"
+              iconClassName="text-brand"
+              label={t('friends.joins')}
+              value={String(joinCount)}
+              onClick={() => void navigate('/add-friend#add-new')}
+            />
+          )}
+          {others && <ListRow chevron label={t(others)} onClick={() => void navigate('/add-friend')} />}
         </ListGroup>
       )}
 

@@ -9,6 +9,7 @@ const READS = [
   ['my_friends', /\/rpc\/my_friends/],
   ['has_unread_notifications', /\/rpc\/has_unread_notifications/],
   ['invite_card', /\/rpc\/invite_card/],
+  ['my_join_requests', /\/rpc\/my_join_requests/],
 ] as const;
 
 function countReads(page: Page) {

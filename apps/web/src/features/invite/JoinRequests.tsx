@@ -1,23 +1,24 @@
 // 「朋友還沒加入」段最上面（02 L〈想加入〉、17 畫面 11b）：看公開頁的人留下的名字。
 // 產生邀請連結走一般的邀請（占一個名額），這一列移到下面「我發出的邀請」並展開；略過對方不會知道。
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { acceptJoinRequest, dismissJoinRequest, getJoinRequests, type CreateInviteError, type JoinRequest } from '../../data/invite.ts';
+import { acceptJoinRequest, dismissJoinRequest, type CreateInviteError, type JoinRequest } from '../../data/invite.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
 import { useToast } from '../shell/Toast.tsx';
+import { JOIN_REQUESTS_KEY, useJoinRequests } from './useJoinRequests.ts';
 
 export function JoinRequests({ onInvited }: { onInvited: (inviteId: string) => void }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   // 別人隨時可能送進來，每次打開都重讀
-  const requests = useQuery({ queryKey: ['join-requests'], queryFn: getJoinRequests, staleTime: 0 });
+  const requests = useJoinRequests({ fresh: true });
   const [error, setError] = useState<CreateInviteError | null>(null);
   const refresh = () =>
-    Promise.all([queryClient.invalidateQueries({ queryKey: ['join-requests'] }), queryClient.invalidateQueries({ queryKey: ['my-invites'] })]);
+    Promise.all([queryClient.invalidateQueries({ queryKey: JOIN_REQUESTS_KEY }), queryClient.invalidateQueries({ queryKey: ['my-invites'] })]);
 
   const accept = useMutation({
     mutationFn: acceptJoinRequest,
