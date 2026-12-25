@@ -230,6 +230,33 @@ test('編輯：舊紀錄的大圖照發佈的樣子裁成框；儲存等照片�
   expect(stored(user).ratio).toBeNull();
 });
 
+test('編輯紀錄：儲存在頂端列，捲到下面不收起、直接按得到；沒有取消，返回時先確認', async ({ page }) => {
+  const user = createUser('小安');
+  const cook = publishCook(user, '滷肉', { photoCount: 1 });
+  await loginToApp(page, user);
+  await page.goto(`/cook/${cook}`);
+  await page.getByRole('button', { name: t('cook.more') }).click();
+  await page.getByRole('button', { name: t('cook.edit'), exact: true }).click();
+  await expect(page.getByRole('heading', { name: t('cook.edit.title'), exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: t('common.cancel'), exact: true })).toHaveCount(0);
+
+  await page.getByLabel(t('record.write.dishName')).fill('滷肉飯');
+  // 改過、按返回：先問，留下來繼續編輯
+  await page.getByRole('button', { name: t('common.back') }).click();
+  await page.getByRole('button', { name: t('cook.edit.leaveStay') }).click();
+
+  // 輸入框有焦點時頂端列本來就不收，先移開；停在頁面中段（頂端與最底也本來就不收）
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.navHidden)).toBe('true');
+  const save = page.getByRole('button', { name: t('cook.edit.save'), exact: true });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await save.click();
+  await expect(page.getByText(t('cook.edit.saved'))).toBeVisible();
+  expect(sql(`select title from public.cooks where id = '${cook}';`)).toBe('滷肉飯');
+});
+
 test('伺服器說輸出的檔案不在（photo_file_missing）：重按會重新輸出成新的照片 ID，不是一直送同一批', async ({ page }) => {
   const user = createUser('小安');
   await loginToApp(page, user);
