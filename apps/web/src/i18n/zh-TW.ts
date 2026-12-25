@@ -16,6 +16,7 @@ export const zhTW = {
   "common.loadMoreRetry": "再試一次",
   "error.boundary.title": "出了點問題",
   "error.boundary.reload": "重新載入",
+  "error.boundary.reloading": "載入中…",
   "signIn.tagline": "朋友之間，一起把菜越做越好的地方。",
   "signIn.email": "Email",
   "signIn.password": "密碼",

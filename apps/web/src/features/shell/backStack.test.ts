@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasInAppBack, isAboveFeedBelow, needsFeedBelow, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
+import { forgetFeedBelow, hasInAppBack, isAboveFeedBelow, needsFeedBelow, padFeedAfterTouch, rememberFeedBelow, takeExitToFeed } from './backStack.ts';
 
 const isInner = (p: string) => p.startsWith('/cook/') || p.startsWith('/post/') || p.startsWith('/feedback/');
 
@@ -72,6 +72,55 @@ describe('在墊出來的那一頁返回', () => {
     rememberFeedBelow(store, null, true);
     rememberFeedBelow(store, null, false);
     expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(false);
+  });
+
+  it('退到墊的動態後，再從動態打開的內頁照常返回', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    forgetFeedBelow(store, { idx: 1 });
+    expect(isAboveFeedBelow(store, { idx: 1 })).toBe(true);
+    forgetFeedBelow(store, { idx: 0 });
+    expect(isAboveFeedBelow(store, { idx: 1 })).toBe(false);
+  });
+
+  // 假的瀏覽紀錄：只有這裡用到的 replaceState、pushState
+  const fakeHistory = (entries: { state: unknown; url: string }[]) => ({
+    entries,
+    get state() {
+      return entries.at(-1)?.state;
+    },
+    replaceState: (state: unknown, _: string, url?: string | URL | null) => void entries.splice(-1, 1, { state, url: String(url) }),
+    pushState: (state: unknown, _: string, url?: string | URL | null) => void entries.push({ state, url: String(url) }),
+  });
+  const opened = () =>
+    fakeHistory([
+      { state: { idx: 0, key: 'a' }, url: '/' },
+      { state: { idx: 1, key: 'b', usr: null }, url: '/cook/c1#comments' },
+    ]);
+
+  it('碰過畫面後再墊一次：底下是動態、內頁的網址與 state 不變，只做一次，返回照樣換到動態', () => {
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    const history = opened();
+    expect(padFeedAfterTouch(store, history, '/cook/c1#comments')).toBe(2);
+    expect(history.entries.map((e) => e.url)).toEqual(['/', '/', '/cook/c1#comments']);
+    expect(history.entries[1]?.state).toMatchObject({ idx: 1 });
+    expect(history.state).toEqual({ idx: 2, key: 'b', usr: null });
+    expect(padFeedAfterTouch(store, history, '/cook/c1')).toBeNull();
+    expect(history.entries).toHaveLength(3);
+    expect(takeExitToFeed(store, { idx: 1 }, -1)).toBe(false);
+    expect(takeExitToFeed(store, history.state, -1)).toBe(true);
+  });
+
+  it('沒有墊過、已經往前走、記不了：碰畫面不動瀏覽紀錄', () => {
+    const history = opened();
+    expect(padFeedAfterTouch(memory(), history, '/cook/c1')).toBeNull();
+    expect(padFeedAfterTouch(null, history, '/cook/c1')).toBeNull();
+    const store = memory();
+    rememberFeedBelow(store, null, true);
+    history.pushState({ idx: 2, key: 'c' }, '', '/people/p1');
+    expect(padFeedAfterTouch(store, history, '/people/p1')).toBeNull();
+    expect(history.entries).toHaveLength(3);
   });
 
   it('沒有 sessionStorage：照常', () => {
