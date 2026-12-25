@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { AWAY_MS, OVERDUE_MS, PUSH_GRACE_MS, readSince, shouldAutoUpdate, shouldPrompt } from './appUpdate.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AWAY_MS, OVERDUE_MS, PUSH_GRACE_MS, readSince, reloadWithLatest, shouldAutoUpdate, shouldPrompt } from './appUpdate.ts';
 
 describe('回來時要不要自動換新版', () => {
   const ok = { ready: true, awayMs: AWAY_MS, online: true, editing: false, sincePushMs: Infinity };
@@ -41,5 +41,79 @@ describe('從什麼時候開始等', () => {
 
   it.each([null, '', 'abc', '-5', '2000'])('沒有、壞掉或在未來（%s）就從現在算', (raw) => {
     expect(readSince(raw, 1000)).toBe(1000);
+  });
+});
+
+describe('出錯畫面的重新載入', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  // 假的 Service Worker：收到 SKIP_WAITING 就接手
+  function fakeWorker(state: ServiceWorkerState) {
+    const sw = Object.assign(new EventTarget(), {
+      state,
+      postMessage: vi.fn(() => sw.become('activated')),
+      become(next: ServiceWorkerState) {
+        sw.state = next;
+        sw.dispatchEvent(new Event('statechange'));
+      },
+    });
+    return sw;
+  }
+
+  function setup(registration: object | undefined) {
+    const reload = vi.fn();
+    vi.stubGlobal('window', { location: { reload }, setTimeout, clearTimeout });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => registration } });
+    return reload;
+  }
+
+  it('有下載好的新版：先讓它接手，再重新載入', async () => {
+    const waiting = fakeWorker('installed');
+    const reload = setup({ waiting, installing: null, update: vi.fn() });
+    await reloadWithLatest();
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('剛部署、還沒下載：先檢查並等下載完', async () => {
+    const next = fakeWorker('installing');
+    const registration = {
+      waiting: null as unknown,
+      installing: null as unknown,
+      update: vi.fn(async () => {
+        registration.installing = next;
+        setTimeout(() => {
+          registration.installing = null;
+          registration.waiting = next;
+          next.become('installed');
+        }, 0);
+      }),
+    };
+    const reload = setup(registration);
+    await reloadWithLatest();
+    expect(next.postMessage).toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('沒有 Service Worker、檢查失敗：照樣重新載入', async () => {
+    let reload = setup(undefined);
+    await reloadWithLatest();
+    expect(reload).toHaveBeenCalledOnce();
+
+    reload = setup({ waiting: null, installing: null, update: async () => Promise.reject(new Error('offline')) });
+    await reloadWithLatest();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('新版一直下載不完：等一陣子就重新載入', async () => {
+    vi.useFakeTimers();
+    const reload = setup({ waiting: null, installing: fakeWorker('installing'), update: vi.fn() });
+    const done = reloadWithLatest();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await done;
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
