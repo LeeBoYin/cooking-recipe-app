@@ -20,24 +20,25 @@ import { cropFromState, PHOTO_FILTERS, photoGeometry, sameEdit, stateFromCrop } 
 import { ratioFrame } from '../../photos/ratio.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { IconButton } from '../../ui/IconButton.tsx';
-import { PhotoDots } from '../../ui/PhotoDots.tsx';
 import { useContainTouchScroll } from '../../ui/useContainTouchScroll.ts';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { CanvasSlot } from './CanvasSlot.tsx';
+import { EditThumbs } from './EditThumbs.tsx';
 import { isPhotoEditEntry, PHOTO_EDIT_MARK } from './photoEditNav.ts';
 import type { PhotoItem } from './usePhotos.ts';
 import { useLookLayers } from './useLookLayers.ts';
 
 // 5e 編輯照片：全螢幕，蓋在整理照片上面（17 畫面 5e、第五節〈編輯照片〉）。
-// 底部兩頁「調色」「裁切」共用上面的大圖、圓點與箭頭、取消與完成。
+// 底部兩頁「調色」「裁切」共用上面的大圖、下面的縮圖列、取消與完成。
 export type EditPage = 'color' | 'crop';
 const PAGES: readonly EditPage[] = ['color', 'crop'];
 
 const HOLD_MS = 200; // 手指停在大圖這麼久才算「按住看原圖」
 const MOVE_SLOP = 8; // 停留前移動超過這麼多算是滑動換照片
 const SWIPE_MIN = 48; // 左右滑超過這麼多才換照片
+
+const UNDO_GUARD_MS = 600; // 「全部套用」剛變成「復原」時先不接受點擊，連點兩下才不會馬上復原
 
 const WANT_LARGE_ZOOM = 1.001; // 開始放大才換最大的那個檔
 
@@ -81,6 +82,13 @@ export function PhotoEditScreen({
     setDrafts(draftsRef.current);
     if (!keepUndo) setUndo(null);
   }, []);
+  const [undoReady, setUndoReady] = useState(false);
+  useEffect(() => {
+    setUndoReady(false);
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndoReady(true), UNDO_GUARD_MS);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
   // 複製的濾鏡與強度，只留到離開編輯畫面
   const [clip, setClip] = useState<Look | null>(null);
   const [holding, setHolding] = useState(false);
@@ -363,7 +371,7 @@ export function PhotoEditScreen({
     setUndo(prev);
   };
   const undoApply = () => {
-    if (!undo) return;
+    if (!undo || !undoReady) return;
     const prev = undo;
     update((d) => undoApplyToAll(d, prev));
   };
@@ -521,18 +529,7 @@ export function PhotoEditScreen({
         </div>
       </div>
 
-      {/* 圓點與兩側的箭頭：只有一張時整列不顯示；第一張沒有往前的箭頭、最後一張沒有往後的，位置留著 */}
-      {items.length > 1 && (
-        <div className="flex items-center justify-center gap-2 pb-1">
-          <IconButton icon="back" label={t('record.photoEdit.prev')} onClick={() => go(-1)} className={index === 0 ? 'invisible' : ''} />
-          <div className="min-w-24" role="group" aria-label={t('record.photoEdit.position', { index: index + 1, total: items.length })}>
-            <PhotoDots count={items.length} index={index} onSelect={(i) => setCurrentId((items[i] as PhotoItem).id)} />
-          </div>
-          <IconButton icon="forward" label={t('record.photoEdit.next')} onClick={() => go(1)} className={index === items.length - 1 ? 'invisible' : ''} />
-        </div>
-      )}
-
-      {/* 兩頁的控制區疊在同一格：高度一樣，切換時大圖、圓點、箭頭都不動；沒選中的看不到、也不能操作 */}
+      {/* 兩頁的控制區疊在同一格：高度一樣，切換時大圖與縮圖列都不動；沒選中的看不到、也不能操作 */}
       <div className="grid grid-cols-1">
         <div inert={page !== 'color'} className={`col-start-1 row-start-1 flex flex-col gap-1 px-4 pt-2 ${page === 'color' ? '' : 'invisible'}`}>
           {/* 拉桿：左弱右強，不顯示數字也不寫「強度」（只給螢幕報讀軟體）。選「原圖」「自動」時不顯示，位置留著 */}
@@ -581,22 +578,27 @@ export function PhotoEditScreen({
                 <Icon name="paste" size={16} />
                 {t('record.photoEdit.paste')}
               </button>
-              <button type="button" data-press="fill" onClick={applyAll} className={actionClass}>
-                <Icon name="photoCheck" size={16} />
-                {t('record.photoEdit.applyAll')}
-              </button>
-            </div>
-          )}
-          {/* 全部套用之後：提示加「復原」（只復原這一次）。位置留著，畫面不跳動 */}
-          {items.length > 1 && (
-            <p role="status" className={`m-0 flex min-h-8 items-center justify-center gap-2 text-small text-ink-muted ${undo ? '' : 'invisible'}`}>
-              {undo && t('record.photoEdit.appliedAll')}
-              {undo && (
-                <button type="button" onClick={undoApply} className="border-0 bg-transparent p-0 text-small font-bold text-brand-text underline">
+              {/* 套用後原地變成「復原」（只復原這一次），做了別的調整才變回來。兩種文案疊在同一格，寬度不變、旁邊的按鈕不移動 */}
+              <button
+                type="button"
+                data-press="fill"
+                aria-disabled={undo !== null && !undoReady}
+                onClick={undo ? undoApply : applyAll}
+                className="grid min-h-11 items-center border-0 bg-transparent px-3 text-small text-ink-muted"
+              >
+                <span className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 ${undo ? 'invisible' : ''}`}>
+                  <Icon name="photoCheck" size={16} />
+                  {t('record.photoEdit.applyAll')}
+                </span>
+                <span className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 font-bold text-brand-text ${undo ? '' : 'invisible'}`}>
+                  <Icon name="rotateCcw" size={16} />
                   {t('record.photoEdit.undo')}
-                </button>
-              )}
-            </p>
+                </span>
+              </button>
+              <span role="status" className="sr-only">
+                {undo && t('record.photoEdit.appliedAll')}
+              </span>
+            </div>
           )}
         </div>
 
@@ -613,6 +615,13 @@ export function PhotoEditScreen({
           </button>
         </div>
       </div>
+
+      {/* 縮圖列：只有一張時不顯示。和底部的切換列隔開一點，免得按錯 */}
+      {items.length > 1 && (
+        <div className="pb-2 pt-1">
+          <EditThumbs items={items} drafts={drafts} index={index} ratio={ratio} onSelect={(i) => setCurrentId((items[i] as PhotoItem).id)} />
+        </div>
+      )}
 
       {/* 底部固定兩頁：和底部分頁列同一套膠囊 */}
       <div className="mx-auto w-60 pb-[max(env(safe-area-inset-bottom),16px)] pt-1">
