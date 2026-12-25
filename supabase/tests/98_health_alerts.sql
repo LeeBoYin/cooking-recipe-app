@@ -135,7 +135,7 @@ select throws_ok(
   format($$insert into public.notifications (user_id, type, actor_ids, actor_count, alert_codes) values (%L, 'system_alert', '{}', 0, '{hello}')$$, :'admin'),
   '23514', null, '不在清單裡的代碼不行');
 
--- 看過錯誤紀錄之後（20261225001100）
+-- 看過錯誤紀錄之後（20261226000300）
 delete from public.error_logs where source in ('client', 'cron') and severity = 'critical';
 select pg_temp.log('client', 'module_load_failed', 'critical', interval '3 hours', 40);
 select pg_temp.log('cron', 'orphan_sweep_failed', 'critical', interval '3 hours');
