@@ -350,6 +350,7 @@ export const zhTWInner = {
   "record.photos.dontLeave": "先不要離開這個畫面",
   "record.photos.notReady": "照片沒傳成功，再按一次發佈",
   "record.photos.next": "下一步",
+  "record.photos.done": "完成",
   "record.photoEdit.title": "編輯照片",
   "record.photoEdit.cancel": "取消",
   "record.photoEdit.done": "完成",

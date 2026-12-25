@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyDish } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
-import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, resolveDishLink, findCloseDish, pickDish, effectivePick, lastDoneParts, dishOfVersion, takePicked, type DishLink, type VersionPick, autoWishId, wishIsDone, wishPickEffect } from './model.ts';
+import { bodyLengthClass, canPublish, defaultCookedOn, discardNeedsConfirm, exitDelta, findDishGroup, leaveFirstStep, MAX_PHOTOS, movePhoto, recordStepPath, recordWritePath, resolveVersion, resolveDishLink, findCloseDish, pickDish, effectivePick, lastDoneParts, dishOfVersion, takePicked, type DishLink, type VersionPick, autoWishId, wishIsDone, wishPickEffect, openingStep, recordOrder, stepDepth, withRecordOrder } from './model.ts';
 
 const dish = (over: Partial<MyDish>): MyDish => ({
   group_key: 'g', dish_id: 'braised-pork', dish_name: '紅燒肉', cover_cook_id: 'c', cover_photo_id: null, cover_thumb_path: null,
@@ -173,6 +173,31 @@ describe('離開發紀錄', () => {
   it('網址', () => {
     expect(recordStepPath('a')).toBe('/record/a');
     expect(recordWritePath('a')).toBe('/record/a/write');
+  });
+});
+
+describe('兩步的順序', () => {
+  const draft = { state: null, isWrite: false, hasPhotos: true, title: '紅燒肉' };
+  it('有照片和菜名的草稿先看到寫內容，缺一個就先整理照片', () => {
+    expect(openingStep(draft)).toBe('write');
+    expect(openingStep({ ...draft, title: '' })).toBe('photos');
+    expect(openingStep({ ...draft, hasPhotos: false })).toBe('photos');
+  });
+  it('直接打開寫內容的網址：先看到寫內容', () => {
+    expect(openingStep({ ...draft, isWrite: true, title: '' })).toBe('write');
+  });
+  it('已經記過順序（重新整理）就不動', () => {
+    expect(openingStep({ ...draft, state: withRecordOrder(null, 'photos') })).toBeNull();
+    expect(openingStep({ ...draft, state: withRecordOrder(null, 'write') })).toBeNull();
+  });
+  it('順序記在 state 裡，原本的內容留著；沒記過或認不得是 null', () => {
+    expect(withRecordOrder({ title: 'a' }, 'write')).toEqual({ title: 'a', recordOrder: 'write' });
+    expect(recordOrder(withRecordOrder(null, 'write'))).toBe('write');
+    for (const state of [null, undefined, 'x', {}, { recordOrder: 'other' }]) expect(recordOrder(state)).toBeNull();
+  });
+  it('先看到的那一頁是第 1 層，疊上去的是第 2 層', () => {
+    expect([stepDepth('photos', 'photos'), stepDepth('photos', 'write')]).toEqual([1, 2]);
+    expect([stepDepth('write', 'write'), stepDepth('write', 'photos')]).toEqual([1, 2]);
   });
 });
 
