@@ -1,6 +1,6 @@
 // 背景輸出照片的排隊：進到寫內容就開始做，發佈與儲存時直接拿做好的，沒做好的等它（02 A〈發佈的等待〉）。
 // 一次只做一張，手機不會一次吃太多記憶體。做好的用「照片 ID＋參數」記住，參數沒變就不重做；
-// 離開發紀錄的畫面就整個丟掉（提早傳上去、後來沒用到的檔案交給每週的孤兒照片檔掃描）。
+// 離開發紀錄的畫面就整個丟掉（提早傳上去、後來沒用到的檔案在發佈成功後刪掉，沒發佈的交給每週的孤兒照片檔掃描）。
 import { outputKey, type OutputSpec, type Rendered } from './output.ts';
 import type { PhotoVariant } from './sizes.ts';
 
@@ -142,6 +142,11 @@ export class OutputPool {
       off = this.subscribe(check);
       check();
     });
+  }
+
+  // 傳過檔案的輸出（含改過參數、後來沒用到的）；還在做的不算
+  finishedIds(): string[] {
+    return [...this.entries.values()].filter((e) => e.phase === 'done' || e.phase === 'failed').map((e) => e.newId);
   }
 
   dispose(): void {

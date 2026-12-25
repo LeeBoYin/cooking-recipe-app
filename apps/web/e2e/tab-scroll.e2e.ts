@@ -72,6 +72,34 @@ test('回到分頁時清單還沒讀回來：等內容長出來再捲到原本�
   // 時間照走、之後可以快轉；要在打開 App 之前裝，快取的清除計時才吃得到
   await page.clock.install();
   const an = createUser('小安');
+  for (let i = 1; i <= 30; i += 1) publishCook(an, `拿手菜${i}號`);
+  await loginToApp(page, an);
+  // 從別的主頁打開：不會先在背景讀好，快取照平常的時間清掉
+  await page.goto('/me');
+  await tab(page, t('tab.mine')).click();
+  await expect(page.getByRole('link', { name: '拿手菜1號', exact: true })).toBeVisible();
+  const y = await scrollTo(page, 500);
+  expect(y).toBeGreaterThan(200);
+  await tab(page, t('tab.me')).click();
+  await expect(page).toHaveURL(/\/me$/);
+
+  // 模擬快取已經清掉、網路又慢：我的菜的快取過了保存時間，回來時要重讀
+  await page.clock.fastForward('10:00');
+  await page.route('**/rest/v1/rpc/my_dishes*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await tab(page, t('tab.mine')).click();
+  // 快取真的清掉了：清單還沒回來
+  await expect(page).toHaveURL(/\/dishes$/);
+  await expect(page.getByRole('link', { name: '拿手菜1號', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '拿手菜1號', exact: true })).toHaveCount(1);
+  await expect.poll(() => scrollY(page)).toBe(y);
+});
+
+test('在別的分頁待很久再回到想做：不用等重讀，馬上停在原本的位置', async ({ page }) => {
+  await page.clock.install();
+  const an = createUser('小安');
   for (let i = 1; i <= 30; i += 1) addWish(an, `想做${i}號`);
   await loginToApp(page, an);
   await tab(page, t('tab.wish')).click();
@@ -81,16 +109,10 @@ test('回到分頁時清單還沒讀回來：等內容長出來再捲到原本�
   await tab(page, t('tab.me')).click();
   await expect(page).toHaveURL(/\/me$/);
 
-  // 模擬快取已經清掉、網路又慢：想做清單的快取過了保存時間，回來時要重讀
   await page.clock.fastForward('10:00');
-  await page.route('**/rest/v1/wishes?*', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await route.continue();
-  });
+  // 想做的重讀一直不回來：畫面靠的是留著的那一份
+  await page.route('**/rest/v1/rpc/my_wish_list*', () => undefined);
   await tab(page, t('tab.wish')).click();
-  // 快取真的清掉了：清單還沒回來
-  await expect(page).toHaveURL(/\/wishes$/);
-  await expect(page.getByText('想做1號', { exact: true })).toHaveCount(0);
   await expect(page.getByText('想做1號', { exact: true })).toHaveCount(1);
   await expect.poll(() => scrollY(page)).toBe(y);
 });

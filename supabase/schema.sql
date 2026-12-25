@@ -13,7 +13,6 @@ CREATE EXTENSION pg_net WITH SCHEMA extensions;
 CREATE EXTENSION pg_stat_statements WITH SCHEMA extensions;
 CREATE EXTENSION pg_trgm WITH SCHEMA extensions;
 CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
-CREATE EXTENSION pgroonga WITH SCHEMA extensions;
 CREATE EXTENSION supabase_vault WITH SCHEMA vault;
 CREATE EXTENSION "uuid-ossp" WITH SCHEMA extensions;
 
@@ -861,6 +860,86 @@ CREATE FUNCTION private.can_view_cook(p_viewer uuid, p_cook_id uuid) RETURNS boo
         )
       )
   );
+$$;
+
+--
+-- Name: is_uuid_v7(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_uuid_v7(id uuid) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select substr(id::text, 15, 1) = '7';
+$$;
+
+--
+-- Name: uuid_v7(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.uuid_v7() RETURNS uuid
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$
+  select encode(
+    set_bit(
+      set_bit(
+        overlay(
+          uuid_send(gen_random_uuid())
+          placing substring(int8send((extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
+          from 1 for 6
+        ),
+        52, 1
+      ),
+      53, 1
+    ),
+    'hex'
+  )::uuid;
+$$;
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notifications (
+    id uuid DEFAULT private.uuid_v7() NOT NULL,
+    user_id uuid NOT NULL,
+    type text NOT NULL,
+    actor_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    actor_count integer DEFAULT 1 NOT NULL,
+    item_count integer DEFAULT 1 NOT NULL,
+    post_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    read_at timestamp with time zone,
+    target_cook_id uuid,
+    push_due_at timestamp with time zone,
+    feedback_id uuid,
+    alert_codes text[],
+    seasonal_card_id uuid,
+    CONSTRAINT notifications_actor_count_check CHECK ((actor_count >= 0)),
+    CONSTRAINT notifications_actor_ids_check CHECK ((cardinality(actor_ids) <= 3)),
+    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text, 'calendar_missing'::text]))))),
+    CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
+    CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
+    CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
+    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text])))
+);
+
+--
+-- Name: can_view_notification(uuid, public.notifications); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_view_notification(p_user uuid, n public.notifications) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select (n.post_id is null or private.can_view_post(p_user, n.post_id))
+    and (n.target_cook_id is null or private.can_view_cook(p_user, n.target_cook_id))
+    and (
+      cardinality(n.actor_ids) = 0
+      or exists (select 1 from unnest(n.actor_ids) a where not private.is_blocked(p_user, a))
+    );
 $$;
 
 --
@@ -2711,17 +2790,6 @@ CREATE FUNCTION private.is_system_admin() RETURNS boolean
       select 1 from public.user_profiles
       where user_id = (select auth.uid()) and status = 'active' and role = 'system_admin'
     );
-$$;
-
---
--- Name: is_uuid_v7(uuid); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.is_uuid_v7(id uuid) RETURNS boolean
-    LANGUAGE sql IMMUTABLE
-    SET search_path TO ''
-    AS $$
-  select substr(id::text, 15, 1) = '7';
 $$;
 
 --
@@ -4911,35 +4979,14 @@ CREATE FUNCTION private.user_settings_before_write() RETURNS trigger
     SET search_path TO ''
     AS $$
 begin
+  if new.timezone = 'Asia/Taipei' then
+    return new;
+  end if;
   if not exists (select 1 from pg_catalog.pg_timezone_names where name = new.timezone) then
     raise exception 'invalid_timezone: %', new.timezone using errcode = '22023';
   end if;
   return new;
 end;
-$$;
-
---
--- Name: uuid_v7(); Type: FUNCTION; Schema: private; Owner: -
---
-
-CREATE FUNCTION private.uuid_v7() RETURNS uuid
-    LANGUAGE sql
-    SET search_path TO ''
-    AS $$
-  select encode(
-    set_bit(
-      set_bit(
-        overlay(
-          uuid_send(gen_random_uuid())
-          placing substring(int8send((extract(epoch from clock_timestamp()) * 1000)::bigint) from 3)
-          from 1 for 6
-        ),
-        52, 1
-      ),
-      53, 1
-    ),
-    'hex'
-  )::uuid;
 $$;
 
 --
@@ -4974,35 +5021,6 @@ end;
 $$;
 
 --
--- Name: notifications; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.notifications (
-    id uuid DEFAULT private.uuid_v7() NOT NULL,
-    user_id uuid NOT NULL,
-    type text NOT NULL,
-    actor_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
-    actor_count integer DEFAULT 1 NOT NULL,
-    item_count integer DEFAULT 1 NOT NULL,
-    post_id uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    read_at timestamp with time zone,
-    target_cook_id uuid,
-    push_due_at timestamp with time zone,
-    feedback_id uuid,
-    alert_codes text[],
-    seasonal_card_id uuid,
-    CONSTRAINT notifications_actor_count_check CHECK ((actor_count >= 0)),
-    CONSTRAINT notifications_actor_ids_check CHECK ((cardinality(actor_ids) <= 3)),
-    CONSTRAINT notifications_alert_codes_check CHECK ((((type = 'system_alert'::text) = (alert_codes IS NOT NULL)) AND ((alert_codes IS NULL) OR (((cardinality(alert_codes) >= 1) AND (cardinality(alert_codes) <= 10)) AND (alert_codes <@ ARRAY['errors_spike'::text, 'new_critical'::text, 'cron_failed'::text, 'maintenance_missing'::text, 'weekly_missing'::text, 'backup_stale'::text, 'data_mismatch'::text, 'calendar_missing'::text]))))),
-    CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
-    CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
-    CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
-    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text])))
-);
-
---
 -- Name: visible_notifications(uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -5011,13 +5029,7 @@ CREATE FUNCTION private.visible_notifications(p_user uuid) RETURNS SETOF public.
     SET search_path TO ''
     AS $$
   select n.* from public.notifications n
-  where n.user_id = p_user
-    and (n.post_id is null or private.can_view_post(p_user, n.post_id))
-    and (n.target_cook_id is null or private.can_view_cook(p_user, n.target_cook_id))
-    and (
-      cardinality(n.actor_ids) = 0
-      or exists (select 1 from unnest(n.actor_ids) a where not private.is_blocked(p_user, a))
-    );
+  where n.user_id = p_user and private.can_view_notification(p_user, n);
 $$;
 
 --
@@ -5115,19 +5127,23 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     where m.deleted_at is null and m.shared_to_feed and m.user_id <> p_viewer and m.user_id <> x.user_id
       and m.user_id in (select fr.id from fr)
   ),
-  -- 每個人留最近一筆看得到的。好友直接比可見範圍；其他人要場地是我或我的好友，再交給 can_view_cook
+  -- 每個人留最近一筆看得到的。同一道菜的紀錄可能來自全站的人，先分成兩種再判斷：
+  -- 好友直接比可見範圍；其他人要場地是我或我的好友，再交給 can_view_cook
   cooks as (
     select distinct on (x.id, c.user_id) x.id as wish_id, c.user_id, c.id as cook_id, coalesce(c.published_at, c.created_at) as at
-    from pair g
-    join x on x.id = g.wish_id
-    join public.cooks c on c.id = g.other_cook_id
-    join public.versions v on v.id = c.version_id
+    from (
+      select g.wish_id, c0.id as cid from pair g join public.cooks c0 on c0.id = g.other_cook_id
+      where c0.user_id in (select fr.id from fr) and c0.visibility = 'friends'
+      union all
+      select g.wish_id, c0.id from pair g join public.cooks c0 on c0.id = g.other_cook_id
+      where c0.user_id not in (select fr.id from fr)
+        and c0.version_id in (select v.id from public.versions v where v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr))
+        and private.can_view_cook(p_viewer, c0.id)
+    ) k
+    join x on x.id = k.wish_id
+    join public.cooks c on c.id = k.cid
     where c.status = 'published' and c.deleted_at is null and c.purged_at is null
       and c.user_id is not null and c.user_id <> p_viewer and c.user_id <> x.user_id
-      and case
-        when c.user_id in (select fr.id from fr) then c.visibility = 'friends'
-        else (v.venue_user_id = p_viewer or v.venue_user_id in (select fr.id from fr)) and private.can_view_cook(p_viewer, c.id)
-      end
     order by x.id, c.user_id, coalesce(c.published_at, c.created_at) desc
   ),
   cooked as (
@@ -5168,6 +5184,32 @@ CREATE FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) RETURNS
     lv.cook_id, lv.at
   from lv
   left join public.user_identities i on i.user_id = lv.user_id and lv.level <> 'anonymous';
+$$;
+
+--
+-- Name: wish_cook_ref(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.wish_cook_ref(p_viewer uuid, p_cook_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  -- 看不到、已刪除的是 null；看不到身分的人不給名字（can_see_identity 看的是登入的人，和 p_viewer 是同一位）
+  select jsonb_build_object(
+    'id', c.id,
+    'title', c.title,
+    'cooked_on', c.cooked_on,
+    'mine', c.user_id is not distinct from p_viewer,
+    'author_name', case when c.user_id is distinct from p_viewer and private.can_see_identity(c.user_id)
+      then (select i.display_name from public.user_identities i where i.user_id = c.user_id) end,
+    'thumb_path', (
+      select ph.thumb_path from public.photos ph
+      where ph.owner_type = 'cook' and ph.owner_id = c.id
+      order by ph.sort_order limit 1
+    )
+  )
+  from public.cooks c
+  where c.id = p_cook_id and c.deleted_at is null and private.can_view_cook(p_viewer, c.id);
 $$;
 
 --
@@ -8715,9 +8757,15 @@ declare
   v_seen timestamptz;
 begin
   select s.notifications_seen_at into v_seen from public.user_settings s where s.user_id = v_user;
+  -- 先用便宜的條件留下還沒看過的，看不看得到最後才判斷
   return exists (
-    select 1 from private.visible_notifications(v_user) n
-    where n.read_at is null and (v_seen is null or n.updated_at > v_seen)
+    select 1
+    from (
+      select n from public.notifications n
+      where n.user_id = v_user and n.read_at is null and (v_seen is null or n.updated_at > v_seen)
+      offset 0
+    ) u
+    where private.can_view_notification(v_user, u.n)
   );
 end;
 $$;
@@ -9731,6 +9779,31 @@ CREATE FUNCTION public.my_wish_collections() RETURNS TABLE(id uuid, name text, c
   ) cv on true
   where c.user_id = (select auth.uid()) and c.deleted_at is null
   order by greatest(c.created_at, s.last_added_at) desc, c.id desc;
+$$;
+
+--
+-- Name: my_wish_list(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.my_wish_list() RETURNS TABLE(wish jsonb, ancestor jsonb, cooked jsonb, source jsonb, companions jsonb)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_user uuid := private.require_active_user();
+  v_ids uuid[] := array(select w.id from public.wishes w where w.user_id = v_user and w.deleted_at is null);
+begin
+  return query
+  select to_jsonb(w), case when a.id is not null then to_jsonb(a) end,
+    private.wish_cook_ref(v_user, w.cooked_cook_id),
+    private.wish_cook_ref(v_user, w.source_cook_id),
+    to_jsonb(s) - 'wish_id'
+  from public.wishes w
+  left join public.ancestors a on a.id = w.ancestor_id
+  left join private.wish_social(v_user, v_ids) s on s.wish_id = w.id
+  where w.id = any (v_ids)
+  order by w.created_at desc, w.id desc;
+end;
 $$;
 
 --
@@ -16566,6 +16639,37 @@ REVOKE ALL ON FUNCTION private.can_view_cook(p_viewer uuid, p_cook_id uuid) FROM
 GRANT ALL ON FUNCTION private.can_view_cook(p_viewer uuid, p_cook_id uuid) TO authenticated;
 
 --
+-- Name: FUNCTION is_uuid_v7(id uuid); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.is_uuid_v7(id uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_uuid_v7(id uuid) TO service_role;
+
+--
+-- Name: FUNCTION uuid_v7(); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.uuid_v7() TO service_role;
+
+--
+-- Name: TABLE notifications; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.notifications TO authenticated;
+
+--
+-- Name: COLUMN notifications.read_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(read_at) ON TABLE public.notifications TO authenticated;
+
+--
+-- Name: FUNCTION can_view_notification(p_user uuid, n public.notifications); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_view_notification(p_user uuid, n public.notifications) FROM PUBLIC;
+
+--
 -- Name: FUNCTION can_view_post(p_viewer uuid, p_post_id uuid); Type: ACL; Schema: private; Owner: -
 --
 
@@ -16897,13 +17001,6 @@ GRANT ALL ON FUNCTION private.is_friend_of_friend(p_a uuid, p_b uuid) TO authent
 
 REVOKE ALL ON FUNCTION private.is_my_invitee(p_user_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.is_my_invitee(p_user_id uuid) TO authenticated;
-
---
--- Name: FUNCTION is_uuid_v7(id uuid); Type: ACL; Schema: private; Owner: -
---
-
-GRANT ALL ON FUNCTION private.is_uuid_v7(id uuid) TO authenticated;
-GRANT ALL ON FUNCTION private.is_uuid_v7(id uuid) TO service_role;
 
 --
 -- Name: FUNCTION keep_waiting(p_requester uuid, p_target uuid, p_expires_at timestamp with time zone); Type: ACL; Schema: private; Owner: -
@@ -17375,24 +17472,6 @@ REVOKE ALL ON FUNCTION private.sync_wish_match() FROM PUBLIC;
 REVOKE ALL ON FUNCTION private.sync_wish_post() FROM PUBLIC;
 
 --
--- Name: FUNCTION uuid_v7(); Type: ACL; Schema: private; Owner: -
---
-
-GRANT ALL ON FUNCTION private.uuid_v7() TO service_role;
-
---
--- Name: TABLE notifications; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,DELETE ON TABLE public.notifications TO authenticated;
-
---
--- Name: COLUMN notifications.read_at; Type: ACL; Schema: public; Owner: -
---
-
-GRANT UPDATE(read_at) ON TABLE public.notifications TO authenticated;
-
---
 -- Name: FUNCTION visible_notifications(p_user uuid); Type: ACL; Schema: private; Owner: -
 --
 
@@ -17421,6 +17500,12 @@ REVOKE ALL ON FUNCTION private.wish_collections_before_write() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.wish_companion_rows(p_viewer uuid, p_ids uuid[]) FROM PUBLIC;
+
+--
+-- Name: FUNCTION wish_cook_ref(p_viewer uuid, p_cook_id uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.wish_cook_ref(p_viewer uuid, p_cook_id uuid) FROM PUBLIC;
 
 --
 -- Name: FUNCTION wish_done_moment(p_user uuid, p_wish_id uuid); Type: ACL; Schema: private; Owner: -
@@ -18300,6 +18385,14 @@ GRANT ALL ON FUNCTION public.my_sent_friend_requests() TO authenticated;
 
 REVOKE ALL ON FUNCTION public.my_wish_collections() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.my_wish_collections() TO authenticated;
+
+--
+-- Name: FUNCTION my_wish_list(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.my_wish_list() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.my_wish_list() TO service_role;
+GRANT ALL ON FUNCTION public.my_wish_list() TO authenticated;
 
 --
 -- Name: FUNCTION open_share_link(p_token text); Type: ACL; Schema: public; Owner: -

@@ -75,13 +75,15 @@ describe('存什麼', () => {
     const { qc } = await useApp();
     qc.setQueryData(['published-cooks', A], infinite({ items: [{ cook: { id: 'c1', title: '滷肉飯', body: '秘密的心得' }, photos: [] }], next: null }));
     qc.setQueryData(['my-dishes'], [{ group_key: 'g', versions: [] }]);
+    qc.setQueryData(['wishes'], [{ id: 'w1', title: '味噌湯', companions: {} }]);
+    qc.setQueryData(['wish-collections'], [{ id: 'l1', name: '週末', coverWishIds: ['w1'] }]);
     qc.setQueryData(['me', 'identity'], { user_id: A });
     qc.setQueryData(['avatar', A], { thumb_path: 'me.webp' });
-    for (const key of [['drafts'], ['notifications'], ['comments', 'p1'], ['friends'], ['avatar', 'stranger'], ['published-cooks', 'person', 'x']]) {
+    for (const key of [['drafts'], ['wish-collection-items'], ['trash', 'wishes'], ['notifications'], ['comments', 'p1'], ['friends'], ['avatar', 'stranger'], ['published-cooks', 'person', 'x']]) {
       qc.setQueryData(key, [{ text: '不該存的' }]);
     }
     await vi.advanceTimersByTimeAsync(1000);
-    expect(Object.keys(saved()!).sort()).toEqual(['avatar', 'build', 'cooks', 'dishes', 'feed', 'identity', 'settings', 'userId']);
+    expect(Object.keys(saved()!).sort()).toEqual(['avatar', 'build', 'collections', 'cooks', 'dishes', 'feed', 'identity', 'settings', 'userId', 'wishes']);
     const text = JSON.stringify(saved());
     expect(text).not.toContain('不該存的');
     expect(text).not.toContain('秘密的心得');
@@ -164,6 +166,23 @@ describe('打開時放回去', () => {
     db.broken = true;
     const { qc } = await useApp();
     expect(shown(qc)).toMatchObject({ items: [{ title: '滷肉飯' }] });
+  });
+});
+
+describe('想做', () => {
+  it('放回去之後照樣重讀；清空了就不再留在手機', async () => {
+    const { qc } = await useApp();
+    qc.setQueryData(['wishes'], [{ id: 'w1', title: '味噌湯', companions: {} }]);
+    await vi.advanceTimersByTimeAsync(1000);
+    const next = await openApp();
+    await flush();
+    next.last.placeLastScreen(A);
+    expect(next.qc.getQueryData(['wishes'])).toMatchObject([{ title: '味噌湯' }]);
+    const read = vi.fn().mockResolvedValue([]);
+    await next.qc.prefetchQuery({ queryKey: ['wishes'], queryFn: read, staleTime: Infinity });
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saved()!.wishes).toBeUndefined();
   });
 });
 

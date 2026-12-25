@@ -39,7 +39,7 @@ export function MePage() {
     // key：已經在這一頁、又點了好友的推播時，再捲一次
   }, [ready, hash, key]);
 
-  if (identity.isError) {
+  if (identity.isError && !identity.data) {
     return <p role="alert" className="text-caption text-error">{t('me.loadError')}</p>;
   }
   if (!identity.data) {

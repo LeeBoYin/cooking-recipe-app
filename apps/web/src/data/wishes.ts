@@ -105,8 +105,30 @@ export async function restoreWish(id: string): Promise<Wish> {
   return data as Wish;
 }
 
-// 想做的清單（新的在前）。deleted = true 是「最近刪除」
+type CookRefJson = Omit<WishCookRef, 'authorName'> & { author_name: string | null };
+const toCookRef = (raw: unknown): WishCookRef | null => {
+  if (!raw) return null;
+  const { author_name, ...rest } = raw as CookRefJson;
+  return { ...rest, authorName: author_name };
+};
+
+// 想做的清單（新的在前）。deleted = true 是「最近刪除」。
+// 沒刪除的清單由資料庫一次給完（my_wish_list），只等一趟來回
 export async function listWishes(options: { deleted?: boolean } = {}): Promise<WishWithAncestor[]> {
+  if (!options.deleted) {
+    const { data, error } = await supabase().rpc('my_wish_list');
+    if (!error) {
+      return data.map((r) => ({
+        ...(r.wish as unknown as Wish),
+        ancestors: r.ancestor as unknown as Ancestor | null,
+        cooked: toCookRef(r.cooked),
+        source: toCookRef(r.source),
+        companions: r.companions ? toCompanionSummary(r.companions as Parameters<typeof toCompanionSummary>[0]) : NO_COMPANIONS,
+      }));
+    }
+    // 前端比資料庫早部署好的那幾分鐘還沒有這個函式：照下面的舊讀法
+    if (error.code !== 'PGRST202') throw error;
+  }
   const userId = await currentUserId();
   let query = supabase().from('wishes').select('*, ancestors(*)').eq('user_id', userId);
   query = options.deleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
