@@ -888,6 +888,7 @@ interface AppConfig {                 // 人數上限與邀請名額在後台的
   reactionPushDelayMinutes: number;   // 反應通知延遲幾分鐘再推播，預設 1（1–60）
   commonChangeMinUsers: number;       // 「大家常改的地方」至少幾個人，預設 3
   perfSampleRate: number;             // 載入與操作速度收多少，0–1，預設 1（全收）
+  errorsSeenAt: Instant | null;       // 管理員最後一次打開後台的錯誤紀錄；之前的嚴重錯誤不再算成現在的狀況
   aiEnabled: boolean;                 // AI 總開關；關閉時背景整理暫停排隊
   aiMonthlyBudgetUsd: number;         // 預設 18
   aiBudgetAlertRatio: number;         // 提醒門檻，預設 0.8

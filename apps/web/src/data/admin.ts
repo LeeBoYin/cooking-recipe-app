@@ -489,6 +489,8 @@ export const adminApi = {
   config: () => adminCall<AdminConfig>({ action: 'get_config' }),
   overview: () => adminCall<AdminOverview>({ action: 'get_overview' }),
   errors: (days: 7 | 30, criticalOnly: boolean) => adminCall<AdminErrors>({ action: 'list_errors', days, criticalOnly }),
+  // 打開錯誤紀錄就算看過；回傳的是記下之前的狀況
+  markErrorsSeen: () => adminCall<{ health_problems: string[] }>({ action: 'mark_errors_seen' }),
   productMetrics: () => adminCall<MetricRow[]>({ action: 'get_product_metrics' }),
   perf: (filter: PerfFilter) => adminCall<AdminPerf>({ action: 'get_perf', ...filter }),
   gates: () => adminCall<AdminGates>({ action: 'get_gates' }),

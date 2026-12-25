@@ -376,6 +376,7 @@ export const zhTWAdmin = {
   "admin.action.user.ai_resume": "恢復使用者的 AI",
   "admin.action.ai_alert.resolve": "處理 AI 異常",
   "admin.action.feedback.resolve": "處理回饋",
+  "admin.action.errors.seen": "看過錯誤紀錄，解除警示",
   "admin.ai.title": "AI 費用",
   "admin.ai.month": "月份",
   "admin.ai.monthCurrent": "（本月）",
