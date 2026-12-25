@@ -26,7 +26,7 @@ description: 驗證「煮啥」的改動真的能用：依改到的範圍挑檢�
 | `packages/` | `pnpm typecheck`、`pnpm test`、`pnpm check:deno`、`pnpm check:functions` |
 | `supabase/functions/`、`netlify/`、`evals/` | `pnpm check:functions` |
 | `supabase/migrations/` | `pnpm db:test`、`pnpm db:schema`、`pnpm gen:types`（後兩個產生的差異要一起 commit），再加相關的端對端測試 |
-| `packages/dishes/data/` 的字典 | `pnpm check:dishes`、重新匯入本機後跑 `pnpm eval:dishes` |
+| `packages/dishes/data/` 的字典 | `pnpm check:dishes`；用 `pnpm db:dict && supabase db query --file supabase/seeds/dictionaries.sql` 重新匯入本機（更新字典並重新比對菜名，不清掉紀錄），再跑 `pnpm eval:dishes` |
 
 新的 migration 要先套用到本機才測得到：用 `supabase migration up`，它保留現有資料。套不上去（例如本機套著別的分支的 migration）就停下來告訴使用者，不要自己 reset。只更新結構快照時，可以照 `docs/16-backend-implementation.md`〈結構快照〉另起暫時的資料庫。
 
@@ -49,7 +49,7 @@ pnpm e2e                        # 改到共用的元件、資料存取層或權�
 ## 3. 在畫面上走一遍
 
 1. 確認 `apps/web/.env.local` 的 `VITE_SUPABASE_URL` 是 `127.0.0.1` 或 `localhost`。不是就停下來問。
-2. 啟動 `.claude/launch.json` 的 `web`，或跑 `pnpm dev -- --port 5173 --strictPort`。連接埠被占用時，先確認那是不是這個 worktree 的伺服器；別的 worktree 的畫面不能拿來驗證。
+2. 啟動 `.claude/launch.json` 的 `web`，或跑 `pnpm dev --port 5173 --strictPort`（中間不要加 `--`，加了參數傳不到 Vite，會改用別的連接埠）。連接埠被占用時，先確認那是不是這個 worktree 的伺服器；別的 worktree 的畫面不能拿來驗證。
 3. 用 email＋密碼登入，帳號寫在 `supabase/seed.sql` 開頭。Google 登入在本機不能自動化。
 4. 要有朋友和紀錄才看得出來的功能，先跑 `pnpm db:fake`（可以重跑）。
 5. 抓連結、邀請、後台、產品事件要另外開 `supabase functions serve`，沒開會回 503，不是程式壞掉。
