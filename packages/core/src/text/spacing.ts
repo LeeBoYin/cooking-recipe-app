@@ -27,6 +27,11 @@ function lastChar(s: string): string {
   return last >= 0xdc00 && last <= 0xdfff && s.length > 1 ? s.slice(-2) : s.slice(-1);
 }
 
+/** 兩段文字分開顯示（例如名字是粗體）、沒辦法用模板接起來時，中間要放的字：一個半形空格，或空字串 */
+export function spaceBetween(left: string, right: string): '' | ' ' {
+  return needsSpace(lastChar(left), firstChar(right)) ? ' ' : '';
+}
+
 /** 模板的一段文字，或代入的值 */
 export type TextPart = string | { value: string | number };
 
