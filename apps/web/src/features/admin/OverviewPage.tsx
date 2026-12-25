@@ -1,11 +1,11 @@
-// 總覽（02 N〈總覽〉）：今天要處理什麼、最近四週、容量。只有統計。
-import { useQuery } from '@tanstack/react-query';
+// 總覽（02 N〈總覽〉）：今天要處理什麼、數據的摘要、容量。只有統計。
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { adminApi, type AdminOverview } from '../../data/admin.ts';
+import type { AdminOverview } from '../../data/admin.ts';
 import { formatDate, formatNumber, t } from '../../i18n/index.ts';
 import { Icon } from '../shell/Icon.tsx';
-import { capacities, formatBytes, gapText, nextGate, useOverview, type Capacity } from './overview.ts';
+import { EngagementSummary } from './EngagementSummary.tsx';
+import { capacities, formatBytes, useOverview, type Capacity } from './overview.ts';
 import { Card, ErrorText, HealthList } from './ui.tsx';
 
 function Loading() {
@@ -56,59 +56,6 @@ function Todos({ o }: { o: AdminOverview }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <span className="text-caption">{label}</span>
-      <span className="text-right font-bold tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-// 和「數據」的門檻同一份資料、同一個算法
-function RecentCard() {
-  const q = useQuery({ queryKey: ['admin', 'gates'], queryFn: adminApi.gates, retry: false });
-  const next = q.data && nextGate(q.data);
-  return (
-    <Card>
-      <Link to="/admin/metrics" className="block text-ink no-underline">
-        <div className="mb-1 flex items-center justify-between">
-          <h2 className="m-0 text-card-title font-bold">{t('admin.recent.title')}</h2>
-          <Icon name="right" size={18} />
-        </div>
-        {q.isError ? (
-          <ErrorText error={q.error} />
-        ) : !q.data ? (
-          <Loading />
-        ) : (
-          <>
-            <Row label={t('admin.gates.item.activeL1')} value={t('admin.gates.people', { n: formatNumber(q.data.active_users) })} />
-            <Row label={t('admin.recent.weekly')} value={q.data.weekly_cooks.map((w) => formatNumber(w.cooks)).join('、')} />
-            <Row label={t('admin.gates.item.continues')} value={t('admin.gates.cooks', { n: formatNumber(q.data.continue_cooks) })} />
-            <div className="mt-2 border-t border-divider pt-2 text-small text-ink-muted">
-              {next ? (
-                <>
-                  {t(`admin.recent.gap.${next.id}`)}
-                  <ul className="m-0 mt-1 list-none p-0">
-                    {next.missing.map((i) => (
-                      <li key={i.id} className="flex justify-between gap-3">
-                        <span>{t(`admin.gates.item.${i.id}`)}</span>
-                        <span className="text-right tabular-nums">{gapText(i, t('admin.recent.gap.or'))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                t('admin.recent.gap.done')
-              )}
-            </div>
-          </>
-        )}
-      </Link>
-    </Card>
-  );
-}
-
 function amount(c: Capacity, value: number): string {
   if (c.id === 'users') return formatNumber(value);
   if (c.id === 'ai') return `US$${formatNumber(value, { maximumFractionDigits: 2 })}`;
@@ -148,7 +95,7 @@ export function OverviewPage() {
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">{t('admin.overview.title')}</h1>
       <Card title={t('admin.todo.title')}>{o ? <Todos o={o} /> : status}</Card>
-      <RecentCard />
+      <EngagementSummary />
       <Card title={t('admin.capacity.title')}>
         {o ? (
           <ul className="m-0 list-none p-0">

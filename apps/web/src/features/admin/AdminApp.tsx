@@ -11,9 +11,10 @@ import { supabase } from '../../data/supabase.ts';
 import { t, type PlainTextKey } from '../../i18n/index.ts';
 import { AuthLayout, ErrorLine, linkButton } from '../auth/AuthLayout.tsx';
 import { DictionaryPage } from './DictionaryPage.tsx';
+import { EngagementPage } from './EngagementPage.tsx';
 import { ErrorsPage } from './ErrorsPage.tsx';
+import { FeaturesPage } from './FeaturesPage.tsx';
 import { FeedbackPage } from './FeedbackPage.tsx';
-import { MetricsPage } from './MetricsPage.tsx';
 import { badge, navCounts, useOverview, type NavId } from './overview.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import { PerfPage } from './PerfPage.tsx';
@@ -55,6 +56,15 @@ function useGate(): [Gate, () => void] {
 type Tab = { path: string; id: PlainTextKey; page: ReactNode };
 const NAV: readonly { id: NavId; label: PlainTextKey; tabs: readonly Tab[] }[] = [
   { id: 'overview', label: 'admin.nav.overview', tabs: [{ path: '', id: 'admin.nav.overview', page: <OverviewPage /> }] },
+  {
+    id: 'data',
+    label: 'admin.nav.data',
+    tabs: [
+      { path: 'metrics', id: 'admin.nav.metrics', page: <EngagementPage /> },
+      { path: 'features', id: 'admin.nav.features', page: <FeaturesPage /> },
+      { path: 'perf', id: 'admin.nav.perf', page: <PerfPage /> },
+    ],
+  },
   { id: 'feedback', label: 'admin.nav.feedback', tabs: [{ path: 'feedback', id: 'admin.nav.feedback', page: <FeedbackPage /> }] },
   {
     id: 'friends',
@@ -70,14 +80,6 @@ const NAV: readonly { id: NavId; label: PlainTextKey; tabs: readonly Tab[] }[] =
     tabs: [
       { path: 'seasonal', id: 'admin.nav.seasonal', page: <SeasonalCardsPage /> },
       { path: 'dictionary', id: 'admin.nav.dictionary', page: <DictionaryPage /> },
-    ],
-  },
-  {
-    id: 'data',
-    label: 'admin.nav.data',
-    tabs: [
-      { path: 'metrics', id: 'admin.nav.metrics', page: <MetricsPage /> },
-      { path: 'perf', id: 'admin.nav.perf', page: <PerfPage /> },
     ],
   },
   {
