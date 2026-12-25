@@ -68,8 +68,8 @@ const filterBtn = (page: Page, id: 'original' | 'auto' | 'bright' | 'fresh' | 'w
 const slider = (page: Page) => editDialog(page).getByRole('slider', { name: t('record.photoEdit.strength') });
 const stageOf = (page: Page) => editDialog(page).getByRole('img', { name: t('record.photoEdit.colorFrame') });
 const doneBtn = (page: Page) => editDialog(page).getByRole('button', { name: t('record.photoEdit.done') });
-const nextBtn = (page: Page) => editDialog(page).getByRole('button', { name: t('record.photoEdit.next') });
-const prevBtn = (page: Page) => editDialog(page).getByRole('button', { name: t('record.photoEdit.prev') });
+const thumb = (page: Page, n: number) => editDialog(page).getByRole('button', { name: t('record.photoEdit.select', { index: n }), exact: true });
+const undoBtn = (page: Page) => editDialog(page).getByRole('button', { name: t('record.photoEdit.undo') });
 
 async function setStrength(page: Page, value: number) {
   await slider(page).evaluate((el, v) => {
@@ -213,28 +213,29 @@ test('全部套用與復原：只復原這一次', async ({ page }) => {
   await openEditor(page);
   const dialog = editDialog(page);
   await filterBtn(page, 'warm').click();
-  await dialog.getByRole('button', { name: t('record.photoEdit.applyAll') }).click();
-  await expect(dialog.getByText(t('record.photoEdit.appliedAll'))).toBeVisible();
+  // 連點兩下：第二下不會馬上復原
+  await dialog.getByRole('button', { name: t('record.photoEdit.applyAll') }).dblclick();
+  await expect(undoBtn(page)).toBeVisible();
 
-  await nextBtn(page).click();
+  await thumb(page, 2).click();
   await expect(filterBtn(page, 'warm')).toHaveAttribute('aria-checked', 'true');
   await expect(slider(page)).toHaveValue('50');
-  // 換張照片，提示與「復原」還在；做了別的調整才收起來
-  await expect(dialog.getByText(t('record.photoEdit.appliedAll'))).toBeVisible();
+  // 換張照片，「復原」還在；做了別的調整才變回「全部套用」
+  await expect(undoBtn(page)).toBeVisible();
   await filterBtn(page, 'original').click();
-  await expect(dialog.getByText(t('record.photoEdit.appliedAll'))).toBeHidden();
-  await prevBtn(page).click();
+  await expect(undoBtn(page)).toBeHidden();
+  await thumb(page, 1).click();
   await expect(filterBtn(page, 'warm')).toHaveAttribute('aria-checked', 'true');
 
   // 第一張改成「濃郁」再全部套用，復原：兩張都回到套用前（第一張是濃郁，第二張是原圖）
   await filterBtn(page, 'rich').click();
   await dialog.getByRole('button', { name: t('record.photoEdit.applyAll') }).click();
-  await nextBtn(page).click();
+  await thumb(page, 2).click();
   await expect(filterBtn(page, 'rich')).toHaveAttribute('aria-checked', 'true');
-  await dialog.getByRole('button', { name: t('record.photoEdit.undo') }).click();
-  await expect(dialog.getByText(t('record.photoEdit.appliedAll'))).toBeHidden();
+  await undoBtn(page).click();
+  await expect(undoBtn(page)).toBeHidden();
   await expect(filterBtn(page, 'original')).toHaveAttribute('aria-checked', 'true');
-  await prevBtn(page).click();
+  await thumb(page, 1).click();
   await expect(filterBtn(page, 'rich')).toHaveAttribute('aria-checked', 'true');
   await page.screenshot({ path: 'test-results/photo-color-apply-all.png' });
 });
@@ -250,7 +251,7 @@ test('複製貼上：貼上要先複製；濾鏡與強度貼到另一張，強�
   await setStrength(page, 80);
   await dialog.getByRole('button', { name: t('record.photoEdit.copy') }).click();
   await expect(dialog.getByRole('button', { name: t('record.photoEdit.paste') })).toBeEnabled();
-  await nextBtn(page).click();
+  await thumb(page, 2).click();
   await expect(filterBtn(page, 'original')).toHaveAttribute('aria-checked', 'true');
   await dialog.getByRole('button', { name: t('record.photoEdit.paste') }).click();
   await expect(filterBtn(page, 'fresh')).toHaveAttribute('aria-checked', 'true');
@@ -367,6 +368,53 @@ test('滑動換照片：左右滑超過一段距離才換；沒移動的按壓�
   await expect(position(1)).toBeVisible();
 });
 
+test('縮圖列：顯示調色後的樣子；按著左右滑，手指在哪張就看哪張；最多 10 張也整排放得下', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const user = createUser('小安');
+  await loginToApp(page, user);
+  await startRecord(page, Array.from({ length: 10 }, (_, i) => (i % 2 ? PLAIN : SPLIT)));
+  await openEditor(page);
+  const dialog = editDialog(page);
+  const strip = dialog.getByRole('group', { name: /共 10 張/ });
+  await expect(strip.locator('canvas')).toHaveCount(10, { timeout: 30_000 });
+
+  // 整排都在畫面裡
+  const first = (await thumb(page, 1).boundingBox()) as { x: number; y: number; width: number; height: number };
+  const last = (await thumb(page, 10).boundingBox()) as typeof first;
+  expect(first.x).toBeGreaterThanOrEqual(0);
+  expect(last.x + last.width).toBeLessThanOrEqual(375);
+
+  // 全部套用：沒打開的那幾張，縮圖也跟著變
+  const pixels = (n: number) => thumb(page, n).locator('canvas').evaluate((c) => {
+    const el = c as HTMLCanvasElement;
+    return [...(el.getContext('2d') as CanvasRenderingContext2D).getImageData(10, 36, 1, 1).data].slice(0, 3);
+  });
+  const before = await pixels(3);
+  await filterBtn(page, 'rich').click();
+  await dialog.getByRole('button', { name: t('record.photoEdit.applyAll') }).click();
+  await expect.poll(async () => diff(await pixels(3), before)).toBeGreaterThan(6);
+  await page.screenshot({ path: 'test-results/photo-color-thumbs.png' });
+
+  // 從第 1 張滑到第 7 張再回到第 4 張，放開後停在第 4 張
+  const y = first.y + first.height / 2;
+  const x = (n: number) => first.x + first.width * (n - 0.5);
+  await page.mouse.move(x(1), y);
+  await page.mouse.down();
+  await page.mouse.move(x(7), y, { steps: 6 });
+  await expect(thumb(page, 7)).toHaveAttribute('aria-current', 'true');
+  await page.mouse.move(x(4), y, { steps: 4 });
+  await page.mouse.up();
+  await expect(thumb(page, 4)).toHaveAttribute('aria-current', 'true');
+  // 裁切頁也一樣可以換
+  await dialog.getByRole('tab', { name: t('record.photoEdit.page.crop') }).click();
+  await thumb(page, 2).click();
+  await expect(thumb(page, 2)).toHaveAttribute('aria-current', 'true');
+  // 鍵盤也能換
+  await thumb(page, 5).press('Enter');
+  await expect(thumb(page, 5)).toHaveAttribute('aria-current', 'true');
+  await page.screenshot({ path: 'test-results/photo-crop-thumbs.png' });
+});
+
 test('編輯已發佈的紀錄：調色後按儲存才套用，換成新的照片', async ({ page }) => {
   const user = createUser('小安');
   await loginToApp(page, user);
@@ -466,7 +514,7 @@ test('取消：調色改過先問，說明是「調色和裁切都不會存下�
   expect(photos(user)[0]?.edit ?? '').toBe('');
 });
 
-// 切換「調色」「裁切」：大圖、圓點、箭頭的位置與大小都不變（兩種螢幕、一張與兩張）
+// 切換「調色」「裁切」：大圖、縮圖列的位置與大小都不變（兩種螢幕、一張與兩張）
 for (const [width, height] of [[412, 839], [375, 667]] as const) {
   for (const files of [[SPLIT, PLAIN], [SPLIT]]) {
     test(`切換調色與裁切，畫面不跳（${width}×${height}、${files.length} 張）`, async ({ page }) => {
@@ -479,8 +527,7 @@ for (const [width, height] of [[412, 839], [375, 667]] as const) {
       const parts = async () => {
         const out: Record<string, unknown> = { stage: await dialog.locator('[role=img]').boundingBox() };
         if (files.length > 1) {
-          out.next = await nextBtn(page).boundingBox();
-          out.dots = await dialog.getByRole('group', { name: t('record.photoEdit.position', { index: 1, total: files.length }) }).boundingBox();
+          out.thumbs = await dialog.getByRole('group', { name: t('record.photoEdit.position', { index: 1, total: files.length }) }).boundingBox();
         }
         out.tabs = await dialog.getByRole('tablist').boundingBox();
         return out;

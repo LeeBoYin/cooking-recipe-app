@@ -234,9 +234,9 @@ test('大圖先用 1080px，開始放大才換成最大的檔；換到別張就�
   await openEditor(page);
   const dialog = editDialog(page);
   const stage = dialog.getByRole('img', { name: t('record.photoEdit.frame') });
-  // 兩張：圓點與箭頭；第一張沒有往前的箭頭
-  await expect(dialog.getByRole('button', { name: t('record.photoEdit.next') })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: t('record.photoEdit.prev') })).toBeHidden();
+  // 兩張：縮圖列，目前是第一張
+  const thumb = (n: number) => dialog.getByRole('button', { name: t('record.photoEdit.select', { index: n }), exact: true });
+  await expect(thumb(1)).toHaveAttribute('aria-current', 'true');
   await page.screenshot({ path: 'test-results/photo-crop-two.png' });
 
   // 還沒放大：只有 1080px 的那一張
@@ -249,12 +249,11 @@ test('大圖先用 1080px，開始放大才換成最大的檔；換到別張就�
   await expect.poll(() => stage.locator('img').nth(1).evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
 
   // 換到別張：放掉，只剩 1080px 的
-  await dialog.getByRole('button', { name: t('record.photoEdit.next') }).click();
+  await thumb(2).click();
   await expect(stage.locator('img')).toHaveCount(1);
-  await expect(dialog.getByRole('button', { name: t('record.photoEdit.next') })).toBeHidden();
-  await expect(dialog.getByRole('button', { name: t('record.photoEdit.prev') })).toBeVisible();
+  await expect(thumb(2)).toHaveAttribute('aria-current', 'true');
   // 回到第一張：放大的狀態還記著，再放大才再載入
-  await dialog.getByRole('button', { name: t('record.photoEdit.prev') }).click();
+  await thumb(1).click();
   await expect(stage.locator('img')).toHaveCount(1);
 });
 
