@@ -335,7 +335,7 @@ cooking-recipe-app/
 
 ### ADR-19：產品數據自建在 Supabase
 
-- **決策**：使用行為記成 `ProductEvent`，存在同一個 Postgres；每月由排程匯總進 `ProductMetricMonthly`，後台「產品數據」只讀匯總表。指標與事件清單見 [14](14-product-metrics.md)。
+- **決策**：使用行為記成 `ProductEvent`，存在同一個 Postgres；每月由排程匯總進 `ProductMetricMonthly`，後台「數據 → 功能」只讀匯總表，「社群與參與」打開時現算最近 12 週。指標與事件清單見 [14](14-product-metrics.md)。
 - **細節**：
   - 前端用一個小模組送事件：批次送出（每 10 秒或離開畫面時），失敗就丟掉，不影響操作。事件名稱與屬性定義成白名單，前端與後端共用。
   - 使用者只能送自己的事件，不能讀取；關掉「參與使用統計」時，前端不送、後端也拒收。

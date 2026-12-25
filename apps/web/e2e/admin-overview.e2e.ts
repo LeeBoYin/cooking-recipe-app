@@ -54,7 +54,7 @@ test('待處理的每一項點得到對的頁；處理完導覽跟著更新', as
       { link: t('admin.todo.seasonal', { month: m! }), url: '/admin/seasonal', page: t('admin.nav.content'), tab: t('admin.nav.seasonal') },
       { link: t('admin.todo.dishes'), url: '/admin/dictionary', page: t('admin.nav.content'), tab: t('admin.nav.dictionary') },
       { link: t('admin.todo.alerts'), url: '/admin/ai', page: t('admin.nav.system'), tab: t('admin.nav.ai') },
-      { link: t('admin.recent.title'), url: '/admin/metrics', page: t('admin.nav.data'), tab: t('admin.nav.metrics') },
+      { link: t('admin.summary.title'), url: '/admin/metrics', page: t('admin.nav.data'), tab: t('admin.nav.metrics') },
     ];
     for (const target of targets) {
       await main.getByRole('link', { name: target.link }).click();
