@@ -36,6 +36,7 @@ export const FEATURE_ROWS = [
   row('seasonal_opened', 'seasonal.opened'),
   row('footprint_shared', 'footprint.shared', 'result:done'),
   row('cook_card_shared', 'cook_card.shared', 'result:done'),
+  row('profile_card_shared', 'profile_card.shared', 'result:done'),
   row('invite_card_shown', 'invite_card.shown'),
   row('invite_created', 'invite.created'),
   row('invite_shared', 'invite.shared'),
@@ -48,7 +49,7 @@ export const FEATURE_GROUPS: readonly { id: 'push' | 'seasonal' | 'invite' | 'im
   { id: 'push', rows: ['push_ask', 'push_enabled', 'push_open'] },
   { id: 'seasonal', rows: ['seasonal_shown', 'seasonal_opened'] },
   { id: 'invite', rows: ['invite_card_shown', 'invite_created', 'invite_shared'] },
-  { id: 'image', rows: ['footprint_shared', 'cook_card_shared'] },
+  { id: 'image', rows: ['footprint_shared', 'cook_card_shared', 'profile_card_shared'] },
   { id: 'prompt', rows: ['prompt_card_shown', 'prompt_card_closed'] },
 ];
 

@@ -56,7 +56,9 @@ const SIZE_ICONS: [CardSize, IconName][] = [
 ];
 // 寬螢幕時兩組跟著內容欄（560px），不貼在視窗邊
 const BOTTOM = 'fixed bottom-0 z-20 flex pb-[calc(16px+env(safe-area-inset-bottom))]';
-const ON = 'flex size-11 shrink-0 items-center justify-center rounded-full border border-solid border-ink bg-ink p-0 text-bg';
+// 版型選項：圖示下面直接寫名稱，不用點了才知道是哪一種。和圓鈕一樣寬，五個加上 ✕ 在 320px 的螢幕也放得下
+const OPTION = 'flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-[14px] p-0';
+const OPTION_ON = 'border border-solid border-ink bg-ink text-bg';
 
 export interface Layouts<L extends string> {
   options: LayoutOption<L>[];
@@ -90,7 +92,7 @@ export function CollageControls<L extends string>({
   useBackLayer('overlay', () => onChoosing(false), choosing);
   return (
     <>
-      <div ref={left} className={`${BOTTOM} left-[max(16px,calc(50%-264px))] ${choosing ? 'max-w-[90%] gap-1' : 'gap-2'}`}>
+      <div ref={left} className={`${BOTTOM} left-[max(16px,calc(50%-264px))] items-end ${choosing ? 'max-w-[90%] gap-1' : 'gap-2'}`}>
         {layouts && (
           <button
             type="button"
@@ -111,9 +113,10 @@ export function CollageControls<L extends string>({
                 aria-label={label}
                 aria-pressed={id === layouts.selected}
                 onClick={() => layouts.onSelect(id)}
-                className={id === layouts.selected ? ON : FLOATING_ROUND}
+                className={`${OPTION} ${id === layouts.selected ? OPTION_ON : FLOATING}`}
               >
-                <Icon name={icon} />
+                <Icon name={icon} size={20} />
+                <span className="text-tab leading-none">{label}</span>
               </button>
             ))}
           </div>

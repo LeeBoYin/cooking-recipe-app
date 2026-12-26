@@ -326,7 +326,7 @@ export function swapPhoto(ids: readonly string[], current: string, next: string)
 
 /** 「換照片」面板列的照片：目前這張、同一道菜的其他照片、範圍內其他菜的。
  * 「日子」只能換成同一列那段時間、而且還沒在圖上的照片 */
-export function swapChoices(current: CollagePhoto, photos: readonly CollagePhoto[], composition: Composition): CollagePhoto[] {
+export function swapChoices(current: CollagePhoto, photos: readonly CollagePhoto[], composition: Pick<Composition, 'unit' | 'placed'>): CollagePhoto[] {
   const { unit, placed } = composition;
   const shown = new Set(placed.map((p) => p.id));
   const pool = photos.filter(

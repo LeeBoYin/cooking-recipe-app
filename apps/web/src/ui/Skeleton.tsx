@@ -122,10 +122,10 @@ export function RowsSkeleton({ count = 4, thumb = false, short = false }: { coun
   );
 }
 
-// 好友代號那一行：和實際那一行一樣高（36px）。寬度固定，同一行右邊有按鈕時不會擠到它
+// 好友代號那一行：和實際那一行一樣高（44px）。寬度固定，同一行右邊有按鈕時不會擠到它
 export function FriendCodeLineSkeleton() {
   return (
-    <div className="flex h-9 items-center">
+    <div className="flex h-11 items-center">
       <Block className="h-4 w-44 rounded-tag" />
     </div>
   );
@@ -174,7 +174,7 @@ export function InviteSkeleton() {
   );
 }
 
-// 加好友：「已經在用」是標題、說明、代號輸入框、我的代號；「還沒加入」是標題、說明、邀請
+// 加好友：「已經在用」是標題、說明、代號輸入框、我的代號與「個人圖卡」；「還沒加入」是標題、說明、邀請
 export function AddFriendsSkeleton() {
   return (
     <Busy className="flex flex-col gap-8">
@@ -182,7 +182,10 @@ export function AddFriendsSkeleton() {
         <Block className="h-6 w-2/5 rounded-tag" />
         <Block className="h-4 w-4/5 rounded-tag" />
         <Block className="h-12 rounded-full" />
-        <FriendCodeLineSkeleton />
+        <div className="flex items-center justify-between">
+          <FriendCodeLineSkeleton />
+          <Block className="h-4 w-16 rounded-tag" />
+        </div>
       </div>
       <div className="flex flex-col gap-3">
         <Block className="h-6 w-2/5 rounded-tag" />

@@ -140,7 +140,9 @@ select :'x', gen_random_uuid(), v.name, v.props::jsonb, '0.1.0', 'ios', true, '2
   ('footprint.shared', '{"schemaVersion":1,"result":"shared"}'),
   ('footprint.shared', '{"schemaVersion":1,"result":"downloaded"}'),
   ('footprint.shared', '{"schemaVersion":1,"result":"cancelled"}'),
-  ('cook_card.shared', '{"schemaVersion":1,"result":"cancelled"}')
+  ('cook_card.shared', '{"schemaVersion":1,"result":"cancelled"}'),
+  ('profile_card.shared', '{"schemaVersion":1,"result":"shared"}'),
+  ('profile_card.shared', '{"schemaVersion":1,"result":"cancelled"}')
 ) v(name, props);
 select private.rollup_product_metrics('2026-10');
 select results_eq($$select metric, segment, value, sample_size from public.product_metrics_monthly
@@ -149,6 +151,7 @@ select results_eq($$select metric, segment, value, sample_size from public.produ
     ('event:onboarding.step', 'step:done:complete', 1, 1),
     ('event:onboarding.step', 'step:install:skip', 1, 1),
     ('event:onboarding.step', 'step:install:start', 1, 1),
+    ('event:profile_card.shared', 'result:done', 1, 1),
     ('event:push.toggled', 'enabled:true', 1, 1)$$,
   '分段列：取消的分享、關閉推播、不認得的步驟都不算');
 select is((select value from public.product_metrics_monthly where month = '2026-10' and metric = 'event:push.toggled' and segment = ''), 2::numeric, '原本的全站次數照舊（開與關都算）');
@@ -158,7 +161,7 @@ delete from public.product_metrics_monthly where segment ~ '^(step|enabled|resul
 update public.product_metrics_monthly set value = 999 where month = '2026-10' and metric = 'users_registered';
 create temp table before_backfill as select * from public.product_metrics_monthly;
 select private.rollup_event_segments(t.month) from (select distinct month from public.product_metrics_monthly) t;
-select is((select count(*)::int from public.product_metrics_monthly where segment ~ '^(step|enabled|result):'), 5, '回填補出分段列');
+select is((select count(*)::int from public.product_metrics_monthly where segment ~ '^(step|enabled|result):'), 6, '回填補出分段列');
 select is_empty($$select * from before_backfill except select * from public.product_metrics_monthly$$, '回填不改既有的列');
 create temp table after_backfill as select * from public.product_metrics_monthly;
 select private.rollup_event_segments('2026-10');

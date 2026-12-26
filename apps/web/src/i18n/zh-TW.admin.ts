@@ -213,6 +213,7 @@ export const zhTWAdmin = {
   "admin.metrics.feature.seasonal_opened": "時節卡：點開",
   "admin.metrics.feature.footprint_shared": "分享圖卡：足跡",
   "admin.metrics.feature.cook_card_shared": "分享圖卡：紀錄圖卡",
+  "admin.metrics.feature.profile_card_shared": "分享圖卡：個人圖卡",
   "admin.metrics.feature.invite_card_shown": "邀請：卡片出現",
   "admin.metrics.feature.invite_created": "邀請：產生連結",
   "admin.metrics.feature.invite_shared": "邀請：分享",
