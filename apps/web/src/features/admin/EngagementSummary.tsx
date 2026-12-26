@@ -7,6 +7,7 @@ import { Icon } from '../shell/Icon.tsx';
 import { PeopleMeter, Tile } from './charts.tsx';
 import { change, useEngagement } from './engagement.ts';
 import { nextGate } from './overview.ts';
+import { OverviewSignals } from './Signals.tsx';
 import { Card, ErrorText } from './ui.tsx';
 
 function NextGate() {
@@ -42,6 +43,7 @@ export function EngagementSummary() {
           q.isError ? <ErrorText error={q.error} /> : <p className="m-0 text-caption text-ink-muted">{t('common.loading')}</p>
         ) : (
           <>
+            <OverviewSignals e={e} />
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6">
               <Tile label={t('admin.engage.dau')} value={formatNumber(e.active.today)} note={yesterday === undefined ? null : t('admin.engage.yesterday', { n: formatNumber(yesterday) })} />
               <Tile label={t('admin.engage.wau')} value={formatNumber(e.active.week)} note={week === null ? null : t('admin.engage.change.week', { n: signed(week) })} />

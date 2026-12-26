@@ -291,11 +291,18 @@ test('寫內容點某一張照片：回整理照片時大圖停在那張；點�
   await startRecord(page, [WIDE, WIDE, WIDE]);
   const position = (index: number) => page.getByText(t('record.photos.position', { index, total: 3 }), { exact: true });
 
-  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  // 等換頁的轉場播完再點：還在播時點不到，Playwright 會先捲動再試，把縮圖捲到頂端列底下，點到的就是頂端列
+  const toWrite = async () => {
+    await page.getByRole('button', { name: t('record.photos.next') }).click();
+    await expect(page.getByLabel(t('record.write.dishName'))).toBeVisible();
+    await expect(page.locator('html[data-vt]')).toHaveCount(0);
+  };
+
+  await toWrite();
   await page.getByRole('button', { name: t('record.write.editPhoto', { index: 3 }) }).click();
   await expect(position(3)).toBeVisible();
 
-  await page.getByRole('button', { name: t('record.photos.next') }).click();
+  await toWrite();
   await page.getByRole('button', { name: t('record.write.edit'), exact: true }).click();
   await expect(position(1)).toBeVisible();
 });

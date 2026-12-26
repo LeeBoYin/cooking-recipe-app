@@ -1,4 +1,4 @@
-// 後台的數據（02 N、14 第四節）：社群與參與的圖看得到數字、滑過與鍵盤看別的時間點；
+// 後台的數據（02 N、14 第四節）：社群與參與有好壞的判斷、圖看得到數字、滑過與鍵盤看別的時間點；
 // 功能頁選月份、引導分步驟、功能使用次數、菜名比對預設收合；手機寬度不左右捲。
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
@@ -57,7 +57,16 @@ test('社群與參與：從總覽的摘要點進去；圖用鍵盤看別的時�
   for (const id of ['active', 'join', 'community', 'interaction', 'retention'] as const) {
     await expect(main.getByRole('heading', { name: t(`admin.engage.${id}.title`) })).toBeVisible();
   }
-  await expect(item(page, t('admin.engage.item.installed'))).toContainText(/\d+%（\d+／\d+）/);
+  await expect(item(page, t('admin.engage.item.installed')).filter({ hasText: /\d+%（\d+／\d+）/ })).toBeVisible();
+
+  // 好壞：最上面有摘要，每一塊有狀態的文字，判斷的依據點開看得到出處
+  await expect(main.getByRole('heading', { name: t('admin.signal.title') })).toBeVisible();
+  const push = item(page, t('admin.signal.name.push')).filter({ hasText: /不錯|普通|留意|太少/ }).last();
+  await expect(push).toBeVisible();
+  const basis = main.getByText(t('admin.signal.basis.push'));
+  await expect(basis).toBeHidden();
+  await main.getByText(t('admin.signal.basis'), { exact: true }).nth(1).click();
+  await expect(basis).toBeVisible();
 
   const chart = main.getByRole('slider', { name: t('admin.engage.trend.dau') });
   const latest = await chart.getAttribute('aria-valuetext');

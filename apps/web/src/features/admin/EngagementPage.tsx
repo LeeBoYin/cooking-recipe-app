@@ -6,6 +6,7 @@ import { formatDate, formatNumber, t } from '../../i18n/index.ts';
 import { Distribution, MeterList, NumberTable, PeopleMeter, percent, Split, Tile, Tiles, TrendChart } from './charts.tsx';
 import { average, change, ratio, recency, styles, useEngagement, type ActiveKind } from './engagement.ts';
 import { GatesCard } from './GatesCard.tsx';
+import { SectionSignals, SignalSummary } from './Signals.tsx';
 import { Card, ErrorText } from './ui.tsx';
 
 const KINDS = ['dau', 'wau', 'mau'] as const;
@@ -29,6 +30,7 @@ function Active({ e }: { e: AdminEngagement }) {
   const month = change(e.daily, 'mau', 28);
   return (
     <Card title={t('admin.engage.active.title')}>
+      <SectionSignals e={e} section="active" />
       <div className="flex flex-col gap-6">
         <Tiles>
           <Tile label={t('admin.engage.dau')} value={formatNumber(e.active.today)} note={yesterday === undefined ? null : t('admin.engage.yesterday', { n: formatNumber(yesterday) })} />
@@ -64,6 +66,7 @@ function Active({ e }: { e: AdminEngagement }) {
 function Participation({ e }: { e: AdminEngagement }) {
   return (
     <Card title={t('admin.engage.join.title')}>
+      <SectionSignals e={e} section="join" />
       <p className="m-0 mb-4 text-small text-ink-muted">{t('admin.engage.join.hint', { n: formatNumber(e.active.month) })}</p>
       <div className="flex flex-col gap-6">
         <Split title={t('admin.engage.style.title')} parts={styles(e).map((s) => ({ label: t(`admin.engage.style.${s.id}`), n: s.n }))} />
@@ -83,6 +86,7 @@ function Participation({ e }: { e: AdminEngagement }) {
 function Community({ e }: { e: AdminEngagement }) {
   return (
     <Card title={t('admin.engage.community.title')}>
+      <SectionSignals e={e} section="community" />
       <div className="flex flex-col gap-6">
         <Tiles>
           <Tile label={t('admin.engage.users')} value={formatNumber(e.users)} />
@@ -109,6 +113,7 @@ function Interaction({ e }: { e: AdminEngagement }) {
   const perPerson = e.weekly.slice(-4).reduce((n, w) => n + w.reactions + w.comments, 0);
   return (
     <Card title={t('admin.engage.interaction.title')}>
+      <SectionSignals e={e} section="interaction" />
       <div className="flex flex-col gap-6">
         <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
           <Tile
@@ -132,6 +137,7 @@ function Interaction({ e }: { e: AdminEngagement }) {
 function Retention({ e }: { e: AdminEngagement }) {
   return (
     <Card title={t('admin.engage.retention.title')}>
+      <SectionSignals e={e} section="retention" />
       <p className="m-0 mb-3 text-small text-ink-muted">{t('admin.engage.retention.hint')}</p>
       {e.retention.length === 0 ? (
         <p className="m-0 text-caption text-ink-muted">{t('admin.engage.retention.empty')}</p>
@@ -172,6 +178,7 @@ export function EngagementPage() {
             {t('admin.engage.hint')}
             {e.first_open_on && t('admin.engage.since', { date: formatDate(e.first_open_on, { month: 'long', day: 'numeric', timeZone: 'UTC' }) })}
           </p>
+          <SignalSummary e={e} />
           <Active e={e} />
           <Participation e={e} />
           <Community e={e} />
