@@ -1,7 +1,7 @@
 -- 2-156 好友還少的人更容易找到朋友：可能認識的人的門檻，和動態的推薦小卡
 -- hub 認識很多人；a 只有 hub 一位好友；c1～c5 是 hub 的好友
 begin;
-select plan(48);
+select plan(54);
 
 select tests.create_user('hub@zhusha.test') as hub \gset
 select tests.create_user('a@zhusha.test') as a \gset
@@ -116,6 +116,20 @@ select ok(:'c5' = any (pg_temp.suggested(:'a')), '停用的好友不算進 5 位
 -- 動態的小卡
 ---------------------------------------------------------------------------
 select is(pg_temp.card(:'a'), array[:'c2', :'c5', :'c4']::uuid[], '最多 3 位，順序和清單相同');
+-- 動態第一頁已經有歡迎卡片的人不重複列
+select private.create_welcome_post(:'c5', :'hub');
+select ok(not :'c5' = any (pg_temp.card(:'a')), '動態有 c5 的歡迎卡片：小卡不列 c5');
+select is(cardinality(pg_temp.card(:'a')), 3, '下一位補上，還是 3 位');
+select is((pg_temp.card(:'a'))[1:2], array[:'c2', :'c4']::uuid[], '其他人的順序不變');
+select ok(:'c5' = any (pg_temp.suggested(:'a')), '「可能認識的人」的清單照樣有 c5');
+-- 後來又有 20 則：歡迎卡片沉到第二頁
+create temp table later on commit drop as select tests.create_user('later' || g || '@zhusha.test') as id from generate_series(1, 20) g;
+select count(private.create_welcome_post(l.id, :'hub')) from later l;
+update public.posts p set published_at = now() + interval '1 minute' from later l where p.id = l.id;
+select is(pg_temp.card(:'a'), array[:'c2', :'c5', :'c4']::uuid[], '歡迎卡片不在第一頁：小卡又可以列');
+delete from public.posts p using later l where p.id = l.id;
+delete from public.posts where id = :'c5';
+select is(pg_temp.card(:'a'), array[:'c2', :'c5', :'c4']::uuid[], '歡迎卡片拿掉之後照舊');
 select is(pg_temp.state(:'a')->>'appearances', '0', '只是讀取不算出現');
 select is(pg_temp.show(:'a'), true, '畫出來：開始第一次');
 select is(pg_temp.show(:'a'), false, '還在顯示時不重算');
