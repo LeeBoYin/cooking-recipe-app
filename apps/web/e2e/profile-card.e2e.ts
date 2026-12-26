@@ -16,7 +16,8 @@ async function openCard(page: Page, user: User) {
   await servePhotos(page);
   await loginToApp(page, user);
   await tab(page, t('tab.me')).click();
-  await page.getByRole('button', { name: t('card.profile.pageTitle') }).click();
+  await page.getByRole('button', { name: t('friends.add'), exact: true }).click();
+  await page.getByRole('button', { name: t('friendCode.makeCard') }).click();
   await expect(page).toHaveURL(/\/me\/card$/);
 }
 
@@ -27,7 +28,7 @@ const photos = (page: Page) => collage(page).getByRole('button');
 
 type Tracked = { name: string; props?: Record<string, unknown> }[];
 
-test('從好友代號旁邊進來，換款式、換照片、分享', async ({ page }) => {
+test('從「加好友」頁的好友代號下面進來，換款式、換照片、分享', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.canShare = () => true;
     navigator.share = async (data) => {
@@ -116,6 +117,10 @@ test('還沒有紀錄：不放照片的兩款可以選，再點一次換插圖',
   await style('words').click();
   await expect(style('words')).toHaveAttribute('aria-pressed', 'true');
   await expect(share(page)).toBeEnabled();
+
+  // 返回時回到「加好友」頁
+  await page.getByRole('button', { name: t('common.back') }).click();
+  await expect(page).toHaveURL(/\/add-friend$/);
 });
 
 test('只有「只有自己」的紀錄：從不放照片的款式也能挑，挑了換成照片', async ({ page }) => {

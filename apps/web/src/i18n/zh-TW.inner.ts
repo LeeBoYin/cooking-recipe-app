@@ -170,6 +170,7 @@ export const zhTWInner = {
   "friendCode.networkError": "網路好像斷了，等一下再試試看。",
   "friendCode.loadError": "讀不到好友代號，重新整理看看。",
   "friendCode.regenerate": "重新產生",
+  "friendCode.makeCard": "做一張個人圖卡",
   "friendCode.regenerateConfirm": "舊的代號會立刻失效，朋友用舊代號就找不到你了。已經送出的好友邀請不受影響。確定要重新產生嗎？",
   "friendCode.regenerated": "已換成新的代號",
   "friendCode.regenerateFailed": "沒有換成功，等一下再試試看。",

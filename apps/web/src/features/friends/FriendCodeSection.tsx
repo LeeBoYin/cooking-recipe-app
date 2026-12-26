@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { useAvatar } from '../../data/hooks.ts';
 import {
   findByFriendCode,
@@ -13,7 +14,9 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { preloadCardPages } from '../card/cardPages.ts';
 import { Avatar } from '../me/Avatar.tsx';
+import { Icon } from '../shell/Icon.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FRIENDS_KEY, FRIEND_CODE_KEY, REQUESTS_KEY } from './queries.ts';
 
@@ -22,10 +25,12 @@ const CODE_LENGTH = 6;
 const normalize = (v: string) => v.replace(/\s/g, '').toUpperCase().slice(0, CODE_LENGTH);
 
 // 「加好友」頁的上半段（02 I〈好友代號〉）：朋友已經在用煮啥，輸入朋友的 6 碼代號、看到頭像和暱稱、送出好友邀請；
-// 下面是自己的代號（複製、重新產生）。找不到或有封鎖都只說「找不到」。
+// 下面是自己的代號（複製、重新產生）和「做一張個人圖卡」。找不到或有封鎖都只說「找不到」。
 export function FriendCodeSection() {
   const toast = useToast();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  useEffect(preloadCardPages, []);
   const [input, setInput] = useState('');
   const [found, setFound] = useState<{ code: string; lookup: FriendCodeLookup } | null>(null);
   const [sent, setSent] = useState<SendFriendRequestByCodeResult | null>(null);
@@ -120,7 +125,7 @@ export function FriendCodeSection() {
         />
       )}
 
-      <div className="flex items-center gap-1 text-caption text-ink-muted">
+      <div className="flex min-h-11 items-center gap-1 text-caption text-ink-muted">
         {mine.isError ? (
           <span role="alert" className="text-error">{t('friendCode.loadError')}</span>
         ) : !mine.data ? (
@@ -146,6 +151,13 @@ export function FriendCodeSection() {
           </>
         )}
       </div>
+      {/* 代號還在讀時就先放著，讀到了版面不會往下推 */}
+      {!mine.isError && (
+        <Button variant="outline" size="md" className="self-start" onClick={() => void navigate('/me/card')}>
+          <Icon name="idCard" size={18} />
+          {t('friendCode.makeCard')}
+        </Button>
+      )}
     </div>
   );
 }
