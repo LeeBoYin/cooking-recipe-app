@@ -25,7 +25,7 @@ const CODE_LENGTH = 6;
 const normalize = (v: string) => v.replace(/\s/g, '').toUpperCase().slice(0, CODE_LENGTH);
 
 // 「加好友」頁的上半段（02 I〈好友代號〉）：朋友已經在用煮啥，輸入朋友的 6 碼代號、看到頭像和暱稱、送出好友邀請；
-// 下面是自己的代號（複製、重新產生）和「做一張個人圖卡」。找不到或有封鎖都只說「找不到」。
+// 下面是自己的代號（複製、重新產生），最右邊是「個人圖卡」。找不到或有封鎖都只說「找不到」。
 export function FriendCodeSection() {
   const toast = useToast();
   const navigate = useNavigate();
@@ -150,14 +150,18 @@ export function FriendCodeSection() {
             </Button>
           </>
         )}
+        {/* 代號還在讀時就先放著。很窄的螢幕只留文字，一行才放得下 */}
+        {!mine.isError && (
+          <button
+            type="button"
+            onClick={() => void navigate('/me/card')}
+            className="ml-auto flex min-h-11 shrink-0 items-center gap-1 border-0 bg-transparent p-0 text-caption font-bold text-brand-text"
+          >
+            <span className="flex max-[359px]:hidden"><Icon name="idCard" size={18} /></span>
+            {t('card.profile.pageTitle')}
+          </button>
+        )}
       </div>
-      {/* 代號還在讀時就先放著，讀到了版面不會往下推 */}
-      {!mine.isError && (
-        <Button variant="outline" size="md" className="self-start" onClick={() => void navigate('/me/card')}>
-          <Icon name="idCard" size={18} />
-          {t('friendCode.makeCard')}
-        </Button>
-      )}
     </div>
   );
 }

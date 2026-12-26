@@ -25,9 +25,10 @@ export function InviteSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const invites = useQuery({ queryKey: INVITES_QUERY_KEY, queryFn: getMyInvites });
-  const [openId, setOpenId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<CreateInviteError | null>(null);
-  const { hash, key } = useLocation();
+  const { hash, key, state } = useLocation();
+  // 從「我和朋友」頁替想加入的人產生邀請：進來時那一格就展開
+  const [openId, setOpenId] = useState<string | null>(() => (state as { openInvite?: string } | null)?.openInvite ?? null);
 
   const create = useMutation({
     mutationFn: createMyInvite,

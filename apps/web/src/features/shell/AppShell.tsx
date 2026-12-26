@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { t } from '../../i18n/index.ts';
 import { useFeedStatus } from '../feed/useFeed.ts';
+import { useNewSuggestions } from '../friends/useNewSuggestions.ts';
 import { useFriendRequests } from '../friends/useFriendRequests.ts';
 import { useJoinRequests } from '../invite/useJoinRequests.ts';
 import { backToTop } from '../../ui/PullToRefresh.tsx';
@@ -70,7 +71,8 @@ export function AppShell() {
   const hasNew = useFeedStatus(true).data?.hasNew === true;
   const hasRequests = (useFriendRequests(true).data?.length ?? 0) > 0;
   const hasJoins = (useJoinRequests({ poll: true }).data?.length ?? 0) > 0;
-  const meLabel = hasRequests && hasJoins ? 'tab.meBoth' : hasRequests ? 'tab.meRequests' : hasJoins ? 'tab.meJoins' : 'tab.me';
+  const hasPeople = useNewSuggestions().data === true;
+  const meLabel = hasRequests && hasJoins ? 'tab.meBoth' : hasRequests ? 'tab.meRequests' : hasJoins ? 'tab.meJoins' : hasPeople ? 'tab.mePeople' : 'tab.me';
   useBottomUi(navRef, hidden ? 0 : 60 + 16); // 分頁列高 60＋離底 16，更新提示放在它上面；收起時登記 0
   return (
     <div className="mx-auto min-h-dvh max-w-[560px] px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(60px+16px+16px)]">
@@ -98,7 +100,7 @@ export function AppShell() {
           </span>
         </button>
         <SideTab to="/wishes" icon="bulb" label={t('tab.wish')} />
-        <SideTab to="/me" icon="people" label={t(meLabel)} dot={hasRequests || hasJoins} dotTestId="requests-dot" />
+        <SideTab to="/me" icon="people" label={t(meLabel)} dot={hasRequests || hasJoins || hasPeople} dotTestId="requests-dot" />
       </nav>
       {addOpen && <AddSheet onClose={() => setAddOpen(false)} />}
     </div>

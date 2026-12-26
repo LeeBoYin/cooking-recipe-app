@@ -17,7 +17,7 @@ async function openCard(page: Page, user: User) {
   await loginToApp(page, user);
   await tab(page, t('tab.me')).click();
   await page.getByRole('button', { name: t('friends.add'), exact: true }).click();
-  await page.getByRole('button', { name: t('friendCode.makeCard') }).click();
+  await page.getByRole('button', { name: t('card.profile.pageTitle') }).click();
   await expect(page).toHaveURL(/\/me\/card$/);
 }
 
@@ -28,7 +28,7 @@ const photos = (page: Page) => collage(page).getByRole('button');
 
 type Tracked = { name: string; props?: Record<string, unknown> }[];
 
-test('從「加好友」頁的好友代號下面進來，換款式、換照片、分享', async ({ page }) => {
+test('從「加好友」頁的好友代號旁邊進來，換款式、換照片、分享', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.canShare = () => true;
     navigator.share = async (data) => {
