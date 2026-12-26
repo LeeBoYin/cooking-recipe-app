@@ -17,7 +17,7 @@ export interface ProfileCard {
   size: CardSize;
   arrangement: number;
   name: string;
-  // 圖上最大的那行字（代號那款是名字）
+  // 圖上最大的那行字（名片那款是名字）
   title: string;
   code: string;
   shown: CollagePhoto[];

@@ -53,6 +53,13 @@ test('從好友代號旁邊進來，換款式、換照片、分享', async ({ pa
 
   // 代號、菜單各放三張照片
   await page.getByRole('button', { name: t('card.layout.label') }).click();
+  // 名稱直接寫在圖示下面；最窄的螢幕也全部放得下
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const style of ['photos', 'code', 'menu', 'art', 'words'] as const) {
+    await expect(page.getByText(t(`card.profile.style.${style}`), { exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize(viewport);
   for (const style of ['code', 'menu'] as const) {
     const option = page.getByRole('button', { name: t(`card.profile.style.${style}`), exact: true });
     await option.click();

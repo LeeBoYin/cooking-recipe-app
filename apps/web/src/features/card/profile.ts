@@ -61,7 +61,7 @@ const MENU_PHOTO_WIDTH = 440;
 const MENU_GAP = 40;
 const MENU_ROW_MAX = 150;
 const CODE_PHOTO_HEIGHT = 300;
-// 代號那款中間那一塊（頭像到說明）的高度
+// 名片那款中間那一塊（頭像到說明）的高度
 export const CODE_BLOCK_HEIGHT = 640;
 // 插圖那款：插圖最大的範圍，和整塊（插圖到說明）的高度
 export const ART_BOX = { width: 620, height: 380 };
@@ -74,9 +74,9 @@ const evenly = (total: number, count: number, at: number) => {
 
 export interface ProfileFrames {
   photos: Rect[];
-  // 代號那款照片下面的菜名；菜單的每一行
+  // 名片那款照片下面的菜名；菜單的每一行
   names: Rect[];
-  // 好友代號那一列（照片、菜單、大字），或中間那一塊（代號、插圖）
+  // 好友代號那一列（照片、菜單、大字），或中間那一塊（名片、插圖）
   code: Rect;
 }
 

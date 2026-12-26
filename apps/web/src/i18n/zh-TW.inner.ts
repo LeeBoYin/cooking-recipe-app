@@ -539,7 +539,7 @@ export const zhTWInner = {
   "card.profile.how.member": "已經在用：輸入代號加我好友",
   "card.profile.how.newcomer": "還沒加入：跟我要邀請連結",
   "card.profile.style.photos": "照片",
-  "card.profile.style.code": "代號",
+  "card.profile.style.code": "名片",
   "card.profile.style.menu": "菜單",
   "card.profile.style.art": "插圖",
   "card.profile.style.words": "大字",
