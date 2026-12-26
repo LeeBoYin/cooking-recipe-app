@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, PASSWORD, publishCook, raiseUserLimit, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
+import { befriend, createUser, PASSWORD, publishCook, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
 import { backend } from './env.ts';
 import { loginToApp, photoFile, pickPhotos } from './ui.ts';
 
@@ -165,7 +165,6 @@ test('公開中換了代表照，儲存後預覽圖重做', async ({ page }) => 
 });
 
 test('想加入：訪客留名 → 作者產生邀請 → 對方用連結加入', async ({ page, browser }) => {
-  raiseUserLimit();
   resetJoinLimit();
   const author = createUser('阿美');
   const path = `/s/${sharePublicly(author, publishCook(author, '想加入的三杯雞'))}`;
