@@ -731,7 +731,7 @@ export const zhTWInner = {
   "settings.suggest.me.hintOff": "朋友的朋友不會在「可能認識的人」看到你，也不能直接送好友邀請；拿到你的好友代號的人還是可以加你。",
   "settings.suggest.show": "顯示可能認識的人給我",
   "settings.suggest.show.hintOn": "會列出朋友的朋友。你有五位好友以後，只列和你有至少兩位共同好友的人。",
-  "settings.suggest.show.hintOff": "「加好友」頁不再列出可能認識的人，動態也不會問你要不要加好友。",
+  "settings.suggest.show.hintOff": "「我和朋友」頁不再列出可能認識的人，動態也不會問你要不要加好友。",
   "trash.title": "最近刪除",
   "trash.kind.cook": "紀錄",
   "trash.kind.wish": "想做",
