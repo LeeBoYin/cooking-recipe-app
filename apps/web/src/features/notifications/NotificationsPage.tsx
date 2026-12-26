@@ -12,7 +12,7 @@ import { RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { BellIllustration } from '../shell/illustrations/index.tsx';
 import { SubPage } from '../shell/SubPage.tsx';
-import { useMarkRead, useMarkSeenOnEnter, useNotificationList, useNotificationsLive } from './queries.ts';
+import { useClearSystemNotifications, useMarkRead, useMarkSeenOnEnter, useNotificationList, useNotificationsLive } from './queries.ts';
 import { LoadMore } from '../../ui/LoadMore.tsx';
 
 // 誰：看得到的暱稱，人數比暱稱多就加「等人」，一個都看不到就是「一位朋友」
@@ -62,6 +62,7 @@ export function NotificationsPage() {
   const list = useNotificationList();
   const markRead = useMarkRead();
   useMarkSeenOnEnter();
+  useClearSystemNotifications();
   const { connected } = useNotificationsLive(true);
   const items = list.data?.pages.flat() ?? [];
   const hasUnread = items.some((n) => !n.read);
