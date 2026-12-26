@@ -60,7 +60,7 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
   - **發布要嚴**：`develop` 進 `main` 的 PR，下面每一項都做完才請使用者決定合併。做不到或使用者決定略過的，寫在 PR 說明裡。
     1. CI 全部通過：整套端對端測試、權限測試，以及 `release`（測試資料庫部署成功）。
     2. 看過 CI 的警告：重跑才過的測試要查出是測試不穩還是 App 真的偶爾會壞；效能超過預算要說明原因。
-    3. 更新測試站，把這一批改到的流程在測試站走一遍；推播、Google 登入、iPhone 手感這類本機驗不到的，列給使用者用真機確認。
+    3. 更新測試站，把這一批改到的流程在測試站走一遍；推播、Google 登入、iPhone 手感這類本機驗不到的，列給使用者用真機確認。Netlify 的 build 額度滿時測試站換不了新版，這一項略過並寫在 PR 說明（怎麼判斷額度滿見〈發布到正式版〉）。
     4. PR 說明列出這一批的功能、對現有資料的影響、還沒驗到的項目。
 
 **資料庫**
@@ -115,6 +115,59 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 - 實驗和測試的 SQL 只在**測試專案**或本機跑；正式專案只透過 CI 部署。
 - 金鑰不進儲存庫：資料庫密碼、Anthropic 金鑰、VAPID 私密金鑰、推播訂閱資料都不 commit，也不貼進對話。
 - 本機開發用 Supabase CLI＋OrbStack（Docker）。若找不到 `docker` 指令，先把 `~/.orbstack/bin` 加進 `PATH`。
+
+## 發布到正式版（`/release`）
+
+把 `develop` 發布到正式站（`main`）。使用者打 `/release` 或要求發布時照這裡做。合併與正式上傳都要使用者在對話裡確認。
+
+Netlify team 是舊版 Free，每月 300 build 分鐘，和 Everygram 共用。用完之後網站照常上線，但不能再 build，下個週期才重置。在本機 build 再上傳（`netlify deploy --build`）不用 build 分鐘。
+
+網站名稱是 `tsu-siann`。沒登入 Netlify CLI、或沒有這個網站的權限，就停下來告訴使用者；不要叫任何人把 token 貼進對話。`netlify status` 會印出帳號 email，不要原樣貼出來。
+
+### 查 Netlify 的狀態（唯讀）
+
+```sh
+netlify api listSites --data '{"filter":"all"}'                    # 找 name 是 tsu-siann 的那筆，記下 id、account_id、published_deploy
+netlify api getAccountBuildStatus --data '{"account_id":"…"}'      # minutes.current、included_minutes_with_packs、period_end_date
+netlify api listSiteDeploys --data '{"site_id":"…","per_page":20}' # 用 commit_ref 找這次的部署：state、error_message
+```
+
+線上版本的 commit：`published_deploy.commit_ref`；本機上傳的部署沒有這一欄，看它的 `title`（`release <commit>`）。
+
+### 流程
+
+1. **開發布的 PR**：照上面〈發布要嚴〉做完檢查，開 `develop` → `main` 的 PR。PR 標題、說明和 merge 訊息都不能帶 `[skip netlify]`，否則 Netlify 會跳過正式站的 build。
+2. **合併前列出會上線的內容，等使用者確認**：功能、資料庫 migration、字典、Supabase Edge Functions、Netlify edge functions、前端有沒有改、build 額度還剩多少。
+3. **合併**（merge commit，不 squash），等 Netlify 自動部署。
+   - 前端有沒有改：`CACHED_COMMIT_REF=<線上版本的 commit> COMMIT_REF=<合併後的 commit> sh scripts/netlify-ignore.sh`。顯示「跳過」就不會 build，屬於正常，不用上傳。
+   - 資料庫：這次合併有改到 `.github/workflows/deploy-db.yml` 的 `paths` 時，要等 `main` 上的「Deploy database」成功（`gh run list --workflow deploy-db.yml --commit <commit>`）。沒改到就不會有這個流程。
+4. **自動部署成功**：做〈檢查正式站〉，回報完成。
+5. **只有確認是 build 額度滿，才改走本機上傳**。三項都成立才算：
+   - `minutes.current` 已經到 `included_minutes_with_packs`。
+   - 這個 commit 沒有成功、排隊中或進行中的部署。
+   - 這個 commit 如果有失敗的部署，`error_message` 說的是額度。
+
+   其他情況（build 失敗、還在跑、原因不明）一律停下來告訴使用者。
+6. **本機上傳**（資料庫有要部署的話，先等它成功）：
+   1. 開一個乾淨的 `origin/main` worktree，放在儲存庫外面的暫存資料夾。不複製任何 `.env`；shell 裡也不能有 `VITE_` 開頭的變數。
+   2. 在 worktree 裡安裝並做草稿部署。`--filter` 不能省，不然會停在「要選哪個套件」的選單。
+      ```sh
+      pnpm install --frozen-lockfile
+      netlify deploy --build --context production --skip-functions-cache --site tsu-siann --filter @zhusha/web --message "release <commit>"
+      ```
+   3. 檢查草稿。草稿的前端連的是**正式資料庫**，只看不寫：不登入、不送出任何表單。
+      - `apps/web/dist` 裡的 Supabase 網址只有正式專案 `jgenmhtionnxpbtlcagw`，對外網址只有 `https://tsu-siann.today`，沒有測試專案、測試站或 `127.0.0.1`。
+      - 草稿網址的 `/`、`/invite/<22 個字的假 token>`、`/s/<22 個字的假 token>` 都回 200；`/s/…` 的回應有 `cache-control: private, no-store`（代表 edge function 有執行）。
+      - 草稿上的 edge functions 連的是**測試專案**（Netlify 把草稿當成 `deploy-preview`），真實的邀請、分享連結在草稿上看不到預覽，屬於正常。
+   4. 把草稿網址和檢查結果給使用者，**再確認一次**。同意後在同一個 worktree 用同樣的指令加 `--prod`。
+   5. 做〈檢查正式站〉。
+7. **收尾**：刪掉暫時的 worktree（`git worktree remove --force`），回報走的是自動部署、本機上傳，還是不需要部署前端。
+
+### 檢查正式站
+
+- https://tsu-siann.today 的 `/`、`/invite/<假 token>`、`/s/<假 token>` 都回 200。
+- 首頁載入的 `assets/index-*.js` 是這次的版本（本機上傳時，和 `apps/web/dist` 裡的檔名相同），檔案裡的 Supabase 網址是正式專案。
+- edge functions 連的是正式專案：打完假 token 後查正式專案的 function log（`function_edge_logs`），要看到 `accept-invite` 和 `share` 的請求。log 會晚一下才出現。
 
 ## 常用指令
 
