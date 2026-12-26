@@ -41,6 +41,9 @@ const PATHS = {
   onlyPhoto: 'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15.5 8.5h.01',
   layoutDays: 'M3.75 4.25h2v3.5h-2zM9.25 4.25h11v3.5h-11zM3.75 10.25h2v3.5h-2zM9.25 10.25h11v3.5h-11zM3.75 16.25h2v3.5h-2zM9.25 16.25h11v3.5h-11z',
   layoutGrid: 'M3.75 3.75h6v6h-6zM14.25 3.75h6v6h-6zM3.75 14.25h6v6h-6zM14.25 14.25h6v6h-6z',
+  // 個人圖卡的款式與入口：代號（名片）、菜單（三行字加一張圖）
+  idCard: 'M3 5.5h18v13H3zM8.5 12a2 2 0 100-4 2 2 0 000 4zM5.75 15.5c.5-1.3 1.5-2 2.75-2s2.25.7 2.75 2M14 9.5h4M14 13.5h4',
+  layoutMenu: 'M4 6h8M4 12h8M4 18h8M15.5 5h5v14h-5z',
   // 限時動態的比例（9:16）
   ratioStory: 'M7.5 4h9v16h-9z',
   // 拼一張的「選照片」：圖片加右下角打勾，取自 Tabler 的 photo-check（MIT 授權，https://tabler.io/icons）

@@ -89,7 +89,7 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`seasonal`（時節卡的內頁）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我和朋友」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`seasonal`（時節卡的內頁）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我和朋友」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`profile_card`（個人圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled`；`cook.publish` 帶 `moment`（`none`、`wish_done`、`continued`、`second_time`（舊版 App 的接著朋友做是 `first_continue`））與 `lookInvites`（勾了幾位朋友來看） | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`、`photos`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
@@ -109,7 +109,7 @@
 | 推播 | `push.ask`、`push.permission`、`push.toggled`、`push.open` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`friend_activity`＝第一次看到朋友其他的回應、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導、`dismissed`＝沒回答就關掉），面板出現一次記一筆；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是開啟與關閉推播，帶 `enabled`：`true` 是真的開成功（說明面板、設定頁、通知中心），`false` 是在設定頁關掉；`push.open` 是點推播打開了那一頁：`screen`（落在哪個畫面，和 `screen.view` 同一組代碼；單一動態頁與後台是 `other`）、`start`（`warm`＝App 開著、自己換頁，`cold`＝重新打開，含開著但沒有回應而重新載入的）。選「留在這頁」不記；點擊沒送到 Service Worker 時也記不到；不記裝置、訂閱與通知 ID | 三 |
 | 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`＝安裝那一步按「先在瀏覽器用」） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
-| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`month`、`week`；`recent` 是舊版 App 送的）、`layout`（`mosaic` 大小拼、`days` 日子、`grid` 格子；`timeline` 是舊版 App 送的）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`（圖上有沒有心得）。不記菜名與張數 | 二 |
+| 圖 | `footprint.shared`、`cook_card.shared`、`profile_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`month`、`week`；`recent` 是舊版 App 送的）、`layout`（`mosaic` 大小拼、`days` 日子、`grid` 格子；`timeline` 是舊版 App 送的）；三種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`（圖上有沒有心得）；`profile_card.shared` 帶 `style`（`photos` 照片、`code` 代號、`menu` 菜單）。不記菜名、張數與好友代號 | 二 |
 | 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
@@ -202,7 +202,7 @@
 |------|------|
 | 每月的變化 | 註冊人數、發紀錄的人占比、紀錄、想做、接著做、收下、好友關係、留言、反應、AI 費用，各一張最近 12 個月的小圖 |
 | 做到哪一步 | 發紀錄（開始 → 選好照片 → 發佈）、想做（收進 → 做出來了）、新手引導（每一步的開始、完成、跳過各幾次，看得出卡在哪一步） |
-| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起），以及打開 App 的平台。圖卡取消分享的不算；提醒卡片的「收起」包含按了開啟與自己收起的 |
+| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡、個人圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起），以及打開 App 的平台。圖卡取消分享的不算；提醒卡片的「收起」包含按了開啟與自己收起的 |
 | 菜名對到一道菜 | 每種方式的筆數；預設收合 |
 | 每月的數字 | 上面所有的數字，一個月一欄，新的在左邊；預設收合 |
 

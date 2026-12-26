@@ -27,6 +27,7 @@ export const TRACK_SCREENS = [
   'share', // 分享進來
   'footprint', // 拼一張
   'cook_card', // 做成圖卡
+  'profile_card', // 個人圖卡
   'feedback', // 回報問題與你的回報
   'onboarding',
   'other',
@@ -126,6 +127,8 @@ export const TRACK_EVENTS = {
     result: e(CARD_RESULTS),
   },
   'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },
+  // 個人圖卡：style 是哪一款。不記代號、菜名與張數
+  'profile_card.shared': { style: e(['photos', 'code', 'menu']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },

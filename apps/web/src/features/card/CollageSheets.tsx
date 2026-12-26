@@ -92,6 +92,8 @@ export function PickSheet({
   range: initialRange,
   today,
   layout,
+  max: ownMax,
+  hint,
   starred,
   initial,
   onDone,
@@ -103,6 +105,9 @@ export function PickSheet({
   range: Range;
   today: string;
   layout: Layout;
+  // 個人圖卡的張數上限和說明不照版型
+  max?: number;
+  hint?: string;
   starred: ReadonlyMap<string, string>;
   // 圖上現在放的
   initial: string[];
@@ -114,7 +119,7 @@ export function PickSheet({
   const inside = inRange(photos, range, today);
   // 這個範圍實際會用哪個版型（放不了時是大小拼），決定最多挑幾張
   const auto = compose(layout, inside, null, starred);
-  const max = MAX_PHOTOS[auto.layout];
+  const max = ownMax ?? MAX_PHOTOS[auto.layout];
   return (
     <Sheet
       label={t('card.photos')}
@@ -149,7 +154,7 @@ export function PickSheet({
         </div>
       )}
       <p className="m-0 text-caption text-ink-muted">
-        {auto.layout === 'days' ? t('card.collage.pickHintDays', { max }) : t('card.collage.pickHint', { max })}
+        {hint ?? (auto.layout === 'days' ? t('card.collage.pickHintDays', { max }) : t('card.collage.pickHint', { max }))}
       </p>
       <ThumbGrid
         key={range}

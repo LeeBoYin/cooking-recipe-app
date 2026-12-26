@@ -389,6 +389,7 @@ export const zhTW = {
   "mine.drafts.count": "{count} 篇",
   "card.footprint.pageTitle": "拼一張",
   "card.cook.title": "做成圖卡",
+  "card.profile.pageTitle": "個人圖卡",
   "history.summary": "做過 {count} 次・最近一次是{day}",
   "history.summary.once": "做過 1 次・{day}",
   "cook.starred": "最好吃的一次",
