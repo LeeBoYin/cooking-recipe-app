@@ -10,6 +10,7 @@ import {
   markNotificationsRead,
   subscribeNotifications,
 } from '../../data/notifications.ts';
+import { clearSystemNotifications } from '../../pwa/systemNotifications.ts';
 
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const UNREAD_KEY = ['notifications-unread'] as const;
@@ -22,6 +23,18 @@ const JUST_READ_MS = 10_000;
 // ready 給 useNotificationsLive 的結果：等訂閱有回應才讀，讀一次就不會漏掉讀取和訂閱之間的通知
 export function useUnreadDot(ready: boolean) {
   return useQuery({ queryKey: UNREAD_KEY, queryFn: hasUnreadNotifications, staleTime: 0, enabled: ready });
+}
+
+// 停在通知頁時（包含從背景回來），通知列裡的推播一起清掉
+export function useClearSystemNotifications() {
+  useEffect(() => {
+    const clear = () => {
+      if (document.visibilityState === 'visible') void clearSystemNotifications();
+    };
+    clear();
+    document.addEventListener('visibilitychange', clear);
+    return () => document.removeEventListener('visibilitychange', clear);
+  }, []);
 }
 
 // 進通知頁就呼叫一次：圓點消失
