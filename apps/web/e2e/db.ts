@@ -28,8 +28,9 @@ ${body}
 commit;`);
 }
 
-/** 建一個可以用 email＋密碼登入的帳號；onboarded: false 的人登入後會先走新手引導 */
-export function createUser(displayName: string, { onboarded = true } = {}): User {
+/** 建一個可以用 email＋密碼登入的帳號；onboarded: false 的人登入後會先走新手引導；
+ * freshInviteCard: true 的人第一次發佈時會問要不要邀請朋友（會不會問還看全站有沒有額滿，所以預設當成問過了） */
+export function createUser(displayName: string, { onboarded = true, freshInviteCard = false } = {}): User {
   const id = newId();
   // 名字加尾碼：同時在跑的測試不會看到一樣的名字
   const tag = randomBytes(3).toString('hex');
@@ -45,6 +46,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 values (gen_random_uuid(), ${q(id)}, ${q(id)}, 'email',
   ${q(JSON.stringify({ sub: id, email: user.email, email_verified: true }))}, now(), now(), now());
 select public.setup_new_user(${q(id)}, ${q(user.name)});
+${freshInviteCard ? '' : `update public.user_settings set invite_card = jsonb_build_object('schemaVersion', 1, 'appearances', 1, 'closedAt', now()) where user_id = ${q(id)};`}
 ${onboarded ? `update public.user_settings set onboarding_completed_at = now() where user_id = ${q(id)};` : ''}
 `);
   return user;
@@ -62,6 +64,12 @@ export function sendFriendRequest(from: User, to: User) {
   sql(`insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
 values (least(${q(from.id)}::uuid, ${q(to.id)}::uuid), greatest(${q(from.id)}::uuid, ${q(to.id)}::uuid),
   'pending', ${q(from.id)}, 'friend_code');`);
+}
+
+/** 兩個人之間的好友關係：pending、accepted，沒有就是空字串 */
+export function friendRequestState(a: User, b: User): string {
+  return sql(`select status from public.friendships
+where user_low_id = least(${q(a.id)}::uuid, ${q(b.id)}::uuid) and user_high_id = greatest(${q(a.id)}::uuid, ${q(b.id)}::uuid);`);
 }
 
 /** other 是拿 inviter 的邀請連結加入的：成為好友，引導裡看得到邀請者的紀錄 */

@@ -8,6 +8,9 @@ import { befriend, createUser, publishCook, sql } from './db.ts';
 
 test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
+// 這個檔案的測試共用下面寫進資料庫的數字：放在同一個 worker 依序跑，不然兩邊會搶著寫入與刪除
+test.describe.configure({ mode: 'default' });
+
 // 用一個不會和匯總撞到的未來月份，跑完刪掉
 const clean = () => sql(`delete from public.product_metrics_monthly where month in ('2089-12', '2090-01');`);
 

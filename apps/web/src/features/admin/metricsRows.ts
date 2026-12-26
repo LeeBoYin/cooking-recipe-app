@@ -13,10 +13,13 @@ function row<Id extends string>(id: Id, event: string, segment = ''): MetricRowD
 
 const step = <Id extends string>(id: Id, name: string, action: string) => row(id, 'onboarding.step', `step:${name}:${action}`);
 
-// 新手引導：只列實際會發生的（只有安裝那一步能按略過）
+// 新手引導：只列實際會發生的（只有加認識的人、安裝這兩步能按略過）
 export const ONBOARDING_ROWS = [
   step('inviter_cooks.start', 'inviter_cooks', 'start'),
   step('inviter_cooks.complete', 'inviter_cooks', 'complete'),
+  step('find_friends.start', 'find_friends', 'start'),
+  step('find_friends.complete', 'find_friends', 'complete'),
+  step('find_friends.skip', 'find_friends', 'skip'),
   step('install.start', 'install', 'start'),
   step('install.complete', 'install', 'complete'),
   step('install.skip', 'install', 'skip'),

@@ -58,7 +58,7 @@ test('近況卡片比動態晚到：動態先出現、卡片不插進去、不�
 
 test('邀請朋友卡片比動態晚到：動態先出現、卡片不插進去，下次回到動態才出現', async ({ page }) => {
   raiseUserLimit();
-  const viewer = createUser('小安');
+  const viewer = createUser('小安', { freshInviteCard: true });
   publishCook(viewer, '滷肉飯');
 
   const invite = await hold(page, 'invite_card');
