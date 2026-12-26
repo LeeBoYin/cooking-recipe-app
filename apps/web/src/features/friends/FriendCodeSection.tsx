@@ -13,6 +13,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { FriendCodeLineSkeleton } from '../../ui/Skeleton.tsx';
 import { Avatar } from '../me/Avatar.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { FRIENDS_KEY, FRIEND_CODE_KEY, REQUESTS_KEY } from './queries.ts';
@@ -124,7 +125,7 @@ export function FriendCodeSection() {
         {mine.isError ? (
           <span role="alert" className="text-error">{t('friendCode.loadError')}</span>
         ) : !mine.data ? (
-          <span>{t('common.loading')}</span>
+          <FriendCodeLineSkeleton />
         ) : (
           <>
             <span>{t('friendCode.mine')}</span>

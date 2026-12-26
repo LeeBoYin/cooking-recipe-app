@@ -93,7 +93,7 @@ export function SuggestionCard({ people }: { people: FriendSuggestion[] }) {
               variant="outline"
               disabled={closing}
               onClick={() => {
-                void close('all').then(() => navigate('/add-friend'));
+                void close('all').then(() => navigate('/me#friends'));
               }}
             >
               {t('feed.suggestionCard.all')}

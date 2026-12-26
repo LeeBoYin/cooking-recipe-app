@@ -48,12 +48,11 @@ export function notificationPath(n: NotificationTargetInput): string {
     // 煮啥回覆了你的回報
     case 'feedback_reply':
       return n.feedbackId ? `/feedback/${n.feedbackId}` : '/';
+    // 好友邀請、有人想加入煮啥都在「我和朋友」頁處理
     case 'friend_request':
+    case 'join_request':
     case 'invitee_joined':
       return '/me#friends';
-    // 有人想加入煮啥：「加好友」頁的「朋友還沒加入」段
-    case 'join_request':
-      return '/add-friend#add-new';
     // 朋友請你來看：那一筆紀錄
     case 'look_invite':
       return n.postId ? `/cook/${n.postId}` : '/';

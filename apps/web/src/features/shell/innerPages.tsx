@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { importQuietly } from '../../pwa/bootDiagnostics.ts';
-import { AppLoadingScreen, CookSkeleton, DishGridSkeleton, FeedSkeleton, MeSkeleton, ProfileEditSkeleton, RowsSkeleton } from '../../ui/Skeleton.tsx';
+import { AddFriendsSkeleton, AppLoadingScreen, CookSkeleton, DishGridSkeleton, FeedSkeleton, MeSkeleton, ProfileEditSkeleton, RowsSkeleton } from '../../ui/Skeleton.tsx';
 import { once } from './once.ts';
 import { SubPage } from './SubPage.tsx';
 
@@ -51,7 +51,7 @@ export const CookRoute = innerPage('CookRoute', <SubPage><CookSkeleton /></SubPa
 export const PostPage = innerPage('PostPage', card);
 export const FeedbackPage = innerPage('FeedbackPage', bar);
 export const MyFeedbackPage = innerPage('MyFeedbackPage', rows);
-export const AddFriendsPage = innerPage('AddFriendsPage', rows);
+export const AddFriendsPage = innerPage('AddFriendsPage', <SubPage><AddFriendsSkeleton /></SubPage>);
 export const BlocksPage = innerPage('BlocksPage', rows);
 export const ProfileEditPage = innerPage('ProfileEditPage', <SubPage><ProfileEditSkeleton /></SubPage>);
 export const SettingsPage = innerPage('SettingsPage', rows);
