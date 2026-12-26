@@ -4,7 +4,7 @@ import { inlineText } from '@zhusha/core';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import type { SharedDish, SharedItem } from '../../data/person.ts';
 import { t } from '../../i18n/index.ts';
-import { useWishSourceRef } from '../feed/FeedCards.tsx';
+import { useWishSourceRef } from '../wish/queries.ts';
 import { AncestorCard } from '../links/AncestorCard.tsx';
 import { DishThumb } from '../shell/DishThumb.tsx';
 import { Icon, type IconName } from '../shell/Icon.tsx';

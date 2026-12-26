@@ -2,6 +2,7 @@
 // 已有的卡片就地更新、看不到的拿掉；新的不插進來，記在 held，由「有新的分享」提示，點了才載入。
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { FeedItem, FeedPage } from '../../data/feed.ts';
+import { resetFeedNewSince } from './feedNewSince.ts';
 
 type At = { publishedAt: string; id: string };
 const at = (i: FeedItem): At => ({ publishedAt: i.publishedAt, id: i.postId });
@@ -34,7 +35,10 @@ export function mergeLastFeed(last: FeedPage, fresh: FeedPage): FeedPage {
 
 /** 下拉重新整理：使用者自己要新的，這一次重讀直接換成新的。只算畫面上這一份：在別的分頁下拉不影響動態 */
 export function replaceLastFeed(queryClient: QueryClient): void {
-  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['published-cooks', 'feed'], type: 'active' }, (data) =>
-    data && { ...data, pages: data.pages.map((p) => (p.last === 'shown' ? { ...p, last: 'replace' as const } : { ...p, replace: true as const })) },
-  );
+  queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['published-cooks', 'feed'], type: 'active' }, (data) => {
+    if (!data) return data;
+    // 重新載入動態：「新的」照現在看到哪裡重新算
+    resetFeedNewSince();
+    return { ...data, pages: data.pages.map((p) => (p.last === 'shown' ? { ...p, last: 'replace' as const } : { ...p, replace: true as const })) };
+  });
 }

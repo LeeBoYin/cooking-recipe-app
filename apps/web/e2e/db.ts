@@ -83,8 +83,9 @@ update public.user_profiles set invite_id = ${q(inviteId)} where user_id = ${q(o
   befriend(inviter, other);
 }
 
-/** 以 user 的身分發一筆紀錄（沒有照片檔：畫面上是佔位的底色） */
-export function publishCook(user: User, title: string, { visibility = 'friends', body = '', photoCount = 1 } = {}): string {
+/** 以 user 的身分發一筆紀錄（沒有照片檔：畫面上是佔位的底色）。
+ * daysAgo：當成幾天前發佈的；同一天的 3 筆以上在動態上會收成一張卡片 */
+export function publishCook(user: User, title: string, { visibility = 'friends', body = '', photoCount = 1, daysAgo = 0 } = {}): string {
   const cookId = newId();
   const fields = { title, subtitle: null, body, cooked_on: new Date().toISOString().slice(0, 10), visibility };
   const photos = Array.from({ length: photoCount }, () => ({ id: newId(), width: 800, height: 600, caption: null, taken_at: null }));
@@ -96,6 +97,11 @@ from unnest(array['', '_feed', '_thumb']) s, unnest(array[${photos.map((p) => q(
   asUser(user, `select public.save_cook(${q(cookId)}::uuid, null, ${q(JSON.stringify(fields))}::jsonb,
   ${q(JSON.stringify(version))}::jsonb, ${q(JSON.stringify(photos))}::jsonb) is not null;
 select public.publish_cook(${q(cookId)}::uuid) is not null;`);
+  if (daysAgo) {
+    const ago = `interval '${Math.floor(daysAgo)} days'`;
+    sql(`update public.cooks set published_at = published_at - ${ago} where id = ${q(cookId)};
+update public.posts set published_at = published_at - ${ago} where id = ${q(cookId)};`);
+  }
   return cookId;
 }
 

@@ -28,14 +28,18 @@ const top = async (page: Page, text: string) => (await page.getByText(text).firs
 test('近況卡片比動態晚到：動態先出現、卡片不插進去、不算看過；下次打開先畫上次的動態，點「有新的分享」才出現', async ({ page }) => {
   const viewer = createUser('小安');
   const mei = createUser('阿美');
+  const jie = createUser('阿傑');
   befriend(mei, viewer);
-  for (const title of ['三杯雞', '蔥油餅', '滷肉飯', '番茄炒蛋', '麻婆豆腐', '紅燒肉']) publishCook(mei, title);
+  befriend(jie, viewer);
+  // 兩個人各三筆：全部收在同一張卡片裡的話，不會有近況卡片
+  for (const title of ['三杯雞', '蔥油餅', '滷肉飯']) publishCook(jie, title);
+  for (const title of ['番茄炒蛋', '麻婆豆腐', '紅燒肉']) publishCook(mei, title);
   rewindFeedRecap(viewer);
   const before = feedRecapSeenAt(viewer);
 
   const peek = await hold(page, 'feed_recap_peek');
   await loginToApp(page, viewer);
-  const card = page.getByRole('complementary', { name: t('feed.recap.one', { first: mei.name }) });
+  const card = page.getByRole('complementary', { name: t('feed.recap.two', { first: mei.name, second: jie.name }) });
   await expect(page.getByText('紅燒肉').first()).toBeVisible();
   const y = await top(page, '紅燒肉');
 

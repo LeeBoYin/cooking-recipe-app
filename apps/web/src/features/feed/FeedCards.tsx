@@ -12,7 +12,7 @@ import { rememberPhotoHint } from '../../data/photoHints.ts';
 import { usePrefetchCookOnPress } from '../../data/usePrefetchCookOnPress.ts';
 import type { PreviewComment } from '../../data/social.ts';
 import { track } from '../../data/track.ts';
-import { loadWishSourceRef, setWishShared } from '../../data/wishes.ts';
+import { setWishShared } from '../../data/wishes.ts';
 import { t } from '../../i18n/index.ts';
 import { useUnsavedEdits } from '../../pwa/unsaved.ts';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.tsx';
@@ -38,9 +38,10 @@ import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { PhotoSwiper } from '../shell/PhotoSwiper.tsx';
 import { FROM_FEED, feedPlaceKey } from '../../ui/photoPlace.ts';
 import { CommentsSheet } from '../social/Comments.tsx';
-import { wishesQueryOptions } from '../wish/queries.ts';
+import { useWishSourceRef, wishesQueryOptions } from '../wish/queries.ts';
 import { ReactionBar, usePostSocial, type PostKind } from '../social/ReactionBar.tsx';
 import { SocialSection } from '../social/SocialSection.tsx';
+import type { FeedGroup } from './feedGroups.ts';
 import { removeFromFeed } from './useFeed.ts';
 
 type Urls = Record<string, string> | undefined;
@@ -161,6 +162,28 @@ function CardMark({ icon, children }: { icon: 'megaphone' | 'sprout'; children: 
       </span>
       {children}
     </span>
+  );
+}
+
+// 同一天的分享收成一張（02 G）的外框與頭像列。卡片本身不能按反應、留言，也沒有「選項」；
+// 下面的照片牆與清單在 FeedGroupBody.tsx（children）
+export function GroupCard({ group, children }: { group: FeedGroup; children: ReactNode }) {
+  const what = t(group.type === 'cooks' ? 'feed.group.cooks' : 'feed.group.wishes', { n: group.items.length });
+  const fresh = group.newIds.size;
+  return (
+    <article className="flex flex-col">
+      <span className="mb-4 flex flex-col gap-2">
+        {group.type === 'cooks' && group.items.some((i) => i.firstShare) && (
+          <span className="flex text-small text-ink-muted">
+            <CardMark icon="sprout">{t('feed.cook.firstShare')}</CardMark>
+          </span>
+        )}
+        <AuthorRow item={{ ...group.items[0]!, publishedAt: group.publishedAt }}>
+          {fresh > 0 ? `${what}・${t('feed.group.new', { n: fresh })}` : what}
+        </AuthorRow>
+      </span>
+      {children}
+    </article>
   );
 }
 
@@ -334,15 +357,6 @@ function AlsoWishButton({ item }: { item: FeedWishItem }) {
       )}
     </span>
   );
-}
-
-// 從紀錄收進來的來源（朋友的或自己的）；讀不到那筆紀錄（看不到、已刪除）時是 undefined，不顯示小卡
-export function useWishSourceRef(cookId: string | null | undefined) {
-  return useQuery({
-    queryKey: ['wish-source-cook', cookId],
-    queryFn: () => loadWishSourceRef(cookId as string),
-    enabled: Boolean(cookId),
-  });
 }
 
 function useWishFeedRefresh() {

@@ -37,9 +37,10 @@ test('動態的紀錄卡：內文畫面上最多兩行，還有內容才接「�
   const an = createUser('小安');
   befriend(mei, an);
   const long = '先把雞腿肉煎到兩面金黃，再放蒜頭和薑片一起炒香。'.repeat(6);
-  publishCook(mei, '短的', { body: '第一行寫完。\n第二行也寫完。' });
-  publishCook(mei, '三行的', { body: '以前沒有煮過的滋味。\n噌放得偏少。\n最後才下絲瓜。' });
-  publishCook(mei, '一大段的', { body: long });
+  // 分散在不同天：同一天的會收成一張卡片
+  publishCook(mei, '短的', { body: '第一行寫完。\n第二行也寫完。', daysAgo: 3 });
+  publishCook(mei, '三行的', { body: '以前沒有煮過的滋味。\n噌放得偏少。\n最後才下絲瓜。', daysAgo: 2 });
+  publishCook(mei, '一大段的', { body: long, daysAgo: 1 });
   publishCook(mei, '列點的', { body: `- 蛋兩顆\n- ${long}` });
   await loginToApp(page, an);
 
