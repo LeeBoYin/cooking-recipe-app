@@ -28,7 +28,7 @@ describe('放哪些照片與菜名', () => {
   it('自動挑跳過「只有自己」的紀錄；自己挑的照放', () => {
     const all = [...dish('secret'), ...dish('a'), ...dish('b')];
     const hidden = new Set(['secret']);
-    for (const style of PROFILE_STYLES) {
+    for (const style of ['photos', 'code', 'menu'] as const) {
       const c = profileContent(style, all, hidden, null, noStar);
       expect(ids(c.picked)).toEqual(['a.0', 'b.0']);
       expect(c.dishes).not.toContain('secret');
@@ -36,9 +36,19 @@ describe('放哪些照片與菜名', () => {
     expect(ids(profileContent('photos', all, hidden, ['secret.0'], noStar).shown)).toEqual(['secret.0']);
   });
 
-  it('沒有照片、或全部都是「只有自己」時，只有代號那款', () => {
-    expect(profileContent('photos', [], none, null, noStar)).toMatchObject({ style: 'code', available: ['code'], shown: [] });
-    expect(profileContent('menu', dish('a'), new Set(['a']), null, noStar)).toMatchObject({ style: 'code', available: ['code'], shown: [] });
+  it('沒有照片、或全部都是「只有自己」時，只有不放照片的兩款，預設插圖', () => {
+    const plain = { available: ['art', 'words'], shown: [] };
+    expect(profileContent('photos', [], none, null, noStar)).toMatchObject({ ...plain, style: 'art' });
+    expect(profileContent('menu', dish('a'), new Set(['a']), null, noStar)).toMatchObject({ ...plain, style: 'art' });
+    expect(profileContent('words', [], none, null, noStar).style).toBe('words');
+  });
+
+  it('有照片的人也能選不放照片的款式；挑過照片也不會放上去', () => {
+    for (const style of ['art', 'words'] as const) {
+      const c = profileContent(style, many, none, ['d1.0'], noStar);
+      expect(c).toMatchObject({ style, shown: [], dishes: [] });
+      expect(c.available).toEqual(PROFILE_STYLES);
+    }
   });
 
   it('菜單上同名的菜只列一次', () => {
@@ -54,10 +64,9 @@ describe('位置', () => {
     for (const size of ['post', 'story'] as CardSize[]) {
       const inner = cardInner(size);
       for (const style of PROFILE_STYLES) {
-        for (let n = style === 'code' ? 0 : 1; n <= 9; n += 1) {
+        for (let n = 1; n <= 9; n += 1) {
           const { shown, dishes } = profileContent(style, many, none, many.slice(0, n).map((p) => p.id), noStar);
-          const placed = n === 0 ? [] : shown;
-          const frames = profileFrames(style, size, placed, style === 'menu' ? dishes.length : 0);
+          const frames = profileFrames(style, size, shown, style === 'menu' ? dishes.length : 0);
           const boxes = [...frames.photos, ...frames.names, frames.code];
           for (const b of boxes) {
             expect(b.width).toBeGreaterThan(0);

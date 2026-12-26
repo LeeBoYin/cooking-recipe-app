@@ -34,7 +34,7 @@ import {
 
 export const INK = '#111111';
 export const MUTED = '#666666';
-const BRAND = '#E2553B';
+export const BRAND = '#E2553B';
 const FOOTER_GAP = 32;
 const RADIUS = 12;
 

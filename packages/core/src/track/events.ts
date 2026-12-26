@@ -128,7 +128,7 @@ export const TRACK_EVENTS = {
   },
   'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },
   // 個人圖卡：style 是哪一款。不記代號、菜名與張數
-  'profile_card.shared': { style: e(['photos', 'code', 'menu']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
+  'profile_card.shared': { style: e(['photos', 'code', 'menu', 'art', 'words']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
