@@ -32,4 +32,6 @@ export const REQUESTS_KEY = ['friend-requests'] as const;
 export const SENT_REQUESTS_KEY = ['friend-requests', 'sent'] as const;
 export const BLOCKS_KEY = ['blocks'] as const;
 export const SUGGESTIONS_KEY = ['friend-suggestions'] as const;
+// 動態的推薦小卡列的人
+export const SUGGESTION_CARD_KEY = ['suggestion-card'] as const;
 export const FRIEND_CODE_KEY = ['friend-code'] as const;
