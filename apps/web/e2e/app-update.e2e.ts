@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { createUser } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab, tab } from './ui.ts';
 
 // 換新版（04 ADR-09）：用真的 Service Worker。自己開一個伺服器送建置好的檔案，
 // 「部署新版」就是讓 sw.js 的內容不一樣，瀏覽器就會當成新版下載、等著換。
@@ -192,7 +192,7 @@ test('畫面出錯時按「重新載入」，換上等著的新版', async ({ pa
       return split.apply(this, args as Parameters<typeof split>);
     } as typeof split;
   }, t('me.name.edit'));
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page.getByText(t('error.boundary.title'))).toBeVisible();
   await markPage(page);
 

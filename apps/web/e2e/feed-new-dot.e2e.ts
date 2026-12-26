@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, feedSeenPost, publishCook, type User } from './db.ts';
-import { loginToApp, onPhone, tab } from './ui.ts';
+import { loginToApp, meTab, onPhone, tab } from './ui.ts';
 
 // 底部列 Home 的新動態紅點（02 G〈新動態紅點〉）
 
@@ -37,7 +37,7 @@ test('在別的分頁亮紅點：點 Home 停在原位、浮出提示；點提�
   await page.evaluate(() => window.scrollBy(0, -80));
   await expect(page.getByRole('navigation')).not.toHaveAttribute('inert');
   const y = await yOf(page, '第4道菜');
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
 
   const cookId = publishCook(mei, '剛發佈的菜');
@@ -127,7 +127,7 @@ test('提示往上滑先收起、不載入；離開再回到動態、或又有�
   // 按 ✕ 收起，離開再回來
   await page.getByRole('status').getByRole('button', { name: t('common.close') }).click();
   await expect(hint(page)).toHaveCount(0);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   await tab(page, t('tab.feedNew')).click();
   await hint(page).click();
@@ -158,7 +158,7 @@ test('一般提示來的時候「有新的分享」讓開，提示關掉後再�
 test('新卡片載入了、但在畫面外或被面板蓋住：不熄；出現在畫面上才熄', async ({ page }) => {
   const [mei, an] = await opened(page);
   const start = feedSeenPost(an);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   const cookId = publishCook(mei, '剛發佈的菜');
   // 之後自己發了幾筆：朋友那一張排在畫面下面

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, feedRecapSeenAt, publishCook, raiseUserLimit, rewindFeedRecap } from './db.ts';
-import { loginToApp, onPhone, tab } from './ui.ts';
+import { loginToApp, meTab, onPhone, tab } from './ui.ts';
 
 // 把某個資料庫函式的回應卡住，直到 release()。回傳放開與「等它回來」的函式
 async function hold(page: Page, rpc: string) {
@@ -75,7 +75,7 @@ test('邀請朋友卡片比動態晚到：動態先出現、卡片不插進去�
   await expect.poll(() => onPhone(page)).toContain('滷肉飯');
   await page.reload();
   await expect(page.getByText('滷肉飯').first()).toBeVisible();
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   await tab(page, t('tab.feed')).click();
   await expect(card).toBeVisible();

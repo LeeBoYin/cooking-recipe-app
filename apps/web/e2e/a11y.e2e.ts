@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, PASSWORD, publishCook, setBio } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab, tab } from './ui.ts';
 
 async function expectNoSeriousViolations(page: Page, screen: string) {
   // 轉場與淡入做完再掃，半透明的文字會被判成對比不足
@@ -40,8 +40,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await loginToApp(page, an);
       await expect(page.getByText('紅燒肉').first()).toBeVisible();
       await expectNoSeriousViolations(page, '動態');
-      for (const [name, screen] of [[t('tab.mine'), '我的菜'], [t('tab.wish'), '想做'], [t('tab.me'), '我']] as const) {
-        await tab(page, name).click();
+      for (const [link, screen] of [[tab(page, t('tab.mine')), '我的菜'], [tab(page, t('tab.wish')), '想做'], [meTab(page), '我']] as const) {
+        await link.click();
         await page.waitForLoadState('networkidle');
         await expectNoSeriousViolations(page, screen);
       }

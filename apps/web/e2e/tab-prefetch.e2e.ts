@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, publishCook } from './db.ts';
-import { loginToApp, onPhone, tab } from './ui.ts';
+import { loginToApp, meTab, onPhone, tab } from './ui.ts';
 
 // 想做、我的菜、我和朋友的清單
 const LISTS = [/rpc\/my_wish_list/, /rpc\/my_dishes/, /rpc\/my_friend_cards/, /rpc\/my_wish_collections/, /rpc\/friend_suggestions/, /rpc\/my_sent_friend_requests/, /rest\/v1\/cooks\?/];
@@ -30,7 +30,7 @@ test('在動態時先在背景讀好其他主頁的清單，不載照片；切�
   await expect(page.getByText('味噌湯', { exact: true })).toBeVisible({ timeout: 2000 });
   await tab(page, t('tab.mine')).click();
   await expect(page.getByRole('link', { name: '滷肉', exact: true })).toBeVisible({ timeout: 2000 });
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page.getByRole('link', { name: /^阿美/ })).toBeVisible({ timeout: 2000 });
 });
 
