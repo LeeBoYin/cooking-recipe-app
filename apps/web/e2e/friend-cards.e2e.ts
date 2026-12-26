@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, giveDish, publishCook, setBio } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab } from './ui.ts';
 
 // 「我」頁的朋友卡片（02 I〈朋友卡片〉）：一人一張，上面頭像、暱稱、自我介紹（沒寫時是加入煮啥的時間），下面 0～2 行摘要
 
@@ -18,7 +18,7 @@ test('朋友卡片：內容、點擊的去向、沒有摘要的朋友只有上�
   const latest = publishCook(mei, '蛋炒飯');
 
   await loginToApp(page, an);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   const cards = page.locator('#friends > ul > li');
   await expect(cards).toHaveCount(2);
 
@@ -61,7 +61,7 @@ test('朋友卡片：長自我介紹與長菜名不撐寬畫面，選項打得�
   publishCook(mei, '很長很長很長很長很長很長很長很長很長很長的菜名');
 
   await loginToApp(page, an);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page.getByRole('link', { name: /很長很長的菜名/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: t('friends.more', { name: mei.name }) }).click();

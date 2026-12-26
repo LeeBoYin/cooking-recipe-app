@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, installCardState, readyForInstallCard } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab, tab } from './ui.ts';
 
 // 測試的瀏覽器是 Android（Pixel 7）、沒有從主畫面打開、也不會給系統的安裝提示：走手動教學
 test('加到主畫面的小卡：怎麼加看到手動教學，關掉後不再出現', async ({ page }) => {
@@ -14,7 +14,7 @@ test('加到主畫面的小卡：怎麼加看到手動教學，關掉後不再�
   await loginToApp(page, viewer);
   await loaded;
   // 卡片比動態晚回來時不插進去：離開再回到動態，讀好的卡片才一定在
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   await tab(page, t('tab.feed')).click();
   const card = page.getByRole('complementary', { name: t('feed.promptCard.install.title') });

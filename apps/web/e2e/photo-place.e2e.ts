@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, publishCook } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab, tab } from './ui.ts';
 
 // 照片輪播停在第幾張（從 1 起算）；畫面上只有一個輪播
 const shown = (page: Page) =>
@@ -93,7 +93,7 @@ test('從料理頁再往下一層、切到別的分頁，回來都停在同一�
   expect(await shown(page)).toBe(4);
 
   await back(page);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   await tab(page, t('tab.feed')).click();
   await expect(page.getByRole('article')).toHaveCount(1);

@@ -7,7 +7,6 @@ import { importQuietly } from '../../pwa/bootDiagnostics.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { preloadWebpEncoder } from '../../photos/encode.ts';
 import { MeSkeleton } from '../../ui/Skeleton.tsx';
-import { FriendCodeLine } from '../friends/FriendCodeLine.tsx';
 import { FriendsSection } from '../friends/FriendsSection.tsx';
 import { Icon } from '../shell/Icon.tsx';
 import { BAR_FADE } from '../shell/barFade.ts';
@@ -99,8 +98,6 @@ export function MePage() {
           </button>
         </div>
       </StickyBar>
-
-      <FriendCodeLine />
 
       {setAvatar.isError && (
         <p role="alert" className="m-0 text-caption text-error">{t('me.avatar.error')}</p>

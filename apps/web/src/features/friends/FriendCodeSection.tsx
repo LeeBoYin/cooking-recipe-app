@@ -14,6 +14,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { FriendCodeLineSkeleton } from '../../ui/Skeleton.tsx';
 import { preloadCardPages } from '../card/cardPages.ts';
 import { Avatar } from '../me/Avatar.tsx';
 import { Icon } from '../shell/Icon.tsx';
@@ -129,7 +130,7 @@ export function FriendCodeSection() {
         {mine.isError ? (
           <span role="alert" className="text-error">{t('friendCode.loadError')}</span>
         ) : !mine.data ? (
-          <span>{t('common.loading')}</span>
+          <FriendCodeLineSkeleton />
         ) : (
           <>
             <span>{t('friendCode.mine')}</span>
