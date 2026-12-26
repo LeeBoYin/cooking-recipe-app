@@ -19,7 +19,8 @@ async function opened(page: Page): Promise<[User, User]> {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
-  for (let i = 1; i <= 8; i++) publishCook(mei, `第${i}道菜`);
+  // 分散在不同天：同一天的會收成一張卡片
+  for (let i = 1; i <= 8; i++) publishCook(mei, `第${i}道菜`, { daysAgo: 9 - i });
   await page.clock.install();
   await loginToApp(page, an);
   await expect(page.getByRole('article')).toHaveCount(8);
@@ -162,7 +163,8 @@ test('新卡片載入了、但在畫面外或被面板蓋住：不熄；出現�
   await expect(page).toHaveURL(/\/me$/);
   const cookId = publishCook(mei, '剛發佈的菜');
   // 之後自己發了幾筆：朋友那一張排在畫面下面
-  for (let i = 1; i <= 4; i++) publishCook(an, `我的第${i}道`);
+  // 兩筆就好：三筆會收成一張
+  for (let i = 1; i <= 2; i++) publishCook(an, `我的第${i}道`);
 
   // 重新打開在別的分頁，再進動態：第一次載入就含新卡片，但它不在畫面上
   await page.evaluate(() => indexedDB.deleteDatabase('zhusha-last-screen'));

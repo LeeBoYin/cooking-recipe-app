@@ -8,7 +8,9 @@ import { track } from '../../data/track.ts';
 import { importQuietly } from '../../pwa/bootDiagnostics.ts';
 import { monthArts } from '../shell/illustrations/MonthIllustration.tsx';
 import { primeSocial } from '../social/socialQueries.ts';
+import { resetFeedNewSince } from './feedNewSince.ts';
 import { seenPoint, unseenNewest } from './feedSeen.ts';
+import { groupBody } from './groupBody.ts';
 import { joinPages, mergeLastFeed, needsNextPage } from './lastFeed.ts';
 import { RECAP_KEY } from './RecapCard.tsx';
 
@@ -25,6 +27,7 @@ export const BOOT_STALE_MS = 30_000;
 // 自己剛發佈（或收回）了會出現在動態的東西：動態整份重讀，回到動態就是最新的，不用手動重新整理。
 // 用 reset 而不是 invalidate：動態沒在畫面上時，invalidate 只標成過期，回去會先看到舊的那份
 export function refreshFeedAfterOwnPost(queryClient: QueryClient): void {
+  resetFeedNewSince();
   void queryClient.resetQueries({ queryKey: ['published-cooks', 'feed'] });
   void queryClient.invalidateQueries({ queryKey: ['published-cooks'] });
 }
@@ -64,6 +67,7 @@ export async function loadFeedPageWithSocial(queryClient: QueryClient, cursor: F
   await Promise.all([
     primeSocial(queryClient, page.items.filter((i) => i.kind !== 'seasonal').map((i) => i.postId)),
     signPhotoUrls(feedPagePhotoPaths(page)).catch(() => undefined),
+    importQuietly(groupBody.load),
     page.items.some((i) => i.kind === 'seasonal') && importQuietly(monthArts.load),
   ]);
   return page;
@@ -152,7 +156,7 @@ export function useMarkFeedSeen(list: RefObject<HTMLElement | null>, items: Feed
     let sending = false;
     const timer = setInterval(() => {
       if (sending || marked.current.has(target)) return;
-      hits = onScreen(list.current?.querySelector(`[data-keep="${target}"]`)) ? hits + 1 : Math.min(hits + 1, 0);
+      hits = onScreen(list.current?.querySelector(`[data-posts~="${target}"]`)) ? hits + 1 : Math.min(hits + 1, 0);
       if (hits < 2) return;
       sending = true;
       void markFeedSeen(target)
@@ -192,6 +196,7 @@ export function useFeedFresh(items: FeedItem[], loaded: boolean, held: boolean) 
     // keepRecap：近況卡片已經讀好、還沒放進畫面，這次就放那一份
     load: (keepRecap: boolean) => {
       track('feed.new_loaded');
+      resetFeedNewSince();
       void queryClient.resetQueries({ queryKey: feedKey(userId) });
       if (!keepRecap) void queryClient.invalidateQueries({ queryKey: RECAP_KEY });
       void queryClient.invalidateQueries({ queryKey: feedStatusKey(userId) });

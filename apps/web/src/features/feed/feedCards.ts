@@ -17,6 +17,8 @@ export interface CardsDecision {
   promptIn: boolean;
   // 畫出來的是上次的動態（打開 App 先畫上次的）：卡片幾乎一定趕不上
   fromLast: boolean;
+  // 近況要放的紀錄全部在同一張收合卡片裡：不放（02 G〈近況卡片〉）
+  recapCovered: boolean;
 }
 
 export interface CardsInput {
@@ -28,17 +30,18 @@ export interface CardsInput {
   inviteIn: boolean;
   promptIn: boolean;
   fromLast: boolean;
+  recapCovered: boolean;
 }
 
 // 還沒畫出動態：沒有決定（null）；畫出的那一刻決定一次，之後沿用。動態又回到骨架時（例如「有新的分享」整份重讀）重新決定
 export function decideCards(input: CardsInput, prev: CardsDecision | null): CardsDecision | null {
   if (!input.feedReady) return null;
-  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, peopleIn: input.peopleIn, inviteIn: input.inviteIn, promptIn: input.promptIn, fromLast: input.fromLast };
+  return prev ?? { recapIn: input.recapIn, recapAt: input.recapAt, peopleIn: input.peopleIn, inviteIn: input.inviteIn, promptIn: input.promptIn, fromLast: input.fromLast, recapCovered: input.recapCovered };
 }
 
 // 近況卡片：畫出動態那一刻資料已經在、而且還是那一份（重抓之後看過的就沒有了）才畫
 export function recapCardShown(decision: CardsDecision | null, live: { updatedAt: number; expired: boolean }): boolean {
-  return !!decision && decision.recapIn && !live.expired && live.updatedAt === decision.recapAt;
+  return !!decision && decision.recapIn && !decision.recapCovered && !live.expired && live.updatedAt === decision.recapAt;
 }
 
 // 可能認識的人：畫出動態那一刻資料已經在、而且現在還有人可以列

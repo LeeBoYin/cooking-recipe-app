@@ -9,6 +9,7 @@ const input = (over: Partial<CardsInput> = {}): CardsInput => ({
   inviteIn: true,
   promptIn: true,
   fromLast: false,
+  recapCovered: false,
   ...over,
 });
 
@@ -18,15 +19,15 @@ describe('decideCards', () => {
   });
 
   it('畫出動態那一刻，已經回來的放、沒回來的不放', () => {
-    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, peopleIn: true, inviteIn: true, promptIn: true, fromLast: false });
-    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, peopleIn: true, inviteIn: false, promptIn: true, fromLast: false });
+    expect(decideCards(input({ recapIn: false, inviteIn: true }), null)).toEqual({ recapIn: false, recapAt: 100, peopleIn: true, inviteIn: true, promptIn: true, fromLast: false, recapCovered: false });
+    expect(decideCards(input({ recapIn: true, inviteIn: false }), null)).toEqual({ recapIn: true, recapAt: 100, peopleIn: true, inviteIn: false, promptIn: true, fromLast: false, recapCovered: false });
   });
 
   it('決定一次就沿用：之後才回來的不補放', () => {
     const first = decideCards(input({ recapIn: false, inviteIn: false }), null);
     const later = decideCards(input({ recapIn: true, recapAt: 200, inviteIn: true }), first);
     expect(later).toBe(first);
-    expect(later).toEqual({ recapIn: false, recapAt: 100, peopleIn: true, inviteIn: false, promptIn: true, fromLast: false });
+    expect(later).toEqual({ recapIn: false, recapAt: 100, peopleIn: true, inviteIn: false, promptIn: true, fromLast: false, recapCovered: false });
   });
 
   it('動態回到骨架就清掉，重新畫出來時重新決定', () => {
@@ -37,6 +38,13 @@ describe('decideCards', () => {
 });
 
 describe('recapCardShown', () => {
+  it('收合卡片已經全放了：不放近況', () => {
+    const covered = decideCards(input({ recapCovered: true }), null);
+    expect(recapCardShown(covered, { updatedAt: 100, expired: false })).toBe(false);
+    // 一樣記下「看到這裡」
+    expect(shouldMarkRecapSeen(covered, undefined)).toBe(true);
+  });
+
   const decision = decideCards(input(), null);
   it('趕上了、還是同一份才畫', () => {
     expect(recapCardShown(decision, { updatedAt: 100, expired: false })).toBe(true);

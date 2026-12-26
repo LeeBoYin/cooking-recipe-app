@@ -1,19 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useSession } from '../../data/auth.ts';
 import { usePhotoUrls } from '../../data/hooks.ts';
 import { t } from '../../i18n/index.ts';
 import { useScreenReady } from '../../perf/marks.ts';
 import { Button } from '../../ui/Button.tsx';
 import { FEED_ITEM, FeedSkeleton } from '../../ui/Skeleton.tsx';
 import { Wordmark } from '../../ui/Wordmark.tsx';
-import { FeedCard } from '../feed/FeedCards.tsx';
+import { FeedCard, GroupCard } from '../feed/FeedCards.tsx';
 import { InviteCard } from '../feed/InviteCard.tsx';
 import { PromptCard } from '../feed/PromptCard.tsx';
 import { RecapCard } from '../feed/RecapCard.tsx';
 import { SuggestionCard } from '../feed/SuggestionCard.tsx';
 import { isStaleFeed } from '../feed/lastFeed.ts';
-import { useFeed, useFeedFresh, useMarkFeedSeen, useTrackEndReached } from '../feed/useFeed.ts';
+import { groupFeed } from '../feed/feedGroups.ts';
+import { feedNewSince } from '../feed/feedNewSince.ts';
+import { useGroupBody } from '../feed/groupBody.ts';
+import { useFeed, useFeedFresh, useFeedStatus, useMarkFeedSeen, useTrackEndReached } from '../feed/useFeed.ts';
 import { useFeedCards } from '../feed/useFeedCards.ts';
 import { friendsQueryOptions } from '../friends/queries.ts';
 import { useNotificationsLive, useUnreadDot } from '../notifications/queries.ts';
@@ -49,13 +53,25 @@ export function FeedPage() {
   const first = feed.data?.pages[0];
   const stale = isStaleFeed(first);
   const [drawn, setDrawn] = useState(false);
-  const feedReady = !!feed.data && (stale || drawn || !friends.isPending);
+  // 收合卡片的「新的」要在畫出來那一刻就定下來，所以也等「看到哪裡」
+  const status = useFeedStatus();
+  const { Body: GroupBody, done: groupBodyDone } = useGroupBody();
+  const feedReady = !!feed.data && groupBodyDone && (stale || drawn || (!friends.isPending && !status.isPending));
   if (drawn !== feedReady) setDrawn(feedReady);
   // 重讀上次的動態時，正在看的那張卡片不移動
   const list = useRef<HTMLUListElement>(null);
   useKeepPosition(list, stale);
   useScreenReady('home', feedReady, feed.dataUpdatedAt, friends.dataUpdatedAt);
-  const cards = useFeedCards(feedReady, friends.data ?? [], { fromLast: stale, upToDate: !!first && !stale && !first.held });
+  // 同一天的分享收成一張（02 G）。好友名單還沒回來時（先畫上次的動態），看動態裡有沒有別人的
+  const me = useSession()?.user.id;
+  const entries = groupFeed(items, {
+    me,
+    enabled: !!GroupBody && (friends.data ? hasFriends : items.some((i) => i.kind !== 'seasonal' && i.authorId !== me)),
+    seen: feedNewSince(me, status.data?.seen, feedReady),
+    // 下一頁讀不到時，先不畫的那幾張也放出來
+    next: feed.hasNextPage && !feed.isFetchNextPageError ? (feed.data?.pages.at(-1)?.next ?? null) : null,
+  });
+  const cards = useFeedCards(feedReady, friends.data ?? [], { fromLast: stale, upToDate: !!first && !stale && !first.held, entries });
   const fresh = useFeedFresh(items, !!feed.data && !stale, first?.held === true || cards.recapWaiting);
   usePinnedToast(
     fresh.hasNew && !stale
@@ -156,9 +172,19 @@ export function FeedPage() {
           {card}
           {/* 一則一段：全寬細線隔開，線的上下各留 20px（17 畫面 1） */}
           <ul ref={list} className="m-0 flex list-none flex-col p-0">
-            {items.map((item) => (
-              <li key={item.postId} data-keep={item.postId} className={FEED_ITEM}>
-                <FeedCard item={item} urls={urls.data} />
+            {entries.map((entry) => (
+              // data-posts：這張卡片上有哪幾則（新動態紅點用）
+              <li
+                key={entry.key}
+                data-keep={entry.key}
+                data-posts={entry.type === 'single' ? entry.item.postId : entry.items.map((i) => i.postId).join(' ')}
+                className={FEED_ITEM}
+              >
+                {entry.type === 'single' ? <FeedCard item={entry.item} urls={urls.data} /> : GroupBody && (
+                  <GroupCard group={entry}>
+                    <GroupBody group={entry} urls={urls.data} />
+                  </GroupCard>
+                )}
               </li>
             ))}
           </ul>

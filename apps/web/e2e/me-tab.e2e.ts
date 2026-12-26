@@ -10,7 +10,8 @@ test('動態的齒輪進設定、返回回到動態原本的位置（320px 寬�
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
-  for (let i = 0; i < 6; i++) publishCook(mei, `第${i}道菜`);
+  // 分散在不同天：同一天的會收成一張卡片
+  for (let i = 0; i < 6; i++) publishCook(mei, `第${i}道菜`, { daysAgo: 6 - i });
   await loginToApp(page, an);
   const gear = page.getByRole('button', { name: t('feed.settings') });
   const bell = page.getByRole('button', { name: t('notifications.bell') });

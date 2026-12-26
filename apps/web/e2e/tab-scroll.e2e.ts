@@ -11,7 +11,8 @@ async function openLongFeed(page: Page) {
   const mei = createUser('阿美');
   const an = createUser('小安');
   befriend(mei, an);
-  for (let i = 1; i <= 8; i += 1) publishCook(mei, `第${i}道菜`, { photoCount: 1 });
+  // 分散在不同天：同一天的會收成一張卡片
+  for (let i = 1; i <= 8; i += 1) publishCook(mei, `第${i}道菜`, { photoCount: 1, daysAgo: 9 - i });
   await loginToApp(page, an);
   await expect(page.getByRole('article')).toHaveCount(8);
 }

@@ -34,7 +34,8 @@ async function friends(): Promise<[User, User]> {
 
 test('第二次打開：雲端回來前就看得到上次的動態；重讀後更新、看不到的拿掉、新的用提示，正在看的不移動', async ({ page }) => {
   const [mei, an] = await friends();
-  const cooks = Array.from({ length: 8 }, (_, i) => publishCook(mei, `第${i + 1}道菜`));
+  // 分散在不同天：同一天的會收成一張卡片
+  const cooks = Array.from({ length: 8 }, (_, i) => publishCook(mei, `第${i + 1}道菜`, { daysAgo: 8 - i }));
   addComment(mei, cooks[0]!, '第一則留言');
   await loginToApp(page, an);
   await expect(page.getByRole('article')).toHaveCount(8);

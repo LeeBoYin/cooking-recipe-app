@@ -12,7 +12,8 @@ export function unseenNewest(items: FeedItem[], me: string | undefined, seen: No
   return newest && newer(newest, seen.publishedAt, seen.id) ? newest : undefined;
 }
 
-const newer = (i: FeedItem, publishedAt: string, id: string) => i.publishedAt > publishedAt || (i.publishedAt === publishedAt && i.postId > id);
+/** 這一則比那個位置新（和 feed_page 的游標同一個順序） */
+export const newer = (i: FeedItem, publishedAt: string, id: string) => i.publishedAt > publishedAt || (i.publishedAt === publishedAt && i.postId > id);
 
 type Span = { top: number; bottom: number };
 
