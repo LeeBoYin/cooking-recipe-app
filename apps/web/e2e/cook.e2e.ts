@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { createUser, raiseUserLimit } from './db.ts';
+import { createUser } from './db.ts';
 import { loginToApp, pickPhoto, tab } from './ui.ts';
 
 test('發一筆紀錄：選照片、寫菜名、發佈', async ({ page }) => {
@@ -22,7 +22,6 @@ test('發一筆紀錄：選照片、寫菜名、發佈', async ({ page }) => {
 });
 
 test('第一篇朋友看得到的紀錄：慶祝畫面停下來問要不要邀請朋友，動態不再重複問；第二篇照常自己回動態', async ({ page }) => {
-  raiseUserLimit();
   const viewer = createUser('小安', { freshInviteCard: true });
   await loginToApp(page, viewer);
   const publish = async (title: string) => {

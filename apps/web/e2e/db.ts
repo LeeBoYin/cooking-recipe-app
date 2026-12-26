@@ -35,7 +35,9 @@ export function createUser(displayName: string, { onboarded = true, freshInviteC
   // 名字加尾碼：同時在跑的測試不會看到一樣的名字
   const tag = randomBytes(3).toString('hex');
   const user = { id, email: `e2e-${tag}@zhusha.test`, name: `${displayName}${tag}` };
+  // 測試一直在建帳號：放大全站人數上限，額滿了不能邀請、邀請朋友卡片也不會出現
   sql(`
+update public.app_config set max_users = 100000 where max_users < 100000;
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
   confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -238,11 +240,6 @@ export function rewindFeedRecap(user: User) {
 /** user 的「動態看到哪裡」（毫秒；還沒記過是 0） */
 export function feedRecapSeenAt(user: User): number {
   return Number(sql(`select coalesce((extract(epoch from feed_recap_seen_at) * 1000)::bigint, 0) from public.user_settings where user_id = ${q(user.id)};`));
-}
-
-/** 全站人數上限放大：測試一直在建帳號，人數滿了邀請朋友卡片就不會出現 */
-export function raiseUserLimit() {
-  sql('update public.app_config set max_users = 100000;');
 }
 
 /** 讓 user 到了「加到主畫面」小卡的條件：註冊滿 3 天、打開過（這次是第 3 次）、from 剛剛回應過 */
