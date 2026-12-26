@@ -186,7 +186,7 @@ flowchart LR
   - **回到 App**：`share` 的回應不含紀錄 ID。已登入的人另外呼叫資料庫函式 `open_share_link`，看得到這筆才拿得到 ID，看不看得到和 App 裡是同一套判斷。
   - **不收錄**：回應帶 `X-Robots-Tag: noindex`，頁面也寫 `noindex`。不用 `robots.txt` 擋，否則平台抓不到預覽。頁面設 `Referrer-Policy: no-referrer`，點外部連結不會把 token 帶出去。
   - **想加入**：沒登入的人唯一能寫入的地方，只經 `share`；限速用來源的雜湊，不存 IP。邀請仍由作者自己傳，公開頁不發 token。
-- **料理足跡與紀錄圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。「拼一張」畫圖時一併回傳每張照片與標題的位置，畫面在成品上疊透明按鈕，點了才知道是哪一張。不上傳、不在伺服器產生圖片。
+- **料理足跡、紀錄圖卡與個人圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。「拼一張」畫圖時一併回傳每張照片與標題的位置，畫面在成品上疊透明按鈕，點了才知道是哪一張。不上傳、不在伺服器產生圖片。
 - **邀請連結的預覽**：`/invite/{token}` 也要有 Open Graph 的預覽卡片（見 [06 技術驗證](06-roadmap.md#技術驗證)）。
 
 ### ADR-08：UI 技術

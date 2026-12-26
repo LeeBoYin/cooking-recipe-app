@@ -26,7 +26,7 @@ import { friendCardsQueryOptions, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from './q
 
 type Target = { userId: string; friendshipId?: string; name: string; kind: 'friend' | 'request'; muted: boolean; lookMuted: boolean };
 
-// 可能認識的人最多列幾位（資料庫的 has_new_suggestions 只看這幾位），其他的到「加好友」頁看
+// 可能認識的人先列幾位（資料庫的 has_new_suggestions 只看這幾位），按「看全部」在原地展開
 const SUGGESTIONS_SHOWN = 3;
 
 // 「我和朋友」頁的好友區塊（02 I）：加好友；要回應的在前（好友邀請、有人想加入煮啥），再來是可能認識的人、送出的邀請的入口、朋友卡片。
@@ -47,6 +47,7 @@ export function FriendsSection() {
   const hasSent = (sent.data?.length ?? 0) > 0;
   const hasRequests = (requests.data?.length ?? 0) > 0;
   const hasJoins = (joins.data?.length ?? 0) > 0;
+  const [showAll, setShowAll] = useState(false);
   const othersPending = sent.isPending || suggestions.isPending || joins.isPending;
   const newPeople = useSeeSuggestions(!othersPending && !suggestions.isFetching);
 
@@ -81,12 +82,12 @@ export function FriendsSection() {
       {!othersPending && people.length > 0 && (
         <Block title={t('friends.suggestions.title')} bell={newPeople}>
           <ListGroup>
-            {people.slice(0, SUGGESTIONS_SHOWN).map((p) => (
+            {people.slice(0, showAll ? undefined : SUGGESTIONS_SHOWN).map((p) => (
               <div key={p.userId} className="px-3">
-                <SuggestionRow person={p} via="suggestion" />
+                <SuggestionRow person={p} via="suggestion" dismissible />
               </div>
             ))}
-            {people.length > SUGGESTIONS_SHOWN && <ListRow chevron label={t('friends.suggestions.all')} onClick={() => void navigate('/add-friend')} />}
+            {!showAll && people.length > SUGGESTIONS_SHOWN && <ListRow label={t('friends.suggestions.all')} onClick={() => setShowAll(true)} />}
           </ListGroup>
         </Block>
       )}

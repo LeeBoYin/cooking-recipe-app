@@ -9,7 +9,7 @@ import type { PerfSample, TrackBatch } from '@zhusha/core';
 import { t } from '../src/i18n/index.ts';
 import { addComment, addReaction, addWish, befriend, createUser, publishCook, type User } from './db.ts';
 import { backend } from './env.ts';
-import { loginToApp, onPhone, tab } from './ui.ts';
+import { loginToApp, meTab, onPhone, tab } from './ui.ts';
 import budget from './perf-budget.json' with { type: 'json' };
 
 const RUNS = 3;
@@ -167,7 +167,7 @@ async function round(browser: Browser, auth: BrowserContextOptions['storageState
     home: await nav('home', () => page.goBack()),
     mine: await nav('mine', () => tab(page, t('tab.mine')).click()),
     wishes: await nav('wishes', () => tab(page, t('tab.wish')).click()),
-    me: await nav('me', () => tab(page, t('tab.me')).click()),
+    me: await nav('me', () => meTab(page).click()),
     person: await nav('person', () => page.getByText(friend.name).click()),
   };
   await context.close();

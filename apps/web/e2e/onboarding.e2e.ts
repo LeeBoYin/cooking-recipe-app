@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser, friendRequestState, invite, publishCook } from './db.ts';
-import { login, loginToApp, tab } from './ui.ts';
+import { login, loginToApp, meTab, tab } from './ui.ts';
 
 test('新朋友：看邀請者的紀錄、收進想做、走完引導', async ({ page }) => {
   const inviter = createUser('阿美');
@@ -69,9 +69,6 @@ test('新朋友：引導裡加邀請者的朋友，不認識的不理；動態�
   expect(await (await asked).json()).toEqual([]);
 });
 
-// 有新的可能認識的人時，分頁的名稱會多讀一句，隨時可能換
-const meTab = (page: Page) => page.getByRole('navigation').getByRole('link', { name: new RegExp(`^${t('tab.me')}`) });
-
 test('動態的推薦小卡：好友還少的人直接加朋友的朋友；先不要就收起，重開也不再出現', async ({ page }) => {
   const viewer = createUser('小安');
   const mei = createUser('阿美');
@@ -106,7 +103,7 @@ test('動態的推薦小卡：好友還少的人直接加朋友的朋友；先�
   await open();
   await expect(card).toHaveCount(0);
 
-  // 「加好友」頁照樣列得到其他人
-  await page.goto('/add-friend');
-  await expect(page.getByText(others[0]!.name, { exact: true })).toBeVisible();
+  // 「我和朋友」頁照樣列得到其他人
+  await meTab(page).click();
+  await expect(page.getByText(others[1]!.name, { exact: true })).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { feedArt, friendsArt, potArt, spoonsArt, type ArtPaths } from './paths.ts';
 
 // 空畫面的插圖（12 第四節、17）：手繪感線條，線寬 2.4、圓頭圓角、不填色；
 // 主線條用 ink-muted，每張只有一個品牌色重點。顏色用 CSS 變數，深色模式自動跟著變。
@@ -25,16 +26,21 @@ export function Art({ viewBox, className, strokeWidth = 2.4, children }: { viewB
   );
 }
 
-// 動態：兩碗飯並排＋愛心
-export function FeedIllustration({ className }: IllustrationProps) {
+// 路徑在 paths.ts 的插圖
+function Drawing({ art, className }: { art: ArtPaths; className?: string }) {
   return (
-    <Art viewBox="42 42 156 96" className={className}>
-      <path {...ink} d="M62 92 c14 -1 40 1 52 0 c0 18 -10 30 -26 31 c-16 0 -27 -12 -26 -31 z M126 92 c14 -1 40 1 52 0 c0 18 -10 30 -26 31 c-16 0 -27 -12 -26 -31 z" />
-      <path {...ink} d="M66 92 c4 -9 14 -12 22 -7 c8 -6 20 -3 23 7 M130 92 c4 -9 14 -12 22 -7 c8 -6 20 -3 23 7" />
-      <path {...ink} d="M50 128 c40 2 100 -1 140 1" />
-      <path {...brand} d="M120 52 c-4 -6 -14 -4 -13 4 c1 7 13 13 13 13 c0 0 12 -6 13 -13 c1 -8 -9 -10 -13 -4 z" />
+    <Art viewBox={art.box.join(' ')} className={className}>
+      {art.ink.map((d) => (
+        <path key={d} {...ink} d={d} />
+      ))}
+      <path {...brand} d={art.brand} />
     </Art>
   );
+}
+
+// 動態：兩碗飯並排＋愛心
+export function FeedIllustration({ className }: IllustrationProps) {
+  return <Drawing art={feedArt} className={className} />;
 }
 
 // 通知：鈴鐺＋圓點
@@ -83,27 +89,12 @@ export function DraftIllustration({ className }: IllustrationProps) {
 
 // 好友清單：兩個杯子碰杯＋火花
 export function FriendsIllustration({ className }: IllustrationProps) {
-  return (
-    <Art viewBox="480 216 156 108" className={className}>
-      <path {...ink} d="M500 252 c10 -1 26 0 34 0 c1 12 1 28 -2 38 c-3 8 -10 10 -16 10 c-6 0 -12 -2 -15 -10 c-3 -10 -2 -26 -1 -38 z M534 262 c10 -2 14 6 12 12 c-2 6 -8 8 -13 7" />
-      <path {...ink} d="M586 252 c10 -1 26 0 34 0 c1 12 1 28 -2 38 c-3 8 -10 10 -16 10 c-6 0 -12 -2 -15 -10 c-3 -10 -2 -26 -1 -38 z M586 262 c-10 -2 -14 6 -12 12 c2 6 8 8 13 7" />
-      <path {...ink} d="M490 318 c40 2 100 -1 140 1" />
-      <path {...brand} d="M560 236 l0 -12 M548 240 l-6 -9 M572 240 l6 -9" />
-    </Art>
-  );
+  return <Drawing art={friendsArt} className={className} />;
 }
 
 // 朋友的頁面・做過的：蓋著鍋蓋、還沒開火的鍋子（爐口的小火苗）
 export function PotIllustration({ className }: IllustrationProps) {
-  return (
-    <Art viewBox="18 22 104 86" className={className ?? 'w-28'}>
-      <path {...ink} d="M36 46 c22 -1 46 1 68 0 c0 12 1 24 -3 32 c-4 7 -10 8 -16 8 c-10 0 -22 1 -32 0 c-7 0 -12 -2 -15 -9 c-3 -8 -2 -20 -2 -31 z" />
-      <path {...ink} d="M36 54 c-7 -2 -13 0 -12 5 c1 4 6 5 12 4 M104 54 c7 -2 13 0 12 5 c-1 4 -6 5 -12 4" />
-      <path {...ink} d="M32 45 c14 -14 62 -15 76 0 M64 33 c0 -7 12 -8 12 -1" />
-      <path {...ink} d="M44 100 c16 1 36 -1 52 0 M48 100 c-1 -3 0 -5 1 -7 M92 100 c1 -3 0 -5 -1 -7" />
-      <path {...brand} d="M70 89 c5 4 6 8 0 9 c-6 -1 -5 -5 0 -9 z" />
-    </Art>
-  );
+  return <Drawing art={potArt} className={className ?? 'w-28'} />;
 }
 
 // 朋友的頁面・想做：冰箱上一張空白便條（磁鐵）
@@ -120,14 +111,7 @@ export function FridgeNoteIllustration({ className }: IllustrationProps) {
 
 // 我們之間：兩支湯匙從兩邊伸向同一個空盤（盤中的小火花）
 export function SpoonsIllustration({ className }: IllustrationProps) {
-  return (
-    <Art viewBox="6 10 148 84" className={className}>
-      <path {...ink} d="M46 72 c0 -10 15 -17 34 -17 c20 0 34 7 34 17 c0 10 -15 17 -34 17 c-19 0 -34 -7 -34 -17 z M62 72 c0 -5 8 -8 18 -8 c11 0 18 3 18 8 c0 5 -8 8 -18 8 c-10 0 -18 -3 -18 -8 z" />
-      <path {...ink} d="M12 16 c9 7 20 17 30 27 M42 43 c3 -4 11 -1 15 5 c4 6 2 11 -4 10 c-7 -1 -14 -8 -11 -15 z" />
-      <path {...ink} d="M148 16 c-9 7 -20 17 -30 27 M118 43 c-3 -4 -11 -1 -15 5 c-4 6 -2 11 4 10 c7 -1 14 -8 11 -15 z" />
-      <path {...brand} d="M80 46 l0 -11 M69 48 l-6 -8 M91 48 l6 -8" />
-    </Art>
-  );
+  return <Drawing art={spoonsArt} className={className} />;
 }
 
 // 空的想做清單：幾張疊起來的空白卡片（夾子）
