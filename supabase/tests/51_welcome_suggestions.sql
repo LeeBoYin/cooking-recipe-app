@@ -262,9 +262,9 @@ delete from auth.users where id = '019a9f00-0000-7000-8000-0000000000a2';
 select is((select count(*)::int from public.posts where id = '019a9f00-0000-7000-8000-0000000000a2'), 0, '新朋友刪除帳號：歡迎卡片一起刪除');
 
 ---------------------------------------------------------------------------
--- 可能認識的人（至少 2 位共同好友）
+-- 可能認識的人（滿 5 位好友的人：至少 2 位共同好友；好友還少的見 121_find_friends.sql）
 ---------------------------------------------------------------------------
--- S 的好友 F1、F2、F3；候選：P（三位共同好友）、Q（兩位）、OLD（兩位、30 天前被拒絕過）；R 只有一位共同好友，不列
+-- S 的好友 F1、F2、F3，加上兩位湊滿 5 位；候選：P（三位共同好友）、Q（兩位）、OLD（兩位、30 天前被拒絕過）；R 只有一位共同好友，不列
 -- 排除（都有兩位共同好友，只因為各自的原因被排除）：PEND（有還沒確認的邀請）、BLK（S 封鎖）、DIS（按過 ×）、DEC（30 天內被拒絕）、SUSP（停用）；F1、F2 互相是好友
 select tests.create_user('f1@zhusha.test') as f1 \gset
 select tests.create_user('f2@zhusha.test') as f2 \gset
@@ -285,6 +285,8 @@ grant select on v to public;
 select pg_temp.befriend(:'s', :'f1');
 select pg_temp.befriend(:'s', :'f2');
 select pg_temp.befriend(:'s', :'f3');
+select pg_temp.befriend(:'s', tests.create_user('f4@zhusha.test'));
+select pg_temp.befriend(:'s', tests.create_user('f5@zhusha.test'));
 select pg_temp.befriend(:'f1', :'p');
 select pg_temp.befriend(:'f2', :'p');
 select pg_temp.befriend(:'f3', :'p');

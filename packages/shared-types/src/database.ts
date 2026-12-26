@@ -957,14 +957,14 @@ isOneToOne: false
                   ]
                 },"user_settings": {
                   Row: {
-                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"feed_seen_at": string | null,"feed_seen_post_id": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"prompt_cards": NonNullable<Json>,"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"timezone": string,"updated_at": string,"user_id": string
+                    "analytics_opt_out": boolean,"created_at": string,"default_visibility": string,"feed_order": string,"feed_recap_seen_at": string | null,"feed_seen_at": string | null,"feed_seen_post_id": string | null,"invite_card": NonNullable<Json>,"notifications_seen_at": string | null,"notify": NonNullable<Json>,"onboarding_completed_at": string | null,"onboarding_completed_steps": (string)[],"prompt_cards": NonNullable<Json>,"seen_hints": (string)[],"share_wish_by_default": boolean,"show_suggestions": boolean,"suggest_me": boolean,"suggestion_card": NonNullable<Json>,"suggestions_seen_at": string | null,"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"suggestion_card"?: NonNullable<Json>,"suggestions_seen_at"?: string | null,"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "analytics_opt_out"?: boolean,"created_at"?: string,"default_visibility"?: string,"feed_order"?: string,"feed_recap_seen_at"?: string | null,"feed_seen_at"?: string | null,"feed_seen_post_id"?: string | null,"invite_card"?: NonNullable<Json>,"notifications_seen_at"?: string | null,"notify"?: NonNullable<Json>,"onboarding_completed_at"?: string | null,"onboarding_completed_steps"?: (string)[],"prompt_cards"?: NonNullable<Json>,"seen_hints"?: (string)[],"share_wish_by_default"?: boolean,"show_suggestions"?: boolean,"suggest_me"?: boolean,"suggestion_card"?: NonNullable<Json>,"suggestions_seen_at"?: string | null,"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1301,6 +1301,9 @@ isOneToOne: false
 "close_prompt_card":
 { Args: { "p_done"?: boolean,"p_kind": string }; Returns: undefined
                            },
+"close_suggestion_card":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "comment_hearts":
 { Args: { "p_post_id": string }; Returns: {
               "by_host": boolean,"comment_id": string,"count": number,"mine": boolean
@@ -1477,6 +1480,9 @@ isOneToOne: false
               "display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
             }[]
                            },
+"has_new_suggestions":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "has_unread_notifications":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1527,6 +1533,9 @@ isOneToOne: false
 { Args: { "p_ids"?: (string)[] }; Returns: undefined
                            },
 "mark_notifications_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_suggestions_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "mark_wish_done":
@@ -1910,6 +1919,9 @@ isOneToOne: false
 "show_prompt_card":
 { Args: { "p_kind": string }; Returns: boolean
                            },
+"show_suggestion_card":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "star_cook":
 { Args: { "p_cook"?: string,"p_version": string }; Returns: {
               "branched_from_version_id": string | null,
@@ -1944,6 +1956,11 @@ isOneToOne: false
                            },
 "suggest_dish_names":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: string[]
+                           },
+"suggestion_card":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"more_mutuals": boolean,"mutual_ids": (string)[],"mutual_names": (string)[],"user_id": string
+            }[]
                            },
 "text_limits":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -1,4 +1,4 @@
-// 安裝到主畫面（12 ②）。Android 的 Chrome 會觸發 beforeinstallprompt，要在 App 一開始就接住，
+// 安裝到主畫面（12 ③）。Android 的 Chrome 會觸發 beforeinstallprompt，要在 App 一開始就接住，
 // 之後新手引導才能在適當的時候叫出系統的安裝提示。iPhone 的 Safari 沒有這個事件，只能用圖文教學。
 type InstallChoice = { outcome: 'accepted' | 'dismissed'; platform: string };
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<InstallChoice> };

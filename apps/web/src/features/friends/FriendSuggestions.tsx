@@ -8,7 +8,7 @@ import { useToast } from '../shell/Toast.tsx';
 import { AskCard } from './AskCard.tsx';
 import { PersonCard } from './PersonCard.tsx';
 import { SUGGESTIONS_KEY } from './queries.ts';
-import { requestSent, useSendFriendRequest } from './useSendFriendRequest.ts';
+import { requestSent, useSendFriendRequest, type RequestVia } from './useSendFriendRequest.ts';
 
 // 「加好友」頁的「可能認識的人」（02 I）：朋友的朋友，最多 10 位，沒有就不顯示。
 // 不顯示人數；共同好友最多寫兩位的名字
@@ -29,14 +29,19 @@ export function FriendSuggestions() {
   );
 }
 
-function SuggestionCard({ suggestion }: { suggestion: FriendSuggestion }) {
+// 一位可能認識的人（「加好友」頁與新手引導共用）
+export function SuggestionCard({ suggestion, via = 'suggestion', onSent }: { suggestion: FriendSuggestion; via?: RequestVia; onSent?: () => void }) {
   const { userId, displayName } = suggestion;
   const toast = useToast();
   const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const [card, setCard] = useState(false);
-  const send = useSendFriendRequest('suggestion', displayName, (r) => {
-    if (requestSent(r)) setSent(true);
+  const markSent = () => {
+    setSent(true);
+    onSent?.();
+  };
+  const send = useSendFriendRequest(via, displayName, (r) => {
+    if (requestSent(r)) markSent();
   });
   const dismiss = useMutation({
     mutationFn: () => dismissFriendSuggestion(userId),
@@ -70,7 +75,7 @@ function SuggestionCard({ suggestion }: { suggestion: FriendSuggestion }) {
           )
         }
       />
-      {card && <PersonCard userId={userId} name={displayName} already={sent ? 'sent' : undefined} via="suggestion" onSent={() => setSent(true)} onClose={() => setCard(false)} />}
+      {card && <PersonCard userId={userId} name={displayName} already={sent ? 'sent' : undefined} via={via} onSent={markSent} onClose={() => setCard(false)} />}
     </>
   );
 }

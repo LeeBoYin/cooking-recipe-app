@@ -3,7 +3,7 @@ import { t } from '../../i18n/index.ts';
 import { InstallGuide } from '../../pwa/InstallGuide.tsx';
 import { installMode, promptInstall, type InstallMode } from '../../pwa/install.ts';
 
-// ② 安裝到主畫面（12 ②）：iPhone 圖文教學、Android 系統的安裝提示（沒有提示時手動教學）；電腦或已經從主畫面打開就跳過。
+// ③ 安裝到主畫面（12 ③）：iPhone 圖文教學、Android 系統的安裝提示（沒有提示時手動教學）；電腦或已經從主畫面打開就跳過。
 // onDone：做完這一步（記成已完成；按「之後再說」帶 skip，只影響產品事件）；onAutoSkip：這一步用不到，直接往下，不記。
 export function InstallStep({ onDone, onAutoSkip }: { onDone: (action: 'complete' | 'skip') => void; onAutoSkip: () => void }) {
   // 進到這一步時決定一次；Android 的安裝提示事件在進入這步之前就已經接住了

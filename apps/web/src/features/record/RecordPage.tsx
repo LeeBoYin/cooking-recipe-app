@@ -26,6 +26,7 @@ import { refreshFeedAfterOwnPost } from '../feed/useFeed.ts';
 import { removeUnusedPhotoFiles } from '../../data/photos.ts';
 import { cookMyWishQueryOptions } from '../../data/cookQueries.ts';
 import { dishNameInText } from '../../data/dishes.ts';
+import { closeInviteCard, loadInviteCard } from '../../data/invite.ts';
 import { track } from '../../data/track.ts';
 import type { FriendCook } from '../../data/cooks.ts';
 import type { Ancestor } from '../../data/links.ts';
@@ -131,6 +132,9 @@ export function RecordPage() {
   const [publishing, setPublishing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [moment, setMoment] = useState<CookMoment | null>(null);
+  // 第一篇朋友看得到的紀錄：慶祝畫面多問一句要不要邀請朋友
+  const [askInvite, setAskInvite] = useState(false);
+  const left = useRef(false);
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -655,6 +659,7 @@ export function RecordPage() {
       void queryClient.invalidateQueries({ queryKey: ['wishes'] });
       setMoment(published.moment ?? null);
       setCelebrating(true);
+      if (effectiveVisibility === 'friends') void askToInvite();
     } catch (e) {
       publishUnconfirmed.current = e instanceof CookError && e.code === 'unknown';
       if (isAbort(e)) {
@@ -681,6 +686,20 @@ export function RecordPage() {
     } finally {
       if (publishAbort.current === abort) publishAbort.current = null;
       setPublishing(false);
+    }
+  };
+
+  // 是不是第一次、還有沒有名額，由邀請朋友卡片的規則決定（02 G）：在這裡問過就算出現過一次，動態不再放那張卡片。
+  // 慶祝結束了才回來的，留給動態的卡片
+  const askToInvite = async () => {
+    try {
+      const card = await loadInviteCard();
+      if (card.started) track('invite_card.shown', { first: card.started === 'first' });
+      if (card.started !== 'first' || left.current) return;
+      setAskInvite(true);
+      await closeInviteCard();
+    } catch {
+      // 讀不到就照一般的慶祝
     }
   };
 
@@ -898,11 +917,17 @@ export function RecordPage() {
 
   if (loadFailed) return <p role="alert" className="m-0 pt-24 text-center text-caption text-error">{t('record.loadFailed')}</p>;
   if (celebrating) {
-    const done = () => void navigate('/', { replace: true });
+    const leave = (to: string) => {
+      left.current = true;
+      if (askInvite) track('invite_card.closed', { action: to === '/' ? 'dismiss' : 'invite' });
+      void navigate(to, { replace: true });
+    };
+    const done = () => leave('/');
+    const onInvite = askInvite ? () => leave('/add-friend') : undefined;
     return moment ? (
-      <Moment moment={moment} cookedOn={cookedOn} photo={photos.items[0]?.src ?? ''} onDone={done} />
+      <Moment moment={moment} cookedOn={cookedOn} photo={photos.items[0]?.src ?? ''} onDone={done} onInvite={onInvite} />
     ) : (
-      <Celebrate onDone={done} />
+      <Celebrate onDone={done} onInvite={onInvite} />
     );
   }
   if (!checked) return null;
