@@ -17,6 +17,12 @@ const onWrite = async (page: Page) => {
   await expect(page).toHaveURL(/\/record\/[^/]+\/write$/);
   await expect(dishName(page)).toBeVisible();
 };
+// 等換頁的轉場播完再點：還在播時點不到，Playwright 會先捲動再試，把縮圖捲到頂端列底下，點到的就是頂端列
+const editFirstPhoto = async (page: Page) => {
+  await expect(firstPhoto(page)).toBeVisible();
+  await expect(page.locator('html[data-vt]')).toHaveCount(0);
+  await firstPhoto(page).click();
+};
 const onFeed = async (page: Page) => {
   await expect(page).toHaveURL(/\/$/);
   await expect(tab(page, t('tab.feed'))).toBeVisible();
@@ -72,7 +78,7 @@ test('打開寫了菜名的草稿：寫內容返回就離開；點照片再返�
   await openDraft(page);
   for (const leave of [() => back(page).click(), () => page.goBack(), () => done(page).click()]) {
     await onWrite(page);
-    await firstPhoto(page).click();
+    await editFirstPhoto(page);
     await onPhotos(page);
     await expect(done(page)).toBeVisible();
     await expect(next(page)).toHaveCount(0);
@@ -89,7 +95,7 @@ test('重新整理後，草稿的返回方向不變', async ({ page }) => {
   await saveAndLeave(page);
   await openDraft(page);
   await onWrite(page);
-  await firstPhoto(page).click();
+  await editFirstPhoto(page);
   await expect(done(page)).toBeVisible();
   await page.reload();
   await expect(done(page)).toBeVisible();
@@ -113,7 +119,7 @@ test('寫新紀錄：照舊先選照片，重新整理後也一樣', async ({ pa
   await expect(next(page)).toBeVisible();
   await next(page).click();
   await onWrite(page);
-  await firstPhoto(page).click();
+  await editFirstPhoto(page);
   await expect(next(page)).toBeVisible();
   await back(page).click();
   await onFeed(page);
@@ -140,13 +146,13 @@ test('從草稿的照片頁存檔、刪除，都回到進來之前的那一頁�
   await saveAndLeave(page);
 
   await openDraft(page);
-  await firstPhoto(page).click();
+  await editFirstPhoto(page);
   await expect(done(page)).toBeVisible();
   await saveAndLeave(page);
 
   // 照片刪光：沒有內容頁可以回
   await openDraft(page);
-  await firstPhoto(page).click();
+  await editFirstPhoto(page);
   await page.getByRole('button', { name: t('record.photos.remove', { index: 1 }) }).click();
   await expect(page.getByRole('button', { name: t('record.pick') })).toBeVisible();
   await back(page).click();
@@ -164,7 +170,7 @@ test('從草稿的照片頁存檔、刪除，都回到進來之前的那一頁�
   await saveAndLeave(page);
 
   await openDraft(page);
-  await firstPhoto(page).click();
+  await editFirstPhoto(page);
   await expect(done(page)).toBeVisible();
   await more(page).click();
   await page.getByRole('dialog').getByRole('button', { name: t('record.first.discard') }).click();
