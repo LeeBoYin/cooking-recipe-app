@@ -661,6 +661,7 @@ type NotificationType =
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
+  | 'first_share'                     // 阿美第一次分享料理：紅燒肉（一個人一輩子一次；不合併）
   | 'join_request'                    // 有人想加入煮啥（公開頁的訪客，沒有動作的人；不寫對方填的名字；點了去加好友頁）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'system_alert'                    // 只給系統管理員：每天的健康檢查發現狀況（沒有動作的人；不能關；點了去後台總覽）
