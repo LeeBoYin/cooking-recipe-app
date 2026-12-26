@@ -133,6 +133,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `notifications` | `id` | `user_id`（連動）；`post_id`（連動）；`target_cook_id`（連動，選填：接著做、也做了的通知指向朋友新做的那一筆）；`feedback_id` → `feedback`（連動，選填：只有 `feedback_reply`） | 二 |
 | `reaction_notices` | `post_id`、`actor_id` | `post_id`、`actor_id`（連動） | 二。記「誰對哪一則動態通知過反應」，同一個人對同一則只通知一次（取消再按、按別種都不再通知）；App 完全讀不到，只有 `toggle_reaction` 用 |
 | `comment_reaction_notices` | `comment_id`、`actor_id` | `comment_id`、`actor_id`（連動） | 二。記「誰對哪一則留言通知過愛心」，同一個人對同一則留言只通知一次；App 完全讀不到，只有 `toggle_comment_reaction` 用 |
+| `private.first_share_notified` | `user_id` | `auth.users`（連動） | 二。記誰已經送過「第一次分享」的通知（02 K），一個人一次；通知 90 天後清掉、紀錄可以刪，所以另外記；App 完全讀不到 |
 
 ### 只在後端
 
@@ -448,6 +449,7 @@ supabase stop --no-backup --workdir "$tmp"
 | `notifications` 新增 | `notifications_rules`（BEFORE INSERT）：收件人關掉那一類（`user_settings.notify`）、動作的人和收件人封鎖了彼此、自己通知自己，一律不建立 |
 | `notifications` 新增、合併更新 | Realtime 推給收件人，動態頂端的鈴鐺重新判斷圓點（進通知頁後消失） |
 | `wishes` 分享到動態 | `wish_your_cook`：想做有來源紀錄（`source_cook_id`）、第一次分享時，通知那筆紀錄的作者（同一個人對同一筆只通知一次）；有 `source_wish_id` 時通知那則想做的作者，`post_id` 是那則想做（文案「小明也想做薑母鴨」，同一類開關） |
+| `cooks` 發佈、或發佈後改成好友看得到 | `first_share`：作者第一次時，通知看得到這筆、沒有「不看他的動態」的好友（`private.notify_first_share`，觸發器 `sync_first_share`，要排在 `sync_cook_post` 後面）；之後 `send_look_invites` 把被請的人那一則拿掉 |
 | `cooks` 變成已發佈 | `continued_your_cook`（來源是 `continue`）、`adopted_your_cook`（來源是 `adopt`）：通知來源紀錄的作者，`post_id` 是作者被接著做的那一筆、`target_cook_id` 是新發佈的這一筆；作者看不到這一筆（私人、場地）時不通知 |
 | `reactions` 新增（經 `toggle_reaction`） | `reaction`：通知動態的作者，見 `toggle_reaction` |
 | `comment_reactions` 新增（經 `toggle_comment_reaction`） | `comment_reaction`：通知留言的人，見 `toggle_comment_reaction`；不推播 |

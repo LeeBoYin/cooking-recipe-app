@@ -14,6 +14,7 @@ export type NotificationType =
   | 'friend_request'
   | 'look_invite'
   | 'join_request'
+  | 'first_share'
   | 'feedback_reply'
   | 'system_alert'
   | 'seasonal_draft';
@@ -53,7 +54,8 @@ export function notificationPath(n: NotificationTargetInput): string {
     case 'join_request':
     case 'invitee_joined':
       return '/me#friends';
-    // 朋友請你來看：那一筆紀錄
+    // 朋友請你來看、朋友第一次分享：那一筆紀錄
+    case 'first_share':
     case 'look_invite':
       return n.postId ? `/cook/${n.postId}` : '/';
     // 有人想做你的菜：你被想做的那一筆紀錄；有人在你分享的想做按「我也想做」：那則想做的單一動態頁

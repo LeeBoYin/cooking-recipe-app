@@ -11,6 +11,7 @@ const NOTIFY_ROWS = [
   { label: 'settings.notify.invitee', keys: ['invitee_joined'] },
   { label: 'settings.notify.friendRequest', keys: ['friend_request'] },
   { label: 'settings.notify.lookInvite', keys: ['look_invite'] },
+  { label: 'settings.notify.firstShare', keys: ['first_share'] },
   { label: 'settings.notify.joinRequest', keys: ['join_request'] },
 ] as const;
 

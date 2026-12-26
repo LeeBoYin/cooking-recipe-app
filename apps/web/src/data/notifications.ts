@@ -16,6 +16,8 @@ export type NotificationType =
   | 'look_invite'
   // 看公開分享頁的人留了名字
   | 'join_request'
+  // 朋友第一次分享
+  | 'first_share'
   | 'feedback_reply'
   | 'system_alert'
   // 只給系統管理員：下個月的時節卡草稿好了

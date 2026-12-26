@@ -238,6 +238,7 @@ export const zhTWInner = {
   "notifications.friend_request": "{who}想加你好友",
   "notifications.look_invite": "{who}做了{dish}，請你來看看",
   "notifications.feedback_reply": "煮啥回覆了你的回報",
+  "notifications.first_share": "{who}第一次分享料理：{dish}",
   "notifications.join_request": "有人想加入煮啥",
   "notifications.system_alert": "煮啥有 {count} 件事要你看一下",
   "settings.notify.seasonalCard": "每個月的時節卡",

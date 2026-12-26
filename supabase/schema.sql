@@ -923,7 +923,7 @@ CREATE TABLE public.notifications (
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
     CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
-    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text])))
+    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text, 'first_share'::text])))
 );
 
 --
@@ -2896,7 +2896,7 @@ CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with
     SET search_path TO ''
     AS $$
   select max(n.updated_at) from public.notifications n
-  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft', 'join_request');
+  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft', 'join_request', 'first_share');
 $$;
 
 --
@@ -3488,6 +3488,36 @@ CREATE FUNCTION private.notify_enabled(p_user uuid, p_type text) RETURNS boolean
     end::boolean
     from public.user_settings s where s.user_id = p_user
   ), true);
+$$;
+
+--
+-- Name: notify_first_share(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.notify_first_share() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  insert into private.first_share_notified (user_id) values (new.user_id) on conflict do nothing;
+  if not found then
+    return null;
+  end if;
+  -- 「不看他的動態」的好友不通知；關掉這一類、封鎖由 notifications 的觸發器擋
+  insert into public.notifications (user_id, type, actor_ids, post_id)
+    select f.friend_id, 'first_share', array[new.user_id], new.id
+    from (
+      select case when x.user_low_id = new.user_id then x.user_high_id else x.user_low_id end as friend_id
+      from public.friendships x
+      where x.status = 'accepted' and new.user_id in (x.user_low_id, x.user_high_id)
+    ) f
+    where private.can_view_cook(f.friend_id, new.id)
+      and not exists (
+        select 1 from public.friend_preferences fp
+        where fp.user_id = f.friend_id and fp.friend_id = new.user_id and fp.mute_feed
+      );
+  return null;
+end;
 $$;
 
 --
@@ -4823,6 +4853,8 @@ begin
     if v_id is not null then
       update public.cook_look_invites i set notified_at = now()
         where i.cook_id = p_cook_id and i.invitee_id = r.invitee_id;
+      delete from public.notifications n
+        where n.user_id = r.invitee_id and n.type = 'first_share' and n.post_id = p_cook_id;
     end if;
   end loop;
 end;
@@ -13105,6 +13137,15 @@ end;
 $$;
 
 --
+-- Name: first_share_notified; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.first_share_notified (
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
 -- Name: version_dish_objections; Type: TABLE; Schema: private; Owner: -
 --
 
@@ -14200,7 +14241,8 @@ CREATE TABLE public.user_settings (
     "adopted_your_cook": { "type": "boolean" },
     "look_invite": { "type": "boolean" },
     "seasonal_card": { "type": "boolean" },
-    "join_request": { "type": "boolean" }
+    "join_request": { "type": "boolean" },
+    "first_share": { "type": "boolean" }
   }
 }'::json, notify)),
     CONSTRAINT user_settings_prompt_cards_check CHECK (extensions.jsonb_matches_schema('{
@@ -14257,6 +14299,13 @@ CREATE TABLE public.wish_collection_items (
 
 ALTER TABLE ONLY private.dish_name_suggestions
     ADD CONSTRAINT dish_name_suggestions_pkey PRIMARY KEY (name_key);
+
+--
+-- Name: first_share_notified first_share_notified_pkey; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.first_share_notified
+    ADD CONSTRAINT first_share_notified_pkey PRIMARY KEY (user_id);
 
 --
 -- Name: match_items match_items_cook_id_key; Type: CONSTRAINT; Schema: private; Owner: -
@@ -15568,6 +15617,12 @@ CREATE TRIGGER sync_cook_post_delete AFTER DELETE ON public.cooks FOR EACH ROW E
 CREATE TRIGGER sync_cook_source_match AFTER INSERT OR DELETE OR UPDATE ON public.cook_sources FOR EACH ROW EXECUTE FUNCTION private.sync_cook_source_match();
 
 --
+-- Name: cooks sync_first_share; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_first_share AFTER UPDATE OF status, visibility ON public.cooks FOR EACH ROW WHEN (((new.status = 'published'::text) AND (new.visibility = 'friends'::text) AND (new.user_id IS NOT NULL) AND (new.deleted_at IS NULL) AND (new.purged_at IS NULL) AND ((old.status IS DISTINCT FROM new.status) OR (old.visibility IS DISTINCT FROM new.visibility)))) EXECUTE FUNCTION private.notify_first_share();
+
+--
 -- Name: versions sync_version_posts; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -15659,6 +15714,13 @@ ALTER TABLE ONLY private.dish_name_suggestions
 
 ALTER TABLE ONLY private.dish_name_suggestions
     ADD CONSTRAINT dish_name_suggestions_name_key_fkey FOREIGN KEY (name_key) REFERENCES public.unmatched_dish_names(name_key) ON DELETE CASCADE;
+
+--
+-- Name: first_share_notified first_share_notified_user_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.first_share_notified
+    ADD CONSTRAINT first_share_notified_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
 -- Name: match_items match_items_cook_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
@@ -16295,6 +16357,12 @@ ALTER TABLE ONLY public.wishes
 --
 
 ALTER TABLE private.dish_name_suggestions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: first_share_notified; Type: ROW SECURITY; Schema: private; Owner: -
+--
+
+ALTER TABLE private.first_share_notified ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: match_items; Type: ROW SECURITY; Schema: private; Owner: -
@@ -17597,6 +17665,12 @@ REVOKE ALL ON FUNCTION private.notify_cook_published() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.notify_enabled(p_user uuid, p_type text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION notify_first_share(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.notify_first_share() FROM PUBLIC;
 
 --
 -- Name: FUNCTION notify_merge(p_user uuid, p_type text, p_post_id uuid, p_actor uuid); Type: ACL; Schema: private; Owner: -
