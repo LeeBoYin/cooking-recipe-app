@@ -179,6 +179,8 @@ test('回覆：輸入框在那一串的最後面，可以從最新一則回覆�
 
   // 接在同一串的最後，變成新的「最新一則回覆」
   await expect(page.getByText('那我也要', { exact: true })).toBeVisible();
+  // 等到存好才量位置：送出中換成存好的那一瞬間，元素會換掉。自己的 3 則都有「編輯」就是存好了
+  await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(3);
   expect(await y('那我也要')).toBeGreaterThan(await y('第二則回覆'));
   await expect.poll(() => sql(`select parent_comment_id from public.comments where post_id = '${cook}' and text = '那我也要'`)).toBe(top);
   await expect(reply).toHaveCount(2);
