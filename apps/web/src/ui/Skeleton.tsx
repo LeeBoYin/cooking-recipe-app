@@ -131,7 +131,7 @@ export function FriendCodeLineSkeleton() {
   );
 }
 
-// 「我和朋友」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友代號一行、好友區塊的標題與列表。
+// 「我和朋友」頁：頂端列（72px 頭像、暱稱、自我介紹）、好友區塊的標題與列表。
 // 外框尺寸和 MePage 的頂端列一致，資料回來時版面不跳動
 export function MeSkeleton() {
   return (
@@ -143,10 +143,9 @@ export function MeSkeleton() {
           <Block className="h-4 w-3/5 rounded-tag" />
         </span>
       </div>
-      <FriendCodeLineSkeleton />
       <div className="mt-1 flex items-center justify-between gap-3">
         <Block className="h-6 w-16 rounded-tag" />
-        <Block className="h-9 w-24 rounded-card" />
+        <Block className="h-9 w-24 rounded-full" />
       </div>
       <FriendCardsSkeleton />
     </Busy>
@@ -165,14 +164,31 @@ export function ProfileEditSkeleton() {
   );
 }
 
-// 邀請朋友：剩餘名額一行、兩個邀請名額、建立邀請的按鈕
+// 邀請朋友：剩餘名額一行、產生邀請連結的按鈕（多數人還沒產生過，不先畫清單）
 export function InviteSkeleton() {
   return (
     <Busy className="flex flex-col gap-3">
       <Block className="h-4 w-1/2 rounded-tag" />
-      <Block className="h-14 rounded-card" />
-      <Block className="h-14 rounded-card" />
-      <Block className="h-12 rounded-card" />
+      <Block className="h-12 rounded-full" />
+    </Busy>
+  );
+}
+
+// 加好友：「已經在用」是標題、說明、代號輸入框、我的代號；「還沒加入」是標題、說明、邀請
+export function AddFriendsSkeleton() {
+  return (
+    <Busy className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Block className="h-6 w-2/5 rounded-tag" />
+        <Block className="h-4 w-4/5 rounded-tag" />
+        <Block className="h-12 rounded-full" />
+        <FriendCodeLineSkeleton />
+      </div>
+      <div className="flex flex-col gap-3">
+        <Block className="h-6 w-2/5 rounded-tag" />
+        <Block className="h-4 w-4/5 rounded-tag" />
+        <InviteSkeleton />
+      </div>
     </Busy>
   );
 }

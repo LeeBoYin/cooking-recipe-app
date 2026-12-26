@@ -4,7 +4,7 @@ import { addWish, befriend, createUser, publishCook } from './db.ts';
 import { loginToApp, onPhone, tab } from './ui.ts';
 
 // 想做、我的菜、我和朋友的清單
-const LISTS = [/rpc\/my_wish_list/, /rpc\/my_dishes/, /rpc\/my_friend_cards/, /rpc\/my_wish_collections/, /rpc\/friend_suggestions/, /rpc\/my_sent_friend_requests/, /rpc\/my_friend_code/, /rest\/v1\/cooks\?/];
+const LISTS = [/rpc\/my_wish_list/, /rpc\/my_dishes/, /rpc\/my_friend_cards/, /rpc\/my_wish_collections/, /rpc\/friend_suggestions/, /rpc\/my_sent_friend_requests/, /rest\/v1\/cooks\?/];
 
 /** 之後資料庫的讀取一直不回來：畫面靠的是已經讀好的 */
 const hang = (page: Page) => page.route('**/rest/v1/**', () => undefined);
