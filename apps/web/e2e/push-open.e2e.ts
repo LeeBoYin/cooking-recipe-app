@@ -183,3 +183,20 @@ test('iPhone 從外面打開內頁：第一次碰畫面時再墊一筆動態，�
   expect(await idx(button)).toBe(2);
   await iphone.close();
 });
+
+test('打開通知中心：通知列裡的推播全部收掉', async ({ page }) => {
+  const { me, mei, cook } = setup();
+  commentAndNotify(mei, me, cook, '看起來好香');
+  // 測試擋掉了 Service Worker：換成假的註冊，數關掉幾則
+  await page.addInitScript(() => {
+    const w = window as { closed_?: number };
+    w.closed_ = 0;
+    const n = { close: () => void (w.closed_! += 1) };
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', { value: () => Promise.resolve({ getNotifications: () => Promise.resolve([n, n]) }) });
+  });
+  await loginToApp(page, me);
+  const closed = () => page.evaluate(() => (window as { closed_?: number }).closed_);
+  expect(await closed()).toBe(0);
+  await page.goto('/notifications');
+  await expect.poll(closed).toBeGreaterThanOrEqual(2);
+});

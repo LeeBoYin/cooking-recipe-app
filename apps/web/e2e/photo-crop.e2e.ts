@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { backend } from './env.ts';
 import { createUser, sql, type User } from './db.ts';
-import { loginToApp, photoFile, pickPhotos, tab, twoFingers } from './ui.ts';
+import { loginToApp, meTab, photoFile, pickPhotos, twoFingers } from './ui.ts';
 
 const RED: [number, number, number] = [210, 40, 40];
 const BLUE: [number, number, number] = [40, 40, 210];
@@ -422,7 +422,7 @@ test('兩指一起移動：照片跟著走，放大倍數不變', async ({ page 
 test('大頭貼裁切：兩指一起移動，照片跟著走，放大倍數不變', async ({ page }) => {
   const user = createUser('小安');
   await loginToApp(page, user);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await pickPhotos(page, () => page.getByRole('button', { name: t('me.avatar.pick') }).click(), [SPLIT]);
   const dialog = page.getByRole('dialog', { name: t('me.avatar.crop.title') });
   const img = dialog.locator('img');

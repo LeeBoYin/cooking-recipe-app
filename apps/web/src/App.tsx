@@ -46,7 +46,7 @@ import { RefreshPage } from './ui/PullToRefresh.tsx';
 import { AppLoadingScreen, CollageSkeleton } from './ui/Skeleton.tsx';
 import { CollageTopBar } from './features/card/CollageTopBar.tsx';
 import { CARD_RATIO, readCardSize } from './features/card/cardSize.ts';
-import { loadCookCardPage, loadFootprintPage } from './features/card/cardPages.ts';
+import { loadCookCardPage, loadFootprintPage, loadProfileCardPage } from './features/card/cardPages.ts';
 import { t } from './i18n/index.ts';
 import { markNow } from './perf/marks.ts';
 import { PhotoSync } from './photos/PhotoSync.tsx';
@@ -63,6 +63,7 @@ const LandingPage = lazy(() => import('./features/landing/LandingPage.tsx').then
 // 「拼一張」與「做成圖卡」：畫圖的程式和字型清單只有用到時才下載
 // 下載期間顯示同形的骨架；進「我的菜」或自己的紀錄時會先在背景下載（cardPages.ts）
 const FootprintPage = lazy(loadFootprintPage);
+const ProfileCardPage = lazy(loadProfileCardPage);
 const CookCardPage = lazy(loadCookCardPage);
 // 公開分享頁 /s/:token（02 L、04 ADR-07）：登入與否都是同一頁，獨立打包、不進預先快取
 const PublicSharePage = lazy(() => import('./features/publicShare/PublicSharePage.tsx').then((m) => ({ default: m.PublicSharePage })));
@@ -122,6 +123,10 @@ const signedInRoutes = (
         <Route
           path="mine/footprint"
           element={<Suspense fallback={<CollageSkeleton bar={<CollageTopBar title={t('card.footprint.pageTitle')} />} ratio={CARD_RATIO[readCardSize()]} />}><FootprintPage /></Suspense>}
+        />
+        <Route
+          path="me/card"
+          element={<Suspense fallback={<CollageSkeleton bar={<CollageTopBar title={t('card.profile.pageTitle')} />} ratio={CARD_RATIO[readCardSize()]} />}><ProfileCardPage /></Suspense>}
         />
         <Route path="wishes/done" element={<WishDonePage />} />
         <Route path="wishes/collections" element={<WishCollectionsPage />} />

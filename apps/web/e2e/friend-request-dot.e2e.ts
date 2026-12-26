@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, publishCook, requestToJoin, sendFriendRequest, sharePublicly, useUpInvites } from './db.ts';
+import { befriend, createUser, publishCook, requestToJoin, sendFriendRequest, sharePublicly, useUpInvites, type User } from './db.ts';
 import { loginToApp, tab } from './ui.ts';
 
-// 底部列「我和朋友」的紅點：好友邀請、有人想加入（02 I〈「我和朋友」的紅點〉）
+// 底部列「我和朋友」的紅點：好友邀請、有人想加入、新的可能認識的人（02 I〈「我和朋友」的紅點〉）
 
 test('有收到的好友邀請時亮紅點，接受之後熄', async ({ page }) => {
   const mei = createUser('阿美');
@@ -76,7 +76,9 @@ test('邀請寫出共同好友，和我圈子重疊最多的在前；點名字�
   await expect(page.getByRole('button', { name: line })).toHaveCount(0);
 });
 
-test('有人想加入時亮紅點，從「我和朋友」的入口進去，都處理完才熄', async ({ page }) => {
+const joinCard = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
+
+test('有人想加入時亮紅點，在「我和朋友」頁直接處理，都處理完才熄', async ({ page }) => {
   const an = createUser('小安');
   const token = sharePublicly(an, publishCook(an, '三杯雞'));
   await page.clock.install();
@@ -89,28 +91,18 @@ test('有人想加入時亮紅點，從「我和朋友」的入口進去，都�
   await expect(page.getByTestId('requests-dot')).toBeVisible();
   await tab(page, t('tab.meJoins')).click();
 
-  // 入口只寫人數，不寫陌生人填的名字
-  const entry = (count: number) => page.getByRole('button', { name: `${t('friends.joins')} ${count}` });
-  await expect(entry(2)).toBeVisible();
-  await expect(page.getByText('阿明')).toHaveCount(0);
-  await entry(2).click();
-  await expect(page).toHaveURL(/\/add-friend#add-new$/);
-  await expect(page.getByRole('heading', { name: t('addFriends.new.title') })).toBeInViewport();
-
   // 看過不會熄；處理掉一個還剩一個
-  const row = (name: string) => page.getByText(`${name}${t('addFriends.join.wants')}`);
-  await expect(row('阿明')).toBeVisible();
-  // 英文名字和中文之間有空格
-  await expect(row('Amy ')).toBeVisible();
-  await page.getByRole('button', { name: t('addFriends.join.dismiss') }).first().click();
-  await expect(row('Amy ')).toHaveCount(0);
-  await page.goBack();
-  await expect(entry(1)).toBeVisible();
+  await expect(page.getByRole('heading', { name: t('friends.joins') })).toBeVisible();
+  await expect(joinCard(page, '阿明')).toContainText(t('addFriends.join.from', { dish: '三杯雞' }));
+  await joinCard(page, 'Amy').getByRole('button', { name: t('addFriends.join.dismiss') }).click();
+  await expect(joinCard(page, 'Amy')).toHaveCount(0);
   await expect(page.getByTestId('requests-dot')).toBeVisible();
 
-  await entry(1).click();
-  await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
-  await expect(row('阿明')).toHaveCount(0);
+  // 產生邀請：到「加好友」頁，那一格已經展開、可以直接分享
+  await joinCard(page, '阿明').getByRole('button', { name: t('addFriends.join.invite') }).click();
+  await expect(page).toHaveURL(/\/add-friend#add-new$/);
+  await expect(page.getByLabel(t('inviteFriends.linkLabel'))).toBeVisible();
+  await expect(page.getByText(t('inviteFriends.pending.for', { name: '阿明' }))).toBeVisible();
   await page.goBack();
   await expect(tab(page, t('tab.me'))).toBeVisible();
   await expect(page.getByTestId('requests-dot')).toHaveCount(0);
@@ -124,16 +116,35 @@ test('邀請名額用完，有人想加入時照樣亮，按「略過」才熄',
   await loginToApp(page, an);
   await expect(page.getByTestId('requests-dot')).toBeVisible();
   await tab(page, t('tab.meJoins')).click();
-  await page.getByRole('button', { name: t('friends.joins') }).click();
-  await expect(page.getByText(t('inviteFriends.quotaUsed'), { exact: true })).toBeVisible();
-  // 邀請很多時，換頁後會再捲到這一段，剛好在移動中按下會點空：沒出現訊息就再按一次
-  await expect(async () => {
-    await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
-    await expect(page.getByText(t('inviteFriends.error.quota_used'))).toBeVisible({ timeout: 2000 });
-  }).toPass();
+  await page.getByRole('button', { name: t('addFriends.join.invite') }).click();
+  await expect(page.getByText(t('inviteFriends.error.quota_used'))).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.dismiss') }).click();
-  await expect(page.getByText(t('addFriends.join.wants'))).toHaveCount(0);
-  await page.goBack();
+  await expect(page.getByText(t('friends.joins'))).toHaveCount(0);
   await expect(tab(page, t('tab.me'))).toBeVisible();
   await expect(page.getByTestId('requests-dot')).toHaveCount(0);
+});
+
+test('好友還少的人：有新的可能認識的人亮紅點，看過就熄；同一批人不再亮，多了新的人才再亮', async ({ page }) => {
+  const [mei, an, lin, hua] = ['阿美', '小安', '小林', '阿華'].map((n) => createUser(n)) as [User, User, User, User];
+  befriend(mei, an);
+  befriend(mei, lin);
+  await loginToApp(page, an);
+  await expect(page.getByTestId('requests-dot')).toBeVisible();
+  const seen = page.waitForResponse((r) => r.url().includes('/rpc/mark_suggestions_seen'));
+  await tab(page, t('tab.mePeople')).click();
+  await expect(page.getByRole('button', { name: t('friends.suggestions.addName', { name: lin.name }) })).toBeVisible();
+  await seen;
+  await expect(page.getByTestId('requests-dot')).toHaveCount(0);
+
+  const asked = () => page.waitForResponse((r) => r.url().includes('/rpc/has_new_suggestions'));
+  let answer = asked();
+  await page.goto('/');
+  expect(await (await answer).json()).toBe(false);
+  await expect(page.getByTestId('requests-dot')).toHaveCount(0);
+
+  befriend(mei, hua);
+  answer = asked();
+  await page.goto('/');
+  await answer;
+  await expect(page.getByTestId('requests-dot')).toBeVisible();
 });

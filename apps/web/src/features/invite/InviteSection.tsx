@@ -5,7 +5,6 @@ import { useAvatar, useMyIdentity } from '../../data/hooks.ts';
 import { track } from '../../data/track.ts';
 import { createMyInvite, getMyInvites, revokeMyInvite, type CreateInviteError, type InviteSlot } from '../../data/invite.ts';
 import { formatDate, t } from '../../i18n/index.ts';
-import { JoinRequests } from './JoinRequests.tsx';
 import { shareOrCopy } from '../../share/shareLink.ts';
 import { Button } from '../../ui/Button.tsx';
 import { ListGroup } from '../../ui/ListGroup.tsx';
@@ -25,9 +24,10 @@ export function InviteSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const invites = useQuery({ queryKey: INVITES_QUERY_KEY, queryFn: getMyInvites });
-  const [openId, setOpenId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<CreateInviteError | null>(null);
-  const { hash, key } = useLocation();
+  const { hash, key, state } = useLocation();
+  // 從「我和朋友」頁替想加入的人產生邀請：進來時那一格就展開
+  const [openId, setOpenId] = useState<string | null>(() => (state as { openInvite?: string } | null)?.openInvite ?? null);
 
   const create = useMutation({
     mutationFn: createMyInvite,
@@ -57,7 +57,7 @@ export function InviteSection() {
   });
 
   const data = invites.data;
-  // 點「有人想加入」的通知進來：資料出現後捲到這一段。key：已經在這一頁又點一次推播時再捲一次
+  // 從「我和朋友」頁替想加入的人產生邀請後進來：資料出現後捲到這一段
   const ready = Boolean(data);
   useEffect(() => {
     if (ready && hash === '#add-new') document.getElementById('add-new')?.scrollIntoView();
@@ -70,8 +70,6 @@ export function InviteSection() {
   const hasQuota = data.quota - data.slots.length > 0;
   return (
     <div className="flex flex-col gap-3">
-      <JoinRequests onInvited={setOpenId} />
-
       <div className="flex flex-col gap-1">
         <p className="m-0 text-caption text-ink-muted">
           {data.siteFull

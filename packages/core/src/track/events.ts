@@ -27,6 +27,7 @@ export const TRACK_SCREENS = [
   'share', // 分享進來
   'footprint', // 拼一張
   'cook_card', // 做成圖卡
+  'profile_card', // 個人圖卡
   'feedback', // 回報問題與你的回報
   'onboarding',
   'other',
@@ -98,8 +99,8 @@ export const TRACK_EVENTS = {
   'wish_collection.deleted': {},
   'wish_collection.items_changed': { entry: e(['wish_panel', 'add_to_sheet', 'picker', 'remove']), added: i(200), removed: i(200) },
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
-  // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
-  'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person']) },
+  // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡、feed_card＝動態的推薦小卡、onboarding＝新手引導）
+  'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person', 'feed_card', 'onboarding']) },
   'friend.muted': {},
   'friend.removed': {},
   'friend.blocked': {},
@@ -110,6 +111,9 @@ export const TRACK_EVENTS = {
   'invite.created': {},
   'invite.shared': { channel: e(['copy', 'share']) },
   // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
+  // 動態的推薦小卡：出現；看全部或先不要
+  'suggestion_card.shown': {},
+  'suggestion_card.closed': { action: e(['all', 'dismiss']) },
   'invite_card.shown': { first: b },
   'invite_card.closed': { action: e(['invite', 'dismiss']) },
   'prompt_card.shown': { kind: e(['install', 'push']) },
@@ -126,6 +130,8 @@ export const TRACK_EVENTS = {
     result: e(CARD_RESULTS),
   },
   'cook_card.shared': { size: e(CARD_SIZES), result: e(CARD_RESULTS), withBody: b },
+  // 個人圖卡：style 是哪一款（code 是名片）。不記代號、菜名與張數
+  'profile_card.shared': { style: e(['photos', 'code', 'menu', 'art', 'words']), size: e(CARD_SIZES), result: e(CARD_RESULTS) },
   // 互動：反應（按或取消）、留言、作者或留言的人刪留言；不記內容。`target` 是哪一種動態
   'social.reaction': { target: e(['cook', 'wish', 'welcome']), kind: e(REACTION_KINDS), added: b },
   'social.comment': { target: e(['cook', 'wish', 'welcome']), reply: b },
@@ -137,7 +143,7 @@ export const TRACK_EVENTS = {
   'social.comment_reaction': { target: e(['cook', 'wish', 'welcome']), added: b, reply: b },
   // 通知：點開一則通知（記哪一類，不記內容）
   'notification.opened': {
-    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'thread_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite', 'join_request', 'feedback_reply', 'system_alert', 'seasonal_draft']),
+    type: e(['wish_your_cook', 'continued_your_cook', 'adopted_your_cook', 'comment', 'comment_reply', 'thread_reply', 'reaction', 'comment_reaction', 'invitee_joined', 'friend_request', 'look_invite', 'first_share', 'join_request', 'feedback_reply', 'system_alert', 'seasonal_draft']),
   },
   // 推播：說明面板（reason＝什麼時機問的；answer＝好、先不要、還沒安裝所以引導加到主畫面）、
   // 系統權限視窗的結果、設定頁的開關
@@ -165,9 +171,9 @@ export const TRACK_EVENTS = {
   'seasonal.item_opened': {},
   // 點延伸閱讀；不記是哪一樣、哪一篇
   'seasonal.link_opened': {},
-  // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、收尾）
+  // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、加認識的人、收尾）
   'onboarding.step': {
-    step: e(['vision', 'install', 'inviter_cooks', 'done']),
+    step: e(['vision', 'install', 'inviter_cooks', 'find_friends', 'done']),
     action: e(['start', 'complete', 'skip']),
   },
   // 設定：只記改了哪一項，不記值

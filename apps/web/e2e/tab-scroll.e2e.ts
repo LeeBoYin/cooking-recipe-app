@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { addWish, befriend, createUser, publishCook } from './db.ts';
-import { loginToApp, tab } from './ui.ts';
+import { loginToApp, meTab, tab } from './ui.ts';
 
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -34,7 +34,7 @@ test('切分頁再回來，捲動位置還在；切分頁不留瀏覽紀錄', as
   expect(y).toBeGreaterThan(500);
 
   // 第一次進的分頁在最上面
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
   await expect.poll(() => scrollY(page)).toBe(0);
 
@@ -80,7 +80,7 @@ test('回到分頁時清單還沒讀回來：等內容長出來再捲到原本�
   await expect(page.getByRole('link', { name: '拿手菜1號', exact: true })).toBeVisible();
   const y = await scrollTo(page, 500);
   expect(y).toBeGreaterThan(200);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
 
   // 模擬快取已經清掉、網路又慢：我的菜的快取過了保存時間，回來時要重讀
@@ -106,7 +106,7 @@ test('在別的分頁待很久再回到想做：不用等重讀，馬上停在�
   await expect(page.getByText('想做1號', { exact: true })).toBeVisible();
   const y = await scrollTo(page, 900);
   expect(y).toBeGreaterThan(500);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
 
   await page.clock.fastForward('10:00');
@@ -121,7 +121,7 @@ test('在別的分頁待很久再回到動態：內容還在，馬上停在原�
   await page.clock.install();
   await openLongFeed(page);
   const y = await scrollTo(page, 900);
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await expect(page).toHaveURL(/\/me$/);
 
   await page.clock.fastForward('10:00');

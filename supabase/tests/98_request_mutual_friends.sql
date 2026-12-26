@@ -71,8 +71,11 @@ insert into public.blocks (user_id, blocked_user_id) values (:'t', :'m2');
 select tests.login_as(:'a');
 select is((select mutual_names from public.my_friend_requests() where user_id = :'t'), '{}'::text[], '對方封鎖的共同好友不列，邀請還在');
 
--- 停用的共同好友不算進「至少 2 位」
+-- 停用的共同好友不算進「至少 2 位」（a 另外加好友，停用之後還是滿 5 位）
 reset role;
+insert into public.friendships (user_low_id, user_high_id, status, requested_by, via, accepted_at)
+select least(:'a'::uuid, n.id), greatest(:'a'::uuid, n.id), 'accepted', :'a', 'invite', now()
+from (select tests.create_user('n' || g || '@zhusha.test') as id from generate_series(1, 3) g) n;
 delete from public.blocks;
 delete from public.friendships where status = 'pending';
 update public.user_profiles set status = 'suspended' where user_id = :'m1';

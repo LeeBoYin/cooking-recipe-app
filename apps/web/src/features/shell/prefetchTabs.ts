@@ -1,9 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { listDrafts, listMyDishes, listPublishedCooks, type PublishedCooksPage } from '../../data/cooks.ts';
-import { getMyFriendCode, listFriendSuggestions, listSentFriendRequests } from '../../data/friends.ts';
+import { listFriendSuggestions, listSentFriendRequests } from '../../data/friends.ts';
 import { getMyIdentity } from '../../data/account.ts';
 import { queryKeys } from '../../data/hooks.ts';
-import { friendCardsQueryOptions, FRIEND_CODE_KEY, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from '../friends/queries.ts';
+import { friendCardsQueryOptions, SENT_REQUESTS_KEY, SUGGESTIONS_KEY } from '../friends/queries.ts';
 import { wishCollectionsQueryOptions, wishesQueryOptions } from '../wish/queries.ts';
 
 // 打開 App、動態讀完之後，把其他主頁（我的菜、想做、我和朋友）第一個畫面要的資料先讀進快取，切過去就有內容（04 ADR-09）。
@@ -28,7 +28,6 @@ export function prefetchTabs(queryClient: QueryClient, userId: string): void {
   // 我和朋友
   void queryClient.prefetchQuery({ queryKey: queryKeys.identity, queryFn: getMyIdentity, ...KEEP });
   void queryClient.prefetchQuery({ ...friendCardsQueryOptions, ...KEEP });
-  void queryClient.prefetchQuery({ queryKey: FRIEND_CODE_KEY, queryFn: getMyFriendCode, ...KEEP });
   void queryClient.prefetchQuery({ queryKey: SENT_REQUESTS_KEY, queryFn: listSentFriendRequests, ...KEEP });
   void queryClient.prefetchQuery({ queryKey: SUGGESTIONS_KEY, queryFn: listFriendSuggestions, ...KEEP });
 }

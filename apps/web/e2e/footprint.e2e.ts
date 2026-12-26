@@ -65,6 +65,8 @@ test('換版型、點圖換一張、拿掉、改標題、分享', async ({ page 
 
   await page.getByRole('button', { name: t('card.layout.label') }).click();
   await expect(page.getByRole('button', { name: t('card.photos') })).toBeHidden();
+  // 名稱直接寫在圖示下面
+  for (const id of ['mosaic', 'days', 'grid'] as const) await expect(page.getByText(t(`card.layout.${id}`), { exact: true })).toBeVisible();
   await page.getByRole('button', { name: t('card.layout.grid'), exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: t('card.layout.grid') })).toBeVisible();
   await expect(collage(page).getByRole('button')).toHaveCount(8);

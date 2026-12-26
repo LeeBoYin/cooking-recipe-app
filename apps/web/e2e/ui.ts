@@ -18,6 +18,8 @@ export async function loginToApp(page: Page, user: User) {
 }
 
 export const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true });
+// 「我和朋友」：有好友邀請、有人想加入、有可能認識的人時名稱會多讀一句，而且可能在點之前才換，所以只看開頭
+export const meTab = (page: Page) => page.getByRole('navigation').getByRole('link', { name: new RegExp(`^${t('tab.me')}`) });
 
 // 1×1 的 PNG：內容不重要，App 會照常轉成三種尺寸的 WebP 上傳
 export const PHOTO = {

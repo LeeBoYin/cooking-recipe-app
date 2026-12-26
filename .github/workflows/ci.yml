@@ -1,9 +1,21 @@
 name: CI
 
+# 進 develop 要快，發布要嚴（CLAUDE.md〈分支與發布〉）：
+# - PR 進 develop（或功能分支）：check、database。貼上「完整測試」標籤時加跑端對端與效能測試
+# - 合併到 develop 之後：全部都跑，結果看 develop 最新一次的 CI
+# - PR 進 main（發布）、合併到 main 之後：全部都跑；發布的 PR 再加 release
+# main 的保護規則要求 check、database、e2e 三個名字，改名要一起改規則。
+
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
-    branches: [main]
+    branches: [develop, main]
+
+# 同一個 PR 或分支有新的提交時，取消還在跑的舊提交；main 每次都跑完
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -66,30 +78,65 @@ jobs:
           supabase gen types typescript > /tmp/database.ts
           diff -u packages/shared-types/src/database.ts /tmp/database.ts
 
+  # 分成 4 份同時跑，每一份有自己的資料庫
+  e2e-shard:
+    if: github.event_name == 'push' || github.base_ref == 'main' || contains(github.event.pull_request.labels.*.name, '完整測試')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - run: pnpm e2e --project=main --shard=${{ matrix.shard }}/4
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/e2e/main.json
+      # 時節卡會影響數動態卡片的測試，所以等這一份的其他測試跑完才跑；只要跑一次
+      - name: 時節卡的端對端測試
+        if: matrix.shard == 1
+        run: pnpm e2e --project=seasonal --no-deps
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/e2e/seasonal.json
+      # 重跑才過的不擋，但要看得到：發布前要分清楚是測試不穩，還是 App 真的偶爾會壞
+      - name: 列出重跑才過的測試
+        if: always()
+        run: |
+          shopt -s nullglob
+          for file in "$RUNNER_TEMP"/e2e/*.json; do
+            jq -r '.. | objects | select(has("tests") and has("file")) | select(any(.tests[]; .status == "flaky")) | "\(.file):\(.line) \(.title)"' "$file"
+          done | while IFS= read -r test; do
+            echo "::warning title=重跑才過的測試::$test"
+            echo "- ⚠️ 重跑才過：$test" >> "$GITHUB_STEP_SUMMARY"
+          done
+      # 測試資料全是假的；只在失敗時留下截圖與操作紀錄
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7
+
+  # main 的保護規則看這一個：4 份都通過才算通過。進 develop 的 PR 沒有跑端對端測試時略過
   e2e:
+    needs: e2e-shard
+    if: always() && needs.e2e-shard.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ needs.e2e-shard.result }}" = "success" ]'
+
+  # 效能測試（14 第三節 3）：自己一台機器，免得和端對端測試互相干擾。超過預算只出 warning。
+  # 測試本身壞掉（走不完、拿不到數字）也不擋合併，但下一步會標出來
+  performance:
+    if: github.event_name == 'push' || github.base_ref == 'main' || contains(github.event.pull_request.labels.*.name, '完整測試')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.2.0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @zhusha/web exec playwright install --with-deps chromium
-      # 完整的本機 Supabase（含 Edge Functions），套用 migration、字典與 seed；畫面用不到的服務不啟動
-      - name: 啟動本機 Supabase
-        run: |
-          mkdir -p supabase/seeds
-          node scripts/dictionaries-sql.ts > supabase/seeds/dictionaries.sql
-          supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor
-      - run: pnpm e2e
-      # 效能測試（14 第三節 3）：和上面分開跑，免得互相干擾。超過預算只出 warning。
-      # 測試本身壞掉（走不完、拿不到數字）也不擋合併，但下一步會標出來
+      - uses: ./.github/actions/e2e-setup
       - name: 效能測試
         id: perf
         continue-on-error: true
@@ -100,12 +147,37 @@ jobs:
         run: |
           echo "::warning title=效能測試壞了::這次沒有效能數字，看「效能測試」那一步的紀錄"
           printf '## 效能測試\n\n⚠️ 沒跑完，這次沒有數字。看「效能測試」那一步的紀錄。\n' >> "$GITHUB_STEP_SUMMARY"
-      # 測試資料全是假的；只在失敗時留下截圖與操作紀錄
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: |
-            apps/web/playwright-report/
-            apps/web/test-results/
-          retention-days: 7
+
+  # 只有發布的 PR 跑：測試資料庫部署成功才通過；測試站不是這一版時提醒
+  release:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: develop 最近一次的測試資料庫部署要成功
+        run: |
+          # 剛合併進 develop 時部署可能還在跑，最多等 10 分鐘
+          for _ in $(seq 40); do
+            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-db.yml --branch develop --limit 50 \
+              --json event,status,conclusion --jq '[.[] | select(.event != "pull_request")][0] | "\(.status) \(.conclusion)"')
+            case "$result" in completed*) break ;; esac
+            sleep 15
+          done
+          echo "develop 最近一次的測試部署：$result"
+          [ "$result" = "completed success" ] || { echo "::error::測試資料庫沒有部署成功，先修好再發布"; exit 1; }
+      - name: 測試站是不是這一版
+        if: always()
+        run: |
+          behind=$(gh api "repos/$GITHUB_REPOSITORY/compare/staging...$HEAD_SHA" --jq .ahead_by)
+          if [ "$behind" = 0 ]; then
+            echo "✅ 測試站就是這一版，可以用真機確認。" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=測試站不是這一版::少了 $behind 個提交。先跑 gh workflow run sync-staging.yml，再用真機確認"
+            echo "⚠️ 測試站少了 $behind 個提交，還不能拿來做發布前的確認。" >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -13,10 +13,13 @@ function row<Id extends string>(id: Id, event: string, segment = ''): MetricRowD
 
 const step = <Id extends string>(id: Id, name: string, action: string) => row(id, 'onboarding.step', `step:${name}:${action}`);
 
-// 新手引導：只列實際會發生的（只有安裝那一步能按略過）
+// 新手引導：只列實際會發生的（只有加認識的人、安裝這兩步能按略過）
 export const ONBOARDING_ROWS = [
   step('inviter_cooks.start', 'inviter_cooks', 'start'),
   step('inviter_cooks.complete', 'inviter_cooks', 'complete'),
+  step('find_friends.start', 'find_friends', 'start'),
+  step('find_friends.complete', 'find_friends', 'complete'),
+  step('find_friends.skip', 'find_friends', 'skip'),
   step('install.start', 'install', 'start'),
   step('install.complete', 'install', 'complete'),
   step('install.skip', 'install', 'skip'),
@@ -33,6 +36,7 @@ export const FEATURE_ROWS = [
   row('seasonal_opened', 'seasonal.opened'),
   row('footprint_shared', 'footprint.shared', 'result:done'),
   row('cook_card_shared', 'cook_card.shared', 'result:done'),
+  row('profile_card_shared', 'profile_card.shared', 'result:done'),
   row('invite_card_shown', 'invite_card.shown'),
   row('invite_created', 'invite.created'),
   row('invite_shared', 'invite.shared'),
@@ -45,7 +49,7 @@ export const FEATURE_GROUPS: readonly { id: 'push' | 'seasonal' | 'invite' | 'im
   { id: 'push', rows: ['push_ask', 'push_enabled', 'push_open'] },
   { id: 'seasonal', rows: ['seasonal_shown', 'seasonal_opened'] },
   { id: 'invite', rows: ['invite_card_shown', 'invite_created', 'invite_shared'] },
-  { id: 'image', rows: ['footprint_shared', 'cook_card_shared'] },
+  { id: 'image', rows: ['footprint_shared', 'cook_card_shared', 'profile_card_shared'] },
   { id: 'prompt', rows: ['prompt_card_shown', 'prompt_card_closed'] },
 ];
 

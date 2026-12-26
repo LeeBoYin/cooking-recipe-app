@@ -100,6 +100,7 @@ export function buildMessage(p: PreparedPush, notificationId: string): PushMessa
     case 'invitee_joined': title = spaced`${w}加入了，你們已經是好友`; break;
     case 'friend_request': title = spaced`${w}想加你好友`; break;
     case 'look_invite': title = spaced`${w}做了${dish}，請你來看看`; break;
+    case 'first_share': title = spaced`${w}第一次分享料理：${dish}`; break;
     case 'feedback_reply': title = '煮啥回覆了你的回報'; break;
     case 'join_request': title = '有人想加入煮啥'; break;
     case 'system_alert': title = alertTitle(p.alert_codes ?? []); break;

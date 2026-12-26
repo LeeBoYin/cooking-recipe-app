@@ -71,9 +71,12 @@ test('動態的紀錄卡：內文畫面上最多兩行，還有內容才接「�
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: size.height });
   await expect(more('一大段的')).toBeVisible();
-  const narrow = (await summary('一大段的').boundingBox())!;
-  const at = (await more('一大段的').boundingBox())!;
-  expect(at.x + at.width).toBeLessThanOrEqual(narrow.x + narrow.width + 0.5);
+  // 視窗變窄後要等下一次排版才會移好，所以重試到位置更新
+  await expect(async () => {
+    const narrow = (await summary('一大段的').boundingBox())!;
+    const at = (await more('一大段的').boundingBox())!;
+    expect(at.x + at.width).toBeLessThanOrEqual(narrow.x + narrow.width + 0.5);
+  }).toPass({ timeout: 10_000 });
   await page.setViewportSize(size);
 
   await more('一大段的').click();

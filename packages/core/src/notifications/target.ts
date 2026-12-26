@@ -14,6 +14,7 @@ export type NotificationType =
   | 'friend_request'
   | 'look_invite'
   | 'join_request'
+  | 'first_share'
   | 'feedback_reply'
   | 'system_alert'
   | 'seasonal_draft';
@@ -48,13 +49,13 @@ export function notificationPath(n: NotificationTargetInput): string {
     // 煮啥回覆了你的回報
     case 'feedback_reply':
       return n.feedbackId ? `/feedback/${n.feedbackId}` : '/';
+    // 好友邀請、有人想加入煮啥都在「我和朋友」頁處理
     case 'friend_request':
+    case 'join_request':
     case 'invitee_joined':
       return '/me#friends';
-    // 有人想加入煮啥：「加好友」頁的「朋友還沒加入」段
-    case 'join_request':
-      return '/add-friend#add-new';
-    // 朋友請你來看：那一筆紀錄
+    // 朋友請你來看、朋友第一次分享：那一筆紀錄
+    case 'first_share':
     case 'look_invite':
       return n.postId ? `/cook/${n.postId}` : '/';
     // 有人想做你的菜：你被想做的那一筆紀錄；有人在你分享的想做按「我也想做」：那則想做的單一動態頁

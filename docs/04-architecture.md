@@ -186,7 +186,7 @@ flowchart LR
   - **回到 App**：`share` 的回應不含紀錄 ID。已登入的人另外呼叫資料庫函式 `open_share_link`，看得到這筆才拿得到 ID，看不看得到和 App 裡是同一套判斷。
   - **不收錄**：回應帶 `X-Robots-Tag: noindex`，頁面也寫 `noindex`。不用 `robots.txt` 擋，否則平台抓不到預覽。頁面設 `Referrer-Policy: no-referrer`，點外部連結不會把 token 帶出去。
   - **想加入**：沒登入的人唯一能寫入的地方，只經 `share`；限速用來源的雜湊，不存 IP。邀請仍由作者自己傳，公開頁不發 token。
-- **料理足跡與紀錄圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。「拼一張」畫圖時一併回傳每張照片與標題的位置，畫面在成品上疊透明按鈕，點了才知道是哪一張。不上傳、不在伺服器產生圖片。
+- **料理足跡、紀錄圖卡與個人圖卡**（階段二）：在客戶端用 Canvas 繪製（版面見 02 L），照片從 Storage 用簽名網址抓成 blob 再 `createImageBitmap`，避免畫布被當成跨網域而不能輸出；字型「芫荽」自架在 App 的網域，照 Unicode 範圍切成許多小檔（同 Google Fonts 的切法），第一次做圖時才用 `FontFace` 載入畫面要用到的字所在的那幾個檔，Service Worker 快取起來。輸出 JPEG，透過 Web Share API 分享檔案；不支援分享檔案時改成下載。「拼一張」畫圖時一併回傳每張照片與標題的位置，畫面在成品上疊透明按鈕，點了才知道是哪一張。不上傳、不在伺服器產生圖片。
 - **邀請連結的預覽**：`/invite/{token}` 也要有 Open Graph 的預覽卡片（見 [06 技術驗證](06-roadmap.md#技術驗證)）。
 
 ### ADR-08：UI 技術
@@ -226,7 +226,7 @@ flowchart LR
 
 ### ADR-10：通知
 
-- **原則**：只通知和「你的菜」直接相關的人的互動（清單見 [02 K 節](02-features.md#k-通知)）。沒有每日推薦、週報、補記提醒或「很久沒來」的通知。
+- **原則**：只通知和「你的菜」直接相關的人的互動，例外是朋友第一次分享（清單見 [02 K 節](02-features.md#k-通知)）。沒有每日推薦、週報、補記提醒或「很久沒來」的通知。
 - **App 內的通知中心**（階段二）：存在通知表，用 Realtime 即時更新動態頂端通知鈴鐺的圓點。同一則動態短時間內的留言，由寫通知的函式合併進還沒讀的同一則，不另外排隊。
 - **推播**（階段三，正式邀請前）：Web Push，每台裝置的訂閱存在 `PushSubscription`，失效的自動清掉；訂閱記著是哪一次登入，那次登入不在了就不送（在資料庫判斷，不靠手機登出時退訂：別台裝置登出、登入被撤銷時，這支手機的 App 沒有在跑）；只送通知中心那幾類，每類可以關；另外每月 1 號推播一次時節卡，不建立通知，設定裡可以關。
 - **限制**：iOS 需 16.4 以上且**已加入主畫面**才能收推播，所以通知中心永遠是主要管道，推播是加分。
@@ -256,7 +256,7 @@ cooking-recipe-app/
 
 - **套件管理**：pnpm workspace。
 - **部署**：前端由 Netlify 從 git 自動部署；資料庫 migration 與 Edge Functions 由 GitHub Actions 用 Supabase CLI 部署：合併到 `develop` 後部署測試環境，合併到 `main` 後部署正式環境（`develop` 最近一次的測試部署沒有成功就擋下來）。平常的開發先進 `develop`，累積一批再一次合併到 `main` 發布：正式站少部署幾次，使用者也不會一直收到新版本（做法見 CLAUDE.md〈進行方式〉）。
-- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化），CI 每個 PR 都跑。端對端測試只放要真的開瀏覽器才看得出來的：主要流程、可見範圍、捲動與返回、版面會不會跳、請求次數；單純的判斷、排序與各種組合放單元測試或 pgTAP，不在端對端再測一次。效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
+- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化）。型別檢查、單元測試與 pgTAP 每個 PR 都跑；端對端測試在合併進 `develop` 之後、發布的 PR，以及貼了「完整測試」標籤的 PR 跑，分成 4 份同時跑。端對端測試只放要真的開瀏覽器才看得出來的：主要流程、可見範圍、捲動與返回、版面會不會跳、請求次數；單純的判斷、排序與各種組合放單元測試或 pgTAP，不在端對端再測一次。效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
 - **字典的版本一致**：字典套件同時打包進前端與 Edge Functions，每次部署一起更新；部署時也匯入資料庫，讓資料庫函式比對菜名、背景整理挑候選。字典檔帶版本號。
 - **命名**：資料庫與資料存取層一律 snake_case，型別由 Supabase 自動產生。實作細節見 [16 後端實作規格](16-backend-implementation.md)。
 - **為什麼 `core` 獨立**：網址正規化、菜名比對前端（先判斷、先建議）和後端（`link`、`background-jobs`）都要用，獨立成純函式套件可共用、易測試。
@@ -329,7 +329,7 @@ cooking-recipe-app/
 - **細節**：
   - 正式網站 `tsu-siann.today` 從 `main` 部署；測試站 `staging.tsu-siann.today` 部署 `staging` 分支（要看時手動對齊 `develop`，省建置時間），連測試專案。
   - 只有改到前端（`apps/web`、`packages`、`netlify/`、相依套件與設定）才 build，只改文件、資料庫、腳本的提交跳過（`scripts/netlify-ignore.sh`）。
-  - PR 不建部署預覽：PR 由 CI 的建置與端對端測試把關，要看畫面用本機或測試站；真的需要時在 Netlify 後台暫時打開。
+  - PR 不建部署預覽：PR 由 CI 把關，要看畫面用本機或測試站；真的需要時在 Netlify 後台暫時打開。
   - Service Worker 與 `manifest` 的快取標頭要正確設定，避免使用者卡在舊版本。
   - 邀請連結與公開分享頁的預覽由 Netlify Edge Function 改寫 meta，資料向 Supabase 的函式查（ADR-07）。
 - **方案**：免費方案（每月 300 分鐘建置）。建置時間靠上面兩條省下來。

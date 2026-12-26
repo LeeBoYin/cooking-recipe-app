@@ -8,6 +8,7 @@ export interface FootprintCookRow {
   title: string;
   cooked_on: string;
   published_at: string | null;
+  visibility: string;
 }
 
 const PAGE = 1000;
@@ -19,7 +20,7 @@ export async function listMyPublishedCookRows(): Promise<FootprintCookRow[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase()
       .from('cooks')
-      .select('id, version_id, title, cooked_on, published_at')
+      .select('id, version_id, title, cooked_on, published_at, visibility')
       .eq('user_id', userId)
       .eq('status', 'published')
       .is('deleted_at', null)

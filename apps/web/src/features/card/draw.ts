@@ -32,15 +32,15 @@ import {
   type Rect,
 } from './model.ts';
 
-const INK = '#111111';
-const MUTED = '#666666';
-const BRAND = '#E2553B';
+export const INK = '#111111';
+export const MUTED = '#666666';
+export const BRAND = '#E2553B';
 const FOOTER_GAP = 32;
 const RADIUS = 12;
 
 export type PhotoSource = ImageBitmap;
 
-function canvasFor(size: CardSize): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; inner: Rect } {
+export function canvasFor(size: CardSize): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; inner: Rect } {
   const { width, height } = CARD_PIXELS[size];
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -53,12 +53,12 @@ function canvasFor(size: CardSize): { canvas: HTMLCanvasElement; ctx: CanvasRend
   return { canvas, ctx, inner: cardInner(size) };
 }
 
-const font = (ctx: CanvasRenderingContext2D, px: number) => {
+export const font = (ctx: CanvasRenderingContext2D, px: number) => {
   ctx.font = `${px}px ${CARD_FONT}`;
 };
 
 // y 是這一行的上緣，lineHeight 內置中
-function line(
+export function line(
   ctx: CanvasRenderingContext2D,
   text: string,
   x: number,
@@ -74,7 +74,7 @@ function line(
 }
 
 // 置中裁切填滿框，圓角
-function photo(ctx: CanvasRenderingContext2D, image: PhotoSource, box: Rect) {
+export function photo(ctx: CanvasRenderingContext2D, image: PhotoSource, box: Rect) {
   const scale = Math.max(box.width / image.width, box.height / image.height);
   const sw = box.width / scale;
   const sh = box.height / scale;
@@ -127,7 +127,7 @@ function wordmark(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 // 右下角：網址在左、字標在右
-function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
+export function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
   const right = inner.x + inner.width;
   const top = inner.y + inner.height - FOOTER_HEIGHT;
   wordmark(ctx, right - MARK_WIDTH, top);
@@ -136,7 +136,7 @@ function footer(ctx: CanvasRenderingContext2D, inner: Rect, host: string) {
 }
 
 // 手繪底線（和介紹圖卡同一條）
-function underline(ctx: CanvasRenderingContext2D, centerX: number, y: number, width: number) {
+export function underline(ctx: CanvasRenderingContext2D, centerX: number, y: number, width: number) {
   ctx.save();
   ctx.translate(centerX - width / 2, y);
   ctx.scale(width / 480, 1);
@@ -148,11 +148,11 @@ function underline(ctx: CanvasRenderingContext2D, centerX: number, y: number, wi
 }
 
 // 一行放不下就截斷加「…」
-function oneLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function oneLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   return wrapText(text.replace(/\s+/g, ' ').trim(), maxWidth, 1, (s) => ctx.measureText(s).width)[0] ?? '';
 }
 
-const toJpeg = (canvas: HTMLCanvasElement) =>
+export const toJpeg = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.9);
   });
@@ -181,7 +181,7 @@ export interface FootprintCard {
 }
 
 // 一行放得下的最大字級；縮到 floor 還放不下就照那個字級畫
-function fitFont(ctx: CanvasRenderingContext2D, text: string, px: number, maxWidth: number, floor: number) {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, px: number, maxWidth: number, floor: number) {
   font(ctx, px);
   const width = ctx.measureText(text).width;
   if (width > maxWidth) font(ctx, Math.max(floor, Math.floor((px * maxWidth) / width)));

@@ -923,7 +923,7 @@ CREATE TABLE public.notifications (
     CONSTRAINT notifications_id_check CHECK (private.is_uuid_v7(id)),
     CONSTRAINT notifications_item_count_check CHECK ((item_count >= 1)),
     CONSTRAINT notifications_seasonal_card_check CHECK (((type = 'seasonal_draft'::text) = (seasonal_card_id IS NOT NULL))),
-    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text])))
+    CONSTRAINT notifications_type_check CHECK ((type = ANY (ARRAY['wish_your_cook'::text, 'continued_your_cook'::text, 'comment'::text, 'comment_reply'::text, 'thread_reply'::text, 'reaction'::text, 'comment_reaction'::text, 'invitee_joined'::text, 'friend_request'::text, 'try_later_your_cook'::text, 'adopted_your_cook'::text, 'look_invite'::text, 'feedback_reply'::text, 'system_alert'::text, 'seasonal_draft'::text, 'join_request'::text, 'first_share'::text])))
 );
 
 --
@@ -2180,6 +2180,78 @@ CREATE FUNCTION private.friend_ids(p_user uuid) RETURNS SETOF uuid
 $$;
 
 --
+-- Name: friend_suggestion_rows(uuid, integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.friend_suggestion_rows(p_user uuid, p_limit integer) RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_min integer := case when private.has_few_friends(p_user) then 1 else 2 end;
+begin
+  -- 自己不想看
+  if not coalesce((select s.show_suggestions from public.user_settings s where s.user_id = p_user), true) then
+    return;
+  end if;
+
+  return query
+  with pairs as (
+    select mf.friend_id as mutual_id,
+           case when f.user_low_id = mf.friend_id then f.user_high_id else f.user_low_id end as cand_id
+    from private.friend_ids(p_user) mf(friend_id)
+    join public.user_profiles mp on mp.user_id = mf.friend_id and mp.status = 'active'
+    join public.friendships f
+      on f.status = 'accepted' and mf.friend_id in (f.user_low_id, f.user_high_id)
+  ),
+  picked as materialized (
+    select p.cand_id, count(*) as n, up.created_at as joined_at
+    from pairs p
+    join public.user_profiles up on up.user_id = p.cand_id and up.status = 'active'
+    where p.cand_id <> p_user
+      and not exists (
+        select 1 from public.friendships f
+        where f.user_low_id = least(p_user, p.cand_id) and f.user_high_id = greatest(p_user, p.cand_id)
+      )
+      and not private.is_blocked(p_user, p.cand_id)
+      and not exists (
+        select 1 from public.friend_suggestion_dismissals d
+        where d.user_id = p_user and d.dismissed_user_id = p.cand_id
+      )
+      and not exists (
+        select 1 from public.friend_request_declines d
+        where d.requester_id = p_user and d.target_id = p.cand_id and d.declined_at > now() - interval '30 days'
+      )
+      -- 對方不想被列進別人的「可能認識的人」
+      and coalesce((select s.suggest_me from public.user_settings s where s.user_id = p.cand_id), true)
+    group by p.cand_id, up.created_at
+    -- 好友夠多的人：只有 1 位共同好友時，多半只是「某位朋友認識很多人」
+    having count(*) >= v_min
+    order by count(*) desc, up.created_at desc, p.cand_id
+    limit p_limit
+  )
+  select k.cand_id, ci.display_name, m.mutual_names, m.more_mutuals, m.mutual_ids
+  from picked k
+  join public.user_identities ci on ci.user_id = k.cand_id
+  join private.mutual_friends(p_user, (select array_agg(q.cand_id) from picked q)) m on m.other_id = k.cand_id
+  order by k.n desc, k.joined_at desc, k.cand_id;
+end;
+$$;
+
+--
+-- Name: has_few_friends(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.has_few_friends(p_user uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select count(*) < 5
+  from private.friend_ids(p_user) f(id)
+  join public.user_profiles p on p.user_id = f.id and p.status = 'active';
+$$;
+
+--
 -- Name: hash_invite_token(text); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -2824,7 +2896,7 @@ CREATE FUNCTION private.last_friend_activity(p_user uuid) RETURNS timestamp with
     SET search_path TO ''
     AS $$
   select max(n.updated_at) from public.notifications n
-  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft', 'join_request');
+  where n.user_id = p_user and n.type not in ('feedback_reply', 'system_alert', 'seasonal_draft', 'join_request', 'first_share');
 $$;
 
 --
@@ -3419,6 +3491,36 @@ CREATE FUNCTION private.notify_enabled(p_user uuid, p_type text) RETURNS boolean
 $$;
 
 --
+-- Name: notify_first_share(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.notify_first_share() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  insert into private.first_share_notified (user_id) values (new.user_id) on conflict do nothing;
+  if not found then
+    return null;
+  end if;
+  -- 「不看他的動態」的好友不通知；關掉這一類、封鎖由 notifications 的觸發器擋
+  insert into public.notifications (user_id, type, actor_ids, post_id)
+    select f.friend_id, 'first_share', array[new.user_id], new.id
+    from (
+      select case when x.user_low_id = new.user_id then x.user_high_id else x.user_low_id end as friend_id
+      from public.friendships x
+      where x.status = 'accepted' and new.user_id in (x.user_low_id, x.user_high_id)
+    ) f
+    where private.can_view_cook(f.friend_id, new.id)
+      and not exists (
+        select 1 from public.friend_preferences fp
+        where fp.user_id = f.friend_id and fp.friend_id = new.user_id and fp.mute_feed
+      );
+  return null;
+end;
+$$;
+
+--
 -- Name: notify_merge(uuid, text, uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
 --
 
@@ -3626,7 +3728,7 @@ CREATE FUNCTION private.product_event_names() RETURNS text[]
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'seasonal.item_opened', 'seasonal.link_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'join_request.handled', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'feedback.sent', 'settings.changed', 'error']
+  select array['app.open', 'screen.view', 'cook.start', 'cook.photos_picked', 'cook.publish', 'cook.abandon', 'cook.draft_saved', 'cook.draft_published', 'cook.edited', 'cook.starred', 'cook.deleted', 'cook.restored', 'version.branched', 'link.pasted', 'share_in.received', 'wish.add', 'wish.cooked', 'wish.marked_done', 'wish.deleted', 'wish_collection.created', 'wish_collection.deleted', 'wish_collection.items_changed', 'friend.added', 'friend.muted', 'friend.removed', 'friend.blocked', 'friend.suggestion_dismissed', 'welcome.hidden', 'invite.created', 'invite.shared', 'suggestion_card.shown', 'suggestion_card.closed', 'invite_card.shown', 'invite_card.closed', 'prompt_card.shown', 'prompt_card.closed', 'social.reaction', 'social.comment', 'social.comment_deleted', 'social.reactors_opened', 'social.comment_reaction', 'notification.opened', 'push.ask', 'push.permission', 'push.toggled', 'push.open', 'feed.end_reached', 'feed.new_loaded', 'feed_recap.shown', 'feed_recap.opened', 'seasonal.shown', 'seasonal.opened', 'seasonal.past_opened', 'seasonal.item_opened', 'seasonal.link_opened', 'public_share.enabled', 'public_share.shared', 'public_share.stopped', 'join_request.handled', 'onboarding.step', 'footprint.shared', 'cook_card.shared', 'profile_card.shared', 'feedback.sent', 'settings.changed', 'error']
 $$;
 
 --
@@ -4372,17 +4474,17 @@ CREATE FUNCTION private.rollup_event_segments(p_month text) RETURNS void
       case
         -- 新手引導每一步的開始、完成、跳過
         when e.name = 'onboarding.step'
-          and e.props ->> 'step' in ('inviter_cooks', 'install', 'done', 'vision')
+          and e.props ->> 'step' in ('inviter_cooks', 'find_friends', 'install', 'done', 'vision')
           and e.props ->> 'action' in ('start', 'complete', 'skip')
           then 'step:' || (e.props ->> 'step') || ':' || (e.props ->> 'action')
         -- 推播的開啟（關閉不算）
         when e.name = 'push.toggled' and e.props ->> 'enabled' = 'true' then 'enabled:true'
         -- 圖卡分享：取消的不算
-        when e.name in ('footprint.shared', 'cook_card.shared') and e.props ->> 'result' in ('shared', 'downloaded')
+        when e.name in ('footprint.shared', 'cook_card.shared', 'profile_card.shared') and e.props ->> 'result' in ('shared', 'downloaded')
           then 'result:done'
       end as segment
     from public.product_events e
-    where e.name in ('onboarding.step', 'push.toggled', 'footprint.shared', 'cook_card.shared')
+    where e.name in ('onboarding.step', 'push.toggled', 'footprint.shared', 'cook_card.shared', 'profile_card.shared')
       and e.at >= (p_month || '-01')::date::timestamp at time zone 'Asia/Taipei'
       and e.at < ((p_month || '-01')::date + interval '1 month')::timestamp at time zone 'Asia/Taipei'
   ) s
@@ -4751,6 +4853,8 @@ begin
     if v_id is not null then
       update public.cook_look_invites i set notified_at = now()
         where i.cook_id = p_cook_id and i.invitee_id = r.invitee_id;
+      delete from public.notifications n
+        where n.user_id = r.invitee_id and n.type = 'first_share' and n.post_id = p_cook_id;
     end if;
   end loop;
 end;
@@ -4810,6 +4914,62 @@ CREATE FUNCTION private.shared_cook_titles() RETURNS TABLE(title_key text, user_
     and c.user_id is not null and btrim(c.title) <> ''
   group by 1
   having count(distinct c.user_id) >= 2
+$$;
+
+--
+-- Name: suggestion_card_active(jsonb); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.suggestion_card_active(p_state jsonb) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select coalesce((p_state->>'shownAt')::timestamptz > now() - interval '7 days', false);
+$$;
+
+--
+-- Name: suggestion_card_people(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.suggestion_card_people(p_user uuid) RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_state jsonb;
+  v_closed timestamptz;
+  v_welcomed uuid[];
+begin
+  select s.suggestion_card into v_state from public.user_settings s where s.user_id = p_user;
+  if not found then
+    return;
+  end if;
+  if not private.suggestion_card_active(v_state) and (v_state->>'appearances')::integer > 0 then
+    -- 滿 7 天自己收起的，從第 7 天起算
+    v_closed := coalesce((v_state->>'shownAt')::timestamptz + interval '7 days', (v_state->>'closedAt')::timestamptz);
+    if (v_state->>'appearances')::integer >= 3 or v_closed > now() - interval '30 days' then
+      return;
+    end if;
+  end if;
+  if not private.has_few_friends(p_user) then
+    return;
+  end if;
+  -- 動態第一頁（feed_page 預設 20 則）的歡迎卡片是誰的
+  select coalesce(array_agg(f.author_id) filter (where f.kind = 'member_joined'), '{}') into v_welcomed
+  from (
+    select c.kind, c.author_id from private.feed_candidates(p_user) c
+    order by c.published_at desc, c.id desc
+    limit 20
+  ) f;
+  -- 多拿幾位，拿掉重複的之後還湊得到 3 位；順序照原本的
+  return query
+    select r.user_id, r.display_name, r.mutual_names, r.more_mutuals, r.mutual_ids
+    from private.friend_suggestion_rows(p_user, 3 + cardinality(v_welcomed)) with ordinality
+      as r(user_id, display_name, mutual_names, more_mutuals, mutual_ids, n)
+    where r.user_id <> all (v_welcomed)
+    order by r.n
+    limit 3;
+end;
 $$;
 
 --
@@ -7411,6 +7571,23 @@ end;
 $$;
 
 --
+-- Name: close_suggestion_card(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.close_suggestion_card() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+begin
+  update public.user_settings s
+     set suggestion_card = (s.suggestion_card - 'shownAt') || jsonb_build_object('closedAt', now())
+   where s.user_id = v_uid and s.suggestion_card ? 'shownAt';
+end;
+$$;
+
+--
 -- Name: comment_hearts(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -8938,57 +9115,39 @@ $$;
 --
 
 CREATE FUNCTION public.friend_suggestions() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select * from private.friend_suggestion_rows(private.require_active_user(), 10);
+$$;
+
+--
+-- Name: has_new_suggestions(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.has_new_suggestions() RETURNS boolean
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
 declare
-  v_user uuid := private.require_active_user();
+  v_uid uuid := private.require_active_user();
+  v_seen timestamptz;
 begin
-  -- 自己不想看
-  if not coalesce((select s.show_suggestions from public.user_settings s where s.user_id = v_user), true) then
-    return;
+  if not private.has_few_friends(v_uid) then
+    return false;
   end if;
-
-  return query
-  with pairs as (
-    select mf.friend_id as mutual_id,
-           case when f.user_low_id = mf.friend_id then f.user_high_id else f.user_low_id end as cand_id
-    from private.friend_ids(v_user) mf(friend_id)
-    join public.user_profiles mp on mp.user_id = mf.friend_id and mp.status = 'active'
-    join public.friendships f
-      on f.status = 'accepted' and mf.friend_id in (f.user_low_id, f.user_high_id)
-  ),
-  picked as materialized (
-    select p.cand_id, count(*) as n
-    from pairs p
-    where p.cand_id <> v_user
-      and not exists (
-        select 1 from public.friendships f
-        where f.user_low_id = least(v_user, p.cand_id) and f.user_high_id = greatest(v_user, p.cand_id)
-      )
-      and not private.is_blocked(v_user, p.cand_id)
-      and not exists (
-        select 1 from public.friend_suggestion_dismissals d
-        where d.user_id = v_user and d.dismissed_user_id = p.cand_id
-      )
-      and not exists (
-        select 1 from public.friend_request_declines d
-        where d.requester_id = v_user and d.target_id = p.cand_id and d.declined_at > now() - interval '30 days'
-      )
-      and exists (select 1 from public.user_profiles up where up.user_id = p.cand_id and up.status = 'active')
-      -- 對方不想被列進別人的「可能認識的人」
-      and coalesce((select s.suggest_me from public.user_settings s where s.user_id = p.cand_id), true)
-    group by p.cand_id
-    -- 至少 2 位共同好友：只有 1 位時，多半只是「某位朋友認識很多人」
-    having count(*) >= 2
-    order by count(*) desc, p.cand_id
-    limit 10
-  )
-  select k.cand_id, ci.display_name, m.mutual_names, m.more_mutuals, m.mutual_ids
-  from picked k
-  join public.user_identities ci on ci.user_id = k.cand_id
-  join private.mutual_friends(v_user, (select array_agg(q.cand_id) from picked q)) m on m.other_id = k.cand_id
-  order by k.n desc, k.cand_id;
+  select s.suggestions_seen_at into v_seen from public.user_settings s where s.user_id = v_uid;
+  return exists (
+    select 1 from private.friend_suggestion_rows(v_uid, 3) r
+    where v_seen is null or (
+      select min(greatest(a.accepted_at, b.accepted_at))
+      from private.friend_ids(v_uid) m(id)
+      join public.friendships a on a.status = 'accepted'
+        and a.user_low_id = least(v_uid, m.id) and a.user_high_id = greatest(v_uid, m.id)
+      join public.friendships b on b.status = 'accepted'
+        and b.user_low_id = least(r.user_id, m.id) and b.user_high_id = greatest(r.user_id, m.id)
+    ) > v_seen
+  );
 end;
 $$;
 
@@ -9455,6 +9614,21 @@ declare
   v_user uuid := private.require_active_user();
 begin
   update public.user_settings set notifications_seen_at = now() where user_id = v_user;
+end;
+$$;
+
+--
+-- Name: mark_suggestions_seen(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.mark_suggestions_seen() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+begin
+  update public.user_settings s set suggestions_seen_at = now() where s.user_id = v_uid;
 end;
 $$;
 
@@ -12137,6 +12311,25 @@ end;
 $$;
 
 --
+-- Name: show_suggestion_card(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.show_suggestion_card() RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_uid uuid := private.require_active_user();
+begin
+  update public.user_settings s
+     set suggestion_card = jsonb_build_object(
+       'schemaVersion', 1, 'appearances', least((s.suggestion_card->>'appearances')::integer + 1, 3), 'shownAt', now())
+   where s.user_id = v_uid and not private.suggestion_card_active(s.suggestion_card);
+  return found;
+end;
+$$;
+
+--
 -- Name: star_cook(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -12362,6 +12555,17 @@ CREATE FUNCTION public.suggest_dish_names(p_query text, p_limit integer DEFAULT 
   from merged m
   order by m.grp, m.cooked_on desc nulls last, m.published_at desc nulls last, m.len, m.name
   limit greatest(least(coalesce(p_limit, 5), 20), 0);
+$$;
+
+--
+-- Name: suggestion_card(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.suggestion_card() RETURNS TABLE(user_id uuid, display_name text, mutual_names text[], more_mutuals boolean, mutual_ids uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select * from private.suggestion_card_people(private.require_active_user());
 $$;
 
 --
@@ -12931,6 +13135,15 @@ begin
   from private.wish_social(v_user, v_ids) s;
 end;
 $$;
+
+--
+-- Name: first_share_notified; Type: TABLE; Schema: private; Owner: -
+--
+
+CREATE TABLE private.first_share_notified (
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
 
 --
 -- Name: version_dish_objections; Type: TABLE; Schema: private; Owner: -
@@ -13995,6 +14208,8 @@ CREATE TABLE public.user_settings (
     prompt_cards jsonb DEFAULT '{"schemaVersion": 1}'::jsonb NOT NULL,
     feed_seen_at timestamp with time zone,
     feed_seen_post_id uuid,
+    suggestion_card jsonb DEFAULT '{"appearances": 0, "schemaVersion": 1}'::jsonb NOT NULL,
+    suggestions_seen_at timestamp with time zone,
     CONSTRAINT user_settings_default_visibility_check CHECK ((default_visibility = ANY (ARRAY['friends'::text, 'private'::text]))),
     CONSTRAINT user_settings_feed_order_check CHECK ((feed_order = ANY (ARRAY['related'::text, 'time'::text]))),
     CONSTRAINT user_settings_invite_card_check CHECK (extensions.jsonb_matches_schema('{
@@ -14026,7 +14241,8 @@ CREATE TABLE public.user_settings (
     "adopted_your_cook": { "type": "boolean" },
     "look_invite": { "type": "boolean" },
     "seasonal_card": { "type": "boolean" },
-    "join_request": { "type": "boolean" }
+    "join_request": { "type": "boolean" },
+    "first_share": { "type": "boolean" }
   }
 }'::json, notify)),
     CONSTRAINT user_settings_prompt_cards_check CHECK (extensions.jsonb_matches_schema('{
@@ -14052,7 +14268,18 @@ CREATE TABLE public.user_settings (
             }
           }
         }
-      }'::json, prompt_cards))
+      }'::json, prompt_cards)),
+    CONSTRAINT user_settings_suggestion_card_check CHECK (extensions.jsonb_matches_schema('{
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schemaVersion", "appearances"],
+        "properties": {
+          "schemaVersion": {"const": 1},
+          "appearances": {"type": "integer", "minimum": 0, "maximum": 3},
+          "shownAt": {"type": "string"},
+          "closedAt": {"type": "string"}
+        }
+      }'::json, suggestion_card))
 );
 
 --
@@ -14072,6 +14299,13 @@ CREATE TABLE public.wish_collection_items (
 
 ALTER TABLE ONLY private.dish_name_suggestions
     ADD CONSTRAINT dish_name_suggestions_pkey PRIMARY KEY (name_key);
+
+--
+-- Name: first_share_notified first_share_notified_pkey; Type: CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.first_share_notified
+    ADD CONSTRAINT first_share_notified_pkey PRIMARY KEY (user_id);
 
 --
 -- Name: match_items match_items_cook_id_key; Type: CONSTRAINT; Schema: private; Owner: -
@@ -15383,6 +15617,12 @@ CREATE TRIGGER sync_cook_post_delete AFTER DELETE ON public.cooks FOR EACH ROW E
 CREATE TRIGGER sync_cook_source_match AFTER INSERT OR DELETE OR UPDATE ON public.cook_sources FOR EACH ROW EXECUTE FUNCTION private.sync_cook_source_match();
 
 --
+-- Name: cooks sync_first_share; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sync_first_share AFTER UPDATE OF status, visibility ON public.cooks FOR EACH ROW WHEN (((new.status = 'published'::text) AND (new.visibility = 'friends'::text) AND (new.user_id IS NOT NULL) AND (new.deleted_at IS NULL) AND (new.purged_at IS NULL) AND ((old.status IS DISTINCT FROM new.status) OR (old.visibility IS DISTINCT FROM new.visibility)))) EXECUTE FUNCTION private.notify_first_share();
+
+--
 -- Name: versions sync_version_posts; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -15474,6 +15714,13 @@ ALTER TABLE ONLY private.dish_name_suggestions
 
 ALTER TABLE ONLY private.dish_name_suggestions
     ADD CONSTRAINT dish_name_suggestions_name_key_fkey FOREIGN KEY (name_key) REFERENCES public.unmatched_dish_names(name_key) ON DELETE CASCADE;
+
+--
+-- Name: first_share_notified first_share_notified_user_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
+--
+
+ALTER TABLE ONLY private.first_share_notified
+    ADD CONSTRAINT first_share_notified_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
 -- Name: match_items match_items_cook_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: -
@@ -16110,6 +16357,12 @@ ALTER TABLE ONLY public.wishes
 --
 
 ALTER TABLE private.dish_name_suggestions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: first_share_notified; Type: ROW SECURITY; Schema: private; Owner: -
+--
+
+ALTER TABLE private.first_share_notified ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: match_items; Type: ROW SECURITY; Schema: private; Owner: -
@@ -17156,6 +17409,18 @@ REVOKE ALL ON FUNCTION private.friend_ids(p_user uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.friend_ids(p_user uuid) TO authenticated;
 
 --
+-- Name: FUNCTION friend_suggestion_rows(p_user uuid, p_limit integer); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.friend_suggestion_rows(p_user uuid, p_limit integer) FROM PUBLIC;
+
+--
+-- Name: FUNCTION has_few_friends(p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.has_few_friends(p_user uuid) FROM PUBLIC;
+
+--
 -- Name: FUNCTION hash_invite_token(p_token text); Type: ACL; Schema: private; Owner: -
 --
 
@@ -17400,6 +17665,12 @@ REVOKE ALL ON FUNCTION private.notify_cook_published() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.notify_enabled(p_user uuid, p_type text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION notify_first_share(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.notify_first_share() FROM PUBLIC;
 
 --
 -- Name: FUNCTION notify_merge(p_user uuid, p_type text, p_post_id uuid, p_actor uuid); Type: ACL; Schema: private; Owner: -
@@ -17683,6 +17954,18 @@ REVOKE ALL ON FUNCTION private.send_push_request(p_notification_id uuid) FROM PU
 --
 
 REVOKE ALL ON FUNCTION private.shared_cook_titles() FROM PUBLIC;
+
+--
+-- Name: FUNCTION suggestion_card_active(p_state jsonb); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.suggestion_card_active(p_state jsonb) FROM PUBLIC;
+
+--
+-- Name: FUNCTION suggestion_card_people(p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.suggestion_card_people(p_user uuid) FROM PUBLIC;
 
 --
 -- Name: FUNCTION sync_cook_match(); Type: ACL; Schema: private; Owner: -
@@ -18166,6 +18449,14 @@ REVOKE ALL ON FUNCTION public.close_prompt_card(p_kind text, p_done boolean) FRO
 GRANT ALL ON FUNCTION public.close_prompt_card(p_kind text, p_done boolean) TO authenticated;
 
 --
+-- Name: FUNCTION close_suggestion_card(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.close_suggestion_card() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.close_suggestion_card() TO service_role;
+GRANT ALL ON FUNCTION public.close_suggestion_card() TO authenticated;
+
+--
 -- Name: FUNCTION comment_hearts(p_post_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18434,6 +18725,14 @@ REVOKE ALL ON FUNCTION public.friend_suggestions() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.friend_suggestions() TO authenticated;
 
 --
+-- Name: FUNCTION has_new_suggestions(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.has_new_suggestions() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.has_new_suggestions() TO service_role;
+GRANT ALL ON FUNCTION public.has_new_suggestions() TO authenticated;
+
+--
 -- Name: FUNCTION has_unread_notifications(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18546,6 +18845,14 @@ GRANT ALL ON FUNCTION public.mark_notifications_read(p_ids uuid[]) TO authentica
 
 REVOKE ALL ON FUNCTION public.mark_notifications_seen() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.mark_notifications_seen() TO authenticated;
+
+--
+-- Name: FUNCTION mark_suggestions_seen(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.mark_suggestions_seen() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.mark_suggestions_seen() TO service_role;
+GRANT ALL ON FUNCTION public.mark_suggestions_seen() TO authenticated;
 
 --
 -- Name: FUNCTION mark_wish_done(p_id uuid); Type: ACL; Schema: public; Owner: -
@@ -18995,6 +19302,14 @@ REVOKE ALL ON FUNCTION public.show_prompt_card(p_kind text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.show_prompt_card(p_kind text) TO authenticated;
 
 --
+-- Name: FUNCTION show_suggestion_card(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.show_suggestion_card() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.show_suggestion_card() TO service_role;
+GRANT ALL ON FUNCTION public.show_suggestion_card() TO authenticated;
+
+--
 -- Name: FUNCTION star_cook(p_version uuid, p_cook uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -19035,6 +19350,14 @@ GRANT ALL ON FUNCTION public.subscribe_push(p_endpoint text, p_p256dh text, p_au
 
 REVOKE ALL ON FUNCTION public.suggest_dish_names(p_query text, p_limit integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.suggest_dish_names(p_query text, p_limit integer) TO authenticated;
+
+--
+-- Name: FUNCTION suggestion_card(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.suggestion_card() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.suggestion_card() TO service_role;
+GRANT ALL ON FUNCTION public.suggestion_card() TO authenticated;
 
 --
 -- Name: FUNCTION text_limits(); Type: ACL; Schema: public; Owner: -

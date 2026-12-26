@@ -28,13 +28,16 @@ ${body}
 commit;`);
 }
 
-/** 建一個可以用 email＋密碼登入的帳號；onboarded: false 的人登入後會先走新手引導 */
-export function createUser(displayName: string, { onboarded = true } = {}): User {
+/** 建一個可以用 email＋密碼登入的帳號；onboarded: false 的人登入後會先走新手引導；
+ * freshInviteCard: true 的人第一次發佈時會問要不要邀請朋友（會不會問還看全站有沒有額滿，所以預設當成問過了） */
+export function createUser(displayName: string, { onboarded = true, freshInviteCard = false } = {}): User {
   const id = newId();
   // 名字加尾碼：同時在跑的測試不會看到一樣的名字
   const tag = randomBytes(3).toString('hex');
   const user = { id, email: `e2e-${tag}@zhusha.test`, name: `${displayName}${tag}` };
+  // 測試一直在建帳號：放大全站人數上限，額滿了不能邀請、邀請朋友卡片也不會出現
   sql(`
+update public.app_config set max_users = 100000 where max_users < 100000;
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
   confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -45,6 +48,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 values (gen_random_uuid(), ${q(id)}, ${q(id)}, 'email',
   ${q(JSON.stringify({ sub: id, email: user.email, email_verified: true }))}, now(), now(), now());
 select public.setup_new_user(${q(id)}, ${q(user.name)});
+${freshInviteCard ? '' : `update public.user_settings set invite_card = jsonb_build_object('schemaVersion', 1, 'appearances', 1, 'closedAt', now()) where user_id = ${q(id)};`}
 ${onboarded ? `update public.user_settings set onboarding_completed_at = now() where user_id = ${q(id)};` : ''}
 `);
   return user;
@@ -62,6 +66,12 @@ export function sendFriendRequest(from: User, to: User) {
   sql(`insert into public.friendships (user_low_id, user_high_id, status, requested_by, via)
 values (least(${q(from.id)}::uuid, ${q(to.id)}::uuid), greatest(${q(from.id)}::uuid, ${q(to.id)}::uuid),
   'pending', ${q(from.id)}, 'friend_code');`);
+}
+
+/** 兩個人之間的好友關係：pending、accepted，沒有就是空字串 */
+export function friendRequestState(a: User, b: User): string {
+  return sql(`select status from public.friendships
+where user_low_id = least(${q(a.id)}::uuid, ${q(b.id)}::uuid) and user_high_id = greatest(${q(a.id)}::uuid, ${q(b.id)}::uuid);`);
 }
 
 /** other 是拿 inviter 的邀請連結加入的：成為好友，引導裡看得到邀請者的紀錄 */
@@ -230,11 +240,6 @@ export function rewindFeedRecap(user: User) {
 /** user 的「動態看到哪裡」（毫秒；還沒記過是 0） */
 export function feedRecapSeenAt(user: User): number {
   return Number(sql(`select coalesce((extract(epoch from feed_recap_seen_at) * 1000)::bigint, 0) from public.user_settings where user_id = ${q(user.id)};`));
-}
-
-/** 全站人數上限放大：測試一直在建帳號，人數滿了邀請朋友卡片就不會出現 */
-export function raiseUserLimit() {
-  sql('update public.app_config set max_users = 100000;');
 }
 
 /** 讓 user 到了「加到主畫面」小卡的條件：註冊滿 3 天、打開過（這次是第 3 次）、from 剛剛回應過 */

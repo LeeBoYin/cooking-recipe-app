@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser } from './db.ts';
-import { loginToApp, pickPhoto, tab } from './ui.ts';
+import { loginToApp, meTab, pickPhoto } from './ui.ts';
 
 // 大頭貼要真的傳檔案上去（看得到的網址才簽得出來），所以走畫面換
 async function addAvatar(page: Page) {
-  await tab(page, t('tab.me')).click();
+  await meTab(page).click();
   await pickPhoto(page, () => page.getByRole('button', { name: t('me.avatar.pick') }).click());
   await page.getByRole('button', { name: t('me.avatar.crop.use') }).click();
   await expect(page.getByRole('button', { name: t('me.avatar.view') })).toBeVisible();

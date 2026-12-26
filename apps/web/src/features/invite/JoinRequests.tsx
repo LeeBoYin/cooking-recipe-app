@@ -1,14 +1,13 @@
-// 「朋友還沒加入」段最上面（02 L〈想加入〉、17 畫面 11b）：看公開頁的人留下的名字。
-// 產生邀請連結走一般的邀請（占一個名額），這一列移到下面「我發出的邀請」並展開；略過對方不會知道。
+// 有人想加入煮啥（02 L〈想加入〉）：看公開頁的人留下的名字。列在「我和朋友」頁（17 畫面 11）。
+// 產生邀請連結走一般的邀請（占一個名額），移到「加好友」頁「我發出的邀請」並展開；略過對方不會知道。
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { spaceBetween } from '@zhusha/core';
 import { useState } from 'react';
 import { acceptJoinRequest, dismissJoinRequest, type CreateInviteError, type JoinRequest } from '../../data/invite.ts';
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { RelativeTime } from '../../i18n/RelativeTime.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { ListGroup } from '../../ui/ListGroup.tsx';
+import { Avatar } from '../me/Avatar.tsx';
 import { useToast } from '../shell/Toast.tsx';
 import { JOIN_REQUESTS_KEY, useJoinRequests } from './useJoinRequests.ts';
 
@@ -29,7 +28,7 @@ export function JoinRequests({ onInvited }: { onInvited: (inviteId: string) => v
         track('join_request.handled', { action: 'invite' });
         setError(null);
         await refresh();
-        onInvited(r.inviteId); // 下面那一列直接展開，按「分享」傳給對方
+        onInvited(r.inviteId); // 那一格直接展開，按「分享」傳給對方
       } else {
         if (r.error === 'gone') toast(t('addFriends.join.gone'));
         else setError(r.error);
@@ -52,33 +51,39 @@ export function JoinRequests({ onInvited }: { onInvited: (inviteId: string) => v
   const busy = accept.isPending || dismiss.isPending;
   return (
     <div className="flex flex-col gap-2">
-      <ListGroup>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {requests.data.map((r) => (
-          <Row key={r.id} request={r} busy={busy} onAccept={() => accept.mutate(r.id)} onDismiss={() => dismiss.mutate(r.id)} />
+          <li key={r.id}>
+            <JoinCard request={r} busy={busy} onAccept={() => accept.mutate(r.id)} onDismiss={() => dismiss.mutate(r.id)} />
+          </li>
         ))}
-      </ListGroup>
+      </ul>
       {error && <p role="alert" className="m-0 text-caption text-error">{t(`inviteFriends.error.${error}`)}</p>}
     </div>
   );
 }
 
-function Row({ request, busy, onAccept, onDismiss }: { request: JoinRequest; busy: boolean; onAccept: () => void; onDismiss: () => void }) {
+// 樣子同好友邀請的卡片（AskCard）；對方還沒有帳號，所以沒有大頭貼、點不開
+function JoinCard({ request, busy, onAccept, onDismiss }: { request: JoinRequest; busy: boolean; onAccept: () => void; onDismiss: () => void }) {
   return (
-    <div className="flex min-h-14 flex-wrap items-center justify-end gap-x-2 gap-y-1 px-3 py-2">
-      {/* 名字是陌生人填的，可能很長又沒有空格 */}
-      <span className="flex min-w-32 flex-1 flex-col">
-        <span className="break-words text-list [overflow-wrap:anywhere]">
-          <b>{request.name}</b>
-          {spaceBetween(request.name, t('addFriends.join.wants'))}
-          {t('addFriends.join.wants')}
+    <div className="flex flex-col rounded-card bg-surface pb-3">
+      <div className="flex items-center gap-3 px-3 pb-2 pt-3">
+        <Avatar name={request.name} size={56} />
+        {/* 名字是陌生人填的，可能很長又沒有空格 */}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b className="line-clamp-2 text-body [overflow-wrap:anywhere]">{request.name}</b>
+          <span className="break-words text-small text-ink-muted">
+            {t('addFriends.join.wants')}
+            {request.cookTitle && `・${t('addFriends.join.from', { dish: request.cookTitle })}`}
+            {'・'}
+            <RelativeTime value={request.createdAt} />
+          </span>
         </span>
-        <span className="break-words text-small text-ink-muted">
-          {request.cookTitle && `${t('addFriends.join.from', { dish: request.cookTitle })}・`}
-          <RelativeTime value={request.createdAt} />
-        </span>
-      </span>
-      <Button variant="text" disabled={busy} onClick={onDismiss}>{t('addFriends.join.dismiss')}</Button>
-      <Button variant="outline" size="md" disabled={busy} onClick={onAccept}>{t('addFriends.join.invite')}</Button>
+      </div>
+      <div className="flex min-h-8 items-center justify-end gap-2 px-3">
+        <Button variant="muted" disabled={busy} onClick={onDismiss}>{t('addFriends.join.dismiss')}</Button>
+        <Button variant="outline" disabled={busy} onClick={onAccept}>{t('addFriends.join.invite')}</Button>
+      </div>
     </div>
   );
 }

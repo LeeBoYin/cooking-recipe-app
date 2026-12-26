@@ -539,6 +539,12 @@ interface UserSettings extends UserEntity {
     shownAt?: Instant;                // 這一次出現的時間；有值代表正在顯示，7 天後算自己收起
     closedAt?: Instant;               // 上一次收起的時間，下一次至少隔 30 天
   };
+  suggestionCard: {                   // 動態的「這些人你也認識嗎？」（02 G）；欄位同 inviteCard；jsonb，帶 schemaVersion；只經 show_suggestion_card、close_suggestion_card 改
+    appearances: number;
+    shownAt?: Instant;
+    closedAt?: Instant;
+  };
+  suggestionsSeenAt?: Instant;        // 「我和朋友」的紅點：可能認識的人看到哪裡（02 I〈「我和朋友」的紅點〉）；空的代表還沒看過。只能經 mark_suggestions_seen 設成 now()
   promptCards: {                      // 動態的安裝與通知提醒卡片（02 G）；jsonb，帶 schemaVersion；只經 prompt_card、show_prompt_card、close_prompt_card 改
     opens?: number;                   // 沒安裝時打開過幾次（相隔 30 分鐘以上算一次），數到 3 就不再加
     openedAt?: Instant;
@@ -625,7 +631,7 @@ interface FriendRequestWaiting {      // 已經沒有真的在等，但送的人
 
 - 這三張 App 都不直接讀，寫入與判斷都在函式裡，所以沒有人會知道自己被按了 × 或被刪除邀請。
 - `FriendRequestWaiting` 和 `FriendRequestDecline` 分開：前者只管送的人看到什麼，任何來源的邀請被刪除都寫；後者管能不能再送，只有直接送的邀請被刪除才寫。
-- 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（**至少 2 位共同好友**），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
+- 「可能認識的人」不存結果，每次查詢時從好友關係算：朋友的朋友（好友不到 5 位時**至少 1 位共同好友**，滿 5 位**至少 2 位**；停用的好友不算），扣掉已經是好友、有還沒確認的邀請、有封鎖、按過 ×、30 天內被拒絕過、還沒完成註冊或停用、關掉 `suggestMe` 的人；查詢的人自己關掉 `showSuggestions` 時回空。直接送好友邀請（`send_friend_request`）只要求至少 1 位共同好友，對方關掉 `suggestMe` 時什麼都不做。
 
 ### CookLookInvite — 請朋友來看（階段二）
 
@@ -655,6 +661,7 @@ type NotificationType =
   | 'invitee_joined'                  // 小華加入了，你們已經是好友
   | 'friend_request'                  // 阿哲想加你好友
   | 'look_invite'                     // 阿美做了紅燒肉，請你來看看（朋友發佈時勾了你；不合併）
+  | 'first_share'                     // 阿美第一次分享料理：紅燒肉（一個人一輩子一次；不合併）
   | 'join_request'                    // 有人想加入煮啥（公開頁的訪客，沒有動作的人；不寫對方填的名字；點了去加好友頁）
   | 'feedback_reply'                  // 煮啥回覆了你的回報（沒有動作的人；不能關）
   | 'system_alert'                    // 只給系統管理員：每天的健康檢查發現狀況（沒有動作的人；不能關；點了去後台總覽）

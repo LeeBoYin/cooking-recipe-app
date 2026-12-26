@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
-import { befriend, createUser, PASSWORD, publishCook, raiseUserLimit, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
+import { befriend, createUser, PASSWORD, publishCook, resetJoinLimit, sharePublicly, signUpWithInvite, sql, type User } from './db.ts';
 import { backend } from './env.ts';
 import { loginToApp, photoFile, pickPhotos } from './ui.ts';
 
@@ -165,7 +165,6 @@ test('公開中換了代表照，儲存後預覽圖重做', async ({ page }) => 
 });
 
 test('想加入：訪客留名 → 作者產生邀請 → 對方用連結加入', async ({ page, browser }) => {
-  raiseUserLimit();
   resetJoinLimit();
   const author = createUser('阿美');
   const path = `/s/${sharePublicly(author, publishCook(author, '想加入的三杯雞'))}`;
@@ -185,15 +184,16 @@ test('想加入：訪客留名 → 作者產生邀請 → 對方用連結加入'
 
   await loginToApp(page, author);
   await page.goto('/notifications');
-  // 通知不寫對方填的名字，點了到「加好友」
+  // 通知不寫對方填的名字，點了到「我和朋友」
   await expect(page.getByText('阿明')).toHaveCount(0);
   await page.getByRole('button', { name: t('notifications.join_request') }).click();
-  await expect(page).toHaveURL(/\/add-friend#add-new$/);
-  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toBeVisible();
+  await expect(page).toHaveURL(/\/me#friends$/);
+  await expect(page.getByRole('listitem').filter({ hasText: '阿明' }).getByText(t('addFriends.join.wants'))).toBeVisible();
   await expect(page.getByText(t('addFriends.join.from', { dish: '想加入的三杯雞' }))).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
+  await expect(page).toHaveURL(/\/add-friend#add-new$/);
   await expect(page.getByText(t('inviteFriends.pending.for', { name: '阿明' }))).toBeVisible();
-  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: '阿明' }).getByText(t('addFriends.join.wants'))).toHaveCount(0);
   const url = new URL(await page.getByLabel(t('inviteFriends.linkLabel')).inputValue());
 
   const invitee = await visitor(browser);
@@ -217,8 +217,8 @@ test('想加入：略過就從清單拿掉', async ({ page, browser }) => {
   await expect(guest.getByText(t('publicPage.join.sent', { name: author.name }))).toBeVisible();
 
   await loginToApp(page, author);
-  await page.goto('/add-friend');
-  const row = page.getByText(`不認識的人${t('addFriends.join.wants')}`);
+  await page.goto('/me');
+  const row = page.getByRole('listitem').filter({ hasText: '不認識的人' }).getByText(t('addFriends.join.wants'));
   await expect(row).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.dismiss') }).click();
   await expect(row).toHaveCount(0);

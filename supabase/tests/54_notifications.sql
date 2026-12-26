@@ -166,7 +166,7 @@ delete from public.blocks;
 -- 已讀與權限
 ---------------------------------------------------------------------------
 select tests.login_as(:'b');
-select is((select count(*)::int from public.notifications), 0, 'B 讀不到別人的通知');
+select is((select count(*)::int from public.notifications where user_id <> auth.uid()), 0, 'B 讀不到別人的通知');
 select is(tests.row_count(format($$update public.notifications set read_at = now() where user_id = '%s'$$, :'a')), 0, '標不到別人的通知');
 select public.mark_notifications_read();
 select tests.logout();

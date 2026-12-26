@@ -89,7 +89,7 @@
 
 | 區域 | 事件 | 屬性 | 階段 |
 |------|------|------|---|
-| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`seasonal`（時節卡的內頁）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我和朋友」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
+| App | `app.open`（回到前景；30 分鐘內算同一次）、`screen.view`（換頁時） | `screen`（固定的畫面代碼，不是路徑：`home`、`mine`、`wishes`、`wish_collection`（想做的清單頁）、`wish_collections`（清單的列表）、`person`（朋友的頁面）、`seasonal`（時節卡的內頁）、`me`、`settings`、`trash`、`drafts`、`record`、`cook`、`history`、`share`、`friends`（加好友頁、封鎖清單；好友清單在「我和朋友」頁，記成 `me`）、`notifications`（通知中心）、`feedback`（回報問題與你的回報）、`footprint`（拼一張）、`cook_card`（做成圖卡）、`profile_card`（個人圖卡）、`onboarding`、`other`）；`installed`、`platform` | 一 |
 | 發紀錄 | `cook.start`、`cook.photos_picked`、`cook.publish`、`cook.abandon`、`cook.draft_saved`、`cook.draft_published` | `entry`（`plus`、`wish`＝想做清單的「我做了」、`friend_cook`＝朋友紀錄的「我也做了」、`dish_page`＝一道菜或版本的「又做了一次」、`share_in`＝分享進來）；`photoCount`；`hasBody`；`bodyLength`（`none`、`short`、`long`，分界 50 字）；`sourceContinue`、`sourceAdopt`、`sourceAncestor`（有沒有各種來源，各一個布林；階段一只有 `sourceAncestor` 會是 true）；`visibility`；`distanceSet`（作者有沒有選改多少）；`newVersion`（這筆建立了新版本）；`cook.abandon` 帶 `step`（`photos`、`write`）；`cook.photos_picked` 帶 `picked`（選了幾張，超過 10 記 11）與 `cancelled`；`cook.publish` 帶 `moment`（`none`、`wish_done`、`continued`、`second_time`（舊版 App 的接著朋友做是 `first_continue`））與 `lookInvites`（勾了幾位朋友來看） | 一 |
 | 紀錄 | `cook.edited`（發佈後補寫）、`cook.starred`、`cook.deleted`、`cook.restored`、`version.branched`（另開版本） | `field`（`body`、`title`、`links`、`date`、`photos`）；只記改了哪一類 | 一 |
 | 參考連結 | `link.pasted`、`share_in.received` | `kind`（`video`、`article`、`post`、`link`）；`result`（`ok`、`partial`、`failed`）；`where`（`cook`、`wish`）。不記網址 | 一 |
@@ -102,14 +102,14 @@
 | 通知 | `notification.opened` | `type`（點開的通知類型：`wish_your_cook`、`continued_your_cook`、`adopted_your_cook`、`comment`、`comment_reply`、`thread_reply`、`reaction`、`invitee_joined`、`friend_request`、`look_invite`、`join_request`、`feedback_reply`、`system_alert`、`seasonal_draft`） | 二 |
 | 互動 | `social.reaction`、`social.reactors_opened`、`social.comment`、`social.comment_deleted`、`social.comment_reaction` | `target`（`cook`、`wish`、`welcome`）；`social.reaction` 帶 `kind`（反應代碼）與 `added`（按下或取消）；`social.reactors_opened` 是點「N 人按了」打開誰按了的面板，帶 `of`（`post` 動態、`comment` 留言）；`social.comment_reaction` 是按或取消留言的愛心，帶 `added` 與 `reply`；`social.comment` 帶 `reply`；`social.comment_deleted` 帶 `by`（`commenter`、`post_author`） | 二 |
 | 一道菜 | `dish.view`、`lineage.view`、`search.performed` | `entry`（`feed`、`cook`、`search`、`my_dishes`）；`search.performed` 帶 `resultType`（`dish`、`friend`、`none`）；不記搜尋的字 | 三 |
-| 好友 | `friend.added`、`friend.muted`、`friend.look_muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared`、`invite_card.shown`、`invite_card.closed` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`）；`invite_card.shown` 帶 `first`（是不是第一次）；`invite_card.closed` 帶 `action`（`invite`、`dismiss`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
+| 好友 | `friend.added`、`friend.muted`、`friend.look_muted`、`friend.removed`、`friend.blocked`、`friend.suggestion_dismissed`、`welcome.hidden`、`invite.created`、`invite.shared`、`suggestion_card.shown`、`suggestion_card.closed`、`invite_card.shown`、`invite_card.closed` | `via`（`invite`、`friend_code`、`suggestion`、`welcome_card`、`person`、`feed_card`＝動態的推薦小卡、`onboarding`＝新手引導）；`suggestion_card.closed` 帶 `action`（`all`＝看全部、`dismiss`）；`invite_card.shown` 帶 `first`（是不是第一次）；`invite_card.closed` 帶 `action`（`invite`、`dismiss`）；`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；`invite.created` 在產生邀請連結時記；`invite.shared` 帶 `channel`（`copy`、`share`） | 二 |
 | 通知 | `notification.opened` | `type`（通知的種類） | 二 |
 | 公開分享 | `public_share.enabled`、`public_share.shared`、`public_share.stopped`、`join_request.handled` | `public_share.shared` 帶 `channel`（`copy`、`share`）；`join_request.handled` 帶 `action`（`invite`、`dismiss`）。訪客沒登入，不記他們的操作；收到幾個要求看資料表的數量，不看名字 | 二 |
 | 提醒卡片 | `prompt_card.shown`、`prompt_card.closed` | 帶 `kind`（`install`、`push`）；`closed` 另帶 `action`（`open`＝按了怎麼加或開啟、`dismiss`、`expired`＝7 天自己收起）。看「有朋友回應的人」裡開了通知的比例，和開了之後關掉的人數 | 二 |
 | 推播 | `push.ask`、`push.permission`、`push.toggled`、`push.open` | `push.ask` 是 App 自己的說明面板：`reason`（`cook_activity`＝第一次看到有人想做或接著做自己的菜、`friend_activity`＝第一次看到朋友其他的回應、`wish_shared`＝分享想做之後）、`answer`（`accepted`、`declined`、`needs_install`＝iPhone 還沒加到主畫面所以改成引導、`dismissed`＝沒回答就關掉），面板出現一次記一筆；`push.permission` 是系統權限視窗的結果 `result`（`granted`、`denied`、`dismissed`）；`push.toggled` 是開啟與關閉推播，帶 `enabled`：`true` 是真的開成功（說明面板、設定頁、通知中心），`false` 是在設定頁關掉；`push.open` 是點推播打開了那一頁：`screen`（落在哪個畫面，和 `screen.view` 同一組代碼；單一動態頁與後台是 `other`）、`start`（`warm`＝App 開著、自己換頁，`cold`＝重新打開，含開著但沒有回應而重新載入的）。選「留在這頁」不記；點擊沒送到 Service Worker 時也記不到；不記裝置、訂閱與通知 ID | 三 |
-| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`done`）；`action`（`start`、`complete`、`skip`＝安裝那一步按「先在瀏覽器用」） | 一 |
+| 新手引導 | `onboarding.step` | `step`（`vision`、`install`、`inviter_cooks`、`find_friends`、`done`）；`action`（`start`、`complete`、`skip`＝安裝那一步按「先在瀏覽器用」，或加認識的人那一步沒加人） | 一 |
 | 設定 | `settings.changed` | `key`（`default_visibility`、`share_wish_default`、`notify`、`theme`、`analytics`、`feed_order`、`suggest_me`、`show_suggestions`）；只記改了哪一項，不記值 | 一 |
-| 圖 | `footprint.shared`、`cook_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`month`、`week`；`recent` 是舊版 App 送的）、`layout`（`mosaic` 大小拼、`days` 日子、`grid` 格子；`timeline` 是舊版 App 送的）；兩種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`（圖上有沒有心得）。不記菜名與張數 | 二 |
+| 圖 | `footprint.shared`、`cook_card.shared`、`profile_card.shared` | `footprint.shared` 帶 `range`（`all`、`year`、`month`、`week`；`recent` 是舊版 App 送的）、`layout`（`mosaic` 大小拼、`days` 日子、`grid` 格子；`timeline` 是舊版 App 送的）；三種都帶 `size`（`post`、`story`）與 `result`（`shared`＝系統分享選單送出、`cancelled`、`downloaded`）；`cook_card.shared` 帶 `withBody`（圖上有沒有心得）；`profile_card.shared` 帶 `style`（`photos` 照片、`code` 名片、`menu` 菜單、`art` 插圖、`words` 大字）。不記菜名、張數與好友代號 | 二 |
 | 回報 | `feedback.sent` | `kind`（`bug`、`idea`）；`screenshots`（幾張，0–3）；不記文字 | 二 |
 | 錯誤 | `error` | `kind`（`photo_upload`、`link_fetch`、`permission`、`network`） | 一 |
 
@@ -146,7 +146,7 @@
 - 使用者關掉「參與使用統計」時，後端一筆都不收。
 - 原始資料保留 **90 天**，每天匯總進 `perf_daily`（日期、build、畫面、平台、指標：筆數、p50、p75、p95）長期保留。百分位數不能再平均，所以後台的 p75 一律從原始資料算。
 
-**CI 的效能測試**（`pnpm e2e:perf`，`apps/web/e2e/speed.perf.ts`）回答「這個改動有沒有讓 App 變慢」，在合併前就看得到。
+**CI 的效能測試**（`pnpm e2e:perf`，`apps/web/e2e/speed.perf.ts`）回答「這一批改動有沒有讓 App 變慢」，在發布前就看得到。合併進 `develop` 之後、發布的 PR，以及貼了「完整測試」標籤的 PR 會跑。
 
 - **條件固定**：Chromium、CPU 降速 4 倍、來回 150 毫秒、下載 1.6 Mbps；一個看的人、兩位朋友、20 則有照片的動態。開 App 時 Service Worker 已經裝好並接管，程式檔由它的預先快取直接給（和裝到主畫面的 App 一樣），不含第一次下載；向雲端讀資料與照片照樣走降速的網路。
 - **量什麼**：開 App 分手機上有沒有上次的畫面，加上「動態 → 紀錄 → 返回 → 我的菜 → 想做 → 我 → 朋友的頁面」的換頁。時間就是 App 自己送出的 `app_ready` 與 `nav`，每段 3 次取中位數。
@@ -168,7 +168,7 @@
 
 ### 後台的「社群與參與」頁（`/admin/metrics`）
 
-打開時現算，由上到下是使用者數、參與、規模、互動、留存。算法全部在 `admin_get_engagement`；總覽的摘要用同一份。
+打開時現算，最上面是現在的狀況（要留意的、表現不錯的，見下方〈怎麼判斷好壞〉），再由上到下是使用者數、參與、規模、互動、留存。算法全部在 `admin_get_engagement`；總覽的摘要用同一份。
 
 | 區塊 | 內容 |
 |------|------|
@@ -194,6 +194,31 @@
 - 沒有人能從這一頁看到是誰：分析 ID 只在資料庫函式裡對回使用者來算人數，不回傳。
 - 圖上的數字另外有「每週的數字」「每天的活躍人數」兩張表，預設收合。
 
+#### 怎麼判斷好壞
+
+每一項標「不錯」「普通」「留意」或「太少」，寫一句白話；要留意的多一句可以往哪裡看。規則在 `features/admin/signals.ts`，改門檻時這張表一起改。由上到下就是重要的順序，總覽只列最前面 3 項要留意的。
+
+| 項目 | 看什麼 | 不錯 | 留意 | 依據 |
+|---|---|---|---|---|
+| 4 週後還會回來 | 註冊滿 4 週的那一週還有打開的比例 | 30% 以上 | 不到 20% | [a16z](https://a16z.com/do-you-have-lightning-in-a-bottle-how-to-benchmark-your-social-app/) 的社群 App 標準：20% 尚可、30% 好、50% 很好 |
+| 1 週後還會回來 | 滿 4 週的人不到 10 位、滿 1 週的有 10 位時改看這個 | 55% 以上 | 不到 40% | 同上：40% 尚可、55% 好、75% 很好 |
+| 好友很少的人 | 只有 0 或 1 位好友的人占註冊的比例 | 不到 15% | 三分之一以上 | 自己訂的 |
+| 紀錄有人回應 | 28 天內的紀錄，有朋友回應的比例 | 70% 以上 | 不到 50% | 自己訂的 |
+| 每週打開的人 | 到昨天的 WAU，和兩週前比 | 變多 | 變少 | 和自己比 |
+| 還在用的人 | MAU 占註冊的比例 | 70% 以上 | 不到 50% | 自己訂的 |
+| 新的紀錄、反應與留言 | 最近 14 天，和前 14 天比 | 變多 | 變少 | 和自己比 |
+| 願意分享的人 | MAU 裡有分享的比例 | 40% 以上 | 不到 20% | 自己訂的；[公開的大型社群](https://www.nngroup.com/articles/participation-inequality/)約 10% 的人會貢獻內容，朋友圈應該高很多 |
+| 開了通知 | MAU 裡開了通知的比例 | 60% 以上 | 不到 40% | [Batch 2025](https://batch.com/ressources/etudes/benchmark-notifications-push-crm-mobile)：商店裡的 App 平均 61% |
+| 裝到主畫面 | MAU 裡裝到主畫面的比例 | 60% 以上 | 不到 40% | 自己訂的 |
+| 新加入的人 | 28 天內多的人，占 28 天前的人數 | 20% 以上 | 不到 10% | a16z 對早期社群 App：每月 20% 尚可；我們有人數上限，標準放寬 |
+| 邀請成功 | 發出的邀請有幾成加入 | 50% 以上 | 不到 25% | 自己訂的 |
+
+- **人少時不急著下結論**：比例的分母不到 10 不判斷；多 2 個人或少 2 個人結論就會變的，標「普通」。
+- **變多、變少**：差 25% 以上，而且至少差 3；兩段加起來不到 10，或前一段還沒開始記打開紀錄，不判斷。
+- 今天還沒過完：WAU 算到昨天，14 天的次數含今天，會少一點。
+- 不判斷 DAU 和 DAU/MAU 的高低：做菜的 App 不需要每天打開。
+- 標準多半來自大型 App，只當參考；沒有可靠統計的寫明是自己訂的。
+
 ### 後台的「功能」頁（`/admin/features`）
 
 讀每月匯總，選一個月看。
@@ -202,7 +227,7 @@
 |------|------|
 | 每月的變化 | 註冊人數、發紀錄的人占比、紀錄、想做、接著做、收下、好友關係、留言、反應、AI 費用，各一張最近 12 個月的小圖 |
 | 做到哪一步 | 發紀錄（開始 → 選好照片 → 發佈）、想做（收進 → 做出來了）、新手引導（每一步的開始、完成、跳過各幾次，看得出卡在哪一步） |
-| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起），以及打開 App 的平台。圖卡取消分享的不算；提醒卡片的「收起」包含按了開啟與自己收起的 |
+| 功能使用次數 | 推播（出現說明、開啟、點推播打開）、時節卡（出現、點開）、分享圖卡（足跡、紀錄圖卡、個人圖卡）、邀請（邀請卡片出現、產生連結、分享）、提醒卡片（出現、收起），以及打開 App 的平台。圖卡取消分享的不算；提醒卡片的「收起」包含按了開啟與自己收起的 |
 | 菜名對到一道菜 | 每種方式的筆數；預設收合 |
 | 每月的數字 | 上面所有的數字，一個月一欄，新的在左邊；預設收合 |
 

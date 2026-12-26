@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t } from '../src/i18n/index.ts';
 import { befriend, createUser } from './db.ts';
-import { loginToApp, onPhone, tab } from './ui.ts';
+import { loginToApp, meTab, onPhone, tab } from './ui.ts';
 
 // 打開動態時，這幾個讀取各只發一次（CORS 的 OPTIONS 預檢不算）
 const READS = [
@@ -49,7 +49,7 @@ test('打開動態：帳號設定、好友、紅點、邀請卡片各只讀一�
     await run();
     await Promise.all([live, unread]);
     // 換到別的分頁、等那一頁畫出來，之前該發的請求都發了
-    await tab(page, t('tab.me')).click();
+    await meTab(page).click();
     await expect(page).toHaveURL(/\/me$/);
     await expect(page.getByRole('button', { name: t('me.name.edit') })).toBeVisible();
     expect(counts).toEqual(once);

@@ -45,6 +45,12 @@ Deno.test('請朋友來看：文字與點了去哪裡', () => {
   });
 });
 
+Deno.test('朋友第一次分享：文字與點了去哪裡', () => {
+  assertEquals(buildMessage(prepared({ type: 'first_share', actor_names: ['阿美'] }), NID), {
+    title: '阿美第一次分享料理：紅燒肉', body: '', url: '/cook/p1', tag: NID,
+  });
+});
+
 Deno.test('文字：英文的名字、菜名和中文之間有空格', () => {
   assertEquals(buildMessage(prepared({ actor_names: ['Alex Chen'], post_title: 'Pasta' }), NID)?.title, 'Alex Chen 想做你的 Pasta');
   assertEquals(buildMessage(prepared({ type: 'comment', actor_names: ['阿傑', 'Amy'], actor_count: 3 }), NID)?.title, '阿傑、Amy 等人在你的紅燒肉留言');
