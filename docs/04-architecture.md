@@ -256,7 +256,7 @@ cooking-recipe-app/
 
 - **套件管理**：pnpm workspace。
 - **部署**：前端由 Netlify 從 git 自動部署；資料庫 migration 與 Edge Functions 由 GitHub Actions 用 Supabase CLI 部署：合併到 `develop` 後部署測試環境，合併到 `main` 後部署正式環境（`develop` 最近一次的測試部署沒有成功就擋下來）。平常的開發先進 `develop`，累積一批再一次合併到 `main` 發布：正式站少部署幾次，使用者也不會一直收到新版本（做法見 CLAUDE.md〈進行方式〉）。
-- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化），CI 每個 PR 都跑。端對端測試只放要真的開瀏覽器才看得出來的：主要流程、可見範圍、捲動與返回、版面會不會跳、請求次數；單純的判斷、排序與各種組合放單元測試或 pgTAP，不在端對端再測一次。效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
+- **測試**：Vitest（`core` 要有完整單元測試，特別是網址正規化）、pgTAP（權限）、Playwright（主要流程與可見範圍的端對端測試，加上 axe 的無障礙檢查）。端對端測試只對本機 Supabase 跑，登入走開發用的 email＋密碼（Google 登入無法自動化）。型別檢查、單元測試與 pgTAP 每個 PR 都跑；端對端測試在合併進 `develop` 之後、發布的 PR，以及貼了「完整測試」標籤的 PR 跑，分成 4 份同時跑。端對端測試只放要真的開瀏覽器才看得出來的：主要流程、可見範圍、捲動與返回、版面會不會跳、請求次數；單純的判斷、排序與各種組合放單元測試或 pgTAP，不在端對端再測一次。效能在 CI 只擋啟動時下載的檔案大小（`pnpm check:size`），Lighthouse 分數會浮動，需要時手動跑。
 - **字典的版本一致**：字典套件同時打包進前端與 Edge Functions，每次部署一起更新；部署時也匯入資料庫，讓資料庫函式比對菜名、背景整理挑候選。字典檔帶版本號。
 - **命名**：資料庫與資料存取層一律 snake_case，型別由 Supabase 自動產生。實作細節見 [16 後端實作規格](16-backend-implementation.md)。
 - **為什麼 `core` 獨立**：網址正規化、菜名比對前端（先判斷、先建議）和後端（`link`、`background-jobs`）都要用，獨立成純函式套件可共用、易測試。
@@ -329,7 +329,7 @@ cooking-recipe-app/
 - **細節**：
   - 正式網站 `tsu-siann.today` 從 `main` 部署；測試站 `staging.tsu-siann.today` 部署 `staging` 分支（要看時手動對齊 `develop`，省建置時間），連測試專案。
   - 只有改到前端（`apps/web`、`packages`、`netlify/`、相依套件與設定）才 build，只改文件、資料庫、腳本的提交跳過（`scripts/netlify-ignore.sh`）。
-  - PR 不建部署預覽：PR 由 CI 的建置與端對端測試把關，要看畫面用本機或測試站；真的需要時在 Netlify 後台暫時打開。
+  - PR 不建部署預覽：PR 由 CI 把關，要看畫面用本機或測試站；真的需要時在 Netlify 後台暫時打開。
   - Service Worker 與 `manifest` 的快取標頭要正確設定，避免使用者卡在舊版本。
   - 邀請連結與公開分享頁的預覽由 Netlify Edge Function 改寫 meta，資料向 Supabase 的函式查（ADR-07）。
 - **方案**：免費方案（每月 300 分鐘建置）。建置時間靠上面兩條省下來。

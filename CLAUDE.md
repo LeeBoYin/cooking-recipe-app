@@ -50,10 +50,18 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 - 一個功能一個分支、一個 PR。照 `docs/18-implementation-plan.md` 的順序領下一段；做完把該段打勾；階段或下一步有變時才更新目前狀態。
 - **分支與發布**：平常的開發都進 `develop`，累積一批再發布到正式站。
   - `develop` 暫存做好但還沒要發布的功能與修正；`main` 就是正式站的版本。
-  - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。CI 照跑。
+  - 新的分支從 `develop` 開，PR 的目標也是 `develop`（`gh pr create --base develop`；GitHub 預設會選 `main`，要自己改）。
+  - **進 `develop` 要快**：PR 只跑型別檢查、單元測試、Deno 檢查、建置、啟動檔案大小與資料庫的權限測試（約 1.5 分鐘），通過就可以合併。本機只跑和改動有關的檢查（verify skill），不跑整套端對端測試。
+  - 改到登入、可見範圍、資料存取層、很多頁共用的元件，或把大功能的功能分支併進 `develop` 時，在 PR 貼「完整測試」標籤，合併前加跑整套端對端與效能測試。
+  - 合併進 `develop` 後會自動跑整套。開新分支前先看 `develop` 最新一次的 CI，紅的先修好，不要疊新功能上去。
   - 要發布時，由使用者決定，從 `develop` 開**一個** PR 進 `main`，用 merge commit 合併（不用 squash，兩個分支的歷史才接得起來）。合併後正式站與資料庫就會部署。
   - 需要分很多段、開很多個 session 的大功能：先從 `develop` 開一個**功能分支**，各段的 PR 合併回它，全部做完才開一個 PR 進 `develop`。沒做完的東西不進 `develop`，這樣 `develop` 隨時可以發布。
-  - 測試資料庫跟著 `develop` 自動部署；測試站的前端要手動更新（`gh workflow run sync-staging.yml`）。發布前先更新測試站、用真機確認，再發布。
+  - 測試資料庫跟著 `develop` 自動部署；測試站的前端要手動更新（`gh workflow run sync-staging.yml`）。
+  - **發布要嚴**：`develop` 進 `main` 的 PR，下面每一項都做完才請使用者決定合併。做不到或使用者決定略過的，寫在 PR 說明裡。
+    1. CI 全部通過：整套端對端測試、權限測試，以及 `release`（測試資料庫部署成功）。
+    2. 看過 CI 的警告：重跑才過的測試要查出是測試不穩還是 App 真的偶爾會壞；效能超過預算要說明原因。
+    3. 更新測試站，把這一批改到的流程在測試站走一遍；推播、Google 登入、iPhone 手感這類本機驗不到的，列給使用者用真機確認。
+    4. PR 說明列出這一批的功能、對現有資料的影響、還沒驗到的項目。
 
 **資料庫**
 - 資料庫與資料存取層一律 snake_case；TypeScript 型別用 `supabase gen types` 產生，不手寫重複的型別。
@@ -132,4 +140,4 @@ Vite＋React＋TypeScript 的 PWA（放在 Netlify）；Supabase（Postgres＋RL
 | 每月檢討字典的考題（真的叫 Claude，金鑰只放在這一次的環境變數） | `pnpm eval:dish-review`；考題與及格標準在 `evals/dish-review/` |
 | 檢查一道菜的字典（數量、別名衝突、近親、要你決定的清單） | `pnpm check:dishes` |
 
-**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`；只有改到前端才 build，見 `scripts/netlify-ignore.sh`；PR 不建部署預覽）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期，以及端對端測試（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `develop` 後部署測試專案，合併到 `main` 後部署正式專案（`develop` 最近一次的測試部署沒有成功就擋下來）；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
+**部署**：前端由 Netlify 從 git 自動部署（`netlify.toml`；只有改到前端才 build，見 `scripts/netlify-ignore.sh`；PR 不建部署預覽）；每個 PR 由 GitHub Actions 跑型別檢查、測試、Deno 檢查、建置與啟動檔案大小，資料庫的權限測試與型別是否過期；端對端與效能測試在合併進 `develop` 之後、發布的 PR，以及貼了「完整測試」標籤的 PR 跑（`.github/workflows/ci.yml`）。資料庫由 `.github/workflows/deploy-db.yml` 部署：PR 改到資料庫或字典時對測試專案試跑，合併到 `develop` 後部署測試專案，合併到 `main` 後部署正式專案（`develop` 最近一次的測試部署沒有成功就擋下來）；每次先套用 migration，再整批匯入字典。Edge Functions 跟著資料庫一起部署（`supabase/functions/`，儲存庫沒有的函式會從專案刪掉）；每週喚醒與孤兒照片檔掃描由 `.github/workflows/weekly.yml` 執行。
