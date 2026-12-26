@@ -236,7 +236,7 @@ export const zhTW = {
   "push.done.settings": "之後在設定裡也能改",
   "feed.suggestionCard.title": "這些人你也認識嗎？",
   "feed.suggestionCard.all": "看全部",
-  "feed.suggestionCard.dismiss": "先不要",
+  "feed.suggestionCard.dismiss": "隱藏這張卡片",
   "feed.inviteCard.title": "還有愛做菜的朋友沒加入嗎？",
   "feed.inviteCard.remaining": "一起用更熱鬧・還可以邀請 {count} 位",
   "feed.inviteCard.invite": "邀請好友",

@@ -11,7 +11,7 @@ import { useDismissSuggestion } from './useDismissSuggestion.ts';
 import { requestSent, useSendFriendRequest, type RequestVia } from './useSendFriendRequest.ts';
 
 // 一位可能認識的人一列（動態的推薦小卡、「我和朋友」頁共用）：點頭像或名字開個人小卡，右邊「加好友」。
-// dismissible：最右邊多一顆 ✕「不認識」（只有「我和朋友」頁）
+// dismissible：最右邊多一顆 ✕「不認識」，下一位會補上
 export function SuggestionRow({ person, via, dismissible = false }: { person: FriendSuggestion; via: RequestVia; dismissible?: boolean }) {
   const { userId, displayName } = person;
   const avatar = useAvatar(userId);

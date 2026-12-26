@@ -69,7 +69,7 @@ test('新朋友：引導裡加邀請者的朋友，不認識的不理；動態�
   expect(await (await asked).json()).toEqual([]);
 });
 
-test('動態的推薦小卡：好友還少的人直接加朋友的朋友；先不要就收起，重開也不再出現', async ({ page }) => {
+test('動態的推薦小卡：好友還少的人直接加朋友的朋友；按右上角的 ✕ 就隱藏，重開也不再出現', async ({ page }) => {
   const viewer = createUser('小安');
   const mei = createUser('阿美');
   const others = ['小林', '阿明', '阿華', '阿傑'].map((n) => createUser(n));
@@ -89,6 +89,12 @@ test('動態的推薦小卡：好友還少的人直接加朋友的朋友；先�
   await open();
   const card = page.getByRole('complementary', { name: t('feed.suggestionCard.title') });
   await expect(card).toBeVisible();
+  await expect(card.getByRole('listitem')).toHaveCount(3);
+  // 不認識的逐個按 ✕ 拿掉，下一位補上
+  const unknown = others.at(-2)!;
+  await card.getByRole('button', { name: t('friends.suggestions.dismiss', { name: unknown.name }) }).click();
+  await expect(card.getByText(unknown.name, { exact: true })).toHaveCount(0);
+  await expect(card.getByText(others[0]!.name, { exact: true })).toBeVisible();
   await expect(card.getByRole('listitem')).toHaveCount(3);
   // 最晚加入的在前
   const newest = others.at(-1)!;

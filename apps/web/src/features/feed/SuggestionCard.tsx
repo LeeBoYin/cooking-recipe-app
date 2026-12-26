@@ -6,12 +6,14 @@ import { closeSuggestionCard, loadSuggestionCard, showSuggestionCard, type Frien
 import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { Button } from '../../ui/Button.tsx';
+import { IconButton } from '../../ui/IconButton.tsx';
+import { SUGGESTION_CARD_KEY } from '../friends/queries.ts';
 import { SuggestionRow } from '../friends/SuggestionRow.tsx';
 import { BOOT_STALE_MS } from './useFeed.ts';
 
 const COLLAPSE_MS = 200;
 
-const suggestionCardKey = (userId: string | undefined) => ['suggestion-card', userId] as const;
+const suggestionCardKey = (userId: string | undefined) => [...SUGGESTION_CARD_KEY, userId] as const;
 
 // 和邀請朋友卡片一樣：開 App 時先讀（prefetchSuggestionCard），每次回到動態再問一次。
 // 要不要出現由資料庫決定，不該出現時是空的
@@ -79,16 +81,18 @@ export function SuggestionCard({ people }: { people: FriendSuggestion[] }) {
     >
       <div className="min-h-0 overflow-hidden">
         <aside aria-label={t('feed.suggestionCard.title')} className="rounded-2xl bg-surface p-4">
-          <p className="m-0 text-body font-bold text-ink">{t('feed.suggestionCard.title')}</p>
+          <div className="flex items-center gap-2">
+            <p className="m-0 min-w-0 flex-1 text-body font-bold text-ink">{t('feed.suggestionCard.title')}</p>
+            <IconButton icon="close" size={18} className="-my-2.5 -mr-2" label={t('feed.suggestionCard.dismiss')} disabled={closing} onClick={dismiss} />
+          </div>
           <ul className="m-0 mt-2 flex list-none flex-col p-0">
             {people.map((p) => (
               <li key={p.userId}>
-                <SuggestionRow person={p} via="feed_card" />
+                <SuggestionRow person={p} via="feed_card" dismissible />
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex justify-end gap-2">
-            <Button variant="muted" onClick={dismiss} disabled={closing}>{t('feed.suggestionCard.dismiss')}</Button>
+          <div className="mt-2 flex justify-end">
             <Button
               variant="outline"
               disabled={closing}
