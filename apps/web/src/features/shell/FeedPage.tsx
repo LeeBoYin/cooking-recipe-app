@@ -11,6 +11,7 @@ import { FeedCard } from '../feed/FeedCards.tsx';
 import { InviteCard } from '../feed/InviteCard.tsx';
 import { PromptCard } from '../feed/PromptCard.tsx';
 import { RecapCard } from '../feed/RecapCard.tsx';
+import { SuggestionCard } from '../feed/SuggestionCard.tsx';
 import { isStaleFeed } from '../feed/lastFeed.ts';
 import { useFeed, useFeedFresh, useMarkFeedSeen, useTrackEndReached } from '../feed/useFeed.ts';
 import { useFeedCards } from '../feed/useFeedCards.ts';
@@ -74,7 +75,8 @@ export function FeedPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rereadFailed]);
   const recap = cards.recap;
-  const card = cards.invite ? <InviteCard remaining={cards.invite.remaining} />
+  const card = cards.people ? <SuggestionCard people={cards.people} />
+    : cards.invite ? <InviteCard remaining={cards.invite.remaining} />
     : cards.prompt ? <PromptCard kind={cards.prompt} />
     : null;
   // 邀請卡片在的時候，沒有朋友的「加好友」入口先不顯示，避免重複

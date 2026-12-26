@@ -5,6 +5,7 @@ import { track } from '../../data/track.ts';
 import { t } from '../../i18n/index.ts';
 import { markNow } from '../../perf/marks.ts';
 import { DoneStep } from './DoneStep.tsx';
+import { FindFriendsStep } from './FindFriendsStep.tsx';
 import { InstallStep } from './InstallStep.tsx';
 import { InviterCooksStep } from './InviterCooksStep.tsx';
 import { isLastStep, nextStepId, type StepId } from './steps.ts';
@@ -57,6 +58,9 @@ function Steps({ completed }: { completed: string[] }) {
     <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col gap-4 px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[max(env(safe-area-inset-bottom),24px)]">
       {current === 'inviter_cooks' && (
         <InviterCooksStep onDone={() => advance('inviter_cooks', true)} onAutoSkip={() => advance('inviter_cooks', false)} />
+      )}
+      {current === 'find_friends' && (
+        <FindFriendsStep onDone={(action) => advance('find_friends', true, action)} onAutoSkip={() => advance('find_friends', false)} />
       )}
       {current === 'install' && <InstallStep onDone={(action) => advance('install', true, action)} onAutoSkip={() => advance('install', false)} />}
       {current === 'done' && <DoneStep onStart={() => advance('done', true)} />}

@@ -16,7 +16,7 @@ const WAIT_IMAGE_MS = 1500;
 // 翻面動畫（600ms）結束後，卡片可以再點著翻來翻去
 const FLIP_MS = 600;
 
-export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment; cookedOn: string; photo: string; onDone: () => void }) {
+export function Moment({ moment, cookedOn, photo, onDone, onInvite }: { moment: CookMoment; cookedOn: string; photo: string; onDone: () => void; onInvite?: () => void }) {
   const thumbUrl = moment.kind === 'wish_done' ? moment.thumb_url : null;
   const path = thumbUrl ? null : moment.thumb_path;
   const urls = usePhotoUrls(path ? [path] : []);
@@ -124,6 +124,8 @@ export function Moment({ moment, cookedOn, photo, onDone }: { moment: CookMoment
         )}
       </div>
       <Button className="relative w-full" onClick={onDone}>{t('record.moment.done')}</Button>
+      {/* 第一篇朋友看得到的紀錄（同 Celebrate 的 onInvite） */}
+      {onInvite && <Button variant="text" className="relative mt-1" onClick={onInvite}>{t('record.celebrate.inviteButton')}</Button>}
     </div>
   );
 }

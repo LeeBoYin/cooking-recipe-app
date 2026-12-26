@@ -189,11 +189,11 @@ test('想加入：訪客留名 → 作者產生邀請 → 對方用連結加入'
   await expect(page.getByText('阿明')).toHaveCount(0);
   await page.getByRole('button', { name: t('notifications.join_request') }).click();
   await expect(page).toHaveURL(/\/add-friend#add-new$/);
-  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: '阿明' }).getByText(t('addFriends.join.wants'))).toBeVisible();
   await expect(page.getByText(t('addFriends.join.from', { dish: '想加入的三杯雞' }))).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.invite'), exact: true }).click();
   await expect(page.getByText(t('inviteFriends.pending.for', { name: '阿明' }))).toBeVisible();
-  await expect(page.getByText(`阿明${t('addFriends.join.wants')}`)).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: '阿明' }).getByText(t('addFriends.join.wants'))).toHaveCount(0);
   const url = new URL(await page.getByLabel(t('inviteFriends.linkLabel')).inputValue());
 
   const invitee = await visitor(browser);
@@ -218,7 +218,7 @@ test('想加入：略過就從清單拿掉', async ({ page, browser }) => {
 
   await loginToApp(page, author);
   await page.goto('/add-friend');
-  const row = page.getByText(`不認識的人${t('addFriends.join.wants')}`);
+  const row = page.getByRole('listitem').filter({ hasText: '不認識的人' }).getByText(t('addFriends.join.wants'));
   await expect(row).toBeVisible();
   await page.getByRole('button', { name: t('addFriends.join.dismiss') }).click();
   await expect(row).toHaveCount(0);

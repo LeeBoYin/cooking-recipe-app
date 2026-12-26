@@ -5,7 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { useToast } from '../shell/Toast.tsx';
 import { FRIENDS_KEY, REQUESTS_KEY } from './queries.ts';
 
-export type RequestVia = 'suggestion' | 'welcome_card' | 'person';
+export type RequestVia = 'suggestion' | 'welcome_card' | 'person' | 'feed_card' | 'onboarding';
 
 // 直接送好友邀請（可能認識的人、歡迎卡片、個人小卡共用）：
 // 送出或直接成為好友時記 friend.added；結果用提示說明。

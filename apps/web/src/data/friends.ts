@@ -201,16 +201,48 @@ export interface FriendSuggestion {
   moreMutuals: boolean;
 }
 
+const toSuggestion = (r: { user_id: string; display_name: string; mutual_ids: string[]; mutual_names: string[]; more_mutuals: boolean }): FriendSuggestion => ({
+  userId: r.user_id,
+  displayName: r.display_name,
+  mutuals: toMutuals(r.mutual_ids, r.mutual_names),
+  moreMutuals: r.more_mutuals,
+});
+
 export async function listFriendSuggestions(): Promise<FriendSuggestion[]> {
   const { data, error } = await supabase().rpc('friend_suggestions');
   if (error) throw error;
-  return data.map((r) => ({
-    userId: r.user_id,
-    displayName: r.display_name,
-    // 前端比資料庫先部署的那幾分鐘沒有 mutual_ids
-    mutuals: toMutuals(r.mutual_ids ?? [], r.mutual_names),
-    moreMutuals: r.more_mutuals,
-  }));
+  return data.map(toSuggestion);
+}
+
+// 動態的推薦小卡：最多 3 位；不該出現時是空的（02 G〈這些人你也認識嗎？〉）
+export async function loadSuggestionCard(): Promise<FriendSuggestion[]> {
+  const { data, error } = await supabase().rpc('suggestion_card');
+  if (error) throw error;
+  return data.map(toSuggestion);
+}
+
+// 小卡（或新手引導的那一步）畫出來時呼叫；回 true 代表這次才開始算一次
+export async function showSuggestionCard(): Promise<boolean> {
+  const { data, error } = await supabase().rpc('show_suggestion_card');
+  if (error) throw error;
+  return data === true;
+}
+
+export async function closeSuggestionCard(): Promise<void> {
+  const { error } = await supabase().rpc('close_suggestion_card');
+  if (error) throw error;
+}
+
+// 「我和朋友」的紅點：好友還少、而且有沒看過的可能認識的人
+export async function hasNewSuggestions(): Promise<boolean> {
+  const { data, error } = await supabase().rpc('has_new_suggestions');
+  if (error) throw error;
+  return data === true;
+}
+
+export async function markSuggestionsSeen(): Promise<void> {
+  const { error } = await supabase().rpc('mark_suggestions_seen');
+  if (error) throw error;
 }
 
 export interface SentFriendRequest {

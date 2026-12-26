@@ -98,8 +98,8 @@ export const TRACK_EVENTS = {
   'wish_collection.deleted': {},
   'wish_collection.items_changed': { entry: e(['wish_panel', 'add_to_sheet', 'picker', 'remove']), added: i(200), removed: i(200) },
   // 好友：只記操作。`friend.added` 在送出好友邀請（或對方已經邀請過我、直接成為好友）時記；via＝怎麼加的
-  // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡）
-  'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person']) },
+  // （invite＝邀請連結、friend_code＝好友代號、suggestion＝可能認識的人、welcome_card＝歡迎卡片、person＝個人小卡、feed_card＝動態的推薦小卡、onboarding＝新手引導）
+  'friend.added': { via: e(['invite', 'friend_code', 'suggestion', 'welcome_card', 'person', 'feed_card', 'onboarding']) },
   'friend.muted': {},
   'friend.removed': {},
   'friend.blocked': {},
@@ -110,6 +110,9 @@ export const TRACK_EVENTS = {
   'invite.created': {},
   'invite.shared': { channel: e(['copy', 'share']) },
   // 動態的邀請朋友卡片：出現（first＝是不是第一次）、收起（action：按了邀請好友或我知道了）
+  // 動態的推薦小卡：出現；看全部或先不要
+  'suggestion_card.shown': {},
+  'suggestion_card.closed': { action: e(['all', 'dismiss']) },
   'invite_card.shown': { first: b },
   'invite_card.closed': { action: e(['invite', 'dismiss']) },
   'prompt_card.shown': { kind: e(['install', 'push']) },
@@ -165,9 +168,9 @@ export const TRACK_EVENTS = {
   'seasonal.item_opened': {},
   // 點延伸閱讀；不記是哪一樣、哪一篇
   'seasonal.link_opened': {},
-  // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、收尾）
+  // 新手引導（步驟代碼：歡迎、安裝、看邀請者的紀錄、加認識的人、收尾）
   'onboarding.step': {
-    step: e(['vision', 'install', 'inviter_cooks', 'done']),
+    step: e(['vision', 'install', 'inviter_cooks', 'find_friends', 'done']),
     action: e(['start', 'complete', 'skip']),
   },
   // 設定：只記改了哪一項，不記值
